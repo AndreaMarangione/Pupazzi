@@ -1222,7 +1222,12 @@ TEST_CASE("13) la stessa partita due volte: compiti e mini-boss fotogramma per f
   for (int map = 0; map < 3; ++map)
     for (int boss = 0; boss < 2; ++boss) {
       uint64_t h[2];
-      for (int run = 0; run < 2; ++run) h[run] = bot_run(map, boss ? 2 : 1, 2, "02", 1500, boss != 0, 0, 0);
+      for (int run = 0; run < 2; ++run) {
+        // A new game every time: a map completed in the first run leaves experience in the save,
+        // and the second run would start with heroes of a higher level (0.6).
+        save_slot_new(0);
+        h[run] = bot_run(map, boss ? 2 : 1, 2, "02", 1500, boss != 0, 0, 0);
+      }
       snprintf(buf, sizeof(buf), "mappa %d, %s: 1500 fotogrammi con 2 giocatori automatici, impronte %016llx e %016llx", map + 1,
                boss ? "mini-boss" : "compito della zona 2", (unsigned long long)h[0], (unsigned long long)h[1]);
       EXPECT(h[0] == h[1], buf);
