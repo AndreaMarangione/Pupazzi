@@ -2307,7 +2307,7 @@ static const CalEntry CAL_TAB[NSOUNDS] = {
   { 0x86EEA730u, 1.075674f },   // conto_alla_rovescia
   { 0xF01440EFu, 2.104426f },   // miniboss
   { 0x248AD346u, 1.606973f },   // miniboss_sconfitto
-  { 0x460F6363u, 2.519562f },   // livello
+  { 0x460F6363u, 2.514153f },   // livello
   { 0x6F7D2720u, 1.070894f },   // esperienza
 };
 

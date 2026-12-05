@@ -63,6 +63,7 @@ static void clear_zone(void) {
   g.spawn_wait = 0;
   monsters_clear(g);
   g.boss.alive = false;
+  task_test_finish(g);      // (0.6) the task of the zone done, the mini-boss of the map already beaten
   for (int k = 0; k < 10 && g.phase != PH_CLEAR && g.phase != PH_MAP_DONE; ++k) step();
 }
 

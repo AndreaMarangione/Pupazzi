@@ -263,7 +263,7 @@ if want mappa_intera; then
     w=""; n=0
     for h in astro mochi marzio zolfo; do
       H=$(printf '%s' $h | tr a-z A-Z)
-      t=$(log "$D/$x" | grep -a "esperienza: $H +" | tail -1 | sed 's/.*(\([0-9]*\)).*/\1/')
+      t=$(log "$D/$x" | grep -a "esperienza: $H +" | tail -1 | sed 's/.*(\([0-9]*\)[,)].*/\1/')
       v=$(sed -n "s/^esperienza\.$h=//p" "$f" 2>/dev/null)
       if [ -n "$t" ] && [ "$t" = "$v" ] && [ "$v" -gt 0 ]; then n=$((n + 1)); else w="$w $h: registro '$t', salvataggio '$v';"; fi
     done
