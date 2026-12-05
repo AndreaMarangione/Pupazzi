@@ -479,6 +479,7 @@ e i pacchetti `libc6-armhf-cross` e `libc6-arm64-cross`):
     tools/verifica/sanitizer.sh        # AddressSanitizer e UBSan su prove, partite e rete
     tools/verifica/campagna.sh         # la campagna giocata da 1, 2 e 4 giocatori automatici
     tools/verifica/riferimento.sh      # immagini, sonoro e registri di una versione, da confrontare con un'altra
+    tools/verifica/console.sh          # lo script di avvio nel RetroArch a 32 bit della console, emulato (serve una copia del firmware)
     tools/verifica/foto.sh             # immagini del gioco da comandi scritti
     tools/verifica/tutto.sh            # tutte le verifiche di una versione, una dopo l'altra
 

@@ -46,9 +46,11 @@ sono proposte di Claude: Andrea li corregge dopo averli giocati (come sciacalli 
 6. `tools/verifica/campagna.sh`: campagna con 1, 2 e 4 giocatori automatici.
 7. `tools/verifica/riferimento.sh`: immagini, sonoro e registri a confronto con la versione prima
    (cambia solo quello che deve cambiare).
-8. Schermate nuove guardate in tutte e 7 le lingue (`tools/verifica/foto.sh`).
-9. Revisione indipendente del codice nuovo; difetti corretti con le loro prove.
-10. Documenti: README, SPECIFICA, CHANGELOG, ARCHITETTURA, `docs/anteprima.png`, questo file; stato
+8. `tools/verifica/console.sh`: lo script di avvio della console dentro la copia del firmware, con il
+   RetroArch a 32 bit della console emulato (anche con i salvataggi delle versioni vecchie).
+9. Schermate nuove guardate in tutte e 7 le lingue (`tools/verifica/foto.sh`).
+10. Revisione indipendente del codice nuovo; difetti corretti con le loro prove.
+11. Documenti: README, SPECIFICA, CHANGELOG, ARCHITETTURA, `docs/anteprima.png`, questo file; stato
     e specifica nel progetto di claude.ai.
 
 ## Progetto della 0.6
@@ -99,4 +101,9 @@ scortare il rover. Mini-boss: pulce regina, talpa gigante, golem antico.
 
 ## Diario
 
-- 5/12/2026: piano approvato. Verifiche automatiche rimesse nel repository (`tools/verifica/`).
+- 5/12/2026: piano approvato. Verifiche automatiche rimesse nel repository (`tools/verifica/`) e
+  provate sulla 0.5.6: stessa partita identica su gcc, clang, PC, ARM32 e ARM64 (8 scenari);
+  riferimento della 0.5.6 registrato; copia del firmware rifatta dall'immagine della MOD (base
+  3.9.9, `RG35XXPRO-V1.0.5-BASE-20260522`, dalle release di cbepx-me) e script di avvio provato nel
+  RetroArch a 32 bit emulato. 0.6 avviata: tre lavori in parallelo (compiti e mini-boss; livelli,
+  carte di livello e bonus; menu dei pianeti ed eroi chiusi).
