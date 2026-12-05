@@ -9,12 +9,14 @@
 #                                   chi_crea_esce rifiuto fine_al_titolo quattro_console progressi
 #                                   mappa_intera menu storia_prima salva_anche_qui)
 #   TEMPO=60 sh tests/test_net.sh   frames per second of each copy (120: twice the real rate)
+#   BASE=57010 sh tests/test_net.sh first UDP port, to run two of these at the same time on one machine
 set -u
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 HOST=${HOST:-$ROOT/build/native/host}                   # other binaries (sanitizer): HOST=... CORE=...
 CORE=${CORE:-$ROOT/build/native/pupazzi_libretro.so}
 OUT=${OUT:-$ROOT/build/rete}
 TEMPO=${TEMPO:-120}
+BASE=${BASE:-56410}                                     # first UDP port (two runs at the same time: different BASE)
 ONLY=${1:-}
 FAILS=0
 PIDS=""
@@ -75,7 +77,7 @@ BOT="PUPAZZI_BOT=1"
 # 1) Three consoles with bots; player 2 pauses with START every now and then.
 if want tre_console; then
   say "1) tre console, il giocatore 2 mette in pausa ogni tanto"
-  D=$OUT/tre_console; P=PUPAZZI_RETE_PORTA=56410
+  D=$OUT/tre_console; P=PUPAZZI_RETE_PORTA=$((BASE + 0))
   start "$D/a" 3600 $P $BOT PUPAZZI_RETE=crea:2
   sleep 0.3
   start "$D/b" 3500 $P $BOT PUPAZZI_RETE=unisciti -- --in "0:START@1200-1202,0:START@1350-1352,0:START@1500-1502,0:START@1650-1652,0:START@1800-1802"
@@ -94,7 +96,7 @@ fi
 # 2) Lost messages (20%) and delayed ones (10 to 50 ms) in both directions.
 if want perdite; then
   say "2) due console, un messaggio su cinque perso e gli altri in ritardo da 10 a 50 ms"
-  D=$OUT/perdite; P=PUPAZZI_RETE_PORTA=56420; L="PUPAZZI_RETE_PERDITA=20 PUPAZZI_RETE_RITARDO=10+40"
+  D=$OUT/perdite; P=PUPAZZI_RETE_PORTA=$((BASE + 10)); L="PUPAZZI_RETE_PERDITA=20 PUPAZZI_RETE_RITARDO=10+40"
   start "$D/a" 3600 $P $BOT $L PUPAZZI_RETE=crea:1
   sleep 0.3
   start "$D/b" 3500 $P $BOT $L PUPAZZI_RETE=unisciti
@@ -107,7 +109,7 @@ fi
 # 3) A console leaves (the game is closed): its hero leaves the game, the others carry on.
 if want scollegamento; then
   say "3) tre console, la terza esce a meta'"
-  D=$OUT/scollegamento; P=PUPAZZI_RETE_PORTA=56430
+  D=$OUT/scollegamento; P=PUPAZZI_RETE_PORTA=$((BASE + 20))
   start "$D/a" 3600 $P $BOT PUPAZZI_RETE=crea:2
   sleep 0.3
   start "$D/b" 3800 $P $BOT PUPAZZI_RETE=unisciti
@@ -124,7 +126,7 @@ fi
 # 4) A console switches off suddenly: after 2 seconds without messages it leaves.
 if want caduta; then
   say "4) tre console, la terza si spegne di colpo"
-  D=$OUT/caduta; P=PUPAZZI_RETE_PORTA=56440; W=PUPAZZI_RETE_ATTESA=2000
+  D=$OUT/caduta; P=PUPAZZI_RETE_PORTA=$((BASE + 30)); W=PUPAZZI_RETE_ATTESA=2000
   start "$D/a" 3600 $P $BOT $W PUPAZZI_RETE=crea:2
   sleep 0.3
   start "$D/b" 3500 $P $BOT $W PUPAZZI_RETE=unisciti
@@ -142,7 +144,7 @@ fi
 # 5) The host leaves: the others go back to the title screen.
 if want chi_crea_esce; then
   say "5) esce chi ha creato la partita"
-  D=$OUT/chi_crea_esce; P=PUPAZZI_RETE_PORTA=56450
+  D=$OUT/chi_crea_esce; P=PUPAZZI_RETE_PORTA=$((BASE + 40))
   start "$D/a" 1500 $P $BOT PUPAZZI_RETE=crea:1
   sleep 0.3
   start "$D/b" 2200 $P $BOT PUPAZZI_RETE=unisciti
@@ -154,7 +156,7 @@ fi
 # 6) Different version: the host does not let it in.
 if want rifiuto; then
   say "6) versione diversa"
-  D=$OUT/rifiuto; P=PUPAZZI_RETE_PORTA=56460
+  D=$OUT/rifiuto; P=PUPAZZI_RETE_PORTA=$((BASE + 50))
   start "$D/a" 600 $P PUPAZZI_RETE=crea:1
   sleep 0.3
   start "$D/b" 500 $P PUPAZZI_RETE=unisciti! PUPAZZI_RETE_VERSIONE=0.0.1
@@ -167,7 +169,7 @@ fi
 # 7) Ending the LAN game from COME SI GIOCA? (B, then A): all at the title screen on the same frame.
 if want fine_al_titolo; then
   say "7) fine da COME SI GIOCA? (B e poi A su chi ha creato la partita)"
-  D=$OUT/fine_al_titolo; P=PUPAZZI_RETE_PORTA=56470
+  D=$OUT/fine_al_titolo; P=PUPAZZI_RETE_PORTA=$((BASE + 60))
   start "$D/a" 1000 $P PUPAZZI_RETE=crea:1 -- --in "0:B@600-602,0:A@660-662"
   sleep 0.3
   start "$D/b" 1000 $P PUPAZZI_RETE=unisciti
@@ -184,7 +186,7 @@ fi
 # 8) Four consoles.
 if want quattro_console; then
   say "8) quattro console"
-  D=$OUT/quattro_console; P=PUPAZZI_RETE_PORTA=56480
+  D=$OUT/quattro_console; P=PUPAZZI_RETE_PORTA=$((BASE + 70))
   start "$D/a" 2700 $P $BOT PUPAZZI_RETE=crea:3
   for x in b c d; do sleep 0.3; start "$D/$x" 2600 $P $BOT PUPAZZI_RETE=unisciti; done
   wait_all
@@ -195,7 +197,7 @@ fi
 # 9) The progress is the host's (here round 2 of Earth): the other consoles play with it.
 if want progressi; then
   say "9) i progressi di chi crea la partita"
-  D=$OUT/progressi; P=PUPAZZI_RETE_PORTA=56490
+  D=$OUT/progressi; P=PUPAZZI_RETE_PORTA=$((BASE + 80))
   start "$D/a" 1500 $P $BOT PUPAZZI_RETE=crea:1
   printf 'versione=2\nnome=CASA\nmappe.terra=4\ngiro.terra=2\nstelle.terra2=7\n' > "$D/a/partita1.sav"
   sleep 0.3
@@ -210,7 +212,7 @@ fi
 # that joined saving it too (d: in its first free slot, the 2nd), not on the others.
 if want mappa_intera; then
   say "10) una mappa intera in quattro, poi le stelle"
-  D=$OUT/mappa_intera; P=PUPAZZI_RETE_PORTA=56500
+  D=$OUT/mappa_intera; P=PUPAZZI_RETE_PORTA=$((BASE + 90))
   start "$D/a" 10000 $P $BOT PUPAZZI_RETE=crea:3
   printf 'versione=2\nnome=CASA\n' > "$D/a/partita1.sav"
   for x in b c d; do
@@ -244,7 +246,7 @@ fi
 # start) and the joining console (title, GIOCO IN RETE, UNISCITI, A on the game found).
 if want menu; then
   say "11) dai menu, con i tasti"
-  D=$OUT/menu; P=PUPAZZI_RETE_PORTA=56510
+  D=$OUT/menu; P=PUPAZZI_RETE_PORTA=$((BASE + 100))
   # A to start held for 6 frames: afterwards it must not count in COME SI GIOCA? as well.
   start "$D/a" 700 $P -- --in "0:DOWN@30-31,0:DOWN@40-41,0:A@50-51,0:A@70-71,0:A@90-91,0:START@110-111,0:A@420-425"
   sleep 0.3
@@ -279,7 +281,7 @@ fi
 # the LAN game: it must still start the same.
 if want storia_prima; then
   say "12) prima da soli, poi in rete"
-  D=$OUT/storia_prima; P=PUPAZZI_RETE_PORTA=56520
+  D=$OUT/storia_prima; P=PUPAZZI_RETE_PORTA=$((BASE + 110))
   start "$D/a" 3000 $P $BOT PUPAZZI_MAPPA=1 PUPAZZI_RETE=crea:1 PUPAZZI_RETE_DOPO=900
   sleep 0.3
   start "$D/b" 3000 $P $BOT PUPAZZI_MAPPA=2 PUPAZZI_RETE=unisciti PUPAZZI_RETE_DOPO=1300
@@ -295,7 +297,7 @@ fi
 # or not saved at all.
 if want salva_anche_qui; then
   say "13) la stessa partita salvata anche qui, di nuovo"
-  D=$OUT/salva_anche_qui; P=PUPAZZI_RETE_PORTA=56530; ID=00c0ffee12345678
+  D=$OUT/salva_anche_qui; P=PUPAZZI_RETE_PORTA=$((BASE + 120)); ID=00c0ffee12345678
   start "$D/a" 1500 $P $BOT PUPAZZI_RETE=crea:3
   printf 'versione=2\nnome=CASA\nid=%s\nmappe.terra=3\n' $ID > "$D/a/partita1.sav"
   sleep 0.3
