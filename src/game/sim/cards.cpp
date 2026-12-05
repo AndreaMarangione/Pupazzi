@@ -38,6 +38,20 @@ const CardDef CARDS[NCARDS] = {
   { N_("SCHEGGE GELATE"), N_("con Marzio: le tue schegge rallentano i mostri"), NULL, true },
   { N_("VAPORE"), N_("ghiaccio + fuoco: il mostro rallentato che brucia scoppia in vapore"),
     N_("ghiaccio + fuoco sullo stesso mostro: scoppia in vapore"), true },
+  // 0.6, level cards (levels 3, 6 and 9 of each hero): Astro, Mochi, Marzio, Zolfo.
+  { N_("RAFFICA LUNGA"), N_("il fucilone spara raffiche di 4 colpi invece di 3"), N_("raffiche di 4 colpi invece di 3"), false },
+  { N_("QUARTO RAZZO"), N_("lo speciale lancia 4 razzi a ricerca invece di 3"), N_("lo speciale lancia 4 razzi"), false },
+  { N_("COLPI ESPLOSIVI"), N_("ogni colpo del fucilone esplode: 40% dei danni ai mostri vicini"),
+    N_("i colpi esplodono: 40% dei danni ai mostri vicini"), false },
+  { N_("SETTE SCHEGGE"), N_("ogni colpo lancia 7 schegge di luna invece di 5"), N_("7 schegge per colpo invece di 5"), false },
+  { N_("GRANDE BALZO"), N_("lo schianto del salto lunare è più largo del 40%"), N_("lo schianto del salto: 40% più largo"), false },
+  { N_("ANELLO DOPPIO"), N_("il salto lunare lancia 18 schegge invece di 12"), N_("il salto lancia 18 schegge"), false },
+  { N_("GELO PROFONDO"), N_("il tuo ghiaccio rallenta i mostri del 60% invece del 40%"), N_("il ghiaccio rallenta del 60%"), false },
+  { N_("GRANDE TEMPESTA"), N_("la tempesta gelata è più larga del 30%"), NULL, false },
+  { N_("QUARTA PALLA"), N_("ogni colpo lancia 4 palle di ghiaccio invece di 3"), N_("4 palle di ghiaccio per colpo"), false },
+  { N_("SERBATOIO GRANDE"), N_("la barra della fiamma è più grande del 50%, subito piena"), N_("barra della fiamma +50%, subito piena"), false },
+  { N_("SETTE BOLLE"), N_("l'eruzione lancia 7 bolle di lava invece di 5"), N_("l'eruzione lancia 7 bolle"), false },
+  { N_("FIAMMA LUNGA"), N_("la fiamma arriva il 30% più lontano"), NULL, false },
 };
 
 namespace {
@@ -72,6 +86,8 @@ int vapor_owner(Game& g, int hitter) {
 bool eligible(Game& g, int i, int c) {
   const Player& p = g.pl[i];
   if (has_card(p, c)) return false;
+  // 0.6, level cards: only to their hero, from the level that unlocks them (the level in use in this map).
+  if (card_is_level(c)) return p.ch == card_hero(c) && lv_in_use(g, p.ch) >= card_level(c);
   switch (c) {
     case CA_GENEROSO: return count_in_play(g) >= 2;
     case CA_PERFORANTE: case CA_RIMBALZO: return p.ch != CH_ZOLFO;   // flame already goes through
@@ -132,7 +148,7 @@ void make_offer(Game& g, int i) {
 
 void card_take(Game& g, int i, int c) {
   Player& p = g.pl[i];
-  p.cards |= 1u << c;
+  p.cards |= card_bit(c);
   switch (c) {
     case CA_BOMBAROLO:
       if (p.bombs < pl_bombs_cap(p)) p.bombs++;
@@ -150,6 +166,10 @@ void card_take(Game& g, int i, int c) {
     case CA_VITA:
       p.lives++;                         // right away, for this map
       plat_log("G%d: una vita in piu' (vite %d)", i + 1, p.lives);
+      break;
+    case CA_SERBATOIO:
+      p.ammo = pl_ammo_max(p);           // the bigger bar, full right away
+      p.locked = false;
       break;
     default: break;
   }
@@ -223,6 +243,9 @@ uint8_t card_shot_fx(Game& g, int i, int kind) {
   if (kind == SK_BULLET) {
     if (has_card(p, CA_COLPI_FUOCO)) fx |= SFX_BURN;
     if (has_card(p, CA_COLPI_GELO)) fx |= SFX_SLOW;
+    if (has_card(p, CA_ESPLOSIVI)) fx |= SFX_BLAST;         // 0.6, level cards
+  } else if (kind == SK_FROST) {
+    if (has_card(p, CA_GELO_PROFONDO)) fx |= SFX_DEEP;
   } else if (kind == SK_SHARD) {
     if (has_card(p, CA_SCHEGGE_FUOCO)) fx |= SFX_BURN;
     if (has_card(p, CA_SCHEGGE_GELO)) fx |= SFX_SLOW;
@@ -261,6 +284,23 @@ void card_shot_hit(Game& g, int k, const Shot& s) {
   }
 }
 
+void card_shot_blast(Game& g, const Shot& s, Vec3 at, int skip) {
+  if (!(s.fx & SFX_BLAST) || s.owner < 0 || s.owner >= MAX_PLAYERS) return;
+  const float dmg = s.dmg * BLAST_SHOT_K;
+  for (int j = 0; j < MAX_MONSTERS; ++j) {
+    Monster& o = g.mo[j];
+    if (j == skip || !o.alive || o.rise > 0 || dist2d(o.pos, at) - monster_r(o) > BLAST_SHOT_R) continue;
+    Vec3 dir = v3(o.pos.x - at.x, 0.0f, o.pos.z - at.z);
+    dir = length(dir) > 1e-3f ? normalize(dir) : v3(0, 0, 0);
+    damage_monster(g, j, dmg, s.owner, dir, 0.6f, false);      // like the burns, it does not charge the special
+  }
+  marker_new(g, MK_BLAST, v3(at.x, 0.05f, at.z), BLAST_SHOT_R, 8);
+  for (int q = 0; q < 4; ++q) {
+    const float a = D_TWO_PI * (float)q / 4.0f + 0.6f;
+    puff(g, at, PK_FLAME, PC_FIRE, v3(d_cos(a) * 2.2f, 0.8f, d_sin(a) * 2.2f), 0.9f, 12);
+  }
+}
+
 void card_elem_hit(Game& g, int k, int owner, int elem) {
   Monster& m = g.mo[k];
   if (!m.alive || m.rise > 0 || m.vapor_t > 0) return;
@@ -276,7 +316,7 @@ void card_elem_hit(Game& g, int k, int owner, int elem) {
     if (!o.alive || o.rise > 0 || dist2d(o.pos, at) - monster_r(o) > VAPOR_R) continue;
     Vec3 dir = v3(o.pos.x - at.x, 0.0f, o.pos.z - at.z);
     dir = length(dir) > 1e-3f ? normalize(dir) : v3(0, 0, 0);
-    damage_monster(g, j, VAPOR_DMG, by, dir, 2.0f, false);
+    damage_monster(g, j, pl_dmg(g, g.pl[by], VAPOR_DMG), by, dir, 2.0f, false);
     hit++;
   }
   for (int q = 0; q < 10; ++q) {         // white cloud that spreads and rises
@@ -299,7 +339,8 @@ void card_burn_tick(Game& g, int k) {
   }
   if (m.burn_t % BURN_EVERY != 0) return;
   const int by = m.burn_by >= 0 && m.burn_by < MAX_PLAYERS && g.pl[m.burn_by].active ? m.burn_by : -1;
-  damage_monster(g, k, BURN_DMG, by, v3(0, 0, 0), 0.0f, false);     // burns don't charge the special
+  // Burns don't charge the special; like every damage of the hero, they grow with its level (0.6).
+  damage_monster(g, k, by >= 0 ? pl_dmg(g, g.pl[by], BURN_DMG) : BURN_DMG, by, v3(0, 0, 0), 0.0f, false);
   if (m.alive) card_elem_hit(g, k, by, EL_FIRE);
 }
 

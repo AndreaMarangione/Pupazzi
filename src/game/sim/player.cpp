@@ -40,7 +40,7 @@ void reset_body(Player& p, Vec3 pos) {
   p.vx = p.vz = p.vy = p.kx = p.kz = 0.0f;
   p.grounded = true;
   p.alive = true;
-  p.ammo = CHARS[p.ch].ammo_max;
+  p.ammo = pl_ammo_max(p);
   p.locked = false;
   p.fire_cd = p.reload_wait = 0;
   p.burst_left = 0;
@@ -166,7 +166,7 @@ Shot* fire_shot(Game& g, int i, int kind, float yaw, float speed, float range, f
   Shot* s = shot_new(g, kind, i, m, dir_yaw(yaw) * speed);
   if (!s) return 0;
   s->left = range;
-  s->dmg = dmg;
+  s->dmg = pl_dmg(g, p, dmg);                     // 0.6: more at every level of the hero
   s->r = r;
   s->special = special;
   if (!special) card_shot_mods(g, i, s);          // cards: damage, PERFORANTE, RIMBALZO, combos
@@ -187,22 +187,33 @@ void attack_normal(Game& g, int i, float yaw) {
   p.reveal = 60;
   switch (p.ch) {
     case CH_ASTRO:
-      p.burst_left = 3;
+      p.burst_left = pl_burst_n(p);              // 3 (RAFFICA LUNGA: 4)
       p.burst_cd = 0;
       p.burst_yaw = yaw;
       p.sq_v -= 0.6f;
       break;
-    case CH_MOCHI:
-      for (int k = 0; k < 5; ++k) fire_shot(g, i, SK_SHARD, yaw + cd.aim_w * ((float)k / 4.0f - 0.5f), 15.0f, range, 9.0f, 0.12f, false);
+    case CH_MOCHI: {
+      // Five shards over the fan (SETTE SCHEGGE: seven, in the same fan).
+      const int n = pl_shards_n(p);
+      for (int k = 0; k < n; ++k)
+        fire_shot(g, i, SK_SHARD, yaw + cd.aim_w * ((float)k / (float)(n - 1) - 0.5f), 15.0f, range, 9.0f, 0.12f, false);
       p.sq_v -= 1.2f;
       ev_sound(g, SND_SHARD, p.pos);
       break;
-    case CH_MARZIO:
-      // Three snowballs together, spread over the fan: left, center, right.
-      for (int k = 1; k >= -1; --k) fire_shot(g, i, SK_FROST, yaw + cd.aim_w * 0.5f * (float)k, 14.0f, range, 6.0f, 0.16f, false);
+    }
+    case CH_MARZIO: {
+      // Three snowballs together, spread over the fan: left, center, right (QUARTA PALLA: four).
+      const int n = pl_frost_n(p);
+      if (n == 3) {
+        for (int k = 1; k >= -1; --k) fire_shot(g, i, SK_FROST, yaw + cd.aim_w * 0.5f * (float)k, 14.0f, range, 6.0f, 0.16f, false);
+      } else {
+        for (int k = 0; k < n; ++k)
+          fire_shot(g, i, SK_FROST, yaw + cd.aim_w * (0.5f - (float)k / (float)(n - 1)), 14.0f, range, 6.0f, 0.16f, false);
+      }
       p.sq_v -= 0.8f;
       ev_sound(g, SND_FROST, p.pos);
       break;
+    }
     case CH_ZOLFO: {
       Shot* s = fire_shot(g, i, SK_FLAME, yaw + rng_s(g) * 0.12f, 9.5f, range, 4.5f, 0.18f, false);
       (void)s;
@@ -244,13 +255,15 @@ void special(Game& g, int i, float yaw) {
   p.sq_v += 2.0f;
   plat_log("giocatore %d: speciale di %s", i + 1, cd.name);
   switch (p.ch) {
-    case CH_ASTRO:
-      for (int k = -1; k <= 1; ++k) {
-        const float a = yaw + 0.55f * (float)k;
+    case CH_ASTRO: {
+      // Three rockets: left, centre, right (QUARTO RAZZO: four, two per side).
+      const int n = pl_rockets_n(p);
+      for (int j = 0; j < n; ++j) {
+        const float a = n == 3 ? yaw + 0.55f * (float)(j - 1) : yaw + 0.55f * ((float)j - 0.5f * (float)(n - 1));
         Shot* s = shot_new(g, SK_ROCKET, i, p.pos + v3(0, 1.1f, 0) + dir_yaw(a) * 0.3f, dir_yaw(a) * 6.5f);
         if (!s) break;
         s->left = 190.0f;
-        s->dmg = 40.0f;
+        s->dmg = pl_dmg(g, p, 40.0f);
         s->r = 0.3f;
         s->special = true;
         s->yaw = a;
@@ -258,6 +271,7 @@ void special(Game& g, int i, float yaw) {
       burst(g, p.pos + v3(0, 1.2f, 0), 10, PC_GREY, 3.0f);   // rocket smoke
       ev_sound(g, SND_ROCKET, p.pos);
       break;
+    }
     case CH_MOCHI:
       p.leap_a = p.pos;
       p.leap_b = leap_target(g, p, yaw);
@@ -279,7 +293,8 @@ void special(Game& g, int i, float yaw) {
     case CH_ZOLFO: {
       const float dist = p.aiming ? fmaxf(2.0f, p.aim_k * cd.sp_range) : 6.0f;
       const Vec3 start = p.pos + v3(0, 1.1f, 0) + dir_yaw(yaw) * 0.3f;
-      for (int k = -2; k <= 2; ++k) {
+      const int half = pl_lava_n(p) / 2;            // five bubbles (SETTE BOLLE: seven, a wider fan)
+      for (int k = -half; k <= half; ++k) {
         const float a = yaw + 0.2f * (float)k, d = dist * (1.0f - 0.08f * fabsf((float)k));
         Vec3 dest = p.pos + dir_yaw(a) * d;
         dest.y = level_ground(&g.L, dest.x, dest.z, 9.0f, 0.0f);
@@ -287,7 +302,7 @@ void special(Game& g, int i, float yaw) {
         const Vec3 vel = v3((dest.x - start.x) / T, (dest.y - start.y + 0.5f * GRAVITY * T * T) / T, (dest.z - start.z) / T);
         Shot* s = shot_new(g, SK_LAVA, i, start, vel);
         if (!s) break;
-        s->dmg = 50.0f;
+        s->dmg = pl_dmg(g, p, 50.0f);
         s->r = 0.22f;
         s->special = true;
         s->dest = dest;
@@ -318,13 +333,16 @@ void update_leap(Game& g, int i) {
   p.land = 10;
   p.sq_v -= 6.0f;
   ev_sound(g, SND_SLAM, p.pos);
-  explode(g, p.pos + v3(0, 0.2f, 0), 2.3f, 60.0f, i, 5.5f, false);
-  for (int k = 0; k < 12; ++k) {
-    const float a = D_TWO_PI * (float)k / 12.0f;
+  // The blast is as wide as the ring of the aim (2.3 m; GRANDE BALZO: +40%), then the ring of
+  // shards (12; ANELLO DOPPIO: 18).
+  explode(g, p.pos + v3(0, 0.2f, 0), pl_sp_w(p), pl_dmg(g, p, 60.0f), i, 5.5f, false);
+  const int ring = pl_ring_n(p);
+  for (int k = 0; k < ring; ++k) {
+    const float a = D_TWO_PI * (float)k / (float)ring;
     Shot* s = shot_new(g, SK_SHARD, i, p.pos + v3(0, 0.6f, 0) + dir_yaw(a) * 0.3f, dir_yaw(a) * 14.0f);
     if (!s) break;
     s->left = 4.0f;
-    s->dmg = 9.0f;
+    s->dmg = pl_dmg(g, p, 9.0f);
     s->r = 0.12f;
     s->special = true;
     s->fx = card_shot_fx(g, i, SK_SHARD);       // combo: these thorns also set on fire or slow down
@@ -339,23 +357,24 @@ void update_leap(Game& g, int i) {
 void update_blizzard(Game& g, int i) {
   Player& p = g.pl[i];
   p.blizzard_t--;
-  const float R = CHARS[CH_MARZIO].sp_range;
+  const float R = pl_sp_range(p);                 // GRANDE TEMPESTA: wider
+  const float dmg = pl_dmg(g, p, 1.5f);
   if (p.blizzard_t % 6 == 0) {
     for (int k = 0; k < MAX_MONSTERS; ++k) {
       Monster& m = g.mo[k];
       if (!m.alive || m.rise > 0 || dist2d(m.pos, p.pos) > R + monster_r(m)) continue;
-      damage_monster(g, k, 1.5f, i, v3(0, 0, 0), 0.0f, false);
+      damage_monster(g, k, dmg, i, v3(0, 0, 0), 0.0f, false);
       if (m.alive) {
         m.slow_t = 20;
         m.slow_k = 0.3f;
         card_elem_hit(g, k, i, EL_SNOW);       // VAPORE on burning monsters
       }
     }
-    if (g.boss.alive && dist2d(g.boss.pos, p.pos) < R + boss_r()) damage_boss(g, 1.5f, i, false);
+    if (g.boss.alive && dist2d(g.boss.pos, p.pos) < R + boss_r()) damage_boss(g, dmg, i, false);
     const ZoneDef& zd = g.L.zones[g.zone];       // (0.6) and the targets of the zone's task
     for (int k = 0; k < zd.ntargets; ++k) {
       const DynCell& dc = g.L.dyn[zd.target[k]];
-      if (dc.hp > 0.0f && dist2d(cell_center(&g.L, dc.cx, dc.cz), p.pos) < R + 0.5f) task_target_damage(g, zd.target[k], 1.5f, i, false);
+      if (dc.hp > 0.0f && dist2d(cell_center(&g.L, dc.cx, dc.cz), p.pos) < R + 0.5f) task_target_damage(g, zd.target[k], dmg, i, false);
     }
   }
   for (int k = 0; k < 2; ++k) {
@@ -556,7 +575,7 @@ void player_join(Game& g, int i, int ch, bool mid_game) {
   memset(&p, 0, sizeof(p));
   p.active = true;
   p.ch = (uint8_t)ch;
-  p.hp_max = p.hp = CHARS[ch].hp;
+  p.hp_max = p.hp = hero_hp(g, ch);              // 0.6: with the hero's level in use in this map
   p.speed = CHARS[ch].speed;
   p.ammo = CHARS[ch].ammo_max;
   p.yaw = D_PI;
@@ -567,7 +586,7 @@ void player_join(Game& g, int i, int ch, bool mid_game) {
   // (leaving and joining again doesn't refill them).
   if (g.lives_kept[i] >= 0) {
     p.lives = g.lives_kept[i];
-    if (g.vita_kept[i]) p.cards |= 1u << CA_VITA;    // already taken: not offered again
+    if (g.vita_kept[i]) p.cards |= card_bit(CA_VITA);    // already taken: not offered again
   }
   if (g.stats_kept[i]) {
     p.kills = g.kills_kept[i];
@@ -596,6 +615,8 @@ void player_join(Game& g, int i, int ch, bool mid_game) {
 void player_leave(Game& g, int i) {
   Player& p = g.pl[i];
   if (!p.active) return;
+  // 0.6: the last one leaves the map: the attempt ends here, and what it earned goes to their hero.
+  if (g.screen == SC_PLAY && count_active(g) == 1) xp_leave(g);
   if (p.alive) burst(g, v3(p.pos.x, p.pos.y + 0.6f, p.pos.z), 14, i, 3.0f);
   p.active = false;
   p.alive = false;
@@ -817,15 +838,18 @@ void player_update(Game& g, int i, const Pad& raw) {
   if (p.fire_cd > 0) p.fire_cd--;
   if (p.reload_wait > 0) {
     p.reload_wait--;
-  } else if (p.ammo < cd.ammo_max) {
-    p.ammo += cd.ammo_max / pl_reload_frames(p);     // RICARICA LAMPO
-    if (p.ammo >= cd.ammo_max) { p.ammo = cd.ammo_max; p.locked = false; }
+  } else if (p.ammo < pl_ammo_max(p)) {
+    const float full = pl_ammo_max(p);               // SERBATOIO GRANDE: a bigger bar, full in the same time
+    p.ammo += full / pl_reload_frames(p);            // RICARICA LAMPO
+    if (p.ammo >= full) { p.ammo = full; p.locked = false; }
   }
   const float attack_yaw = p.aiming ? p.aim_yaw : p.yaw;
   if (fire && !p.locked && p.fire_cd == 0 && p.ammo >= cd.ammo_cost) attack_normal(g, i, attack_yaw);
   if (p.burst_left > 0 && --p.burst_cd <= 0) {
-    // Astro: the three shots of the burst sweep the fan (left, center, right).
-    const float side = 0.5f * (float)(p.burst_left - 2);
+    // Astro: the three shots of the burst sweep the fan (left, center, right); the four of RAFFICA
+    // LUNGA the same fan.
+    const int n = pl_burst_n(p);
+    const float side = n == 3 ? 0.5f * (float)(p.burst_left - 2) : (float)(p.burst_left - 1) / (float)(n - 1) - 0.5f;
     fire_shot(g, i, SK_BULLET, p.burst_yaw + cd.aim_w * side, 18.0f, pl_range(p), 12.0f, 0.12f, false);
     ev_sound(g, SND_BULLET, p.pos);
     p.burst_left--;

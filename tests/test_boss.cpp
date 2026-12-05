@@ -389,7 +389,7 @@ static bool choose_cards(void) {
   return !g.cards_open;
 }
 
-static int ncards(int i) { return __builtin_popcount(g.pl[i].cards); }
+static int ncards(int i) { return __builtin_popcountll(g.pl[i].cards); }
 
 // The arena as above (no choice at the start of the map), then with the cards on.
 static void arena_cards(int n, const char* chars) {

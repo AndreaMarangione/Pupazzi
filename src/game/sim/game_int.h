@@ -52,6 +52,7 @@ const int PW_FRAMES[NPW_TIMED] = { 600, 600, 360 };
 const float PW_SPEED_K = 1.4f, PW_FURY_K = 2.0f;
 const int PW_WARN = 120;                      // in the last 2 seconds the power-up blinks
 extern const char* const PW_NAME[NPOWERS];    // "VELOCITA'!"... (N_, for add_float_text)
+extern const char* const PW_LOG[NPOWERS];     // "velocita'"... (for the log)
 const int FROZEN_FRAMES = 30 * 60;            // controller stuck in the same state: the character stops
 
 enum { AIM_LINE = 0, AIM_FAN, AIM_LOB, AIM_AREA };
@@ -185,7 +186,7 @@ struct Player {
   bool joining;
   int join_pick;
   // Cards of the current map (cards.cpp).
-  uint32_t cards;             // cards taken (CA_* bits)
+  uint64_t cards;             // cards taken (CA_* bits; 64 since 0.6: with the level cards they are more than 32)
   bool shield;                // SCUDO charged: the next hit is stopped
   // Lives of the current map.
   int lives;                  // lives left (falling takes one away)
@@ -285,7 +286,9 @@ struct Shot {
   uint8_t fx;                 // combo cards: SFX_BURN sets on fire, SFX_SLOW slows
   uint8_t pierce, bounce;     // PERFORANTE: monsters it can still pass through; RIMBALZO: bounces left
 };
-enum { SFX_BURN = 1, SFX_SLOW = 2 };
+// 0.6, level cards: SFX_DEEP, Marzio's ice ball slows more (GELO PROFONDO); SFX_BLAST, Astro's
+// rifle shot bursts where it hits (COLPI ESPLOSIVI).
+enum { SFX_BURN = 1, SFX_SLOW = 2, SFX_DEEP = 4, SFX_BLAST = 8 };
 
 struct Bomb {
   bool alive, lit;
@@ -328,6 +331,26 @@ static inline float marker_sweep_half(const Marker& m) { return m.len > 0.0f ? m
 // Damage and healing numbers: hits close together on the same target add up.
 struct FloatText { bool alive; int life, key, value; uint32_t rgb; Vec3 pos; char txt[16]; };
 
+// Power-ups left by the monsters (0.6, levels.cpp): every now and then a defeated monster leaves one
+// of the four crate power-ups where it fell; it is taken by walking over it like those of the
+// crates, blinks in its last DROP_WARN frames and disappears after DROP_FRAMES. At most MAX_DROPS
+// lie on the ground at a time.
+#define MAX_DROPS 4
+const int DROP_FRAMES = 12 * 60, DROP_WARN = 3 * 60;
+const int DROP_POP = 20;                      // it pops up for this many frames before it can be taken (as out of a crate)
+extern const int DROP_PCT[MO_NTYPES];         // chance in hundredths for each monster
+struct Drop {
+  bool alive;
+  uint8_t pw;                 // PW_*
+  int t;                      // frames since it appeared
+  Vec3 pos;                   // on the ground
+};
+// Is it drawn in this frame (tick: ui_tick)? In its last DROP_WARN frames it blinks, faster in the last third.
+static inline bool drop_shown(const Drop& d, unsigned tick) {
+  const int left = DROP_FRAMES - d.t;
+  return left >= DROP_WARN || ((tick >> (left < DROP_WARN / 3 ? 2 : 3)) & 1u) == 0u;
+}
+
 // Player buttons for the menus: nav is the direction just chosen (0 none, 1 up, 2 down,
 // 3 left, 4 right), with auto-repeat while held down.
 enum { NAV_NONE = 0, NAV_UP, NAV_DOWN, NAV_LEFT, NAV_RIGHT };
@@ -342,8 +365,25 @@ enum CardId {
   CA_BOMBAROLO, CA_PASSO, CA_PELLE, CA_RICARICA, CA_SUPER, CA_PESANTI, CA_GITTATA, CA_MERENDA,
   CA_SCUDO, CA_VITA, CA_CALAMITA, CA_BOMBE, CA_GENEROSO, CA_PERFORANTE, CA_RIMBALZO,
   CA_COLPI_FUOCO, CA_COLPI_GELO, CA_SCHEGGE_FUOCO, CA_SCHEGGE_GELO, CA_VAPORE,   // combo
+  // 0.6, level cards: three for each hero, in the order of CH_*, unlocked at levels 3, 6 and 9
+  // (card_hero, card_level). A new hero adds its three at the end.
+  CA_RAFFICA, CA_QUARTO_RAZZO, CA_ESPLOSIVI,                 // Astro
+  CA_SETTE_SCHEGGE, CA_GRANDE_BALZO, CA_ANELLO_DOPPIO,       // Mochi
+  CA_GELO_PROFONDO, CA_GRANDE_TEMPESTA, CA_QUARTA_PALLA,     // Marzio
+  CA_SERBATOIO, CA_SETTE_BOLLE, CA_FIAMMA_LUNGA,             // Zolfo
   NCARDS
 };
+const int CA_LEVEL_FIRST = CA_RAFFICA;
+static_assert(NCARDS == CA_LEVEL_FIRST + 3 * NCHARS, "tre carte di livello per ogni eroe, nell'ordine degli eroi");
+static_assert(NCARDS <= 64, "le carte prese stanno in un uint64_t (Player::cards)");
+// Level card: whose it is and from which level it is offered (0: not a level card).
+static inline bool card_is_level(int c) { return c >= CA_LEVEL_FIRST && c < NCARDS; }
+static inline int card_hero(int c) { return card_is_level(c) ? (c - CA_LEVEL_FIRST) / 3 : -1; }
+static inline int card_level(int c) { return card_is_level(c) ? 3 * ((c - CA_LEVEL_FIRST) % 3 + 1) : 0; }
+// The card that hero ch unlocks at level lv (3, 6 or 9), CA_NONE at the other levels.
+static inline int level_card(int ch, int lv) {
+  return ch >= 0 && ch < NCHARS && lv >= 3 && lv <= 9 && lv % 3 == 0 ? CA_LEVEL_FIRST + 3 * ch + lv / 3 - 1 : CA_NONE;
+}
 struct CardDef {
   const char* name;        // as it is shown (capitals)
   const char* desc;        // description (ASCII)
@@ -549,6 +589,13 @@ struct Game {
   // Every hero has a level (1-10) from the experience saved in the game being played; the levels
   // are read when the map starts and do not change during it. Experience earned by the team in
   // this attempt, levels in use, loose power-ups: fields below this comment.
+  uint8_t hero_lv[NCHARS];      // level in use of each hero in this map (0: no map started yet, counts as 1)
+  int xp_run;                   // experience earned by the team in this attempt, not yet given to the heroes
+  // For the end-of-map screen (they do not change the game): experience each hero got in this visit
+  // to the map (every attempt of it) and the experience it had before.
+  int xp_gain[NCHARS];
+  uint32_t xp_before[NCHARS];
+  Drop drop[MAX_DROPS];         // power-ups left by the monsters, lying on the ground
 
   // --- 0.6: menus --------------------------------------------------------------------------------
   // Planet under the cursor in SCEGLI LA MAPPA and whatever else the new menus need: fields below
@@ -578,6 +625,7 @@ static inline void ev_camera(const Game& g, int how) {
   if (g.session.events.camera) g.session.events.camera(g.session.events.ctx, g, how);
 }
 
+static inline uint64_t card_bit(int c) { return 1ull << c; }
 static inline bool has_card(const Player& p, int c) { return ((p.cards >> c) & 1u) != 0u; }
 // Character values with the cards: used by the game, the drawing (aim, bars) and the bots.
 // Without the card they stay exactly those of CHARS.
@@ -585,7 +633,39 @@ static inline float pl_speed(const Player& p) {
   const float s = has_card(p, CA_PASSO) ? CHARS[p.ch].speed * 1.15f : CHARS[p.ch].speed;
   return p.pw_t[PW_SPEED] > 0 ? s * PW_SPEED_K : s;   // VELOCITA' (crate power-up)
 }
-static inline float pl_range(const Player& p) { return has_card(p, CA_GITTATA) ? CHARS[p.ch].range * 1.25f : CHARS[p.ch].range; }
+static inline float pl_range(const Player& p) {
+  const float r = has_card(p, CA_GITTATA) ? CHARS[p.ch].range * 1.25f : CHARS[p.ch].range;
+  return has_card(p, CA_FIAMMA_LUNGA) ? r * 1.3f : r;          // FIAMMA LUNGA (Zolfo, level 9)
+}
+// Level cards (0.6): how many shots, how wide, how much. Without the card, the numbers of 0.5.
+static inline int pl_burst_n(const Player& p) { return has_card(p, CA_RAFFICA) ? 4 : 3; }            // Astro: shots of a burst
+static inline int pl_rockets_n(const Player& p) { return has_card(p, CA_QUARTO_RAZZO) ? 4 : 3; }     // Astro: rockets of the special
+static inline int pl_shards_n(const Player& p) { return has_card(p, CA_SETTE_SCHEGGE) ? 7 : 5; }     // Mochi: shards of a shot
+static inline int pl_ring_n(const Player& p) { return has_card(p, CA_ANELLO_DOPPIO) ? 18 : 12; }     // Mochi: shards of the leap
+static inline int pl_frost_n(const Player& p) { return has_card(p, CA_QUARTA_PALLA) ? 4 : 3; }       // Marzio: ice balls of a shot
+static inline int pl_lava_n(const Player& p) { return has_card(p, CA_SETTE_BOLLE) ? 7 : 5; }         // Zolfo: bubbles of the eruption
+const float FROST_SLOW = 0.6f, FROST_SLOW_DEEP = 0.4f;    // Marzio's ice: speed left to the monster (GELO PROFONDO: -60%)
+const float BLAST_SHOT_K = 0.4f, BLAST_SHOT_R = 1.2f;     // COLPI ESPLOSIVI: share of the shot's damage, within this many metres
+// Width of the special's aim: for Mochi the radius of the blast where the leap lands (GRANDE BALZO: +40%).
+static inline float pl_sp_w(const Player& p) {
+  return has_card(p, CA_GRANDE_BALZO) ? CHARS[p.ch].sp_w * 1.4f : CHARS[p.ch].sp_w;
+}
+// Range of the special: for Marzio the radius of the storm (GRANDE TEMPESTA: +30%).
+static inline float pl_sp_range(const Player& p) {
+  return has_card(p, CA_GRANDE_TEMPESTA) ? CHARS[p.ch].sp_range * 1.3f : CHARS[p.ch].sp_range;
+}
+// The bar of the normal shot (SERBATOIO GRANDE: Zolfo's fuel, +50%).
+static inline float pl_ammo_max(const Player& p) {
+  return has_card(p, CA_SERBATOIO) ? CHARS[p.ch].ammo_max * 1.5f : CHARS[p.ch].ammo_max;
+}
+// Hero levels (0.6): the level in use in this map and what it gives. At level 1 the factors are
+// exactly 1: the game is the one without levels.
+static inline int lv_in_use(const Game& g, int ch) { return ch >= 0 && ch < NCHARS && g.hero_lv[ch] > 1 ? g.hero_lv[ch] : 1; }
+static inline float level_hp_k(int lv) { return 1.0f + 0.04f * (float)(lv - 1); }
+static inline float level_dmg_k(int lv) { return 1.0f + 0.03f * (float)(lv - 1); }
+static inline float hero_hp(const Game& g, int ch) { return CHARS[ch].hp * level_hp_k(lv_in_use(g, ch)); }
+// Damage dmg dealt by player p's hero (shots, special, burns: not the bombs).
+static inline float pl_dmg(const Game& g, const Player& p, float dmg) { return dmg * level_dmg_k(lv_in_use(g, p.ch)); }
 static inline float pl_special_cost(const Player& p) {
   return has_card(p, CA_SUPER) ? CHARS[p.ch].special_cost * 0.65f : CHARS[p.ch].special_cost;
 }
@@ -650,13 +730,35 @@ int map_in_world(int i);          // position of map i in its planet (0 = the fi
 bool map_unlocked(int i);         // can map i be played?
 int star_count(uint8_t s);        // how many stars in a SAVE_STAR_* mask
 extern const char* const WORLD_NAMES[NWORLDS];   // "TERRA", "LUNA"...
-// --- hero levels (0.6) ---
-// Level of hero ch (CH_*) in the game being played, from 1 to HERO_LEVEL_MAX: fixed for the whole map.
+// --- hero levels (0.6; levels.cpp) ---
+// Level of hero ch (CH_*) in the game being played, from 1 to HERO_LEVEL_MAX: fixed for the whole map
+// (during a map: the level read when it started; in the menus: the one of the saved experience, which
+// in a LAN game is the host's).
 const int HERO_LEVEL_MAX = 10;
 int hero_level(const Game& g, int ch);
 // Experience earned by the team (every hero in play gets it when the attempt ends).
 const int XP_MINIBOSS = 100, XP_BOSS = 300, XP_MAP = 100, XP_STAR = 30;
 void xp_add(Game& g, int amount);
+extern const int HERO_XP[HERO_LEVEL_MAX];   // total experience needed for levels 1..10
+int level_of_xp(uint32_t xp);               // level (1..HERO_LEVEL_MAX) with that much experience
+int monster_xp(int type);                   // experience for a defeated monster of that type (MO_*)
+// The attempt is over (map finished, restarted from the start, or left): every hero used by an
+// active player gets the experience of the attempt (once per hero), which starts again from zero.
+// Only in memory: the caller writes the save. True if some hero got something.
+bool xp_bank(Game& g);
+void xp_map_done(Game& g, uint8_t stars);   // map finished: experience for the map and its stars, then to the heroes
+void xp_late_star(Game& g);                 // one more star during the party (the explorer rescued late)
+void xp_leave(Game& g);                     // the players leave the map (menu, title, end of the LAN game): to the heroes, and saved
+void levels_map_start(Game& g, bool again); // map start (again: from the start after a wipe): the levels in use are read
+// Power-ups left by the monsters.
+void drop_from_monster(Game& g, const Monster& m);   // a monster was defeated: maybe it leaves one
+// Leaves a power-up at pos: pw PW_* or negative for a random one (weights of the crates, game RNG).
+// False if it cannot (already MAX_DROPS on the ground; water, cenote or not walkable there).
+bool drop_spawn(Game& g, Vec3 pos, int pw);
+void drops_update(Game& g);                 // who walks over them takes them; they expire
+void drops_clear(Game& g);                  // zone replayed, map changed
+int drops_count(const Game& g);
+int power_roll(Game& g);                    // PW_* at random (VELOCITA' 30, FURIA 25, CARICA 25, INVINCIBILE 20): one RNG call
 // --- player.cpp ---
 void player_join(Game& g, int i, int ch, bool mid_game);
 void player_leave(Game& g, int i);
@@ -681,6 +783,8 @@ void items_reset(Game& g, int zone);   // zone < 0: the whole map
 void items_update(Game& g);
 void crate_damage(Game& g, int d, float dmg, Vec3 from);
 bool power_take(Game& g, int player, int pw);   // PW_* power-up to the player (false: CARICA they do not need)
+// Can player p pick up what lies at c on a surface at height y? Walking over it, or from 3 m with CALAMITA.
+bool pick_reach(Game& g, const Player& p, Vec3 c, float y);
 void burst(Game& g, Vec3 p, int n, int col, float speed);
 void puff(Game& g, Vec3 p, int kind, int col, Vec3 vel, float size, int life);
 void add_float(Game& g, Vec3 p, uint32_t rgb, int key, int value, char sign);
@@ -805,6 +909,9 @@ void card_lose_all(Game& g, int i);            // whoever leaves the game loses 
 uint8_t card_shot_fx(Game& g, int i, int kind);       // SFX_* of player i's shots of this kind
 void card_shot_mods(Game& g, int i, Shot* s);         // normal shot just fired: damage, PERFORANTE, RIMBALZO, combo
 void card_shot_hit(Game& g, int k, const Shot& s);    // a player's shot hit monster k (still alive)
+// COLPI ESPLOSIVI (0.6): the rifle shot s bursts at `at`: part of its damage to the monsters around
+// (not to monster skip, the one it hit; -1 none).
+void card_shot_blast(Game& g, const Shot& s, Vec3 at, int skip);
 void card_elem_hit(Game& g, int k, int owner, int elem);   // fire or snow on monster k: maybe VAPORE
 void card_burn_tick(Game& g, int k);                  // burning monster: damage and little flames
 bool card_shield_hit(Game& g, int i);                 // SCUDO: true if the hit is stopped
@@ -814,3 +921,6 @@ bool cards_layout_ok(Game& g, char* why, int n, bool all = false);   // tests: n
 // game saved also on the console that joins (question, slots, waiting room) fit in their places.
 bool gfx_layout_ok(Game& g, char* why, int n);
 bool join_layout_ok(char* why, int n);
+// Tests (0.6), in the current language: the experience on the end-of-map screen (level, "LIVELLO n!",
+// bar, points, new card) fits in the rows of the table, also with four players.
+bool stats_layout_ok(char* why, int n);

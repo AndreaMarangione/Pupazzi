@@ -93,7 +93,12 @@ static bool settings_default(const SaveData* d) {
   return ok;
 }
 
-static bool game_default(const SaveData* d) { return worlds_default(d) && !d->name[0] && d->nmaps == 0 && d->seconds == 0; }
+static bool no_xp(const SaveData* d) {
+  bool ok = true;
+  for (int h = 0; h < SAVE_HEROES; ++h) ok &= d->xp[h] == 0;
+  return ok;
+}
+static bool game_default(const SaveData* d) { return worlds_default(d) && !d->name[0] && d->nmaps == 0 && d->seconds == 0 && no_xp(d); }
 static bool is_default(const SaveData* d) { return settings_default(d) && game_default(d); }
 
 static const char* const FULL_SET =
@@ -915,6 +920,127 @@ TEST_CASE("19) partita in rete salvata anche su chi si unisce (0.5.6)") {
   EXPECT(a && strstr(buf, line) && save_game_id() == a, "chi crea: la partita prende un'identita' e la tiene");
   put_text(file_in(J, "partita4.sav"), "id=12345\nnome=X\n");
   EXPECT(save_slot_peek(3, &peek) == SAVE_LETTO && peek.id == 0 && !strcmp(peek.name, "X"), "id non valido: riga ignorata");
+}
+
+TEST_CASE("20) esperienza degli eroi (0.6)") {
+  const char* X = dir_of("esp", true);
+  // A save of before 0.6: no experience, and written back without those lines (the file of 0.5.6).
+  EXPECT(load_text(X, FULL_GAME) && game_full(save_data()) && no_xp(save_data()), "salvataggio di prima: nessuna esperienza (livello 1)");
+  save_data()->seconds++;
+  save_write();
+  get_file(save_slot_path(0), buf, sizeof(buf));
+  EXPECT(!strstr(buf, "esperienza") && strstr(buf, "\ntempo=3726\n"), "senza esperienza il file resta quello di prima: nessuna riga esperienza.*");
+  EXPECT(!strcmp(save_hero_id(0), "astro") && !strcmp(save_hero_id(1), "mochi") && !strcmp(save_hero_id(2), "marzio") &&
+             !strcmp(save_hero_id(3), "zolfo") && !strcmp(save_hero_id(SAVE_HEROES), "") && !strcmp(save_hero_id(-1), ""),
+         "eroi nel file: astro, mochi, marzio, zolfo");
+  // Written and read back.
+  save_data()->xp[0] = 1234;
+  save_data()->xp[2] = 5;
+  save_data()->xp[3] = SAVE_XP_MAX;
+  EXPECT(save_write(), "scritto");
+  get_file(save_slot_path(0), buf, sizeof(buf));
+  bool ok = strstr(buf, "\nesperienza.astro=1234\n") && strstr(buf, "\nesperienza.marzio=5\n") && strstr(buf, "\nesperienza.zolfo=999999\n") &&
+            !strstr(buf, "esperienza.mochi") && strstr(buf, "\ntempo=3726\n") < strstr(buf, "\nesperienza.astro=");
+  EXPECT(ok, "esperienza.astro=1234, esperienza.marzio=5, esperienza.zolfo=999999 dopo il resto; chi non ne ha non ha la riga");
+  save_open(X);
+  const SaveData* d = save_data();
+  EXPECT(save_slot_load(0) && d->xp[0] == 1234 && d->xp[1] == 0 && d->xp[2] == 5 && d->xp[3] == SAVE_XP_MAX && game_full(d) == false && d->seconds == 3726,
+         "riletta uguale");
+  SaveData peek;
+  EXPECT(save_slot_peek(0, &peek) == SAVE_LETTO && peek.xp[0] == 1234 && peek.xp[3] == SAVE_XP_MAX, "anche letta a parte (save_slot_peek)");
+  // Out of range, not a number, a hero of a later version, spaces, twice.
+  ok = load_text(X, "versione=2\nesperienza.astro=-5\nesperienza.mochi=1000000\nesperienza.marzio=99999999999999\nesperienza.zolfo=tanta\n"
+                    "esperienza.lesto=77\nesperienza.=3\nesperienza.ASTRO=9\n");
+  d = save_data();
+  EXPECT(ok && d->xp[0] == 0 && d->xp[1] == SAVE_XP_MAX && d->xp[2] == SAVE_XP_MAX && d->xp[3] == 0 && strstr(save_slot_status(), "righe non valide ignorate: 1"),
+         "valori fuori dai limiti riportati tra 0 e 999999; un valore che non e' un numero: riga ignorata");
+  save_data()->seconds = 9;
+  save_write();
+  get_file(save_slot_path(0), buf, sizeof(buf));
+  EXPECT(count_of(buf, "\nesperienza.lesto=77\n") == 1 && count_of(buf, "\nesperienza.=3\n") == 1 && count_of(buf, "\nesperienza.ASTRO=9\n") == 1 &&
+             strstr(buf, "\nesperienza.mochi=999999\n") && !strstr(buf, "esperienza.astro") && !strstr(buf, "esperienza.zolfo"),
+         "un eroe che questa versione non conosce (esperienza.lesto) resta nel file com'era");
+  ok = load_text(X, "esperienza.mochi = 300 \nesperienza.mochi=40\n");
+  EXPECT(ok && save_data()->xp[1] == 40, "con gli spazi va bene; due volte: vale l'ultima");
+  // The game changes the data by hand: brought back into range when written.
+  save_data()->xp[1] = 0xFFFFFFFFu;
+  save_write();
+  get_file(save_slot_path(0), buf, sizeof(buf));
+  EXPECT(save_data()->xp[1] == SAVE_XP_MAX && strstr(buf, "\nesperienza.mochi=999999\n"), "oltre il massimo in memoria: scritto 999999");
+  // In the settings file it is somebody else's key: kept, not read.
+  put_text(file_in(X, "pupazzi.sav"), "versione=2\nesperienza.astro=700\n");
+  save_open(X);
+  save_data()->sfx_vol = 3;
+  save_write();
+  get_file(save_path(), buf, sizeof(buf));
+  EXPECT(no_xp(save_data()) && count_of(buf, "\nesperienza.astro=700\n") == 1, "nelle impostazioni non conta (resta li' com'era)");
+  // A new game starts without; loading another game does not keep the experience of the one before.
+  save_slot_load(0);
+  save_data()->xp[0] = 321;
+  EXPECT(save_slot_new(1) && no_xp(save_data()), "partita nuova: nessuna esperienza");
+  EXPECT(save_slot_load(0) && save_data()->xp[0] == 321 && save_data()->xp[1] == SAVE_XP_MAX, "ricaricata la prima: la sua");
+  // DUPLICA: the copy has the same experience.
+  EXPECT(save_slot_copy(0, 2) && save_slot_peek(2, &peek) == SAVE_LETTO && peek.xp[0] == 321 && peek.xp[1] == SAVE_XP_MAX && peek.xp[2] == 0,
+         "DUPLICA: la copia ha la stessa esperienza");
+  save_game_id();                 // with an identity (played on the network) the copy gets a new one: the experience stays
+  EXPECT(save_slot_copy(0, 3) && save_slot_peek(3, &peek) == SAVE_LETTO && peek.xp[0] == 321 && peek.id && peek.id != save_data()->id,
+         "... anche la copia di una partita giocata in rete (identita' nuova, stessa esperienza)");
+  EXPECT(save_slot_delete(0) && no_xp(save_data()), "eliminata la partita attiva: di nuovo nessuna esperienza in memoria");
+
+  // LAN game saved also on the console that joins: every hero keeps the larger experience.
+  const char* J = dir_of("espj", true);
+  save_open(J);
+  const uint64_t ID = 0x0badc0de12345678ull;
+  save_guest_slot_begin(1, ID, world_of);
+  host_progress(2, 1, "CASA");
+  save_data()->xp[0] = 300;                   // the host's, arrived with START
+  save_data()->xp[1] = 50;
+  save_write();
+  save_data()->xp[0] += 120;                  // a map played together
+  save_data()->xp[1] += 120;
+  save_write();
+  save_guest_end();
+  EXPECT(save_slot_peek(1, &peek) == SAVE_LETTO && peek.xp[0] == 420 && peek.xp[1] == 170 && peek.xp[2] == 0 && no_xp(save_data()),
+         "prima volta: l'esperienza di chi ha creato la partita, con quella guadagnata insieme");
+  // Then played here alone: Mochi and Marzio grow.
+  save_slot_load(1);
+  save_data()->xp[1] = 900;
+  save_data()->xp[2] = 250;
+  save_write();
+  // Next time with the same host, who meanwhile has more of Astro and less of the others.
+  save_guest_slot_begin(1, ID, world_of);
+  host_progress(2, 1, "CASA");
+  save_data()->xp[0] = 1000;
+  save_data()->xp[1] = 170;
+  save_data()->xp[3] = 60;
+  ok = save_data()->xp[2] == 0;               // the game is played with the host's (Marzio at zero)
+  save_write();
+  EXPECT(ok && save_slot_peek(1, &peek) == SAVE_LETTO && peek.xp[0] == 1000 && peek.xp[1] == 900 && peek.xp[2] == 250 && peek.xp[3] == 60,
+         "la stessa partita di nuovo: si gioca con quella di chi crea; nel file ogni eroe tiene la piu' grande");
+  save_data()->xp[1] += 800;                  // Mochi earns enough to pass what this console had
+  save_data()->xp[2] += 100;                  // Marzio not yet
+  save_write();
+  save_guest_end();
+  EXPECT(save_slot_peek(1, &peek) == SAVE_LETTO && peek.xp[0] == 1000 && peek.xp[1] == 970 && peek.xp[2] == 250 && peek.xp[3] == 60,
+         "durante la partita: chi supera quella che c'era la porta avanti, gli altri restano com'erano");
+  // Another game in the same slot: nothing of the old one stays.
+  save_guest_slot_begin(1, 0x1111222233334444ull, world_of);
+  host_progress(1, 1, "ALTRA");
+  save_data()->xp[3] = 10;
+  save_write();
+  save_guest_end();
+  EXPECT(save_slot_peek(1, &peek) == SAVE_LETTO && peek.xp[0] == 0 && peek.xp[1] == 0 && peek.xp[2] == 0 && peek.xp[3] == 10,
+         "un'altra partita al suo posto: l'esperienza di prima non resta");
+  // Joining without saving: the experience of the game of this console is not touched.
+  save_slot_load(0) || save_slot_new(0);
+  save_data()->xp[0] = 44;
+  save_write();
+  save_guest_begin();
+  const bool empty = no_xp(save_data());
+  save_data()->xp[0] = 5000;
+  save_write();
+  save_guest_end();
+  EXPECT(empty && no_xp(save_data()) && save_slot_peek(0, &peek) == SAVE_LETTO && peek.xp[0] == 44, "chi si unisce senza salvare: la sua partita resta com'era");
 }
 
 int main(int argc, char** argv) {

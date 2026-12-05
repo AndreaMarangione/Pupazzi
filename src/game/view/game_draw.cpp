@@ -188,12 +188,14 @@ void push_aim(const Game& g, int i) {
   }
   if (p.charge < pl_special_cost(p)) return;
   // Charged special: where it lands.
+  // With the level cards (0.6): the ring of GRANDE BALZO and of GRANDE TEMPESTA is wider.
   if (cd.aim_sp == AIM_LOB) {
-    const float dist = fmaxf(p.ch == CH_MOCHI ? 1.5f : 2.0f, p.aim_k * cd.sp_range);
+    const float dist = fmaxf(p.ch == CH_MOCHI ? 1.5f : 2.0f, p.aim_k * cd.sp_range), w = pl_sp_w(p);
     const Vec3 t = p.pos + dir_yaw(p.aim_yaw) * dist;
-    push(&M.aim_ring[3], xf_mul(xf_translate(v3(t.x, ground_under(g, v3(t.x, 9.0f, t.z)) , t.z)), xf_scale(cd.sp_w, 1.0f, cd.sp_w)));
+    push(&M.aim_ring[3], xf_mul(xf_translate(v3(t.x, ground_under(g, v3(t.x, 9.0f, t.z)) , t.z)), xf_scale(w, 1.0f, w)));
   } else if (cd.aim_sp == AIM_AREA) {
-    push(&M.aim_ring[3], xf_mul(xf_translate(v3(p.pos.x, y, p.pos.z)), xf_scale(cd.sp_range, 1.0f, cd.sp_range)));
+    const float r = pl_sp_range(p);
+    push(&M.aim_ring[3], xf_mul(xf_translate(v3(p.pos.x, y, p.pos.z)), xf_scale(r, 1.0f, r)));
   }
 }
 
@@ -263,7 +265,7 @@ void push_player(const View& v, const Game& g, int i) {
   }
   if (p.aiming && !p.frozen) push_aim(g, i);
   if (p.blizzard_t > 0) {
-    const float r = CHARS[CH_MARZIO].sp_range;
+    const float r = pl_sp_range(p);          // GRANDE TEMPESTA: wider
     const float k = p.blizzard_t > 20 ? 1.0f : (float)p.blizzard_t / 20.0f;
     push(&M.snow_ring, xf_mul(at(p.pos.x, gy, p.pos.z, (float)g.tick * 0.05f), xf_scale(r * k, 1.0f, r * k)));
   }
@@ -1065,6 +1067,22 @@ void push_world(const View& v, const Game& g) {
       push(shadow(g, 0), xf_translate(v3(c.x, mi.y, c.z)));
     }
   }
+  // Power-ups left by the monsters (0.6): the same coin as out of the crates (it pops up, then bobs
+  // turned towards the camera); in its last seconds it blinks, faster and faster.
+  for (int i = 0; i < MAX_DROPS; ++i) {
+    const Drop& d = g.drop[i];
+    if (!d.alive || !drop_shown(d, g.ui_tick) || !near_view(v, g, d.pos, 1.0f)) continue;
+    const int k = d.pw < NPOWERS ? d.pw : 0;
+    const float ph = (float)g.ui_tick * 0.07f + (float)i * 1.3f + 0.7f;
+    const float u = clampf((float)d.t / (float)DROP_POP, 0.0f, 1.0f);
+    const float y = d.pos.y + 0.85f + 0.1f * d_sin(ph) + 1.2f * u * (1.0f - u) * 2.0f;
+    const float s = (0.4f + 0.6f * u) * 1.35f;
+    const Xform face = xf_mul(xf_rot_x(-v.cam_pitch), xf_rot_y(0.5f * d_sin(ph * 0.8f)));
+    push(&M.pw_coin[k], scaled(xf_mul(xf_translate(v3(d.pos.x, y, d.pos.z)), face), s, s, s));
+    const float r = 0.62f + 0.06f * d_sin(ph * 2.0f);
+    push(&M.pw_ring[k], xf_mul(xf_translate(d.pos), xf_scale(r, 1.0f, r)));
+    push(shadow(g, 0), xf_translate(d.pos));
+  }
   for (int i = 0; i < MAX_BOMBS; ++i) {
     const Bomb& b = g.bo[i];
     if (!b.alive) continue;
@@ -1420,7 +1438,7 @@ void player_bars(const Game& g, Hud* h, const Camera& cam, int i) {
     }
   } else {
     hud_rect(h, x0, y0 + 7.0f, W, 3.0f, ui::OFF);
-    hud_rect(h, x0, y0 + 7.0f, clampf(p.ammo / cd.ammo_max, 0.0f, 1.0f) * W, 3.0f, ac);
+    hud_rect(h, x0, y0 + 7.0f, clampf(p.ammo / pl_ammo_max(p), 0.0f, 1.0f) * W, 3.0f, ac);   // SERBATOIO GRANDE: a bigger bar
   }
   const float cost = pl_special_cost(p);   // SUPER CARICA: the bar fills sooner
   const bool ready = p.charge >= cost;

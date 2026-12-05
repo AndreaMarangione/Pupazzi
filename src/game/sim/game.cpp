@@ -80,6 +80,7 @@ void clear_actors(Game& g) {
   monsters_clear(g);
   memset(g.sh, 0, sizeof(g.sh));
   memset(g.mk, 0, sizeof(g.mk));
+  drops_clear(g);      // 0.6: the power-ups left by the monsters go away with them (zone replayed, map changed)
 }
 
 // Playing alone, fallen with lives left: the zone starts again (the zone's monsters and items from
@@ -170,6 +171,7 @@ void award_stars(Game& g) {
            (got & SAVE_STAR_NO_WIPE) ? "senza-ricominciare" : "", star_count(g.stars_new), WORLD_NAMES[w >= 0 && w < NWORLDS ? w : 0],
            world_giro(w), world_stars(w), 3 * world_maps(w));
   giro_check(g);
+  xp_map_done(g, got);      // 0.6: experience for the map and its stars, then to the heroes (before the end-of-map screen)
   save_write();
 }
 
@@ -439,6 +441,7 @@ void begin_map(Game& g, bool again) {
   level_reset_dynamic(&g.L, -1);
   for (int i = 0; i < LV_MAX_GATES; ++i) g.gate_want[i] = 0.0f;
   g.loop = world_giro(maps_world(g.map_idx)) - 1;   // difficulty: the planet's round
+  levels_map_start(g, again);                       // 0.6: the heroes' levels, fixed until the next start
   for (int i = 0; i < MAX_PLAYERS; ++i) {
     g.lives_kept[i] = -1;
     g.vita_kept[i] = false;
@@ -456,7 +459,7 @@ void begin_map(Game& g, bool again) {
     p.charge = 0.0f;
     p.bombs = 0;
     for (int k = 0; k < NPW_TIMED; ++k) p.pw_t[k] = 0;   // crate power-ups: everyone starts again without them
-    p.hp_max = CHARS[p.ch].hp;
+    p.hp_max = hero_hp(g, p.ch);
     p.joining = false;
     p.lives = START_LIVES;
     p.out = false;
@@ -785,6 +788,7 @@ void game_shutdown(Game& g) {
 }
 
 void game_reset(Game& g) {
+  game_closing(g);       // 0.6: back to the title from a map: what the attempt earned is not lost
   for (int i = 0; i < MAX_PLAYERS; ++i) {
     memset(&g.pl[i], 0, sizeof(Player));
     g.joined[i] = g.ready[i] = false;
@@ -893,6 +897,19 @@ void game_save_loaded(Game& g) {
              world_giro(maps_world(g.map_idx)));
     start_map(g, g.map_idx);
   }
+  // 0.6: the same for the heroes' levels (the quick game read them before the save was there).
+  bool stale = false;
+  for (int ch = 0; ch < NCHARS; ++ch) stale |= lv_in_use(g, ch) != level_of_xp(sd->xp[ch]);
+  if (g.screen == SC_PLAY && g.tick == 0 && stale) {
+    plat_log("salvataggio letto: eroi con altri livelli, la mappa di prova riparte");
+    start_map(g, g.map_idx);
+  }
+}
+
+// The frontend is about to close the game or to reset it: an attempt in progress ends here, and what
+// it earned goes to the heroes (0.6).
+void game_closing(Game& g) {
+  if (g.screen == SC_PLAY) xp_leave(g);
 }
 
 void settings_changed(Game& g) { g.session.settings_dirty = true; }
@@ -900,6 +917,7 @@ void settings_changed(Game& g) { g.session.settings_dirty = true; }
 void stars_late_explorer(Game& g) {
   g.stars_got |= SAVE_STAR_EXPLORER;
   if (!(g.stars_had & SAVE_STAR_EXPLORER)) g.stars_new |= SAVE_STAR_EXPLORER;
+  xp_late_star(g);       // 0.6: the experience of this star too
   if (g.giro_up) {
     // The next round is already open (stars from zero): this star belonged to the finished round.
     plat_log("stella dell'esploratore a mappa finita (mappa %d): il giro %d e' gia' aperto, vale solo per questa volta",
@@ -916,10 +934,6 @@ void game_request_quit(Game& g) { g.session.quit = true; }
 
 bool game_player_active(Game& g, int i) { return i >= 0 && i < MAX_PLAYERS && g.pl[i].active; }
 uint32_t game_player_rgb(int i) { return PLAYER_RGB[i >= 0 && i < MAX_PLAYERS ? i : MAX_PLAYERS]; }
-
-// Hero levels (0.6). Placeholders until the levels are in: everyone at level 1, no experience.
-int hero_level(const Game& g, int ch) { (void)g; (void)ch; return 1; }
-void xp_add(Game& g, int amount) { (void)g; (void)amount; }
 
 uint64_t game_state_hash(Game& g) {
   uint64_t h = 1469598103934665603ull;
@@ -970,7 +984,8 @@ uint64_t game_state_hash(Game& g) {
     for (int i = 0; i < MAX_PLAYERS; ++i) {
       const Player& p = g.pl[i];
       const uint8_t f[2] = { (uint8_t)p.shield, 0 };
-      mix(&p.cards, sizeof(p.cards));
+      const uint32_t cards_lo = (uint32_t)p.cards;     // the cards up to 0.5.6 (the level cards: below, with the levels)
+      mix(&cards_lo, sizeof(cards_lo));
       mix(f, sizeof(f));
       mix(g.offer[i].card, sizeof(g.offer[i].card));
     }
@@ -1006,6 +1021,28 @@ uint64_t game_state_hash(Game& g) {
   }
 
   // --- 0.6: hero levels in use, experience of the attempt, loose power-ups: here ---
+  // Only what differs from a game without levels: at level 1, with no experience earned yet and
+  // nothing on the ground, the hash is the one of 0.5.6.
+  for (int ch = 0; ch < NCHARS; ++ch)
+    if (g.hero_lv[ch] > 1) {
+      const uint8_t lv[2] = { (uint8_t)ch, g.hero_lv[ch] };
+      mix(lv, sizeof(lv));
+    }
+  if (g.xp_run != 0) mix(&g.xp_run, sizeof(g.xp_run));
+  for (int i = 0; i < MAX_DROPS; ++i)
+    if (g.drop[i].alive) {
+      const int di[3] = { i, (int)g.drop[i].pw, g.drop[i].t };
+      mix(di, sizeof(di));
+      mix(&g.drop[i].pos, sizeof(Vec3));
+    }
+  if (cards_enabled(g))
+    for (int i = 0; i < MAX_PLAYERS; ++i) {
+      const uint32_t cards_hi = (uint32_t)(g.pl[i].cards >> 32);     // level cards: the bits beyond 31
+      if (cards_hi) {
+        const uint32_t ch2[2] = { (uint32_t)i, cards_hi };
+        mix(ch2, sizeof(ch2));
+      }
+    }
 
   // The explorer of the capsule.
   const uint8_t pf = g.explorer_free;
@@ -1145,6 +1182,11 @@ static void net_reset_sim(Game& g) {
   g.cards_seq = 0;
   g.boss_thirds = g.boss_card_due = 0;
   tasks_reset(g);
+  // 0.6: no levels in use and no experience earned until the first map (the drops go with load_map_preview).
+  memset(g.hero_lv, 0, sizeof(g.hero_lv));
+  g.xp_run = 0;
+  memset(g.xp_gain, 0, sizeof(g.xp_gain));
+  memset(g.xp_before, 0, sizeof(g.xp_before));
   g.explorer_free = false;
   g.expl_t = -1;
   g.expl_pos = v3(0, 0, 0);
@@ -1217,6 +1259,9 @@ void game_net_end(Game& g, int reason, bool host) {
     if (save_data()->aim[i] < NAIMLEVELS) g.aim_level[i] = save_data()->aim[i];
   char buf[256];
   if (!host) {
+    // 0.6: the LAN game ends in the middle of a map: what the attempt earned goes to the heroes (it
+    // is kept only if the game is saved on this console too: save_guest_end writes it).
+    game_closing(g);
     // This console's saves again, from the title.
     save_guest_end();
     game_reset(g);

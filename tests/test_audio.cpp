@@ -230,7 +230,10 @@ TEST_CASE("3) brani (musica a 7)") {
   const char* dir = g_dir;
   static char text[65536];
   for (int id = 1; id < NMUSIC; ++id) {
-    audio_reset();
+    // Every tune from the state of a console just switched on: the noise of its drums comes from the
+    // same random numbers whatever sound effects were played before (a new effect must not change
+    // what is measured here: the check of the loop point compares jumps between samples).
+    audio_init(RATE);
     silence(RATE);
     audio_clear_stats();
     float loop_s = 0;

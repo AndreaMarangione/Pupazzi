@@ -3261,6 +3261,376 @@ hi सुनहरा भृंग हार गया!
 # Esperienza e livelli a fine mappa e in CHI GIOCA?, le dodici carte di livello.
 # I testi di questa parte vanno qui sotto, prima della sezione dopo.
 
+# Fine mappa, nella riga di ogni giocatore: sopra il blocco dell'esperienza (S12, al massimo 192
+# pixel); il livello dell'eroe accanto alla barra (S13) e, quando sale, in un'etichetta (B11): con
+# il numero stanno in 94 pixel; sopra il nome della carta appena sbloccata (B10, 192 pixel)
+it ESPERIENZA
+en EXPERIENCE
+es EXPERIENCIA
+pt EXPERIÊNCIA
+zh 经验
+ja 経験値
+hi अनुभव
+
+it LIV. %d
+en LV. %d
+es NIV. %d
+pt NÍV. %d
+zh %d级
+ja Lv.%d
+hi स्तर %d
+
+it LIVELLO %d!
+en LEVEL %d!
+es ¡NIVEL %d!
+pt NÍVEL %d!
+zh %d级！
+ja レベル%d！
+hi स्तर %d!
+
+it NUOVA CARTA:
+en NEW CARD:
+es NUEVA CARTA:
+pt NOVA CARTA:
+zh 新卡牌：
+ja 新しいカード：
+hi नया कार्ड:
+
+# Carte di livello (0.6): tre per eroe, ai livelli 3, 6 e 9. Nomi (S15, S13 nei riquadri stretti di
+# 4 giocatori; a fine mappa S13 in 192 pixel), descrizioni e, dove servono, descrizioni brevi per i
+# riquadri stretti, come le altre carte. Astro:
+it RAFFICA LUNGA
+en LONG BURST
+es RÁFAGA LARGA
+pt RAJADA LONGA
+zh 长连射
+ja ロングバースト
+hi लंबी बौछार
+
+it il fucilone spara raffiche di 4 colpi invece di 3
+en the shotgun fires bursts of 4 shots instead of 3
+es la escopeta dispara ráfagas de 4 tiros en vez de 3
+pt a caçadeira dispara rajadas de 4 tiros em vez de 3
+zh 霰弹枪每次连射4发，而不是3发
+ja ショットガンが3連射から4連射になる
+hi शॉटगन 3 की जगह 4 शॉट की बौछार करती है
+
+it raffiche di 4 colpi invece di 3
+en bursts of 4 shots instead of 3
+es ráfagas de 4 tiros en vez de 3
+pt rajadas de 4 tiros em vez de 3
+zh 每次连射4发，而不是3发
+ja 3連射が4連射になる
+hi 3 की जगह 4 शॉट की बौछार
+
+it QUARTO RAZZO
+en FOURTH ROCKET
+es CUARTO COHETE
+pt QUARTO FOGUETE
+zh 第四枚火箭
+ja 4発目のロケット
+hi चौथा रॉकेट
+
+it lo speciale lancia 4 razzi a ricerca invece di 3
+en your special fires 4 homing rockets instead of 3
+es tu especial lanza 4 cohetes guiados en vez de 3
+pt o teu especial lança 4 foguetes guiados em vez de 3
+zh 必杀技发射4枚追踪火箭，而不是3枚
+ja 必殺技の追尾ロケットが3発から4発になる
+hi स्पेशल 3 की जगह 4 पीछा करने वाले रॉकेट छोड़ता है
+
+it lo speciale lancia 4 razzi
+en your special fires 4 rockets
+es tu especial lanza 4 cohetes
+pt o teu especial lança 4 foguetes
+zh 必杀技发射4枚火箭
+ja 必殺技のロケットが4発になる
+hi स्पेशल 4 रॉकेट छोड़ता है
+
+it COLPI ESPLOSIVI
+en EXPLOSIVE SHOTS
+es TIRO EXPLOSIVO
+pt TIRO EXPLOSIVO
+zh 爆裂弹
+ja 爆発ショット
+hi विस्फोटक शॉट
+
+it ogni colpo del fucilone esplode: 40% dei danni ai mostri vicini
+en every shotgun shot explodes: 40% of its damage to nearby monsters
+es cada tiro de la escopeta explota: 40% del daño a los monstruos cercanos
+pt cada tiro da caçadeira explode: 40% do dano aos monstros próximos
+zh 霰弹枪的每发子弹都会爆炸：对附近怪物造成40%伤害
+ja ショットガンの弾が爆発：近くのモンスターに40%のダメージ
+hi शॉटगन का हर शॉट फटता है: पास के राक्षसों को 40% नुकसान
+
+it i colpi esplodono: 40% dei danni ai mostri vicini
+en shots explode: 40% damage to nearby monsters
+es los tiros explotan: 40% del daño a los monstruos cercanos
+pt os tiros explodem: 40% do dano aos monstros próximos
+zh 子弹会爆炸：对附近怪物造成40%伤害
+ja 弾が爆発：近くのモンスターに40%ダメージ
+hi शॉट फटते हैं: पास के राक्षसों को 40% नुकसान
+
+# Nomi più corti per i riquadri stretti (3 e 4 giocatori), quando quello intero non ci sta
+it 4 RAZZI
+en 4 ROCKETS
+es 4 COHETES
+pt 4 FOGUETES
+zh 4枚火箭
+ja ロケット4発
+hi 4 रॉकेट
+
+it ESPLOSIVI
+en EXPLOSIVE
+es EXPLOSIVO
+pt EXPLOSIVO
+zh 爆裂
+ja 爆発
+hi विस्फोटक
+
+it 7 SCHEGGE
+en 7 SHARDS
+es 7 ESQUIRLAS
+pt 7 ESTILHAÇOS
+zh 7片碎片
+ja かけら7つ
+hi 7 टुकड़े
+
+it GELO
+en FREEZE
+es HIELO
+pt GELO
+zh 冰冻
+ja フリーズ
+hi ठंड
+
+it TEMPESTA
+en STORM
+es TORMENTA
+pt TEMPESTADE
+zh 风暴
+ja ストーム
+hi तूफ़ान
+
+it SERBATOIO
+en TANK
+es DEPÓSITO
+pt DEPÓSITO
+zh 燃料箱
+ja タンク
+hi टंकी
+
+it 7 BOLLE
+en 7 BUBBLES
+es 7 BURBUJAS
+pt 7 BOLHAS
+zh 7个熔岩泡
+ja 泡7つ
+hi 7 बुलबुले
+
+# Mochi
+it SETTE SCHEGGE
+en SEVEN SHARDS
+es SIETE ESQUIRLAS
+pt SETE ESTILHAÇOS
+zh 七片碎片
+ja かけら7つ
+hi सात टुकड़े
+
+it ogni colpo lancia 7 schegge di luna invece di 5
+en every shot throws 7 moon shards instead of 5
+es cada disparo lanza 7 esquirlas lunares en vez de 5
+pt cada disparo lança 7 estilhaços lunares em vez de 5
+zh 每次攻击发射7片月之碎片，而不是5片
+ja 月のかけらが1回に5つから7つになる
+hi हर शॉट में 5 की जगह चाँद के 7 टुकड़े
+
+it 7 schegge per colpo invece di 5
+en 7 shards per shot instead of 5
+es 7 esquirlas por disparo en vez de 5
+pt 7 estilhaços por disparo em vez de 5
+zh 每次攻击7片碎片，而不是5片
+ja かけらが5つから7つになる
+hi हर शॉट में 5 की जगह 7 टुकड़े
+
+it GRANDE BALZO
+en BIG LEAP
+es GRAN SALTO
+pt GRANDE SALTO
+zh 大跃击
+ja ビッグジャンプ
+hi बड़ी छलांग
+
+it lo schianto del salto lunare è più largo del 40%
+en the slam of your moon leap is 40% wider
+es el impacto del salto lunar es un 40% más ancho
+pt o impacto do salto lunar é 40% mais largo
+zh 月跃落地冲击的范围扩大40%
+ja 月面ジャンプの着地の衝撃が40%広くなる
+hi चाँद-छलांग का धमाका 40% ज़्यादा चौड़ा
+
+it lo schianto del salto: 40% più largo
+en your leap's slam: 40% wider
+es el impacto del salto: 40% más ancho
+pt o impacto do salto: 40% mais largo
+zh 月跃冲击范围+40%
+ja ジャンプの衝撃が40%広くなる
+hi छलांग का धमाका 40% चौड़ा
+
+it ANELLO DOPPIO
+en DOUBLE RING
+es ANILLO DOBLE
+pt ANEL DUPLO
+zh 双重环
+ja ダブルリング
+hi दोहरा घेरा
+
+it il salto lunare lancia 18 schegge invece di 12
+en your moon leap throws 18 shards instead of 12
+es el salto lunar lanza 18 esquirlas en vez de 12
+pt o salto lunar lança 18 estilhaços em vez de 12
+zh 月跃发射18片碎片，而不是12片
+ja 月面ジャンプのかけらが12個から18個になる
+hi चाँद-छलांग 12 की जगह 18 टुकड़े फेंकती है
+
+it il salto lancia 18 schegge
+en your leap throws 18 shards
+es el salto lanza 18 esquirlas
+pt o salto lança 18 estilhaços
+zh 月跃发射18片碎片
+ja ジャンプのかけらが18個になる
+hi छलांग 18 टुकड़े फेंकती है
+
+# Marzio
+it GELO PROFONDO
+en DEEP FREEZE
+es HIELO PROFUNDO
+pt GELO PROFUNDO
+zh 深度冰冻
+ja ディープフリーズ
+hi गहरी ठंड
+
+it il tuo ghiaccio rallenta i mostri del 60% invece del 40%
+en your ice slows monsters by 60% instead of 40%
+es tu hielo frena a los monstruos un 60% en vez de un 40%
+pt o teu gelo abranda os monstros 60% em vez de 40%
+zh 你的冰球使怪物减速60%，而不是40%
+ja 氷がモンスターを40%ではなく60%遅くする
+hi तुम्हारी बर्फ़ राक्षसों को 40% की जगह 60% धीमा करती है
+
+it il ghiaccio rallenta del 60%
+en your ice slows by 60%
+es tu hielo frena un 60%
+pt o teu gelo abranda 60%
+zh 冰球减速60%
+ja 氷で60%遅くする
+hi बर्फ़ 60% धीमा करती है
+
+it GRANDE TEMPESTA
+en BIG STORM
+es GRAN TORMENTA
+pt GRANDE TEMPESTADE
+zh 大风暴
+ja ビッグストーム
+hi बड़ा तूफ़ान
+
+it la tempesta gelata è più larga del 30%
+en your frozen storm is 30% wider
+es la tormenta helada es un 30% más ancha
+pt a tempestade gelada é 30% mais larga
+zh 冰冻沙暴的范围扩大30%
+ja 凍てつく砂嵐が30%広くなる
+hi जमा हुआ तूफ़ान 30% ज़्यादा चौड़ा
+
+it QUARTA PALLA
+en FOURTH BALL
+es CUARTA BOLA
+pt QUARTA BOLA
+zh 第四颗冰球
+ja 4発目の氷弾
+hi चौथा गोला
+
+it ogni colpo lancia 4 palle di ghiaccio invece di 3
+en every shot throws 4 ice balls instead of 3
+es cada disparo lanza 4 bolas de hielo en vez de 3
+pt cada disparo lança 4 bolas de gelo em vez de 3
+zh 每次攻击发射4颗冰球，而不是3颗
+ja 氷の弾が1回に3発から4発になる
+hi हर शॉट में 3 की जगह बर्फ़ के 4 गोले
+
+it 4 palle di ghiaccio per colpo
+en 4 ice balls per shot
+es 4 bolas de hielo por disparo
+pt 4 bolas de gelo por disparo
+zh 每次攻击4颗冰球
+ja 氷の弾が4発になる
+hi हर शॉट में बर्फ़ के 4 गोले
+
+# Zolfo
+it SERBATOIO GRANDE
+en BIG TANK
+es DEPÓSITO GRANDE
+pt DEPÓSITO GRANDE
+zh 大燃料箱
+ja ビッグタンク
+hi बड़ी टंकी
+
+it la barra della fiamma è più grande del 50%, subito piena
+en your flame bar is 50% bigger, and full right away
+es la barra de la llama es un 50% más grande, llena al momento
+pt a barra da chama é 50% maior, cheia de imediato
+zh 火焰槽容量增加50%，立即充满
+ja 炎のゲージが50%大きくなり、すぐに満タン
+hi लौ का बार 50% बड़ा, तुरंत पूरा
+
+it barra della fiamma +50%, subito piena
+en flame bar +50%, full right away
+es barra de la llama +50%, llena al momento
+pt barra da chama +50%, cheia de imediato
+zh 火焰槽+50%，立即充满
+ja 炎のゲージ+50%、すぐに満タン
+hi लौ का बार +50%, तुरंत पूरा
+
+it SETTE BOLLE
+en SEVEN BUBBLES
+es SIETE BURBUJAS
+pt SETE BOLHAS
+zh 七个熔岩泡
+ja 溶岩の泡7つ
+hi सात बुलबुले
+
+it l'eruzione lancia 7 bolle di lava invece di 5
+en your eruption throws 7 lava bubbles instead of 5
+es la erupción lanza 7 burbujas de lava en vez de 5
+pt a erupção lança 7 bolhas de lava em vez de 5
+zh 喷发射出7个熔岩泡，而不是5个
+ja 噴火の溶岩の泡が5つから7つになる
+hi ज्वालामुखी 5 की जगह लावा के 7 बुलबुले फेंकता है
+
+it l'eruzione lancia 7 bolle
+en your eruption throws 7 bubbles
+es la erupción lanza 7 burbujas
+pt a erupção lança 7 bolhas
+zh 喷发射出7个熔岩泡
+ja 噴火の泡が7つになる
+hi ज्वालामुखी 7 बुलबुले फेंकता है
+
+it FIAMMA LUNGA
+en LONG FLAME
+es LLAMA LARGA
+pt CHAMA LONGA
+zh 长火焰
+ja ロングフレイム
+hi लंबी लौ
+
+it la fiamma arriva il 30% più lontano
+en your flame reaches 30% farther
+es la llama llega un 30% más lejos
+pt a chama chega 30% mais longe
+zh 火焰射程+30%
+ja 炎が30%遠くまでとどく
+hi लौ 30% ज़्यादा दूर तक जाती है
+
 
 
 # === 0.6: menu dei pianeti, eroi da sbloccare ===================================================
@@ -3402,12 +3772,5 @@ zh 击败%2$s的首领后解锁%1$s
 ja %2$sのボスを倒すと%1$sが解放
 hi %2$s के बॉस को हराने पर %1$s मिलेगा
 
-# livello dell'eroe, etichetta accanto al nome (B12) e nel riquadro del giocatore (B10, al massimo
-# 49 pixel con il livello 10)
-it LIV. %d
-en LV. %d
-es NIV. %d
-pt NÍV. %d
-zh %d级
-ja Lv.%d
-hi स्तर %d
+# (il livello dell'eroe, "LIV. %d", è nella sezione dei livelli: in CHI GIOCA? sta accanto al nome, B12,
+# e nel riquadro del giocatore, B10, in al massimo 49 pixel con il livello 10)

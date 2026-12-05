@@ -28,7 +28,7 @@ SRC := src/platform/core.cpp src/game/sim/game.cpp src/game/view/game_draw.cpp s
        src/game/screens/slots.cpp src/game/screens/name.cpp src/game/screens/language.cpp src/game/screens/lan.cpp \
        src/game/screens/mode.cpp src/game/screens/map_select.cpp src/game/screens/chars.cpp src/game/screens/stats.cpp \
        src/game/screens/pause.cpp src/game/screens/cards.cpp \
-       src/game/sim/bot.cpp src/game/sim/cards.cpp src/game/sim/level.cpp src/game/view/level_mesh.cpp \
+       src/game/sim/bot.cpp src/game/sim/cards.cpp src/game/sim/levels.cpp src/game/sim/level.cpp src/game/view/level_mesh.cpp \
        src/game/sim/maps.cpp src/game/view/models.cpp src/engine/swr.cpp src/engine/glr.cpp src/engine/hud.cpp \
        src/engine/ui.cpp src/engine/lang.cpp src/engine/mesh.cpp src/platform/plat.cpp src/game/save.cpp \
        src/engine/audio.cpp src/platform/sysinfo.cpp src/net/net.cpp
@@ -67,7 +67,7 @@ CHECK_ARM32 = @if command -v readelf >/dev/null 2>&1; then \
 	  done; fi
 
 TESTS := build/native/test_lang build/native/test_sys build/native/test_netin build/native/test_raster build/native/test_aim \
-         build/native/test_save build/native/test_rules build/native/test_maps build/native/test_boss build/native/test_menus build/native/test_tasks
+         build/native/test_save build/native/test_rules build/native/test_maps build/native/test_boss build/native/test_menus build/native/test_tasks build/native/test_levels
 
 .PHONY: all native tools tests console arm32 arm64 pc clang hosts-arm dist test test-gl test-audio test-net test-remote clean
 all: native tools tests
@@ -164,6 +164,11 @@ build/native/test_menus: tests/test_menus.cpp $(GAME_SRC) src/engine/swr.cpp $(G
 build/native/test_tasks: tests/test_tasks.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN) $(TEST_DEPS)
 	$(CXX) $(TESTFLAGS) -o $@ tests/test_tasks.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN) $(TEST_MAIN) -lm -lpthread
 
+# Hero levels, level cards and power-ups left by the monsters (0.6): the game without a frontend
+# plus the software renderer (with --immagini it writes the end-of-map screens).
+build/native/test_levels: tests/test_levels.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN) $(TEST_DEPS)
+	$(CXX) $(TESTFLAGS) -o $@ tests/test_levels.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN) $(TEST_MAIN) -lm -lpthread
+
 # Language tests (0.5.3): texts, glyphs, line breaks.
 build/native/test_lang: tests/test_lang.cpp src/engine/lang.cpp src/engine/hud.cpp src/engine/ui.cpp src/game/save.cpp src/platform/plat.cpp $(TEST_DEPS)
 	$(CXX) $(TESTFLAGS) -o $@ tests/test_lang.cpp src/engine/lang.cpp src/engine/hud.cpp src/engine/ui.cpp src/game/save.cpp src/platform/plat.cpp $(TEST_MAIN) -lm -lpthread
@@ -194,6 +199,7 @@ test: native tools tests
 	./build/native/test_boss
 	./build/native/test_menus
 	./build/native/test_tasks
+	./build/native/test_levels
 	./build/native/host build/native/pupazzi_libretro.so --frames 120 --quiet
 
 # Sound tests: every effect and every tune in build/wav (levels, peaks, time per frame).

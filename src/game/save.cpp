@@ -25,6 +25,8 @@ const char* const GAME_HEADER =
     "# Pupazzi: una partita. Cancella il file (o eliminala dal gioco) per liberare il posto.\n"
     "# giro.PIANETA: giro del pianeta; mappe.PIANETA: sue mappe aperte, in ordine; tempo: secondi di gioco\n"
     "# stelle.MAPPA: stelle del giro in corso, somma di 1 (finita), 2 (esploratore salvato), 4 (senza ricominciare la mappa)\n";
+// (The experience of the heroes, esperienza.EROE since 0.6, is not explained in the header: the
+// header stays the one of 0.5.6, so the files of the games without experience do not change.)
 const int LINE_LEN = 256;           // longer lines (newline included): invalid
 const int MAX_EXTRA = 64;           // unknown keys kept
 const int MAX_READ = 256 * 1024;    // of a bigger file (not a save) only the beginning is read
@@ -33,6 +35,8 @@ const uint32_t MAX_SECONDS = 999999999u;
 // Planets in travel order (WORLD_* in level.h) and languages in the order of LANG_* (lang.h).
 const char* const WORLD_ID[SAVE_WORLDS] = { "terra", "luna", "marte", "venere", "mercurio", "giove", "saturno", "urano", "nettuno" };
 const char* const LANG_ID[SAVE_LANGS] = { "it", "en", "es", "pt", "zh", "ja", "hi" };
+// Heroes in the order of CH_* (game.h): the keys esperienza.<hero> (0.6).
+const char* const HERO_ID[SAVE_HEROES] = { "astro", "mochi", "marzio", "zolfo" };
 
 enum Kind { K_SETTINGS, K_GAME };
 
@@ -92,6 +96,7 @@ void defaults_game(SaveData* d) {
   d->nmaps = 0;
   memset(d->maps, 0, sizeof(d->maps));
   d->seconds = 0;
+  for (int h = 0; h < SAVE_HEROES; ++h) d->xp[h] = 0;
 }
 
 void defaults(SaveData* d) {
@@ -138,6 +143,14 @@ int world_key(const char* k, const char* prefix) {
   if (strncmp(k, prefix, n)) return -1;
   for (int w = 0; w < SAVE_WORLDS; ++w)
     if (!strcmp(k + n, WORLD_ID[w])) return w;
+  return -1;
+}
+
+// Hero of the key "esperienza.hero" (-1 if it is not one of the heroes of this version).
+int hero_key(const char* k) {
+  if (strncmp(k, "esperienza.", 11)) return -1;
+  for (int h = 0; h < SAVE_HEROES; ++h)
+    if (!strcmp(k + 11, HERO_ID[h])) return h;
   return -1;
 }
 
@@ -334,7 +347,7 @@ void read_line(Reader* r, char* s, bool broken) {
       return;
     }
   } else {
-    const int wm = world_key(k, "mappe."), wg = world_key(k, "giro.");
+    const int wm = world_key(k, "mappe."), wg = world_key(k, "giro."), hx = hero_key(k);
     if (!strcmp(k, "nome")) {
       if (clean_name(d.name, v)) r->ok++;
       else r->bad++;
@@ -358,6 +371,7 @@ void read_line(Reader* r, char* s, bool broken) {
       return;
     }
     if (!strcmp(k, "tempo")) { uv = &d.seconds; hi = (long)MAX_SECONDS; }
+    else if (hx >= 0) { uv = &d.xp[hx]; hi = (long)SAVE_XP_MAX; }      // a hero of a later version: kept below, unknown
     else if (wm >= 0) { bv = &d.maps_open[wm]; lo = wm == 0 ? 1 : 0; hi = 99; }
     else if (wg >= 0) { bv = &d.giro[wg]; lo = 1; hi = SAVE_GIRO_MAX; }
     else if (!strncmp(k, "stelle.", 7) && valid_id(k + 7) && (find_map_in(d, k + 7) || d.nmaps < SAVE_MAX_MAPS)) {
@@ -456,6 +470,11 @@ int serialize(const File* f, SaveData& d, char* buf, int cap) {
       if (valid_id(m.id)) put(&o, "stelle.%s=%d\n", m.id, m.stars);
     }
     put(&o, "tempo=%u\n", d.seconds);
+    // 0.6: the experience of the heroes that have some (a game without it keeps the file of 0.5.6).
+    for (int h = 0; h < SAVE_HEROES; ++h) {
+      if (d.xp[h] > SAVE_XP_MAX) d.xp[h] = SAVE_XP_MAX;
+      if (d.xp[h] > 0) put(&o, "esperienza.%s=%u\n", HERO_ID[h], d.xp[h]);
+    }
   }
   for (int i = 0; i < f->nextra; ++i) put(&o, "%s\n", f->extra[i]);
   return o.n < cap - 1 ? o.n : -1;
@@ -755,6 +774,7 @@ void save_set_stars(const char* map_id, uint8_t bits) {
 
 const char* save_world_id(int w) { return w >= 0 && w < SAVE_WORLDS ? WORLD_ID[w] : ""; }
 const char* save_lang_id(int l) { return l >= 0 && l < SAVE_LANGS ? LANG_ID[l] : ""; }
+const char* save_hero_id(int h) { return h >= 0 && h < SAVE_HEROES ? HERO_ID[h] : ""; }
 
 // LAN game saved on a console that joins (0.5.6): the slot as it was, when it held the same game
 // (what it has more is kept at every write), and the planet of a map.
@@ -785,6 +805,9 @@ const SaveData& merged(const SaveData& d) {
     SaveMap* s = add_map_in(m, g_base.maps[i].id);
     if (s) s->stars |= g_base.maps[i].stars;
   }
+  // 0.6: every hero keeps the larger experience (what it earned here alone is not lost).
+  for (int h = 0; h < SAVE_HEROES; ++h)
+    if (g_base.xp[h] > m.xp[h]) m.xp[h] = g_base.xp[h];
   return m;
 }
 

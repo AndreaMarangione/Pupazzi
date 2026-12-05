@@ -55,6 +55,9 @@
 //                          .txt): sum of 1 (finished), 2 (explorer rescued), 4 (without restarting
 //                          the map from the start); 0 after a new round
 //   tempo=3600             seconds of play (since 0.5.3)
+//   esperienza.astro=1234  (since 0.6) experience of the hero, from 0 to 999999 (the level comes from
+//                          it: game/sim/levels.cpp); heroes in lowercase, in the order of CH_* in game.h:
+//                          astro, mochi, marzio, zolfo. Only the heroes that have some are written
 // Planets are written in lowercase, in the order of WORLD_* in level.h: terra, luna, marte, venere,
 // mercurio, giove, saturno, urano, nettuno; the file holds Earth and the planets already reached.
 //
@@ -85,6 +88,8 @@
 #define SAVE_NAME_LEN 13            // name of a game: at most 12 characters (save_name_char)
 #define SAVE_CAM_STEPS 2            // camera distance and pitch: from -2 to 2
 #define SAVE_MARGIN_MAX 4           // TV margin: from 0 to 4
+#define SAVE_HEROES 4               // heroes with their experience, like NCHARS in game.h (0.6)
+#define SAVE_XP_MAX 999999u         // experience of a hero: from 0 to this
 
 // Stars of a map: finished, explorer rescued, without restarting the map from the start.
 enum { SAVE_STAR_DONE = 1, SAVE_STAR_EXPLORER = 2, SAVE_STAR_NO_WIPE = 4 };
@@ -115,6 +120,7 @@ struct SaveData {
   int nmaps;                        // maps with stars (those not listed have 0 stars)
   SaveMap maps[SAVE_MAX_MAPS];
   uint32_t seconds;                 // play time
+  uint32_t xp[SAVE_HEROES];         // esperienza.<hero>: experience of each hero (0.6), up to SAVE_XP_MAX
 };
 
 // Remembers the directory and reads pupazzi.sav if present: missing -> default values (SAVE_NUOVO);
@@ -138,6 +144,8 @@ void save_add_stars(const char* map_id, uint8_t bits);
 void save_set_stars(const char* map_id, uint8_t bits);
 // Name of planet w in the file ("terra", "luna"...; "" out of range).
 const char* save_world_id(int w);
+// Name of hero h in the file ("astro", "mochi"...; "" out of range).
+const char* save_hero_id(int h);
 // Writes the settings and the active game (brings the values in memory back into range). true if
 // the files are up to date.
 bool save_write(void);
@@ -179,7 +187,8 @@ void save_guest_end(void);
 // then save_write). If slot i already holds the same game (the same id), at every write the planets
 // where it had got further (played here alone) stay as they were: a later round wins whole (maps,
 // round, stars of that planet's maps, which world_of tells), in the same round the open maps are
-// the most and the stars add up; its play time goes on. Otherwise slot i is overwritten.
+// the most and the stars add up; every hero keeps the larger experience (0.6); its play time goes
+// on. Otherwise slot i is overwritten.
 // save_guest_end writes it one last time.
 void save_guest_slot_begin(int i, uint64_t id, int (*world_of)(const char* map_id));
 // (0.5.6) Identity of the active game (it gets one, and is written, if it has none); 0 without an

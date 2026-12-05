@@ -7,7 +7,7 @@
 #   sh tests/test_net.sh            all the tests (a few minutes)
 #   sh tests/test_net.sh perdite    only that one (tre_console perdite scollegamento caduta
 #                                   chi_crea_esce rifiuto fine_al_titolo quattro_console progressi
-#                                   mappa_intera menu storia_prima salva_anche_qui)
+#                                   mappa_intera menu storia_prima salva_anche_qui livelli)
 #   TEMPO=60 sh tests/test_net.sh   frames per second of each copy (120: twice the real rate)
 #   BASE=57010 sh tests/test_net.sh first UDP port, to run two of these at the same time on one machine
 set -u
@@ -194,17 +194,26 @@ if want quattro_console; then
   for x in b c d; do same "$D/a" "$D/$x" 2200; done
 fi
 
-# 9) The progress is the host's (here round 2 of Earth): the other consoles play with it.
+# 9) The progress is the host's (here round 2 of Earth; since 0.6 the experience of its heroes too:
+# Astro at level 3, Mochi at level 6): the other consoles play with it, whatever they have in their
+# own saves.
 if want progressi; then
   say "9) i progressi di chi crea la partita"
   D=$OUT/progressi; P=PUPAZZI_RETE_PORTA=$((BASE + 80))
   start "$D/a" 1500 $P $BOT PUPAZZI_RETE=crea:1
-  printf 'versione=2\nnome=CASA\nmappe.terra=4\ngiro.terra=2\nstelle.terra2=7\n' > "$D/a/partita1.sav"
+  printf 'versione=2\nnome=CASA\nmappe.terra=4\ngiro.terra=2\nstelle.terra2=7\nesperienza.astro=600\nesperienza.mochi=2100\n' > "$D/a/partita1.sav"
   sleep 0.3
   start "$D/b" 1400 $P $BOT PUPAZZI_RETE=unisciti
+  printf 'versione=2\nnome=MIA\nesperienza.astro=5400\nesperienza.zolfo=5400\n' > "$D/b/partita1.sav"
+  cp "$D/b/partita1.sav" "$D/b/prima.sav"
   wait_all
   has "$D/a" "=== mappa 1: Le Piramidi (TERRA, giro 2) ===" "chi crea gioca al giro 2"
   has "$D/b" "=== mappa 1: Le Piramidi (TERRA, giro 2) ===" "... e anche l'altra console"
+  has "$D/a" "livelli degli eroi in questa mappa: ASTRO 3, MOCHI 6, MARZIO 1, ZOLFO 1" "chi crea gioca con i livelli dei suoi eroi (Astro 3, Mochi 6)"
+  has "$D/b" "livelli degli eroi in questa mappa: ASTRO 3, MOCHI 6, MARZIO 1, ZOLFO 1" "... e l'altra console con gli stessi, non con i suoi (Astro e Zolfo al 10)"
+  hasnt "$D/b" "livelli degli eroi in questa mappa: ASTRO 10" "l'esperienza della console che si unisce non conta"
+  if cmp -s "$D/b/partita1.sav" "$D/b/prima.sav"; then ok "il salvataggio della console che si unisce resta com'era"
+  else bad "il salvataggio della console che si unisce e' cambiato"; fi
   same "$D/a" "$D/b" 1100
 fi
 
@@ -240,6 +249,27 @@ if want mappa_intera; then
   else bad "la console d: posto 2 con id '$idd' e stelle '$sd' (chi l'ha creata: '$ida', '$sa')"; fi
   if [ ! -f "$D/b/partita2.sav" ] && [ ! -f "$D/c/partita2.sav" ]; then ok "le console b e c non l'hanno salvata"
   else bad "le console b o c hanno un salvataggio 2"; fi
+  # 0.6: the experience of the finished map goes to the four heroes, the same on every console, and
+  # it is saved like the stars (on the host and on the console that saves the game too). The map
+  # that follows is left by each console at a frame of its own, with the heroes still in the game
+  # there: that part can differ, and every console saves what it gave (the last total in its log).
+  xp4() { log "$1" | grep -a "esperienza: " | head -4 | sed 's/.*esperienza: //' | tr '\n' ';'; }
+  ea=$(xp4 "$D/a"); ec=$(xp4 "$D/c"); ed=$(xp4 "$D/d")
+  if [ "$(printf '%s' "$ea" | tr -cd ';' | wc -c)" -eq 4 ] && [ "$ea" = "$ec" ] && [ "$ea" = "$ed" ]; then
+    ok "mappa finita: ogni console ha dato ai quattro eroi la stessa esperienza ($(printf '%s' "$ea" | cut -d';' -f1), ...)"
+  else bad "esperienza della mappa finita diversa tra le console: '$ea', '$ec' e '$ed'"; fi
+  for x in a d; do
+    if [ $x = a ]; then f="$D/a/partita1.sav"; else f="$D/d/partita2.sav"; fi
+    w=""; n=0
+    for h in astro mochi marzio zolfo; do
+      H=$(printf '%s' $h | tr a-z A-Z)
+      t=$(log "$D/$x" | grep -a "esperienza: $H +" | tail -1 | sed 's/.*(\([0-9]*\)).*/\1/')
+      v=$(sed -n "s/^esperienza\.$h=//p" "$f" 2>/dev/null)
+      if [ -n "$t" ] && [ "$t" = "$v" ] && [ "$v" -gt 0 ]; then n=$((n + 1)); else w="$w $h: registro '$t', salvataggio '$v';"; fi
+    done
+    if [ $n -eq 4 ]; then ok "console $x: l'esperienza data ai quattro eroi e' nel salvataggio ($(grep '^esperienza\.' "$f" | sort | tr '\n' ' '))"
+    else bad "console $x: esperienza nel salvataggio diversa da quella data:$w"; fi
+  done
 fi
 
 # 11) From the menus, with the buttons: the host (title, GIOCO IN RETE, CREA, free slot, name, A to
@@ -320,6 +350,44 @@ if want salva_anche_qui; then
   ch=0; for k in 1 2 3 4; do cmp -s "$D/d/partita$k.sav" "$D/d/prima$k.sav" || ch=1; done
   if [ $ch = 0 ]; then ok "d (posti pieni, nessun posto dato): non la salva"; else bad "d: un salvataggio e' cambiato"; fi
   for x in b c d; do same "$D/a" "$D/$x" 1100; done
+fi
+
+# 14) (0.6) Hero levels, level cards and power-ups left by the monsters: the host's heroes are at
+# high levels (more health and damage, their level cards among those offered); the other console has
+# a save of its own with other levels. The game must stay the same frame by frame.
+if want livelli; then
+  say "14) livelli degli eroi, carte di livello e bonus dai mostri"
+  D=$OUT/livelli; P=PUPAZZI_RETE_PORTA=$((BASE + 130))
+  start "$D/a" 5400 $P $BOT PUPAZZI_RETE=crea:2
+  printf 'versione=2\nnome=CASA\nesperienza.astro=4400\nesperienza.mochi=5400\nesperienza.marzio=2000\n' > "$D/a/partita1.sav"
+  sleep 0.3
+  start "$D/b" 5300 $P $BOT PUPAZZI_RETE=unisciti+salva
+  printf 'versione=2\nnome=MIA\nesperienza.marzio=5400\n' > "$D/b/partita1.sav"
+  sleep 0.3
+  start "$D/c" 5300 $P $BOT PUPAZZI_RETE=unisciti
+  wait_all
+  has "$D/a" "si comincia con 3 console" "si comincia in tre"
+  for x in a b c; do has "$D/$x" "livelli degli eroi in questa mappa: ASTRO 9, MOCHI 10, MARZIO 6, ZOLFO 1" "livelli di chi ha creato la partita ($x)"; done
+  same "$D/a" "$D/b" 4800
+  same "$D/a" "$D/c" 4800
+  for x in a b c; do hasnt "$D/$x" "ERRORE" "nessun errore ($x)"; done
+  la=$(log "$D/a" | grep -a -c "prende la carta \(RAFFICA LUNGA\|QUARTO RAZZO\|COLPI ESPLOSIVI\|SETTE SCHEGGE\|GRANDE BALZO\|ANELLO DOPPIO\|GELO PROFONDO\|GRANDE TEMPESTA\)")
+  lb=$(log "$D/b" | grep -a -c "prende la carta \(RAFFICA LUNGA\|QUARTO RAZZO\|COLPI ESPLOSIVI\|SETTE SCHEGGE\|GRANDE BALZO\|ANELLO DOPPIO\|GELO PROFONDO\|GRANDE TEMPESTA\)")
+  if [ "$la" = "$lb" ]; then ok "carte di livello prese: $la, le stesse sulle due console"; else bad "carte di livello: $la su chi crea, $lb sull'altra"; fi
+  da=$(log "$D/a" | grep -a "bonus a terra" | sed 's/.*bonus a terra/bonus a terra/' | tr '\n' ';'); dc=$(log "$D/c" | grep -a "bonus a terra" | sed 's/.*bonus a terra/bonus a terra/' | tr '\n' ';')
+  if [ "$da" = "$dc" ]; then ok "bonus lasciati dai mostri: gli stessi sulle console ($(log "$D/a" | grep -a -c "bonus a terra"))"
+  else bad "bonus lasciati dai mostri diversi: '$da' e '$dc'"; fi
+  # b saved the game too (its own slot 1 is another game: the first free one is the 2nd), with the
+  # experience of the host plus what the team earned until b left (the attempt in progress included);
+  # its own game stays as it was (Marzio at 5400 there, 2000 and something in the LAN game).
+  xa=$(sed -n 's/^esperienza.astro=//p' "$D/b/partita2.sav" 2>/dev/null); xm=$(sed -n 's/^esperienza.marzio=//p' "$D/b/partita2.sav" 2>/dev/null)
+  if [ "${xa:-0}" -gt 4400 ] && [ "${xm:-0}" -gt 2000 ] && [ "${xm:-0}" -lt 5400 ] && [ "$(grep -c '^esperienza' "$D/b/partita1.sav")" = 1 ] &&
+     grep -q "^esperienza.marzio=5400" "$D/b/partita1.sav"; then
+    ok "b: nel suo posto 2 l'esperienza di chi ha creato la partita piu' quella guadagnata (Astro $xa, Marzio $xm); la sua partita resta com'era"
+  else bad "b: salvataggi sbagliati ($(grep -h '^esperienza' "$D/b"/partita?.sav 2>/dev/null | tr '\n' ' '))"; fi
+  ha=$(sed -n 's/^esperienza.astro=//p' "$D/a/partita1.sav")
+  if [ "${ha:-0}" -ge "${xa:-0}" ] && [ "${xa:-0}" -gt 0 ]; then ok "chi ha creato la partita ha salvato la sua (Astro $ha)"
+  else bad "chi ha creato la partita: Astro '$ha' (la console b: '$xa')"; fi
 fi
 
 if [ "$FAILS" -eq 0 ]; then say "tutto bene"; exit 0; fi

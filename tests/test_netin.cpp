@@ -1,11 +1,16 @@
 // Tests of the commands that reach the host of a LAN game (0.5.4, review): wrong or absurd command
 // numbers (a message crafted on purpose, or corrupted) must not block the game or make it use old
 // commands; the right ones are used in order, even with gaps, duplicates and after a long stop.
+// Since 0.6 also the START message: it carries the experience of the host's heroes, and the console
+// that joins plays with the same levels.
 // Tests the part of src/net/net.cpp that reads them, without a network.
 //   make build/native/test_netin && ./build/native/test_netin
 #include "net/net.cpp"
 #include <signal.h>
 #include "test.h"
+
+// From game/sim/game_int.h (not included here: this test sees the game as net.cpp does).
+int hero_level(const Game& g, int ch);
 
 static void on_alarm(int) {
   printf("  ERRORE bloccato: host_take non finisce\n");
@@ -103,6 +108,83 @@ TEST_CASE("3) numeri vicini al giro dei 32 bit") {
   }
   snprintf(buf, sizeof(buf), "attraverso il giro dei numeri: %04x %04x %04x %04x", seq[0], seq[1], seq[2], seq[3]);
   EXPECT(seq[0] == 0xFFFE && seq[1] == 0xFFFF && seq[2] == 0x0000 && seq[3] == 0x0001, buf);
+}
+
+TEST_CASE("4) (0.6) START porta l'esperienza degli eroi: chi si unisce gioca con gli stessi livelli") {
+  Game* game = game_create();
+  game_init(*game);
+  save_open(NULL);
+  // The console that creates the game: its progress goes into START, as host_start prepares it.
+  Peer& p = fresh_peer();
+  g_game = game;
+  static const uint32_t XP[SAVE_HEROES] = { 520, 199, 5400, 0 };      // Astro level 3, Mochi 1, Marzio 10, Zolfo 1
+  static const int LV[SAVE_HEROES] = { 3, 1, 10, 1 };
+  S.start.seed = 0x1234567u;
+  S.start.consoles = 3;
+  S.start.map_sel = 0;
+  for (int k = 0; k < SAVE_WORLDS; ++k) {
+    S.st_open[k] = k == 0 ? 2 : 0;
+    S.st_giro[k] = k == 0 ? 2 : 1;
+  }
+  S.st_nm = maps_count();
+  for (int h = 0; h < SAVE_HEROES; ++h) S.st_xp[h] = XP[h];
+  snprintf(S.summary.name, sizeof(S.summary.name), "CASA");
+  Wr w;
+  start_write(w, p);
+  EXPECT(!w.bad && w.n > 60 && w.n < PKT, "il messaggio START con i progressi e l'esperienza dei quattro eroi sta in un pacchetto");
+  // The console that joins has other experience in its own game: what counts is the host's.
+  sockaddr_in from;
+  memset(&from, 0, sizeof(from));
+  from.sin_family = AF_INET;
+  auto joined = [&](void) {
+    save_open(NULL);
+    save_data()->xp[CH_ZOLFO] = 2000;
+    save_data()->xp[CH_ASTRO] = 0;
+    S.role = R_JOINED;
+    S.my_id = 0xABCDu;
+    S.join_save = -1;
+    S.host = from;
+  };
+  joined();
+  // Cut in the middle of the experience: a broken message, the game does not start with half of it.
+  handle(w.b, w.n - 6, from);
+  EXPECT(S.role == R_JOINED && save_data()->xp[CH_ZOLFO] == 2000, "START tagliato a meta' dell'esperienza: ignorato (chi crea lo rimanda)");
+  handle(w.b, w.n, from);
+  const SaveData* sd = save_data();
+  bool ok = S.role == R_CLIENT_PLAY && sd->giro[0] == 2 && sd->maps_open[0] == 2;
+  for (int h = 0; h < SAVE_HEROES; ++h) ok &= sd->xp[h] == XP[h] && hero_level(*game, h) == LV[h];
+  snprintf(buf, sizeof(buf), "arrivato START: livelli di chi ha creato la partita (Astro %d, Mochi %d, Marzio %d, Zolfo %d), non i propri",
+           hero_level(*game, CH_ASTRO), hero_level(*game, CH_MOCHI), hero_level(*game, CH_MARZIO), hero_level(*game, CH_ZOLFO));
+  EXPECT(ok && game_net_local(*game) == 1, buf);
+  // A map started now reads those levels (the same on every console).
+  game_quick_start(*game, 0, 2, "02");
+  EXPECT(hero_level(*game, CH_ASTRO) == 3 && hero_level(*game, CH_MARZIO) == 10 && hero_level(*game, CH_MOCHI) == 1,
+         "la mappa comincia con quei livelli");
+  // The hash of the two consoles' games is the same only with the same levels: with its own
+  // experience this console would be playing another game.
+  const uint64_t h_host = game_state_hash(*game);
+  save_data()->xp[CH_ASTRO] = 0;
+  game_quick_start(*game, 0, 2, "02");
+  EXPECT(game_state_hash(*game) != h_host, "con un'altra esperienza sarebbe un'altra partita (impronta diversa)");
+  // A START of before 0.6 (no experience at the end): everyone at level 1.
+  game_net_end(*game, NE_CLOSED, false);
+  joined();
+  handle(w.b, w.n - 1 - 4 * SAVE_HEROES, from);
+  ok = S.role == R_CLIENT_PLAY;
+  for (int h = 0; h < SAVE_HEROES; ++h) ok &= save_data()->xp[h] == 0 && hero_level(*game, h) == 1;
+  EXPECT(ok, "START senza esperienza (com'era prima): tutti al livello 1");
+  // Absurd values are brought back into range.
+  game_net_end(*game, NE_CLOSED, false);
+  for (int h = 0; h < SAVE_HEROES; ++h) S.st_xp[h] = 0xFFFFFFFFu;
+  S.role = R_HOST_PLAY;
+  start_write(w, p);
+  joined();
+  handle(w.b, w.n, from);
+  EXPECT(S.role == R_CLIENT_PLAY && save_data()->xp[CH_ASTRO] == SAVE_XP_MAX && hero_level(*game, CH_ZOLFO) == 10, "esperienza assurda nel messaggio: al massimo 999999");
+  game_net_end(*game, NE_CLOSED, false);
+  S.role = R_OFF;
+  g_game = NULL;
+  game_destroy(game);
 }
 
 int main(int argc, char** argv) {

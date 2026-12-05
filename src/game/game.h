@@ -69,6 +69,9 @@ void game_aa_cap(Game& g, int samples);                      // (0.5.4) at most 
 int game_aa_wanted(const Game& g);                           // samples to use now: 0, 4 or 8
 // Called by the core right after save_open (retro_load_game): the game takes the settings from the save (save.h).
 void game_save_loaded(Game& g);
+// (0.6) Called by the core before it closes or resets the game: if a map is being played, the
+// experience earned in the attempt goes to the heroes and is written (hero levels, game/sim/levels.cpp).
+void game_closing(Game& g);
 // Cards (since 0.4): enabled at start-up; when off, the game runs exactly as before (tests).
 void game_set_cards_enabled(Game& g, bool on);
 void game_info(Game& g, GameInfo* gi);

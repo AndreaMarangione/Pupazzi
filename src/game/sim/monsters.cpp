@@ -2010,6 +2010,7 @@ void boss_update(Game& g) {
     burst(g, b.pos + v3(0, 1.5f, 0), 30, PC_BRONZE, 6.0f);      // pieces of the armor
     add_shake(g, 0.6f);
     show_msg(g, tr("GLADIATORE SCONFITTO!"), tr("il Colosseo è libero"), 0x7CF29A, 2, 180);
+    xp_add(g, XP_BOSS);                // 0.6: experience for the team
     plat_log("boss sconfitto: gladiatore (fotogramma %u)", g.tick);
     return;
   }

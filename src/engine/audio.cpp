@@ -314,6 +314,7 @@ static const char* const SOUND_NAMES[NSOUNDS] = {
   "passo_gladiatore", "spada_alzata", "fendente", "carica_scudo", "scudo_contro_muro",
   "bonus_velocita", "bonus_furia", "bonus_invincibile", "bonus_carica", "bonus_finito", "cancello_chiuso",
   "compito", "bersaglio_abbattuto", "carro_arrivato", "conto_alla_rovescia", "miniboss", "miniboss_sconfitto",
+  "livello", "esperienza",
 };
 static_assert(sizeof(SOUND_NAMES) / sizeof(SOUND_NAMES[0]) == NSOUNDS, "un nome per ogni suono");
 static const char* const MUSIC_NAMES[NMUSIC] = { "nessuno", "titolo", "piramidi", "chichenitza", "muraglia", "colosseo", "vittoria" };
@@ -1843,6 +1844,25 @@ static void define_sounds(void) {
     }
   }
 
+  // 0.6, end-of-map screen. A hero gains a level: a short bright fanfare, three quick rising notes
+  // (D, F sharp, A) and a held D major chord an octave above, with a sparkle on top
+  defsnd(S[SND_LEVEL_UP], "livello", -9.0f, PR_TOP, 1, 0.0f, 0.3f);
+  S[SND_LEVEL_UP].duck = 0.7f;
+  {
+    const float f[3] = { D5, FS5, A5 }, c[3] = { D6, 1479.98f, 1760.0f };
+    for (int k = 0; k < 3; ++k) {
+      lay(W_PULSE).width(0.25f).at(0.07f * (float)k).env(0.004f, 0.04f, 0.04f, 2).hz(f[k]).lp(3600.0f, 2400.0f).gain(0.7f);
+      lay(W_FM).at(0.21f).env(0.004f, 0.18f, 0.4f, 3).hz(c[k]).fm(2.0f, 1.0f, 0.0f).vib(6.0f, 0.12f, 0.12f).gain(k == 0 ? 0.7f : 0.45f);
+    }
+    lay(W_PULSE).width(0.25f).at(0.21f).env(0.004f, 0.18f, 0.25f, 2).hz(D5).lp(3200.0f, 1800.0f).gain(0.5f);
+    lay(W_GRAIN).at(0.21f).hz(3000.0f, 6000.0f).grain(35.0f, 0.03f).env(0.01f, 0.25f, 0.25f, 2).gain(0.15f);
+  }
+
+  // ...and the experience being counted while the bars fill: a light tick every few frames
+  defsnd(S[SND_XP], "esperienza", -21.0f, PR_TOP, 2, 0.0f, 0.02f);
+  lay(W_SINE).env(0.001f, 0.0f, 0.03f, 3).hz(1760.0f, 2100.0f, 0.03f);
+  lay(W_TRI).env(0.001f, 0.0f, 0.02f, 2).hz(880.0f).gain(0.3f);
+
   for (int i = 1; i < NSOUNDS; ++i) finish(S[i]);
 }
 
@@ -2287,6 +2307,8 @@ static const CalEntry CAL_TAB[NSOUNDS] = {
   { 0x86EEA730u, 1.075674f },   // conto_alla_rovescia
   { 0xF01440EFu, 2.104426f },   // miniboss
   { 0x248AD346u, 1.606973f },   // miniboss_sconfitto
+  { 0x460F6363u, 2.519562f },   // livello
+  { 0x6F7D2720u, 1.070894f },   // esperienza
 };
 
 // Calibration: norm brings each sound's peak to the target (peak_db, sound effects at 8, centered).

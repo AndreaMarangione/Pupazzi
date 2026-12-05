@@ -23,6 +23,9 @@ enum SoundId {
   // 0.6, zone tasks and mini-bosses: a task is announced; a target comes down; the cart has reached
   // the end of its track; the last seconds of the countdown; the mini-boss is coming; it is defeated
   SND_TASK, SND_TARGET_DOWN, SND_CART_ARRIVED, SND_TICK, SND_MINIBOSS, SND_MINIBOSS_DOWN,
+  // 0.6, end-of-map screen: a hero gains a level (short bright fanfare); the experience being counted
+  // (a light tick while the bars fill)
+  SND_LEVEL_UP, SND_XP,
   NSOUNDS
 };
 // Tunes: title and menus, one for each map of the Earth (map style), the Colosseo boss, the victory.

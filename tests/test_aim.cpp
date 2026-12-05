@@ -345,7 +345,7 @@ static void test_cards(void) {
         memset(pads, 0, sizeof(pads));
         game_bot_pads(g, pads, 4);
         const bool was = g.cards_open;
-        uint32_t before[MAX_PLAYERS];
+        uint64_t before[MAX_PLAYERS];
         for (int i = 0; i < MAX_PLAYERS; ++i) before[i] = g.pl[i].cards;
         game_update(g, pads);
         if (was)

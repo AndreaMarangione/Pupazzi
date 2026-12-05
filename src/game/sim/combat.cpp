@@ -6,7 +6,7 @@
 #include <string.h>
 
 const char* const PW_NAME[NPOWERS] = { N_("VELOCITÀ!"), N_("FURIA!"), N_("INVINCIBILE!"), N_("CARICA!") };
-static const char* const PW_LOG[NPOWERS] = { "velocita'", "furia", "invincibile", "carica" };
+const char* const PW_LOG[NPOWERS] = { "velocita'", "furia", "invincibile", "carica" };
 static const int PW_SND[NPOWERS] = { SND_POWER_SPEED, SND_POWER_FURY, SND_POWER_INVINCIBLE, SND_POWER_CHARGE };
 
 namespace {
@@ -94,6 +94,13 @@ void kill_monster(Game& g, int k, int owner) {
     p.kills++;
     if (p.alive) heal_player(g, owner, has_card(p, CA_MERENDA) ? HEAL_KILL * 2.0f : HEAL_KILL);
   }
+  // 0.6: experience for the team and, every now and then, a power-up where it fell (not from the
+  // monsters called in by a boss, a target or a mini-boss); the mini-boss always leaves one.
+  if (!m.summoned) {
+    xp_add(g, monster_xp(m.type));
+    if (m.elite) drop_spawn(g, m.pos, -1);
+    else drop_from_monster(g, m);
+  }
   if (m.elite) task_miniboss_down(g, k, owner);      // (0.6) the mini-boss of the map: the map is won
 }
 
@@ -140,6 +147,7 @@ void update_straight(Game& g, Shot& s) {
         if (d >= 0 && g.L.dyn[d].type == C_BREAK) crate_damage(g, d, s.kind == SK_FLAME ? s.dmg * 0.6f : s.dmg, old);
         if (d >= 0 && g.L.dyn[d].type == C_TARGET) task_target_damage(g, d, s.dmg, s.owner, !s.special);   // (0.6) target of the zone's task
       }
+      card_shot_blast(g, s, hp, -1);            // COLPI ESPLOSIVI
       s.alive = false;
       if (s.kind == SK_FLAME) puff(g, hp, PK_FLAME, PC_FIRE, v3(0, 1.0f, 0), 0.8f, 14);
       else burst(g, hp, 3, shot_col(s), 1.5f);
@@ -175,10 +183,11 @@ void update_straight(Game& g, Shot& s) {
       damage_monster(g, k, s.dmg, s.owner, dir, shot_knock(s.kind), !s.special);
       if (s.kind == SK_FROST && m.alive) {
         m.slow_t = 90;
-        m.slow_k = 0.6f;
+        m.slow_k = (s.fx & SFX_DEEP) ? FROST_SLOW_DEEP : FROST_SLOW;      // GELO PROFONDO: -60% instead of -40%
         puff(g, s.pos, PK_SNOW, PC_SNOW, v3(0, 0.6f, 0), 1.0f, 18);
       }
       if (m.alive) card_shot_hit(g, k, s);        // combo: burns, slowdown, vapor
+      card_shot_blast(g, s, s.pos, k);            // COLPI ESPLOSIVI: the monsters around
       if (s.kind == SK_FLAME) {
         s.hit |= 1ull << k;
         continue;
@@ -195,6 +204,7 @@ void update_straight(Game& g, Shot& s) {
     }
     if (g.boss.alive && !s.hit_boss && dist2d(s.pos, g.boss.pos) < boss_r() + s.r && s.pos.y < 4.5f) {
       damage_boss(g, s.dmg, s.owner, !s.special);
+      card_shot_blast(g, s, s.pos, -1);
       if (s.kind == SK_FLAME) s.hit_boss = true;
       else if (s.pierce > 0) {
         s.pierce--;
@@ -762,6 +772,14 @@ void items_reset(Game& g, int zone) {
   for (int i = 0; i < MAX_BOMBS; ++i) g.bo[i].alive = false;
 }
 
+bool pick_reach(Game& g, const Player& p, Vec3 c, float y) {
+  const float d = dist2d(p.pos, c);
+  // CALAMITA: also from 3 meters, if nothing gets in the way.
+  if (d > PICK_DIST && !(has_card(p, CA_CALAMITA) && d <= MAGNET_DIST &&
+                         !level_blocked(&g.L, player_chest(p), v3(c.x, y + 0.5f, c.z)))) return false;
+  return fabsf(p.pos.y - y) <= 0.8f;
+}
+
 void items_update(Game& g) {
   for (int it = 0; it < g.L.nitems; ++it) {
     if (!g.item_on[it]) continue;
@@ -771,11 +789,7 @@ void items_update(Game& g) {
     for (int j = 0; j < MAX_PLAYERS; ++j) {
       Player& p = g.pl[j];
       if (!p.active || !p.alive) continue;
-      const float d = dist2d(p.pos, c);
-      // CALAMITA: also from 3 meters, if nothing gets in the way.
-      if (d > PICK_DIST && !(has_card(p, CA_CALAMITA) && d <= MAGNET_DIST &&
-                             !level_blocked(&g.L, player_chest(p), v3(c.x, mi.y + 0.5f, c.z)))) continue;
-      if (fabsf(p.pos.y - mi.y) > 0.8f) continue;
+      if (!pick_reach(g, p, c, mi.y)) continue;
       if (mi.kind == IT_TALISMAN) {
         if (p.hp >= p.hp_max) continue;
         g.item_on[it] = false;
@@ -800,6 +814,7 @@ void items_update(Game& g) {
       break;
     }
   }
+  drops_update(g);      // 0.6: the power-ups left by the monsters (levels.cpp)
 }
 
 void crate_damage(Game& g, int d, float dmg, Vec3 from) {
@@ -829,9 +844,7 @@ void crate_damage(Game& g, int d, float dmg, Vec3 from) {
       g.item_on[it] = true;
       g.item_t[it] = 0;
       if (g.L.items[it].kind == IT_POWER) {
-        // Which power-up: VELOCITA' 30%, FURIA 25%, CARICA 25%, INVINCIBILE 20%.
-        const uint32_t r = rng_next(g) % 100u;
-        pw = r < 30u ? PW_SPEED : (r < 55u ? PW_FURY : (r < 80u ? PW_CHARGE : PW_INVINCIBLE));
+        pw = power_roll(g);      // VELOCITA' 30%, FURIA 25%, CARICA 25%, INVINCIBILE 20%
         g.item_pw[it] = (uint8_t)pw;
         burst(g, v3(c.x, 0.8f, c.z), 10, PC_GOLD, 3.0f);
       }

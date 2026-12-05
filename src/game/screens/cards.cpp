@@ -30,6 +30,14 @@ const char* card_label(int c, float w, int face) {
     case CA_COLPI_GELO: return tr("GELATI");
     case CA_SCHEGGE_FUOCO: return tr("ROVENTI");
     case CA_SCHEGGE_GELO: return tr("GELATE");
+    // 0.6, level cards.
+    case CA_QUARTO_RAZZO: return tr("4 RAZZI");
+    case CA_ESPLOSIVI: return tr("ESPLOSIVI");
+    case CA_SETTE_SCHEGGE: return tr("7 SCHEGGE");
+    case CA_GELO_PROFONDO: return tr("GELO");
+    case CA_GRANDE_TEMPESTA: return tr("TEMPESTA");
+    case CA_SERBATOIO: return tr("SERBATOIO");
+    case CA_SETTE_BOLLE: return tr("7 BOLLE");
     default: return full;
   }
 }
@@ -60,7 +68,7 @@ void card_backs(Hud* h, float cx, float cy, float w, float alpha = 1.0f) {
 
 // Panel of a player: "G1 ASTRO", the three cards, the description of the one under the cursor and
 // at the bottom the cards already taken; after the choice "PRESA!". h NULL: measures only (tests).
-PanelFit draw_panel(const Game& g, Hud* h, int i, int ch, const CardOffer& o, uint32_t owned, bool others, float px, float pw) {
+PanelFit draw_panel(const Game& g, Hud* h, int i, int ch, const CardOffer& o, uint64_t owned, bool others, float px, float pw) {
   PanelFit fit = { 0.0f, 0, false, false, false };
   const bool narrow = pw < 180.0f;
   const float pad = narrow ? 12.0f : 14.0f;    // in the narrow panels (4 players) a little more room
@@ -288,9 +296,9 @@ bool cards_layout_ok(Game& g, char* why, int n, bool all) {
   why[0] = 0;
   bool good = true;
   // Cards already taken: the longest names, up to 5 (a custom map has at most 6 zones, so at
-  // most 6 choices).
-  const uint32_t owned = (1u << CA_GENEROSO) | (1u << CA_SCHEGGE_GELO) | (1u << CA_SCHEGGE_FUOCO) | (1u << CA_COLPI_FUOCO) |
-                         (1u << CA_RICARICA);
+  // most 6 choices); and (0.6) the three level cards of the hero with two more.
+  const uint64_t generic = card_bit(CA_GENEROSO) | card_bit(CA_SCHEGGE_GELO) | card_bit(CA_SCHEGGE_FUOCO) | card_bit(CA_COLPI_FUOCO) |
+                           card_bit(CA_RICARICA);
   for (int np = 1; np <= MAX_PLAYERS; ++np) {
     float px, pw;
     panel_geom(np, np - 1, &px, &pw);
@@ -302,7 +310,12 @@ bool cards_layout_ok(Game& g, char* why, int n, bool all) {
     }
     for (int ch = 0; ch < NCHARS; ++ch)        // every hero: the name at the top
       for (int c = 1; c < NCARDS; ++c)
-        for (int st = 0; st < 3; ++st) {               // face down, to choose, taken
+        for (int st = 0; st < 6; ++st) {               // face down, to choose, taken; then again with the level cards taken
+          if (card_is_level(c) && card_hero(c) != ch) continue;   // a level card is offered only to its hero
+          const bool mine = st >= 3;
+          const uint64_t owned = mine ? card_bit(level_card(ch, 3)) | card_bit(level_card(ch, 6)) | card_bit(level_card(ch, 9)) |
+                                            card_bit(CA_GENEROSO) | card_bit(CA_RICARICA)
+                                      : generic;
           CardOffer o;
           memset(&o, 0, sizeof(o));
           o.card[0] = (uint8_t)c;
@@ -310,10 +323,11 @@ bool cards_layout_ok(Game& g, char* why, int n, bool all) {
           o.card[2] = CA_SCHEGGE_GELO;
           o.n = 3;
           o.on = true;
-          o.shown = st >= 1;
-          o.done = st == 2;
-          const char* what = st == 0 ? " (coperte)" : (st == 2 ? " (presa)" : "");
-          const PanelFit f = draw_panel(g, NULL, 3, ch, o, owned & ~(1u << c), true, px, pw);
+          o.shown = st % 3 >= 1;
+          o.done = st % 3 == 2;
+          const char* what = st % 3 == 0 ? " (coperte)" : (st % 3 == 2 ? (mine ? " (presa, con le carte di livello)" : " (presa)")
+                                                                        : (mine ? " (con le carte di livello)" : ""));
+          const PanelFit f = draw_panel(g, NULL, 3, ch, o, owned & ~card_bit(c), true, px, pw);
           if (f.cut || f.name_cut || f.head_cut || f.desc_lines > 6 || f.bottom > PANEL_Y + PANEL_H) {
             const char* hc = f.head_cut ? ", nome dell'eroe tagliato" : "";
             if (good)

@@ -9,7 +9,8 @@
 //   WELCOME / REFUSE                          slot in the game / why not
 //   LOBBY / PING                              waiting room, 5 times per second both ways
 //   START     host -> the others              the game starts: number for shuffling, slots, aims,
-//                                             the host's progress (until it answers)
+//                                             the host's progress, with the experience of the heroes
+//                                             since 0.6 (until it answers)
 //   INPUT     the others -> host              the inputs not used yet (up to 16 frames) and the
 //                                             first game frame it is missing
 //   BUNDLE    host -> the others              the game frames (everyone's inputs) that are missing
@@ -136,6 +137,7 @@ struct State {
   NetStart start;
   uint8_t st_open[SAVE_WORLDS], st_giro[SAVE_WORLDS], st_stars[256];   // progress at the start (START)
   int st_nm;
+  uint32_t st_xp[SAVE_HEROES];      // (0.6) ...and the experience of the heroes: everyone plays with the host's levels
   Frame hist[HIST];                 // host: frames run; the others: frames received
   uint32_t frame;                   // host: next frame to run
   NetPad host_pad;
@@ -648,9 +650,9 @@ void host_input(Rd& r, const sockaddr_in& from) {
   }
 }
 
-void start_msg(const Peer& p) {
+// The START message for console p (start_msg sends it; the tests read it back).
+void start_write(Wr& w, const Peer& p) {
   const NetStart& st = S.start;
-  Wr w;
   w.head(T_START);
   w.u32(S.session);
   w.u32(p.id);
@@ -666,6 +668,13 @@ void start_msg(const Peer& p) {
   for (int i = 0; i < S.st_nm; ++i) w.u8(S.st_stars[i]);
   w.str(S.summary.name, NET_NAME_LEN);
   w.u64(S.summary.id);                         // 0.5.6: whoever joins can save it too
+  w.u8(SAVE_HEROES);                           // 0.6: the experience of the heroes (their levels)
+  for (int h = 0; h < SAVE_HEROES; ++h) w.u32(S.st_xp[h]);
+}
+
+void start_msg(const Peer& p) {
+  Wr w;
+  start_write(w, p);
   send_to(p.addr, w);
 }
 
@@ -685,6 +694,7 @@ void host_start(void) {
   }
   S.st_nm = maps_count() < 256 ? maps_count() : 255;
   for (int i = 0; i < S.st_nm; ++i) S.st_stars[i] = save_stars(maps_id(i));
+  for (int h = 0; h < SAVE_HEROES; ++h) S.st_xp[h] = sd->xp[h];
   S.consoles = st.consoles;
   S.frame = 0;
   S.last_done = 0;
@@ -1010,6 +1020,14 @@ void client_begin(Rd& r) {
   r.str(name, NET_NAME_LEN);
   if (r.bad || id != S.my_id || player < 1 || player >= MAX_PLAYERS || !((st.consoles >> player) & 1)) return;
   const uint64_t game_id = r.pos + 8 <= r.n ? r.u64() : S.view.game.id;   // since 0.5.6
+  // Since 0.6: the experience of the host's heroes (without it, everyone at level 1).
+  uint32_t xp[SAVE_HEROES];
+  for (int h = 0; h < SAVE_HEROES; ++h) xp[h] = 0;
+  if (r.pos + 1 <= r.n) {
+    const int nh = (int)r.u8();
+    for (int h = 0; h < nh; ++h) { const uint32_t v = r.u32(); if (h < SAVE_HEROES) xp[h] = v; }
+    if (r.bad) return;                                         // cut short: the host sends it again
+  }
   if (S.role != R_JOINED && S.role != R_JOINING) return;     // repeated START: already started
   if (nm != maps_count()) {
     plat_log("rete: la partita ha %d mappe, qui %d: non si puo' giocare", nm, maps_count());
@@ -1028,6 +1046,7 @@ void client_begin(Rd& r) {
     sd->giro[k] = giro[k] < 1 ? 1 : (giro[k] > SAVE_GIRO_MAX ? SAVE_GIRO_MAX : giro[k]);
   }
   for (int i = 0; i < nm; ++i) save_set_stars(maps_id(i), stars[i]);
+  for (int h = 0; h < SAVE_HEROES; ++h) sd->xp[h] = xp[h] > SAVE_XP_MAX ? SAVE_XP_MAX : xp[h];
   memcpy(sd->name, name, NET_NAME_LEN);
   if (save_slot() >= 0) save_write();
   S.role = R_CLIENT_PLAY;

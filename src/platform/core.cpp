@@ -931,6 +931,7 @@ RETRO_API void retro_deinit(void) {
            A.frame, A.exit_reason ? A.exit_reason : "frontend", gi.map, gi.loop, gi.zone, gi.players, gi.kills, gi.deaths, gi.wipes, gi.restarts,
            gi.maps_done);
   write_status();
+  game_closing(*A.game);   // 0.6: closed in the middle of a map: the experience of the attempt goes to the heroes
   save_write();      // what the game changed and has not written yet (if nothing changed it does not touch the file)
   glr_shutdown();
   swr_shutdown();

@@ -27,6 +27,9 @@ const Screen SCREENS[NSCREENS] = {
 using namespace screens;
 
 void go_screen(Game& g, int s) {
+  // 0.6: out of a map (back to the menus from the pause, to the title): the attempt ends here and
+  // what it earned goes to the heroes. At the end of a map they already have it (xp_map_done).
+  if (g.screen == SC_PLAY && s != SC_PLAY) xp_leave(g);
   g.screen = s;
   g.screen_t = 0;
   g.menu_sel = 0;
