@@ -107,15 +107,24 @@ Prima schermata (gli eroi a sinistra, le voci a destra):
   giapponese, hindi; vale subito e resta salvata.
 - **ESCI**: torna al menu della console.
 
-Poi **Insieme** (Contro arriva con la 0.6) → mappa → ogni giocatore sceglie il suo eroe col suo pad (A per entrare,
+Poi **Insieme** (Contro arriva con la 0.15) → mappa → ogni giocatore sceglie il suo eroe col suo pad (A per entrare,
 ← → per scegliere, A per "pronto") → partita → fine mappa con le statistiche (mostri sconfitti,
-danni, cadute e il migliore) e le stelle → si sceglie di nuovo e si passa alla mappa successiva.
+danni, cadute e il migliore), l'esperienza degli eroi e le stelle → si sceglie di nuovo e si passa
+alla mappa successiva.
 Dopo il Colosseo si torna alla prima mappa della Terra (vedi **Giri**).
 
 Nel menu delle mappe, al centro: il pianeta con il suo **giro**, le mappe numerate con le stelle
 del giro in corso (si aprono in ordine: all'inizio c'è solo la prima, ogni mappa finita apre la
 successiva, le altre dicono "chiusa"; A su una mappa chiusa dice come si apre), le stelle del giro
-con le tacche e quante ne servono per il giro dopo ("★ 4/12 ... 10 → GIRO 2") e i pianeti in arrivo.
+con le tacche e quante ne servono per il giro dopo ("★ 4/12 ... 10 → GIRO 2"). In fondo al riquadro
+la striscia dei **nove pianeti** del viaggio, dalla Terra a Nettuno, ognuno con il suo disegno: ← →
+(o L1 e R1) cambiano pianeta, ↑ ↓ scelgono la mappa. Un pianeta non ancora nel gioco mostra il suo
+disegno grande e IN ARRIVO; uno ancora chiuso le mappe in grigio e quale boss lo apre (battere il
+boss di un pianeta apre il successivo).
+
+Nella scelta degli eroi, dopo Astro, Mochi, Marzio e Zolfo il giro continua con gli **eroi ancora
+chiusi** (Lesto, Nembo, Anello, Rotolo, Marea): una sagoma scura con il punto di domanda, chi è e
+quale boss lo sblocca; non si possono scegliere. Accanto al nome di ogni eroe c'è il suo **livello**.
 
 Durante la partita chi preme un tasto entra con una piccola finestra per scegliere l'eroe, mentre
 gli altri continuano a giocare. Dalla pausa (RIPRENDI, COMANDI, MIRA, GRAFICA, MUSICA, EFFETTI,
@@ -160,8 +169,28 @@ comandi, A o B lo chiudono), scegliere la sua mira, regolare la grafica di quest
   stelle del pianeta ripartono da zero (le mappe restano aperte). Con meno di 10 stelle il giro
   resta quello: si rifanno le mappe per le stelle che mancano.
 - **Ondate**: i mostri escono dal terreno, mai troppo vicino ai giocatori; più giocatori, più mostri.
+- **Compiti** (dalla 0.6): nella seconda zona di ogni mappa non basta sconfiggere i mostri. Una riga
+  sotto le tessere dice a che punto si è, e delle frecce ai bordi indicano bersagli e carro fuori
+  dallo schermo.
+  - **Abbattete gli obelischi** (Le Piramidi): tre obelischi maledetti da distruggere a colpi, con
+    gli speciali o con le bombe; finché ne resta in piedi uno, continuano a chiamare mostri.
+  - **Resistete** (La Grande Muraglia): 60 secondi con le ondate che ricominciano; allo zero i mostri
+    rimasti scappano.
+  - **Scortate il carro** (Chichén Itzá): il carro con l'idolo avanza sui binari solo con un eroe
+    vicino e nessun mostro addosso; i mostri arrivano man mano che avanza.
+  Rifacendo la zona il compito riparte da capo.
+- **Mini-boss** (dalla 0.6): finita l'ultima zona di una mappa arriva la versione gigante di un
+  mostro, con il suo nome e la sua barra in alto; la mappa è completata quando cade (vedi **Mostri
+  della Terra**). Chi gioca da solo e cade ritrova solo lui, non le ondate.
+- **Livelli degli eroi** (dalla 0.6): la squadra guadagna esperienza con i mostri sconfitti, i
+  mini-boss, il boss, la mappa finita e le stelle; a fine tentativo va a ogni eroe in partita e
+  resta nel salvataggio. Ogni eroe sale fino al livello 10: ogni livello dà il 4% di vita e il 3%
+  di danni in più (non alle bombe), e ai livelli 3, 6 e 9 sblocca una sua **carta di livello**. I
+  livelli valgono dall'inizio della mappa dopo; a fine mappa si vedono l'esperienza guadagnata, la
+  barra verso il livello successivo, "LIVELLO n!" e "NUOVA CARTA".
 - **Bonus** (dalla 0.5.4): in ogni cassa o anfora che si rompe (quelle senza il segno verde del
-  talismano) c'è una moneta che si prende passandoci sopra: **VELOCITÀ** (+40% per 10 secondi),
+  talismano) c'è una moneta che si prende passandoci sopra (dalla 0.6 ogni tanto la lascia anche un
+  mostro sconfitto, più spesso i guerrieri, e sempre il mini-boss: resta a terra 12 secondi): **VELOCITÀ** (+40% per 10 secondi),
   **FURIA** (danni doppi per 10 secondi), **INVINCIBILE** (nessun danno per 6 secondi), **CARICA**
   (speciale subito pronto; chi ce l'ha già pronto la lascia ai compagni). Quale bonus esce si
   decide quando la cassa si rompe. Sotto i cuori della tessera compare il bonus in corso, che
@@ -226,6 +255,16 @@ compagno giusto, una volta su due una delle tre è una **combo** (in arancione).
 
 Il boss non brucia e non rallenta.
 
+**Carte di livello** (dalla 0.6): tre per eroe, compaiono tra le carte proposte a quell'eroe quando
+ha raggiunto il livello.
+
+| Eroe | Livello 3 | Livello 6 | Livello 9 |
+|---|---|---|---|
+| Astro | Raffica lunga: raffiche di 4 colpi | Quarto razzo: lo speciale ne lancia 4 | Colpi esplosivi: ogni colpo scoppia e fa il 40% del danno ai mostri entro 1,2 m |
+| Mochi | Sette schegge invece di 5 | Grande balzo: la botta del salto è il 40% più larga | Anello doppio: il salto lancia 18 schegge invece di 12 |
+| Marzio | Gelo profondo: le palle di ghiaccio rallentano del 60% | Grande tempesta: raggio +30% | Quarta palla di ghiaccio |
+| Zolfo | Serbatoio grande: +50% di fiamma | Sette bolle di lava nell'eruzione | Fiamma lunga: gittata +30% |
+
 ### Mostri della Terra
 
 - **Scorpione** (dalle Piramidi): si avvicina, si ferma alzando il pungiglione con un "!" sopra e
@@ -237,6 +276,14 @@ Il boss non brucia e non rallenta.
 - **Guerriero di terracotta** (dalla Grande Muraglia): lento e resistentissimo; alza l'alabarda e
   colpisce davanti a sé.
 - A **Chichén Itzá** tutti insieme, a ondate più grandi.
+- **Mini-boss** (dalla 0.6), grandi quasi il doppio e con la corona, uno alla fine di ogni mappa; le
+  loro mosse sono segnate di rosso a terra prima del colpo:
+  - **Scorpione Reale** (Le Piramidi): carica lungo una corsia e poi sbatte la coda tutt'attorno; a
+    metà vita chiama tre scorpioni.
+  - **Generale di Terracotta** (La Grande Muraglia): spazza mezzo giro con l'alabarda; a due terzi e
+    a un terzo della vita chiama due arcieri.
+  - **Scarabeo d'Oro** (Chichén Itzá): vola, si tuffa in picchiata lungo una corsia e ogni tanto
+    libera uno sciame di scarabei.
 - **Gladiatore gigante** (boss del Colosseo): insegue chi gli è più vicino camminando (più lento
   degli eroi) e attacca secondo la distanza, sempre annunciato da un segno rosso a terra:
   - **fendente**: da vicino, un ventaglio rosso davanti a sé, poi la spadata che butta via;
@@ -314,6 +361,10 @@ Con un salvataggio della 0.4 restano mira, antialias e volumi e la Terra riparte
 mappa. Nel gioco in rete scrive la console che ha creato la partita e, se lo sceglie, chi si unisce
 (vedi **Gioco in rete**).
 
+Dalla 0.6 ogni partita tiene anche l'esperienza degli eroi (`esperienza.astro=...`, una riga per
+eroe, solo se maggiore di zero); i salvataggi di prima valgono come sono, con tutti gli eroi al
+livello 1.
+
 ## Lingue
 
 La lingua si sceglie dalla prima schermata (voce LINGUA, con il mappamondo) e vale per tutto:
@@ -342,6 +393,11 @@ Dalla 0.5.1 il gioco controlla anche che la mappa sia chiusa e tutta giocabile: 
 zone che si toccano solo ai cancelli, ogni casella raggiungibile a piedi, cenote lontani da
 partenze e cancelli (le regole sono in `LEGGIMI.txt`). Una copia di `terra2.txt` o `terra3.txt`
 fatta con la 0.5 è un'altra mappa (dalla 0.5.1 la 2 è la Muraglia e la 3 Chichén Itzá): va tolta.
+
+Dalla 0.6 una mappa può avere un **compito** in una zona (`compito 2: abbatti` con le caselle `K`,
+`compito 2: resisti 60`, `compito 2: scorta` con il carro `k` e i binari `:`) e un **mini-boss**
+alla fine (`miniboss: scorpione`, `guerriero` o `scarabeo`): le regole sono in `maps/LEGGIMI.txt`.
+Le mappe senza queste righe funzionano come prima.
 
 ## Gioco in rete
 
@@ -383,6 +439,10 @@ tengono qualche fotogramma di scorta per assorbire gli scatti della Wi-Fi: i lor
 al gioco con il tempo di andata e ritorno più la scorta (in casa 40-60 ms). Se una console resta
 indietro compare "rete lenta"; il simbolo della Wi-Fi sulla tessera di un compagno vuol dire che la
 sua console non risponde da un po'.
+
+Dalla 0.6 in rete si gioca con i **livelli degli eroi** di chi ha creato la partita; l'esperienza
+si salva sulla sua console e su quelle che hanno scelto di salvare la partita anche lì (per ogni
+eroe resta il valore più alto). Con la 0.6 giocano in rete solo console alla 0.6.
 
 ## Altre console come controller
 

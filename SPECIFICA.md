@@ -12,9 +12,9 @@ Ciò che è indicato come *prototipo* è il comportamento della versione 0.2.0, 
 console l'11/10/2026; *0.3*, *0.4* indicano come quella versione realizza una voce (valori da
 provare sulla console e da confermare).
 
-Ultimo aggiornamento: 5/12/2026 (piano fino alla 1.0 approvato: prima la Terra completa come
-modello, poi un pianeta per versione, Contro, 1.0; mostri ed elementi dei pianeti proposti da
-Claude; ordine dei lavori in `docs/PIANO.md`).
+Ultimo aggiornamento: 6/12/2026 (0.6 fatta: compiti nelle zone, mini-boss, livelli degli eroi e
+carte di livello, bonus dai mostri, menu dei nove pianeti, eroi da sbloccare; piano fino alla 1.0
+approvato il 5/12, ordine dei lavori in `docs/PIANO.md`).
 
 ## 1. Il gioco in breve
 
@@ -253,6 +253,22 @@ Claude; ordine dei lavori in `docs/PIANO.md`).
 - [deciso 15/10] Zone non tutte uguali: in ogni mappa una zona con un compito diverso (abbattere i
   pali da cui partono i fili, scortare un carretto, resistere 60 secondi) e un mini-boss alla fine
   di ogni mappa, non solo nell'arena (0.4.1).
+  - *0.6* (proposte di Claude, da provare): il compito è nella zona 2 delle tre mappe della Terra.
+    **Abbattete gli obelischi** (Le Piramidi): 3 obelischi maledetti con 240 di vita × (0,6 + 0,4 ×
+    giocatori) × il giro; si rompono a colpi, con gli speciali e con le bombe; finché ne resta uno,
+    dopo 4 secondi e poi ogni 9 ognuno chiama un gruppo di mostri (3 se piccoli, altrimenti 1) se in
+    campo ce ne sono meno di 5 + 2 × giocatori; zona libera con gli obelischi giù, le ondate finite
+    e nessun mostro. **Resistete** (La Grande Muraglia): 60 secondi, le ondate ricominciano; allo
+    zero i mostri rimasti scappano. **Scortate il carro** (Chichén Itzá): il carro con l'idolo va a
+    1 m/s sui binari solo con un eroe entro 3,5 m e nessun mostro entro 2 m; le ondate arrivano con
+    l'avanzare del carro; zona libera all'arrivo senza mostri. Rifare la zona fa ripartire il
+    compito. In alto la riga del compito (obelischi rimasti, tempo, strada fatta) e frecce ai bordi.
+  - *0.6*, mini-boss: finite le ondate dell'ultima zona arriva la versione gigante (×1,9) di un
+    mostro, con nome e barra in alto: vita del mostro × 14 (scorpione), × 6 (guerriero), × 40
+    (scarabeo) × (0,5 + 0,5 × giocatori) × il giro, danni × 1,5, velocità × 0,9. Scorpione Reale:
+    carica e colpo di coda ad anello (3 m), a metà vita 3 scorpioni. Generale di Terracotta:
+    fendente a mezzo giro (3,2 m), a 2/3 e 1/3 della vita 2 arcieri. Scarabeo d'Oro: picchiata lungo
+    una corsia, ogni 10 secondi 4 scarabei. Lascia sempre un bonus. Da soli, cadendo, torna solo lui.
 - **Attacco normale (R1)**: colpi dritti finché la barra non si svuota; la barra si ricarica da
   sola dopo qualche istante; se si svuota del tutto non si spara finché non è di nuovo piena
   [deciso 11/10]. I valori dipendono dal personaggio.
@@ -650,6 +666,19 @@ triangoli a 60 fps fissi; con la visuale larga della 0.3.2 se ne inquadrano circ
 - [deciso 13/10] Niente monete e niente negozio.
 - [deciso 15/10] Salire di livello sblocca carte nuove per quel pupazzo, cosi' i livelli non sono
   solo numeri (0.4.1).
+- *0.6* (valori proposti da Claude, da provare): l'esperienza è della squadra e a fine tentativo
+  (mappa finita, mappa da capo, uscita) va a ogni eroe in partita: mostro sconfitto un decimo della
+  sua vita (scorpione 7, arciere 5, scarabeo 2, guerriero 28; niente dai mostri chiamati), mini-boss
+  100, boss 300, mappa finita 100, ogni stella 30. Livelli a 200, 500, 900, 1400, 2000, 2700, 3500,
+  4400 e 5400 punti; ogni livello +4% di vita e +3% di danni (non le bombe), dall'inizio della mappa
+  dopo. Carte di livello a 3, 6 e 9 — Astro: Raffica lunga (4 colpi), Quarto razzo, Colpi esplosivi
+  (40% del danno entro 1,2 m); Mochi: Sette schegge, Grande balzo (+40% di raggio), Anello doppio
+  (18 schegge); Marzio: Gelo profondo (60%), Grande tempesta (+30% di raggio), Quarta palla; Zolfo:
+  Serbatoio grande (+50%), Sette bolle, Fiamma lunga (+30%). In rete valgono i livelli di chi ha
+  creato la partita. Salvata nella partita (`esperienza.<eroe>`).
+- *0.6*, bonus dai mostri: un mostro sconfitto lascia un bonus il 2% delle volte (scarabeo), il 5%
+  (scorpione, arciere), il 12% (guerriero), sempre il mini-boss; resta 12 secondi, al massimo 4 a
+  terra.
 - [deciso 17/10] Giri di ogni pianeta aperti con le stelle: capitolo 8.
 - Talismani e bombe: capitolo 4.
 
@@ -710,6 +739,14 @@ triangoli a 60 fps fissi; con la visuale larga della 0.3.2 se ne inquadrano circ
   - [proposta, fatta nella 0.5] La riga in alto (pianeta, mappa, giro, zona, mostri; nell'arena la vita
     del boss) si sposta a destra delle icone. Menu delle mappe: per il pianeta il giro e le stelle
     del giro ("10 per il giro 2"); fine dell'arena: "GIRO 2 APERTO!" oppure quante stelle mancano.
+
+- [deciso 5/12, fatto 0.6] **Menu dei nove pianeti**: in SCEGLI LA MAPPA la striscia dei pianeti in
+  ordine di viaggio, ognuno con il suo disegno; ← → (o L1 e R1) cambiano pianeta fermandosi alla
+  Terra e a Nettuno, ↑ ↓ scelgono la mappa. Pianeta non ancora nel gioco: disegno grande e IN ARRIVO;
+  pianeta chiuso: mappe in grigio e "si apre battendo il boss di ...". **Eroi da sbloccare**: in CHI
+  GIOCA? dopo i quattro eroi il giro continua con Lesto, Nembo, Anello, Rotolo e Marea chiusi
+  (sagoma scura con il punto di domanda, chi è, quale boss lo sblocca); accanto al nome di ogni eroe
+  il livello. Fine mappa: esperienza, barra del livello, "LIVELLO n!", "NUOVA CARTA".
 
 ## 11. Suoni e musica [deciso 15/10: dalla 0.4, prima era rimandato alla 1.0]
 
@@ -803,7 +840,7 @@ Il gioco completo si consegna a tappe; ognuna si prova sulla console prima della
 | 0.5.4 | [deciso 29/10] gioco in rete nella stessa Wi-Fi con ognuno il suo schermo e la telecamera sul proprio eroe; nomi dei salvataggi; antialias migliore; CPU nel riquadro delle prestazioni; via la storia; banner prima delle carte; bonus nelle casse; batteria in alto a destra; cancelli a battente — consegnata il 30/10, da provare |
 | 0.5.5 | [deciso 3/11] stesso gioco, codice riordinato con schemi noti, commenti in inglese, prove con doctest, release automatiche su GitHub — consegnata il 3/11 |
 | 0.5.6 | [deciso 3/11] GRAFICA nella pausa (distanza e inclinazione della telecamera, antialias, risoluzione fino a 1280×960, dettagli, margine TV); carte al gladiatore a 2/3 e a 1/3 della vita; partita in rete salvata anche su chi si unisce — consegnata il 3/11, da provare |
-| 0.6 | [deciso 5/12] **Terra completa**, modello per gli altri pianeti: compiti nelle zone, mini-boss a fine mappa, livelli degli eroi (1–10, sbloccano carte), bonus anche dai mostri, menu dei 9 pianeti, eroi da sbloccare |
+| 0.6 | [deciso 5/12] **Terra completa**, modello per gli altri pianeti: compiti nelle zone, mini-boss a fine mappa, livelli degli eroi (1–10, sbloccano carte), bonus anche dai mostri, menu dei 9 pianeti, eroi da sbloccare — fatta il 6/12, da provare |
 | 0.7 | Luna |
 | 0.8 | Marte |
 | 0.9 | Venere |

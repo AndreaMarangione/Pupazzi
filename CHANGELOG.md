@@ -6,6 +6,54 @@ Le note di ogni release su GitHub si prendono da qui (la sezione con il numero d
 
 ## [Non rilasciato]
 
+## [0.6.0] - 2026-12-06
+
+La Terra completa, che fa da modello per gli altri pianeti. In rete gioca solo con console alla 0.6.
+
+### Aggiunto
+
+- Compiti nelle zone: la seconda zona di ogni mappa ha un compito. *Abbattete gli obelischi* (Le
+  Piramidi): tre obelischi maledetti da distruggere, che chiamano mostri finché restano in piedi.
+  *Resistete* (La Grande Muraglia): 60 secondi con le ondate che ricominciano; allo zero i mostri
+  rimasti scappano. *Scortate il carro* (Chichén Itzá): il carro con l'idolo avanza sui binari solo
+  con un eroe vicino e nessun mostro addosso, e i mostri arrivano man mano che avanza. Una riga
+  sotto le tessere dei giocatori dice a che punto è il compito; frecce ai bordi dello schermo verso
+  bersagli e carro.
+- Mini-boss alla fine di ogni mappa, grandi quasi il doppio, con nome e barra in alto e le mosse
+  segnate a terra: lo Scorpione Reale (carica e colpo di coda, chiama scorpioni), il Generale di
+  Terracotta (fendente a mezzo giro, chiama arcieri), lo Scarabeo d'Oro (picchiata, libera sciami).
+  La mappa è completata quando cade; chi gioca da solo e cade ritrova solo lui.
+- Livelli degli eroi: la squadra guadagna esperienza (mostri, mini-boss, boss, mappa finita,
+  stelle) che a fine tentativo va a ogni eroe in partita e resta nel salvataggio. Dieci livelli:
+  ognuno dà il 4% di vita e il 3% di danni in più, dall'inizio della mappa dopo. A fine mappa
+  l'esperienza guadagnata, la barra verso il livello successivo, "LIVELLO n!" e "NUOVA CARTA".
+- Carte di livello: dodici carte nuove, tre per eroe, ai livelli 3, 6 e 9. Astro: Raffica lunga,
+  Quarto razzo, Colpi esplosivi. Mochi: Sette schegge, Grande balzo, Anello doppio. Marzio: Gelo
+  profondo, Grande tempesta, Quarta palla. Zolfo: Serbatoio grande, Sette bolle, Fiamma lunga.
+- Bonus dai mostri: ogni tanto un mostro sconfitto lascia uno dei bonus delle casse (più spesso i
+  guerrieri, sempre il mini-boss); resta a terra 12 secondi e lampeggia negli ultimi 3.
+- Menu dei pianeti: in SCEGLI LA MAPPA i nove pianeti del viaggio, ognuno con il suo disegno; ← →
+  (o L1 e R1) cambiano pianeta, ↑ ↓ scelgono la mappa. Un pianeta non ancora nel gioco mostra il suo
+  disegno grande e IN ARRIVO; uno chiuso le mappe in grigio e quale boss lo apre.
+- Eroi da sbloccare: in CHI GIOCA? dopo i quattro eroi compaiono, chiusi, Lesto, Nembo, Anello,
+  Rotolo e Marea, con chi sono e quale boss li sblocca. Accanto al nome di ogni eroe il suo livello.
+- Mappe personalizzate: righe `compito N: abbatti | resisti S | scorta` e `miniboss: ...`, caselle
+  `K` (bersaglio), `k` (carro) e `:` (binari); regole e controlli in `maps/LEGGIMI.txt`.
+- Sei suoni per compiti e mini-boss, due per l'esperienza e il passaggio di livello.
+- Verifiche lunghe come script nel repository (`tools/verifica/`): stessa partita su gcc, clang, PC,
+  ARM32 e ARM64, gioco in rete tra PC e core ARM, sanitizer, campagna dei giocatori automatici,
+  riferimento di una versione, avvio nel RetroArch a 32 bit della console emulato.
+
+### Cambiato
+
+- Le mappe della Terra durano di più (compito e mini-boss); i giocatori automatici sanno abbattere i
+  bersagli, scortare il carro e affrontare i mini-boss.
+- In rete si gioca con i livelli di chi ha creato la partita; l'esperienza si salva sulla sua console
+  e su quelle che salvano la partita anche lì (per ogni eroe resta il valore più alto).
+- I salvataggi delle partite hanno una riga per l'esperienza di ogni eroe (`esperienza.<eroe>`);
+  quelli di prima si leggono come sono.
+- Il compilatore incrociato va fissato a zig 0.16.0 (`pip install ziglang==0.16.0`).
+
 ## [0.5.6] - 2026-11-03
 
 ### Aggiunto

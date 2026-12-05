@@ -142,6 +142,30 @@ bit su x86, ARM a 32 e a 64 bit, con ogni compilatore:
   immagini e sonoro prima e dopo una modifica si vede se il gioco è rimasto identico (così è stato
   verificato il riordino del codice).
 - La CI su GitHub fa tutte queste prove a ogni modifica di `main`, e la release prima di pubblicare.
+- Le verifiche lunghe sono script in `tools/verifica/` (non le fa la CI): `stessa_partita.sh` (gli
+  stessi scenari con gcc, clang, il core per PC e i core ARM a 32 e 64 bit sotto qemu: impronte
+  identiche), `rete_arm.sh` (rete tra questo PC e i core ARM), `sanitizer.sh`, `campagna.sh`
+  (giocatori automatici per 30.000 fotogrammi), `riferimento.sh` (impronte, immagini, sonoro e
+  registri di una versione da confrontare con un'altra), `console.sh` (lo script di avvio dentro una
+  copia del firmware, con il RetroArch a 32 bit della console emulato), `tutto.sh`. Regole per chi
+  lavora al codice: `docs/LAVORARE.md`; ordine dei lavori: `docs/PIANO.md`.
+
+## Dalla 0.6
+
+- `sim/tasks.cpp`: i compiti delle zone (bersagli da abbattere, tempo da resistere, carro da
+  scortare) e i mini-boss di fine mappa. La mappa li dichiara (`compito N:`, `miniboss:`, caselle
+  `K`, `k`, `:`, lette in `level.cpp`); il flusso delle zone in `game.cpp` chiede a `tasks.cpp` se la
+  zona è finita. Il mini-boss è un `Monster` con `elite`: stesse regole del mostro, valori più alti
+  e una mossa in più.
+- `sim/levels.cpp`: esperienza della squadra nel tentativo (`xp_add`), consegna agli eroi a fine
+  tentativo (nel salvataggio della partita), livelli letti all'inizio della mappa (`hero_level`),
+  bonus lasciati dai mostri (`drop_*`). In rete l'esperienza di chi crea la partita viaggia con
+  START, così ogni console calcola gli stessi livelli.
+- Menu: il pianeta sotto il cursore (`planet_sel`) e il cursore degli eroi (`hero_cur`, che può stare
+  su un eroe chiuso; `pick` resta sempre un eroe giocabile) fanno parte dello stato dei menu, uguale
+  su tutte le console in rete. Gli eroi chiusi stanno in una tabella a parte (`HEROES_SOON`),
+  `hero_playable()` è l'unica regola dello sblocco.
+- Prove nuove: `test_tasks`, `test_levels`, `test_menus`.
 
 ## Stile del codice
 
