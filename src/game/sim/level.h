@@ -18,7 +18,10 @@
 #define LV_MAX_ITEMS 64
 #define LV_MAX_WAVES 4
 #define LV_MAX_WAVE_KINDS 4
-#define LV_MAX_DYN 480          // bushes, tall grass, breakable crates, trampolines
+#define LV_MAX_DYN 480          // bushes, tall grass, breakable crates, trampolines, targets of the tasks
+#define LV_MAX_TARGETS 6        // (0.6) targets 'K' of a zone with the task "abbatti"
+#define LV_MAX_TRACK 64         // (0.6) cells of the cart's track in a zone with the task "scorta" (the start 'k' included)
+#define LV_MIN_TRACK 8          // ...and at least this many ':' cells
 // Scenery drawn around the map (0.5.1): how much the play camera can show beyond the border
 // walls, at 30 m with the players at the corners (see view/camera.cpp, CAM_OVER_*): sideways up to
 // 14 m (at the top the framing is wider), 13 m to the north, 10 m to the south. Beyond that there is
@@ -51,12 +54,17 @@ enum CellType {
   C_PLATFORM,   // 'P'  raised platform ('Q' with a talisman on top)
   C_GATE,       // 'G'  gate between two zones
   C_PIT,        // 'O'  cenote: deep pit; whoever ends up over it while on the ground falls in (0.5.1)
+  C_TARGET,     // 'K'  (0.6) target of the task "abbatti" (cursed obelisk, totem): solid while it stands, then rubble
   C_NTYPES
 };
 // Dynamic objects (they get squashed, break, bounce): their meshes are in the map's style, built
 // by the view (level_mesh.cpp) and drawn by game_draw.cpp (origin on the ground at the centre of
 // the cell, within the cell's metre).
-enum { DM_BUSH = 0, DM_GRASS, DM_CRATE, DM_CRATE_TAL, DM_TRAMP, DM_COUNT };
+// (0.6) DM_TARGET: a standing target of the task "abbatti" (cursed obelisk in Piramidi, a totem
+// elsewhere), DM_TARGET_GLOW0..2 its glowing signs from dim to bright (the drawing pulses between
+// them), DM_RUBBLE what is left when it is down.
+enum { DM_BUSH = 0, DM_GRASS, DM_CRATE, DM_CRATE_TAL, DM_TRAMP, DM_TARGET, DM_TARGET_GLOW0, DM_TARGET_GLOW1, DM_TARGET_GLOW2, DM_RUBBLE,
+       DM_COUNT };
 
 // The worlds are the planets (17/10), in the order of the journey.
 enum { WORLD_TERRA = 0, WORLD_LUNA, WORLD_MARTE, WORLD_VENERE, WORLD_MERCURIO, WORLD_GIOVE, WORLD_SATURNO,
@@ -72,11 +80,16 @@ enum { IT_TALISMAN = 0, IT_BOMB = 1, IT_POWER = 2 };
 // runner (MO_SCORPIONE) is the scorpion and the shooter (MO_ARCIERE) the terracotta archer.
 enum { MO_SCORPIONE = 0, MO_ARCIERE, MO_SCARABEO, MO_GUERRIERO, MO_NTYPES };
 enum { BOSS_NONE = -1, BOSS_GLADIATORE = 0 };
+// Zone tasks (0.6, "compito N:" line of the file): destroy the targets 'K' the monsters come from;
+// hold out for task_secs seconds; escort the cart along its track (from 'k' along the ':' cells).
+// The track cells are paved path (C_PATH) for the collisions: the track is in ZoneDef.
+enum { TASK_NONE = 0, TASK_ABBATTI, TASK_RESISTI, TASK_SCORTA };
 
 const float WALL_H = 1.6f, TREE_H = 3.0f, ROCK_H = 1.3f, LOW_H = 0.55f, CRATE_H = 1.0f;
 const float PLAT_H = 0.8f, GATE_H = 1.7f, TRAMP_H = 0.15f, WATER_Y = -0.14f;
 const float PIT_WATER_Y = -2.6f; // water at the bottom of the cenote (whoever falls in disappears under it)
 const float BLOCK_ALL = 99.0f;   // "infinite" height: not even by jumping
+const float TARGET_H = 2.4f;     // (0.6) a standing target, for lobbed shots (nobody gets on it: it stops like a wall)
 const float FLY_H = 1.3f;        // flyers pass over everything that is lower
 // Bodies for the collisions (last argument of level_push_out, level_body_ok and level_body_guard):
 // BODY_WALK whoever walks, also when jumping (water always stops them); BODY_FLY whoever flies
@@ -85,6 +98,9 @@ const float FLY_H = 1.3f;        // flyers pass over everything that is lower
 // explorer). false and true still count as "walk" and "fly".
 enum { BODY_WALK = 0, BODY_FLY = 1, BODY_PIT = 2 };
 const float CRATE_HP = 50.0f, CAPSULE_HP = 3.0f * CRATE_HP;   // the explorer's capsule is a sturdier crate
+// (0.6) Health of a target with one player in round 1: the game scales it when the zone starts
+// (players in play, round of the planet: tasks.cpp).
+const float TARGET_HP = 240.0f;
 
 struct WaveDef {
   int nkinds;
@@ -101,6 +117,13 @@ struct ZoneDef {
   int16_t spawn[LV_MAX_SPAWN][2];      // spawn cells of the monsters
   int entry_gate, exit_gate;           // entry and exit gate (-1 none)
   Vec3 start[4];                       // where the players (re)start in the zone
+  // Task of the zone (0.6).
+  int task;                            // TASK_*
+  int task_secs;                       // TASK_RESISTI: seconds to hold out
+  int ntargets;                        // TASK_ABBATTI: targets, as indices in dyn[]
+  int16_t target[LV_MAX_TARGETS];
+  int ntrack;                          // TASK_SCORTA: cells of the track in order, from the cart's start
+  int16_t track[LV_MAX_TRACK][2];
 };
 
 // Swing gates (0.5.4; before, they sank into the ground): two leaves with their hinges at the two
@@ -124,13 +147,15 @@ struct MapItem {
   int16_t crate;                       // talisman or power-up inside a crate: index in dyn[], otherwise -1
   float y;                             // height of the surface it stands on
 };
-struct DynCell { uint8_t type, zone, capsule; int16_t cx, cz; float hp; };  // hp: breakable crates; capsule 1: the explorer's capsule 'p'
-static inline float dyn_hp_max(const DynCell& d) { return d.capsule ? CAPSULE_HP : CRATE_HP; }
+// hp: breakable crates and (0.6) targets of the tasks (C_TARGET); capsule 1: the explorer's capsule 'p'
+struct DynCell { uint8_t type, zone, capsule; int16_t cx, cz; float hp; };
+static inline float dyn_hp_max(const DynCell& d) { return d.type == C_TARGET ? TARGET_HP : (d.capsule ? CAPSULE_HP : CRATE_HP); }
 
 struct Level {
   char name[40];                       // name shown in the menus
   char id[24];                         // file name (without .txt)
   int world, boss, style;
+  int miniboss;                        // (0.6) "miniboss:" line: MO_* of the giant monster that ends the map, -1 none
   int W, H;
   uint8_t cell[LV_MAX_H][LV_MAX_W];
   int8_t zone[LV_MAX_H][LV_MAX_W];     // -1 outside the zones
@@ -204,3 +229,7 @@ static inline bool level_blocked(const Level* L, Vec3 a, Vec3 b) { float t; int 
 bool level_walk_blocked(const Level* L, Vec3 a, Vec3 b, bool flying);
 // Zone of the cell that contains (x, z), -1 if none.
 int level_zone_at(const Level* L, float x, float z);
+// (0.6) Cart's track of zone z: the point s metres from the start (clamped to the track) and the
+// direction the cart moves in there; the length of the track in metres (0 if the zone has none).
+Vec3 level_track_point(const Level* L, int z, float s, Vec3* dir);
+static inline float level_track_len(const Level* L, int z) { return L->zones[z].ntrack > 1 ? (float)(L->zones[z].ntrack - 1) : 0.0f; }

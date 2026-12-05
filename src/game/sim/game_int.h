@@ -210,7 +210,19 @@ struct Monster {
   int8_t burn_by;             // ...set alight by this player
   int vapor_t;                // VAPORE: frames before it can burst again
   int8_t push_by;             // player of the last push, plus one (0 none): the kill is theirs if it falls into the cenote
+  // (0.6) Zone tasks and mini-boss.
+  int flee;                   // it runs away (countdown over, mini-boss beaten): frames before it vanishes in a puff (0: it stays)
+  uint8_t elite;              // mini-boss: the giant version of its type (ELITE_SCALE bigger, stronger, one more move)
+  uint8_t calls;              // mini-boss: thirds or halves of its health for which it has already called reinforcements
+  int el_act, el_t;           // mini-boss: extra move in progress (EM_*) and frames since it began
+  int el_cd, el_swarm;        // mini-boss: frames before the next extra move; golden scarab: before the next swarm
+  float el_yaw, el_len, el_run;   // mini-boss: direction of the move; lane of the charge or dive: metres, metres covered
+  Vec3 way;                   // mini-boss on foot: where its own path field takes it
 };
+// Extra moves of the mini-bosses (Monster::el_act): tail slam of the royal scorpion (ring around it),
+// dive of the golden scarab (lane). The charge of the royal scorpion and the swing of the terracotta
+// general are the moves of their kind (Monster::state), marked on the ground.
+enum { EM_NONE = 0, EM_SLAM, EM_DIVE };
 
 // Giant gladiator (0.5.1): chases the target and fights. Actions (monsters.cpp; the poses are in
 // game_draw.cpp): lobbed javelins, ground slam (the crack along a line), reinforcements from the
@@ -307,8 +319,11 @@ struct Marker {
   int open_at;                // cracks: when the crack opens
   bool done;
   bool crash;                 // charge: the lane ends against an obstacle (it crashes there)
-  float yaw, len;             // cracks, slash, charge: direction; charge: length (m)
+  float yaw, len;             // cracks, slash, charge: direction; charge: length (m); slash (0.6): half of its span if not
+                              // the gladiator's (radians; 0: BOSS_SWEEP_HALF)
 };
+// Half of the span of a slash mark.
+static inline float marker_sweep_half(const Marker& m) { return m.len > 0.0f ? m.len : BOSS_SWEEP_HALF; }
 
 // Damage and healing numbers: hits close together on the same target add up.
 struct FloatText { bool alive; int life, key, value; uint32_t rgb; Vec3 pos; char txt[16]; };
@@ -521,6 +536,14 @@ struct Game {
   // One zone of every map has a task instead of "clear the zone" (destroy the targets the monsters
   // come from, hold out for a while, escort the cart) and the last zone ends with a mini-boss.
   // State of the task and of the mini-boss of the current zone: fields below this comment.
+  bool task_done;               // the task of the current zone is done (true also in a zone without a task)
+  int task_t;                   // "resisti": frames left of the countdown; "abbatti": frames before the targets' next call
+  int task_msg_t;               // frames before the task is announced (after the message of the map or of the restart; 0: done)
+  float task_hp;                // "abbatti": health of a whole target in this attempt (players in play, round)
+  float cart_s;                 // "scorta": metres covered by the cart along its track
+  int cart_why;                 // ...whether it moves or why it does not (CART_*), for the HUD and the bots
+  int mb_state;                 // mini-boss of the map (MB_*)
+  int mb_t;                     // ...frames left of its announcement (MB_WARN) or elapsed since its defeat (MB_DEAD)
 
   // --- 0.6: hero levels, level cards, power-ups dropped by the monsters -------------------------
   // Every hero has a level (1-10) from the experience saved in the game being played; the levels
@@ -681,6 +704,45 @@ float boss_r(void);
 float boss_speed(Game& g);                 // the gladiator's walking speed in the current stage (m/s)
 Vec3 boss_javelin_start(const Boss& b); // where the javelins start from (the drawing starts from the hand)
 bool boss_force_act(Game& g, int act);           // tests: starts action act towards the target right away
+// Mini-bosses (0.6): the giant, crowned version of a monster that ends a map ("miniboss:" line).
+extern const char* const MINIBOSS_NAME[MO_NTYPES];     // "SCORPIONE REALE"... (N_; NULL for the kinds that have none)
+float miniboss_hp(Game& g, int type);            // its health with the players in play and the round of the planet
+int miniboss_spawn(Game& g, int type);           // it arrives at the spawn point farthest from the players; its index, -1 if it cannot
+int miniboss_find(const Game& g);                // index of the living mini-boss, -1 if there is none
+bool miniboss_force(Game& g, int k);             // tests: mini-boss k starts its marked move towards the nearest player right away
+void monster_flee(Game& g, int k, int frames);   // monster k runs away and vanishes in a puff after this many frames (no kill)
+// --- tasks.cpp (0.6): zone tasks and mini-boss of the map ---
+// Targets to destroy ("abbatti"): the first call TARGET_CALL_FIRST frames after the zone starts,
+// then every TARGET_CALL_EVERY, while fewer than TARGET_CAP_BASE + TARGET_CAP_PLAYER per player are alive.
+const int TARGET_CALL_FIRST = 240, TARGET_CALL_EVERY = 540, TARGET_CAP_BASE = 5, TARGET_CAP_PLAYER = 2;
+// Cart to escort ("scorta"): it moves at CART_SPEED with a hero within CART_HERO_R and no monster within CART_BLOCK_R.
+const float CART_SPEED = 1.0f, CART_HERO_R = 3.5f, CART_BLOCK_R = 2.0f, CART_R = 0.55f, CART_TOP = 1.0f;
+enum { CART_MOVES = 0, CART_ALONE, CART_BLOCKED, CART_ARRIVED };
+const int FLEE_FRAMES = 40;                      // countdown over: the monsters left are gone within this many frames
+// Mini-boss of the map: not yet called; announced (it arrives when mb_t runs out); in the zone; beaten.
+enum { MB_NONE = 0, MB_WARN, MB_FIGHT, MB_DEAD };
+const int MB_WARN_FRAMES = 90, MB_DONE_FRAMES = 100;   // announcement; from its defeat to "MAPPA COMPLETATA!"
+// Big messages of the tasks and of the mini-bosses, each with its small line ("": none): N_, translated when shown.
+enum { TM_OBELISKS = 0, TM_TOTEMS, TM_HOLD, TM_ESCORT, TM_ALL_DOWN, TM_CART, TM_MB_SCORPION, TM_MB_GENERAL, TM_MB_SCARAB,
+       TM_WON_SCORPION, TM_WON_GENERAL, TM_WON_SCARAB, TM_COUNT };
+extern const char* const TASK_MSG[TM_COUNT][2];
+void tasks_reset(Game& g);                       // new map (or the map from the start): no task done, no mini-boss called
+void task_zone_start(Game& g);                   // a zone starts (begin_zone): its task from scratch
+void task_zone_keep(Game& g);                    // zone replayed when it was already cleared: its task stays done
+void task_update(Game& g);                       // every step of the game: targets, countdown, cart, mini-boss
+bool task_wave_due(Game& g, int alive);          // is it time for the next wave? (kills; "scorta": the cart's progress)
+bool task_waves_loop(Game& g);                   // "resisti": after the last wave the first one comes again
+bool task_zone_clear(Game& g);                   // waves over and nobody left: is the zone (or the map) really done?
+bool task_map_won(const Game& g);                // mini-boss beaten: the map is won, whoever falls now
+int task_of(const Game& g);                      // task of the current zone still to be done (TASK_*; TASK_NONE if done or none)
+int task_targets_left(const Game& g, int* total = 0);   // "abbatti": targets still standing in the current zone
+Vec3 task_cart_pos(const Game& g, int zone, Vec3* dir = 0);   // where the cart of that zone is (for the rules and the drawing)
+// A player's shot, special or bomb hit target d (index in dyn[]); charges: it charges the special, like a hit on a monster.
+void task_target_damage(Game& g, int d, float dmg, int owner, bool charges);
+void task_miniboss_down(Game& g, int k, int owner);   // the mini-boss (monster k) has just been defeated by owner
+bool task_nudge_player(Game& g, int i, float nx, float nz);   // moves a player aside with the care of the gates; true if moved
+void task_test_finish(Game& g);                  // tests: the task of the current zone done at once, and no mini-boss to come
+bool task_layout_ok(Game& g, char* why, int n);  // tests: task line and mini-boss bar fit in their places in the current language
 // --- flow.cpp ---
 // Distance field on a grid of half-metre cells: the monsters follow it to reach the players
 // going around the obstacles, the bots to go where they want.

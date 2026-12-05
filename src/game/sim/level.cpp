@@ -93,7 +93,7 @@ bool passable_for_zones(uint8_t c) { return c != C_VOID && c != C_WALL && c != C
 bool walkable_floor(uint8_t c) { return c == C_FLOOR || c == C_PATH; }
 // Cells one can stand on and move on from on foot (jumping onto blocks, platforms and low walls):
 // all those of the zones except the water and the cenote.
-bool standable(uint8_t c) { return passable_for_zones(c) && c != C_WATER && c != C_PIT; }
+bool standable(uint8_t c) { return passable_for_zones(c) && c != C_WATER && c != C_PIT && c != C_TARGET; }
 // Always free on the ground (nothing to climb over, nothing to break).
 bool free_ground(uint8_t c) { return c == C_FLOOR || c == C_PATH || c == C_BUSH || c == C_GRASS || c == C_TRAMP; }
 
@@ -288,6 +288,154 @@ bool check_leaks(const Level* L, const char (*grid)[LV_MAX_W + 1], const int* gr
   return true;
 }
 
+// Zone tasks (0.6), after zones, gates and the leak checks. Targets 'K' only in a zone with the
+// task "abbatti" (1 to LV_MAX_TARGETS), not next to a gate, with a free cell next to them (the
+// leak checks have already made sure one gets there on foot). Cart 'k' and track ':' only in a
+// zone with the task "scorta": one cart, not next to a gate, and from it a single row of ':' cells
+// that never forks nor touches itself, at least LV_MIN_TRACK long. Fills ZoneDef::target and
+// ZoneDef::track.
+bool check_tasks(Level* L, const char (*grid)[LV_MAX_W + 1], const int* grid_line, char* err, int errlen) {
+  const int W = L->W, H = L->H;
+  auto ch_at = [&](int x, int y) { return x < 0 || y < 0 || x >= W || y >= H || x >= (int)strlen(grid[y]) ? ' ' : grid[y][x]; };
+  auto near_gate = [&](int cx, int cz) {
+    for (int y = cz - 1; y <= cz + 1; ++y)
+      for (int x = cx - 1; x <= cx + 1; ++x)
+        if (cell_at(L, x, y) == C_GATE) return true;
+    return false;
+  };
+  int ncart[LV_MAX_ZONES] = { 0, 0, 0, 0, 0, 0 }, cart[LV_MAX_ZONES][2];
+  for (int cz = 0; cz < H; ++cz)
+    for (int cx = 0; cx < W; ++cx) {
+      const char ch = ch_at(cx, cz);
+      if (ch != 'K' && ch != 'k' && ch != ':') continue;
+      const int z = L->zone[cz][cx];
+      if (z < 0) {
+        fail(err, errlen, "riga %d, colonna %d: '%c' fuori dalle zone", grid_line[cz], cx + 1, ch);
+        return false;
+      }
+      ZoneDef& zd = L->zones[z];
+      if (ch == 'K') {
+        if (zd.task != TASK_ABBATTI) {
+          fail(err, errlen, "riga %d, colonna %d: bersaglio K in una zona senza \"compito %d: abbatti\"", grid_line[cz], cx + 1, z + 1);
+          return false;
+        }
+        if (near_gate(cx, cz)) {
+          fail(err, errlen, "riga %d, colonna %d: bersaglio K accanto a un cancello", grid_line[cz], cx + 1);
+          return false;
+        }
+        bool side = false;
+        for (int k = 0; k < 4; ++k)
+          side |= zone_of(L, cx + D4[k][0], cz + D4[k][1]) == z && free_ground((uint8_t)cell_at(L, cx + D4[k][0], cz + D4[k][1]));
+        if (!side) {
+          fail(err, errlen, "riga %d, colonna %d: al bersaglio K non si arriva (serve una casella libera accanto)", grid_line[cz], cx + 1);
+          return false;
+        }
+        if (zd.ntargets < LV_MAX_TARGETS) zd.target[zd.ntargets] = L->dyn_at[cz][cx];
+        zd.ntargets++;
+        continue;
+      }
+      if (zd.task != TASK_SCORTA) {
+        fail(err, errlen, "riga %d, colonna %d: %s in una zona senza \"compito %d: scorta\"", grid_line[cz], cx + 1,
+             ch == 'k' ? "carro k" : "tracciato :", z + 1);
+        return false;
+      }
+      if (ch == 'k') {
+        if (near_gate(cx, cz)) {
+          fail(err, errlen, "riga %d, colonna %d: carro k accanto a un cancello", grid_line[cz], cx + 1);
+          return false;
+        }
+        if (ncart[z] == 0) { cart[z][0] = cx; cart[z][1] = cz; }
+        ncart[z]++;
+      }
+    }
+  static uint8_t used[LV_MAX_H][LV_MAX_W];
+  for (int z = 0; z < L->nzones; ++z) {
+    ZoneDef& zd = L->zones[z];
+    if (zd.task == TASK_ABBATTI && (zd.ntargets < 1 || zd.ntargets > LV_MAX_TARGETS)) {
+      fail(err, errlen, "zona %d, compito abbatti: servono da 1 a %d bersagli K (ce ne sono %d)", z + 1, LV_MAX_TARGETS, zd.ntargets);
+      return false;
+    }
+    if (zd.task != TASK_SCORTA) continue;
+    if (ncart[z] != 1) {
+      fail(err, errlen, "zona %d, compito scorta: serve un carro k (ce ne sono %d)", z + 1, ncart[z]);
+      return false;
+    }
+    // The track: from the cart, always to the only ':' cell next to the last one that is not
+    // part of the track yet. A cell with another neighbour on the track (a fork, a crossing, two
+    // stretches side by side) is refused: the cart would not know where to go.
+    memset(used, 0, sizeof(used));
+    int x = cart[z][0], y = cart[z][1];
+    zd.track[0][0] = (int16_t)x;
+    zd.track[0][1] = (int16_t)y;
+    zd.ntrack = 1;
+    used[y][x] = 1;
+    for (;;) {
+      int nx = -1, ny = -1, nnext = 0, ntouch = 0;
+      for (int k = 0; k < 4; ++k) {
+        const int ax = x + D4[k][0], ay = y + D4[k][1];
+        const char c = ch_at(ax, ay);
+        if (c != ':' && c != 'k') continue;
+        ntouch++;
+        if (c == ':' && !used[ay][ax]) {
+          if (nnext == 0) { nx = ax; ny = ay; }
+          nnext++;
+        }
+      }
+      // the cart touches only the first cell, the others the one before and the one after
+      if (nnext > 1 || ntouch > (zd.ntrack == 1 ? 1 : 2)) {
+        fail(err, errlen, "riga %d, colonna %d: il tracciato : si biforca o si tocca (una fila sola di caselle)", grid_line[y], x + 1);
+        return false;
+      }
+      if (nnext == 0) break;
+      if (zd.ntrack >= LV_MAX_TRACK) {
+        fail(err, errlen, "zona %d: il tracciato del carro è troppo lungo (al massimo %d caselle)", z + 1, LV_MAX_TRACK - 1);
+        return false;
+      }
+      x = nx;
+      y = ny;
+      used[y][x] = 1;
+      zd.track[zd.ntrack][0] = (int16_t)x;
+      zd.track[zd.ntrack][1] = (int16_t)y;
+      zd.ntrack++;
+    }
+    if (zd.ntrack == 1) {
+      fail(err, errlen, "riga %d, colonna %d: il tracciato : deve partire accanto al carro k", grid_line[cart[z][1]], cart[z][0] + 1);
+      return false;
+    }
+    for (int cz = zd.z0; cz <= zd.z1; ++cz)
+      for (int cx = zd.x0; cx <= zd.x1; ++cx)
+        if (ch_at(cx, cz) == ':' && L->zone[cz][cx] == z && !used[cz][cx]) {
+          fail(err, errlen, "riga %d, colonna %d: pezzo di tracciato : staccato dal carro k", grid_line[cz], cx + 1);
+          return false;
+        }
+    if (zd.ntrack - 1 < LV_MIN_TRACK) {
+      fail(err, errlen, "zona %d: il tracciato del carro è corto (%d caselle, almeno %d)", z + 1, zd.ntrack - 1, LV_MIN_TRACK);
+      return false;
+    }
+  }
+  return true;
+}
+
+// ...and, once the starts of the zones are known: no target and no cart next to where the players
+// (re)start.
+bool check_task_starts(const Level* L, const int* grid_line, char* err, int errlen) {
+  for (int z = 0; z < L->nzones; ++z) {
+    const ZoneDef& zd = L->zones[z];
+    for (int k = 0; k < zd.ntargets + (zd.ntrack > 0 ? 1 : 0); ++k) {
+      const bool cart = k == zd.ntargets;
+      const int cx = cart ? zd.track[0][0] : L->dyn[zd.target[k]].cx, cz = cart ? zd.track[0][1] : L->dyn[zd.target[k]].cz;
+      const Vec3 c = cell_center(L, cx, cz);
+      for (int i = 0; i < 4; ++i)
+        if (fabsf(zd.start[i].x - c.x) < 1.5f && fabsf(zd.start[i].z - c.z) < 1.5f) {
+          fail(err, errlen, "riga %d, colonna %d: %s accanto alla partenza dei giocatori", grid_line[cz], cx + 1,
+               cart ? "carro k" : "bersaglio K");
+          return false;
+        }
+    }
+  }
+  return true;
+}
+
 // Fills zone z starting from the cells in the queue (4 neighbours, does not cross walls and gates).
 int flood_zone(Level* L, int z, int16_t (*queue)[2], int qn) {
   int head = 0, n = 0;
@@ -327,6 +475,9 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
   int H = 0, W = 0, line = 0;
   bool in_grid = false;
   bool zone_given[LV_MAX_ZONES] = { false, false, false, false, false, false };
+  int task_line[LV_MAX_ZONES] = { 0, 0, 0, 0, 0, 0 };   // line of "compito N" (0: none)
+  int miniboss_line = 0;
+  L->miniboss = -1;
   const char* p = text;
   while (*p) {
     const char* e = p;
@@ -387,6 +538,16 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
           fail(err, errlen, "riga %d: boss sconosciuto \"%s\" (gladiatore)", line, val);
           return false;
         }
+      } else if (!strcmp(key, "miniboss")) {
+        // (0.6) The giant monster that ends the map: the same words as in the waves.
+        lower(val);
+        const int type = monster_by_name(val);
+        if (type != MO_SCORPIONE && type != MO_GUERRIERO && type != MO_SCARABEO) {
+          fail(err, errlen, "riga %d: mini-boss sconosciuto \"%s\" (scorpione, guerriero, scarabeo)", line, val);
+          return false;
+        }
+        L->miniboss = type;
+        miniboss_line = line;
       } else if (sscanf(key, "zona %d", &zn) == 1) {
         if (zn < 1 || zn > LV_MAX_ZONES) {
           fail(err, errlen, "riga %d: le zone vanno da 1 a %d", line, LV_MAX_ZONES);
@@ -394,8 +555,39 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         }
         if (!parse_waves(&L->zones[zn - 1], val, line, err, errlen)) return false;
         zone_given[zn - 1] = true;
+      } else if (sscanf(key, "compito %d", &zn) == 1) {
+        // (0.6) Task of the zone: "abbatti", "resisti S" (seconds), "scorta".
+        if (zn < 1 || zn > LV_MAX_ZONES) {
+          fail(err, errlen, "riga %d: le zone vanno da 1 a %d", line, LV_MAX_ZONES);
+          return false;
+        }
+        if (task_line[zn - 1]) {
+          fail(err, errlen, "riga %d: la zona %d ha già un compito (riga %d): uno solo per zona", line, zn, task_line[zn - 1]);
+          return false;
+        }
+        ZoneDef& zd = L->zones[zn - 1];
+        lower(val);
+        char word[32] = "", extra[32] = "";
+        int secs = 0;
+        const int nw = sscanf(val, "%31s %d %31s", word, &secs, extra);
+        if (nw == 1 && !strcmp(word, "abbatti")) {
+          zd.task = TASK_ABBATTI;
+        } else if (nw == 1 && !strcmp(word, "scorta")) {
+          zd.task = TASK_SCORTA;
+        } else if (nw >= 1 && !strcmp(word, "resisti")) {
+          if (nw != 2 || secs < 20 || secs > 180) {
+            fail(err, errlen, "riga %d: resisti vuole i secondi, da 20 a 180 (per esempio: resisti 60)", line);
+            return false;
+          }
+          zd.task = TASK_RESISTI;
+          zd.task_secs = secs;
+        } else {
+          fail(err, errlen, "riga %d: compito sconosciuto \"%s\" (abbatti, resisti 60, scorta)", line, val);
+          return false;
+        }
+        task_line[zn - 1] = line;
       } else {
-        fail(err, errlen, "riga %d: voce sconosciuta \"%s\" (nome, mondo, stile, boss, zona N)", line, key);
+        fail(err, errlen, "riga %d: voce sconosciuta \"%s\" (nome, mondo, stile, boss, miniboss, zona N, compito N)", line, key);
         return false;
       }
       continue;
@@ -457,6 +649,8 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         case 'T': t = C_TRAMP; break;
         case 'P': case 'Q': t = C_PLATFORM; break;
         case 'G': t = C_GATE; break;
+        case 'K': t = C_TARGET; break;                 // (0.6) target of the task "abbatti"
+        case 'k': case ':': t = C_PATH; break;         // (0.6) the cart's start and its track: paved ground
         case '+': case 'b': case 'm': case 'B': t = C_FLOOR; break;
         case '1': case '2': case '3': case '4': t = C_PATH; break;     // starts: a patch of ground
         default:
@@ -490,7 +684,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
              grid_line[c.cz]);
         return false;
       }
-      if (t == C_BUSH || t == C_GRASS || t == C_BREAK || t == C_TRAMP) {
+      if (t == C_BUSH || t == C_GRASS || t == C_BREAK || t == C_TRAMP || t == C_TARGET) {
         if (L->ndyn >= LV_MAX_DYN) {
           fail(err, errlen, "troppi cespugli, ciuffi d'erba, casse e trampolini (al massimo %d)", LV_MAX_DYN);
           return false;
@@ -653,6 +847,20 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
       fail(err, errlen, "c'è la riga \"zona %d\" ma la griglia ha solo %d zone", k + 1, L->nzones);
       return false;
     }
+  // (0.6) Tasks and mini-boss: only where they make sense.
+  for (int k = L->nzones; k < LV_MAX_ZONES; ++k)
+    if (task_line[k]) {
+      fail(err, errlen, "riga %d: c'è la riga \"compito %d\" ma la griglia ha solo %d zone", task_line[k], k + 1, L->nzones);
+      return false;
+    }
+  if (L->boss != BOSS_NONE && task_line[L->nzones - 1]) {
+    fail(err, errlen, "riga %d: nell'arena del boss l'ultima zona non può avere un compito", task_line[L->nzones - 1]);
+    return false;
+  }
+  if (L->boss != BOSS_NONE && L->miniboss >= 0) {
+    fail(err, errlen, "riga %d: il mini-boss non va nelle arene del boss", miniboss_line);
+    return false;
+  }
 
   // Extent of the zones.
   for (int k = 0; k < L->nzones; ++k) {
@@ -695,6 +903,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         }
   }
   if (!check_leaks(L, grid, grid_line, start_c[0], err, errlen)) return false;
+  if (!check_tasks(L, grid, grid_line, err, errlen)) return false;
 
   // --- items, spawns ---
   // Two passes: first talismans, bombs and monster spawns, then the power-ups in the 'x' crates
@@ -838,6 +1047,8 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
     for (int i = got; i < 4; ++i) zd.start[i] = zd.start[i % got];
   }
 
+  if (!check_task_starts(L, grid_line, err, errlen)) return false;
+
   // Missing spawns: free cells far from the zone's entrance.
   for (int k = 0; k < L->nzones; ++k) {
     ZoneDef& zd = L->zones[k];
@@ -962,6 +1173,20 @@ void level_gate_leaf(const Level* L, int gi, int side, float theta, Vec3* hinge,
   if (closed) *closed = c;
 }
 
+Vec3 level_track_point(const Level* L, int z, float s, Vec3* dir) {
+  const ZoneDef& zd = L->zones[z];
+  if (dir) *dir = v3(0.0f, 0.0f, -1.0f);
+  if (zd.ntrack <= 0) return v3(0.0f, 0.0f, 0.0f);
+  if (zd.ntrack == 1) return cell_center(L, zd.track[0][0], zd.track[0][1]);
+  const float len = (float)(zd.ntrack - 1);
+  s = s < 0.0f ? 0.0f : (s > len ? len : s);
+  int k = (int)s;
+  if (k > zd.ntrack - 2) k = zd.ntrack - 2;
+  const Vec3 a = cell_center(L, zd.track[k][0], zd.track[k][1]), b = cell_center(L, zd.track[k + 1][0], zd.track[k + 1][1]);
+  if (dir) *dir = b - a;
+  return a + (b - a) * (s - (float)k);
+}
+
 // --- collisions -------------------------------------------------------------
 
 bool level_cell(const Level* L, float x, float z, int* cx, int* cz) {
@@ -1006,6 +1231,7 @@ float level_walk_top(const Level* L, int cx, int cz) {
     case C_LOW: return LOW_H;
     case C_CRATE: return CRATE_H;
     case C_BREAK: return crate_whole(L, cx, cz) ? CRATE_H : 0.0f;
+    case C_TARGET: return crate_whole(L, cx, cz) ? BLOCK_ALL : 0.0f;   // (0.6) standing: like a wall; down: rubble to walk on
     case C_TRAMP: return TRAMP_H;
     case C_PLATFORM: return PLAT_H;
     default: return 0.0f;       // the cenote too: one walks onto it... and falls in (player.cpp)
@@ -1029,6 +1255,7 @@ float level_shot_top(const Level* L, int cx, int cz) {
     case C_GATE: return gate_closed(L, cx, cz) ? 2.2f : 0.0f;
     case C_CRATE: return CRATE_H;
     case C_BREAK: return crate_whole(L, cx, cz) ? CRATE_H : 0.0f;
+    case C_TARGET: return crate_whole(L, cx, cz) ? 2.2f : 0.0f;
     case C_PLATFORM: return PLAT_H;
     default: return 0.0f;
   }
@@ -1044,6 +1271,7 @@ float level_solid_top(const Level* L, int cx, int cz) {
     case C_LOW: return LOW_H;
     case C_CRATE: return CRATE_H;
     case C_BREAK: return crate_whole(L, cx, cz) ? CRATE_H : 0.0f;
+    case C_TARGET: return crate_whole(L, cx, cz) ? TARGET_H : 0.0f;
     case C_PLATFORM: return PLAT_H;
     case C_TRAMP: return TRAMP_H;
     case C_WATER: return WATER_Y;

@@ -354,7 +354,7 @@ void compute_keys(void) {
         }
         case C_PATH: case C_GATE: kind = TK_PATH; tone = fbm(wx, wz, 31, 5.0f) < 0.5f ? 0 : 1; break;
         case C_GRASS: kind = TK_BED; tone = 0; break;
-        case C_TREE: case C_ROCK: kind = TK_DIRT; tone = 0; break;
+        case C_TREE: case C_ROCK: case C_TARGET: kind = TK_DIRT; tone = 0; break;   // (0.6) bare ground under a target of the tasks
         case C_WATER: {
           kind = TK_WATER;
           bool inner = true;
@@ -1423,9 +1423,54 @@ void trapdoor(MeshBuilder* mb, const Style& S, Vec3 c) {
 }
 
 // Static objects of the chunk of map cells [cx0, cx1) x [cz0, cz1).
+// (0.6) Track of the cart to escort: on every cell two rails and a few sleepers towards the cells
+// before and after it (the track cells are paved path for the ground); where it starts and where
+// it ends, a buffer beam.
+const float RAIL_OFF = 0.27f, RAIL_W = 0.04f, RAIL_H = 0.08f;
+
+// Box (or, flat, only its top) from a to b along (dx, dz) from the centre c of the cell, off to
+// the side and w wide on each side of that.
+void track_box(MeshBuilder* mb, Vec3 c, int dx, int dz, float a, float b, float off, float w, float y1, uint32_t col, bool flat) {
+  const float ax = (float)dx, az = (float)dz, px = -az, pz = ax;
+  const float x0 = c.x + ax * a + px * (off - w), x1 = c.x + ax * b + px * (off + w);
+  const float z0 = c.z + az * a + pz * (off - w), z1 = c.z + az * b + pz * (off + w);
+  const Vec3 mn = v3(fminf(x0, x1), 0.0f, fminf(z0, z1)), mx = v3(fmaxf(x0, x1), y1, fmaxf(z0, z1));
+  if (flat) quad_up(mb, mn.x, mn.z, mx.x, mx.z, y1, col);
+  else box5(mb, mn, mx, col);
+}
+
+void track_cell(MeshBuilder* mb, const ZoneDef& zd, int k) {
+  const uint32_t rail = 0x55504E, sleeper = B.style == STYLE_MURAGLIA ? 0x6B4A33 : 0x7A5230, beam = 0xC0392B;
+  const Vec3 c = ccenter(zd.track[k][0], zd.track[k][1]);
+  int dir[2][2], nd = 0;
+  if (k > 0) { dir[nd][0] = zd.track[k - 1][0] - zd.track[k][0]; dir[nd][1] = zd.track[k - 1][1] - zd.track[k][1]; nd++; }
+  if (k + 1 < zd.ntrack) { dir[nd][0] = zd.track[k + 1][0] - zd.track[k][0]; dir[nd][1] = zd.track[k + 1][1] - zd.track[k][1]; nd++; }
+  for (int h = 0; h < nd; ++h) {
+    const int dx = dir[h][0], dz = dir[h][1];
+    const int ox = nd == 2 ? dir[1 - h][0] : -dx, oz = nd == 2 ? dir[1 - h][1] : -dz;     // where the other half goes
+    const bool straight = ox == -dx && oz == -dz;
+    for (int s = -1; s <= 1; s += 2) {
+      // Across: (-dz, dx). In a bend the rail on the inside starts where it meets the other
+      // half's, the one on the outside goes round the corner.
+      const float off = RAIL_OFF * (float)s;
+      const int inner = s * (-dz * ox + dx * oz);
+      const float from = straight ? (nd == 2 ? 0.0f : -0.3f) : (inner > 0 ? RAIL_OFF - RAIL_W : -RAIL_OFF - RAIL_W);
+      track_box(mb, c, dx, dz, from, 0.5f, off, RAIL_W, RAIL_H, rail, false);
+    }
+    track_box(mb, c, dx, dz, 0.11f, 0.23f, 0.0f, 0.4f, 0.03f, sleeper, true);
+    track_box(mb, c, dx, dz, 0.36f, 0.48f, 0.0f, 0.4f, 0.03f, sleeper, true);
+    if (nd == 1) track_box(mb, c, dx, dz, -0.4f, -0.3f, 0.0f, 0.38f, 0.22f, beam, false);     // buffer at the two ends
+  }
+}
+
 void build_cells(MeshBuilder* mb, int cx0, int cz0, int cx1, int cz1) {
   const Level* L = B.L;
   const Style& S = *B.S;
+  for (int z = 0; z < L->nzones; ++z)
+    for (int k = 0; k < L->zones[z].ntrack; ++k) {
+      const int tx = L->zones[z].track[k][0], tz = L->zones[z].track[k][1];
+      if (tx >= cx0 && tx < cx1 && tz >= cz0 && tz < cz1) track_cell(mb, L->zones[z], k);
+    }
   for (int cz = cz0; cz < cz1; ++cz)
     for (int cx = cx0; cx < cx1; ++cx) {
       const int c = cell_or_void(L, cx, cz);
@@ -2308,6 +2353,84 @@ void blades(MeshBuilder* mb, int n, float r, float hg, float hv, float w, uint32
   }
 }
 
+// (0.6) Target of the task "abbatti". In Piramidi a cursed obelisk: dark stone on a plinth, the
+// tip and the signs carved on its four faces glowing violet; in the other styles a totem of three
+// carved blocks, with glowing eyes and mouth. The signs are separate meshes in three brightnesses
+// (the drawing pulses between them); DM_RUBBLE is the stump and the pieces left when it is down.
+const float TG_Y0 = 0.3f, TG_Y1 = 2.15f, TG_W0 = 0.3f, TG_W1 = 0.19f;     // the obelisk's shaft
+
+void glow_quad(MeshBuilder* mb, int face, float y, float u, float hw, float hh, float out, uint32_t col) {
+  // face 0..3: +Z, +X, -Z, -X; u: sideways on the face; out: distance of the face from the axis
+  const float nx = face == 1 ? 1.0f : (face == 3 ? -1.0f : 0.0f), nz = face == 0 ? 1.0f : (face == 2 ? -1.0f : 0.0f);
+  const float tx = nz, tz = -nx;
+  const Vec3 c = v3(nx * out + tx * u, y, nz * out + tz * u), t = v3(tx * hw, 0.0f, tz * hw), up = v3(0.0f, hh, 0.0f);
+  quad_f(mb, c - t - up, c + t - up, c + t + up, c - t + up, v3(nx, 0.0f, nz), col);
+}
+
+void build_target(MeshBuilder* mb, int d) {
+  const Style& S = *B.S;
+  const bool ob = B.style == STYLE_PIRAMIDI;
+  const uint32_t stone = ob ? 0x4A4458 : (B.style == STYLE_MURAGLIA ? 0x5E5A66 : 0x6A6C62), stone2 = lighten(stone, 0.12f);
+  const uint32_t ink = 0x1B1622;
+  static const uint32_t GLOW[3] = { 0x8E3CC8, 0xC552F2, 0xF58AFF };
+  if (d == DM_RUBBLE) {
+    const Part p = part(mb);
+    taper_box(mb, v3(0, 0, 0), 0.4f, 0.36f, 0.0f, 0.16f, stone2);
+    taper_box(mb, v3(0.03f, 0, -0.02f), 0.27f, 0.2f, 0.16f, 0.36f, stone);
+    outline(mb, p, 0.035f, ink);
+    for (int k = 0; k < 5; ++k) {
+      const float a = 1.3f * (float)k + 0.4f, r = 0.36f + 0.05f * (float)(k & 1);
+      const Part q = part(mb);
+      mb_bevel_box(mb, v3(-0.11f, 0.0f, -0.08f), v3(0.11f, 0.13f + 0.03f * (float)(k % 3), 0.08f), 0.03f, k & 1 ? stone : stone2);
+      place(mb, q, v3(r * d_cos(a), 0.0f, r * d_sin(a)), a * 1.7f, 0.9f + 0.1f * (float)(k % 2));
+    }
+    return;
+  }
+  if (d == DM_TARGET) {
+    const Part p = part(mb);
+    if (ob) {
+      mb_bevel_box(mb, v3(-0.42f, 0.0f, -0.42f), v3(0.42f, 0.16f, 0.42f), 0.04f, stone2);      // plinth, two steps
+      mb_bevel_box(mb, v3(-0.35f, 0.16f, -0.35f), v3(0.35f, TG_Y0, 0.35f), 0.03f, stone);
+      taper_box(mb, v3(0, 0, 0), TG_W0, TG_W1, TG_Y0, TG_Y1, stone);
+      pyramid(mb, v3(0, TG_Y1, 0), TG_W1, TG_W1, 0.36f, stone2, GLOW[1], 0.45f, 0, 0.0f);
+    } else {
+      const uint32_t band = B.style == STYLE_MURAGLIA ? 0xC0392B : S.deco0, band2 = B.style == STYLE_MURAGLIA ? 0xE8B53A : S.deco1;
+      mb_bevel_box(mb, v3(-0.4f, 0.0f, -0.4f), v3(0.4f, 0.2f, 0.4f), 0.04f, stone2);
+      mb_bevel_box(mb, v3(-0.32f, 0.2f, -0.32f), v3(0.32f, 0.9f, 0.32f), 0.05f, stone);
+      mb_bevel_box(mb, v3(-0.36f, 0.9f, -0.36f), v3(0.36f, 1.02f, 0.36f), 0.03f, band);
+      mb_bevel_box(mb, v3(-0.3f, 1.02f, -0.3f), v3(0.3f, 1.62f, 0.3f), 0.05f, stone2);
+      mb_bevel_box(mb, v3(-0.62f, 1.62f, -0.16f), v3(0.62f, 1.76f, 0.16f), 0.04f, band2);       // the wings
+      mb_bevel_box(mb, v3(-0.3f, 1.76f, -0.3f), v3(0.3f, 2.24f, 0.3f), 0.06f, stone);
+      pyramid(mb, v3(0, 2.24f, 0), 0.22f, 0.22f, 0.24f, band, band, 0.0f, 0, 0.0f);
+    }
+    outline(mb, p, 0.045f, ink);
+    return;
+  }
+  // The glowing signs, unlit, a hair's breadth out of the faces.
+  const uint32_t col = GLOW[d - DM_TARGET_GLOW0];
+  unlit(mb, true);
+  for (int f = 0; f < 4; ++f) {
+    if (ob) {
+      auto w = [&](float y) { return TG_W0 + (TG_W1 - TG_W0) * (y - TG_Y0) / (TG_Y1 - TG_Y0) + 0.014f; };
+      glow_quad(mb, f, 0.62f, 0.0f, 0.15f, 0.035f, w(0.62f), col);                  // a bar
+      glow_quad(mb, f, 0.86f, -0.08f, 0.04f, 0.07f, w(0.86f), col);                 // two strokes
+      glow_quad(mb, f, 0.86f, 0.08f, 0.04f, 0.07f, w(0.86f), col);
+      glow_quad(mb, f, 1.14f, 0.0f, 0.085f, 0.085f, w(1.14f), col);                 // the eye
+      glow_quad(mb, f, 1.42f, (f & 1) ? 0.05f : -0.05f, 0.035f, 0.09f, w(1.42f), col);
+      glow_quad(mb, f, 1.68f, 0.0f, 0.1f, 0.03f, w(1.68f), col);
+      glow_quad(mb, f, 1.9f, 0.0f, 0.04f, 0.045f, w(1.9f), col);
+    } else {
+      glow_quad(mb, f, 2.04f, -0.12f, 0.06f, 0.055f, 0.312f, col);                  // eyes of the top face
+      glow_quad(mb, f, 2.04f, 0.12f, 0.06f, 0.055f, 0.312f, col);
+      glow_quad(mb, f, 1.86f, 0.0f, 0.13f, 0.03f, 0.312f, col);
+      glow_quad(mb, f, 1.36f, 0.0f, 0.09f, 0.09f, 0.312f, col);                     // the sign on the middle block
+      glow_quad(mb, f, 0.55f, -0.1f, 0.035f, 0.16f, 0.332f, col);
+      glow_quad(mb, f, 0.55f, 0.1f, 0.035f, 0.16f, 0.332f, col);
+    }
+  }
+  unlit(mb, false);
+}
+
 void build_dyn_meshes(void) {
   const Style& S = *B.S;
   for (int d = 0; d < DM_COUNT; ++d) {
@@ -2450,6 +2573,9 @@ void build_dyn_meshes(void) {
         }
         break;
       }
+      case DM_TARGET: case DM_TARGET_GLOW0: case DM_TARGET_GLOW1: case DM_TARGET_GLOW2: case DM_RUBBLE:
+        build_target(&mb, d);
+        break;
       case DM_TRAMP: {
         // trampoline: a drum (stretched skin, painted band, pegs)
         const uint32_t skin = B.style == STYLE_CHICHENITZA ? 0xE8D9A8 : 0xF2E6C8;

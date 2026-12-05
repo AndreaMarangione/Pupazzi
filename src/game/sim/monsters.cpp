@@ -64,8 +64,12 @@ void steer(Game& g, Monster& m, Vec3 to, float spd, float* dvx, float* dvz) {
 // Mochi's slam, close-range shots) throws them in.
 int monster_body(const Monster& m) {
   if (MONS[m.type].flying) return BODY_FLY;
+  if (m.elite) return BODY_WALK | BODY_PIT;       // (0.6) a mini-boss is too heavy to be thrown in
   return fabsf(m.kx) + fabsf(m.kz) > 2.0f ? BODY_WALK : BODY_WALK | BODY_PIT;
 }
+
+// (0.6) Mini-bosses: their steps (defined below, with the paths for their size).
+void update_elite(Game& g, Monster& m, int k);
 
 // Applies velocity and pushes, respecting obstacles and the boss; returns how far it moved.
 float move(Game& g, Monster& m, float dvx, float dvz, float accel, bool face) {
@@ -385,6 +389,32 @@ void monster_fall(Game& g, int k) {
   damage_monster(g, k, 0.0f, m.push_by - 1, v3(0, 0, 0), 0.0f, false);
 }
 
+// (0.6) A monster that runs away (Monster::flee: the countdown of a zone is over, the mini-boss is
+// beaten): away from the nearest hero, then gone in a puff. Nobody gets the kill.
+void flee_step(Game& g, Monster& m) {
+  if (--m.flee <= 0) {
+    const Vec3 c = monster_center(m);
+    burst(g, c, 6, PC_WHITE, 3.0f);
+    puff(g, c, PK_PUFF, PC_WHITE, v3(0.0f, 0.8f, 0.0f), 1.2f, 22);
+    m.alive = false;
+    return;
+  }
+  if (m.rise > 0) return;
+  m.windup = 0;
+  m.state = S_APPROACH;
+  float dvx = 0.0f, dvz = 0.0f, bd = 1e30f;
+  for (int j = 0; j < MAX_PLAYERS; ++j) {
+    const Player& p = g.pl[j];
+    if (!p.active || !p.alive) continue;
+    const float d = dist2d(p.pos, m.pos);
+    if (d >= bd || d < 1e-3f) continue;
+    bd = d;
+    dvx = (m.pos.x - p.pos.x) / d * m.speed * 1.3f;
+    dvz = (m.pos.z - p.pos.z) / d * m.speed * 1.3f;
+  }
+  move(g, m, dvx, dvz, 0.25f, true);
+}
+
 // Monsters that don't overlap each other and don't walk into the players.
 void separate(Game& g) {
   Vec3 was[MAX_MONSTERS];
@@ -404,6 +434,12 @@ void separate(Game& g) {
       const float mind = monster_r(ma) + monster_r(mb);
       if (d2 >= mind * mind || d2 < 1e-8f) continue;
       const float d = sqrtf(d2), k = 0.5f * fminf(mind - d, 0.08f) / d;    // little by little: no jumps
+      if (ma.elite != mb.elite) {            // (0.6) a mini-boss does not budge: the other one makes way
+        Monster& o = ma.elite ? mb : ma;
+        const float s = ma.elite ? 2.0f : -2.0f;
+        o.pos.x += dx * k * s; o.pos.z += dz * k * s;
+        continue;
+      }
       ma.pos.x -= dx * k; ma.pos.z -= dz * k;
       mb.pos.x += dx * k; mb.pos.z += dz * k;
     }
@@ -415,6 +451,10 @@ void separate(Game& g) {
         const float mind = monster_r(ma) + PL_R;
         if (d2 >= mind * mind || d2 < 1e-8f) continue;
         const float d = sqrtf(d2), k = fminf(mind - d, 0.08f) / d;
+        if (ma.elite) {                      // (0.6) ...and neither do the heroes push it: it moves them aside
+          if (p.leap_n == 0) task_nudge_player(g, j, p.pos.x - dx * k * 1.5f, p.pos.z - dz * k * 1.5f);
+          continue;
+        }
         ma.pos.x += dx * k; ma.pos.z += dz * k;
       }
     const int body = monster_body(ma);
@@ -442,8 +482,8 @@ void rescue(Game& g) {
 
 }  // namespace
 
-float monster_r(const Monster& m) { return MONS[m.type].r; }
-float monster_h(const Monster& m) { return MONS[m.type].h; }
+float monster_r(const Monster& m) { return m.elite ? MONS[m.type].r * ELITE_SCALE : MONS[m.type].r; }
+float monster_h(const Monster& m) { return m.elite ? MONS[m.type].h * ELITE_SCALE : MONS[m.type].h; }
 Vec3 monster_center(const Monster& m) {
   return MONS[m.type].flying ? v3(m.pos.x, m.fly, m.pos.z) : v3(m.pos.x, m.pos.y + monster_h(m) * 0.5f, m.pos.z);
 }
@@ -542,6 +582,10 @@ void monsters_update(Game& g) {
   for (int k = 0; k < MAX_MONSTERS; ++k) {
     Monster& m = g.mo[k];
     if (!m.alive) continue;
+    if (m.flee > 0) {                   // (0.6) running away: no more attacks, and soon gone in a puff
+      flee_step(g, m);
+      continue;
+    }
     if (m.rise > 0) { m.rise--; continue; }
     if (m.burn_t > 0) {                 // combo cards: burning (it may also die here)
       card_burn_tick(g, k);
@@ -557,6 +601,10 @@ void monsters_update(Game& g) {
     m.sq += m.sq_v * DT;
     m.sq = clampf(m.sq, -0.4f, 0.4f);
     if (m.target >= 0) m.last_seen = g.pl[m.target].pos;
+    if (m.elite) {                      // (0.6) mini-boss
+      update_elite(g, m, k);
+      continue;
+    }
     switch (m.type) {
       case MO_SCORPIONE: update_scorpion(g, m, k); break;
       case MO_ARCIERE: update_archer(g, m, k); break;
@@ -638,13 +686,14 @@ bool fits(Game& g, float x, float z, float r) {
   return true;
 }
 
-// From a to b in a straight line without touching anything.
-bool line_ok(Game& g, Vec3 a, Vec3 b) {
+// From a to b in a straight line without touching anything (r: the gladiator's radius, or that of
+// a mini-boss on foot, which since 0.6 uses these same paths).
+bool line_ok(Game& g, Vec3 a, Vec3 b, float r = boss_r()) {
   const float dx = b.x - a.x, dz = b.z - a.z, l = sqrtf(dx * dx + dz * dz);
   const int n = (int)(l / 0.3f) + 1;
   for (int k = 1; k <= n; ++k) {
     const float f = (float)k / (float)n;
-    if (!fits(g, a.x + dx * f, a.z + dz * f, boss_r())) return false;
+    if (!fits(g, a.x + dx * f, a.z + dz * f, r)) return false;
   }
   return true;
 }
@@ -680,17 +729,17 @@ Vec3 bcenter(Game& g, int c) {
 // Crates and amphorae still whole (when one breaks, the free cells are rebuilt).
 int crates_whole(Game& g) {
   int n = 0;
-  for (int i = 0; i < g.L.ndyn; ++i) n += g.L.dyn[i].type == C_BREAK && g.L.dyn[i].hp > 0.0f;
+  for (int i = 0; i < g.L.ndyn; ++i) n += (g.L.dyn[i].type == C_BREAK || g.L.dyn[i].type == C_TARGET) && g.L.dyn[i].hp > 0.0f;
   return n;
 }
 
-void bfree_build(Game& g) {
+void bfree_build(Game& g, float r = boss_r()) {
   g.session.boss_bw = g.L.W * 2;
   g.session.boss_bh = g.L.H * 2;
   g.session.boss_crates = crates_whole(g);
   for (int c = 0; c < g.session.boss_bw * g.session.boss_bh; ++c) {
     const Vec3 p = bcenter(g, c);
-    g.session.boss_free[c] = fits(g, p.x, p.z, boss_r()) ? 1 : 0;
+    g.session.boss_free[c] = fits(g, p.x, p.z, r) ? 1 : 0;
   }
 }
 
@@ -796,7 +845,7 @@ void bfield_build(Game& g, Vec3 goal) {
 // reached in a straight line. WAY_NONE if the field doesn't reach this far, WAY_THERE if he is
 // already in the cell nearest to the target that he can reach (the target is where he can't pass).
 enum { WAY_NONE = 0, WAY_GO, WAY_THERE };
-int bfield_way(Game& g, Vec3 p, Vec3* way) {
+int bfield_way(Game& g, Vec3 p, Vec3* way, float r = boss_r()) {
   if (!g.session.boss_field_ok) return WAY_NONE;
   const int c = bcell(g, p.x, p.z);
   if (c < 0) return WAY_NONE;
@@ -824,7 +873,7 @@ int bfield_way(Game& g, Vec3 p, Vec3* way) {
       const int nb = bstep(g, cur, j);
       if (nb >= 0 && g.session.boss_field[nb] < bv) { bv = g.session.boss_field[nb]; bn = nb; }
     }
-    if (bn < 0 || (pick >= 0 && !line_ok(g, p, bcenter(g, bn)))) break;
+    if (bn < 0 || (pick >= 0 && !line_ok(g, p, bcenter(g, bn), r))) break;
     pick = cur = bn;
   }
   if (pick < 0) return WAY_THERE;
@@ -1330,7 +1379,527 @@ void walk_update(Game& g) {
   else if (++b.idle_t > 100) act_begin(g, BA_JAVELIN);   // nothing suitable for a while: javelins
 }
 
+// --- mini-bosses (0.6) -----------------------------------------------------------------------------
+//
+// The giant, crowned version of a monster that ends a map (tasks.cpp calls it when the last zone
+// is done): a Monster with elite set, ELITE_SCALE bigger also for the collisions, with ELITE_HP_K
+// times the health of its kind (times 0.5 + 0.5 per player, times the round), 1.5 times the damage
+// and 0.9 times the speed. Slowed half as much, never thrown into the cenote, it does not make way
+// for anybody. Each has the moves of its kind, marked in red on the ground before they hit, and
+// calls reinforcements (summoned, like the gladiator's):
+//  - royal scorpion: the charge along a lane (MK_LANE) and, after each one, the tail slam on the
+//    ring around itself (MK_LOB); at half health, once, three scorpions;
+//  - terracotta general: the halberd swing on half a turn (MK_SWEEP); at 2/3 and at 1/3 of its
+//    health two archers;
+//  - golden scarab: it flies and stings like the scarabs, and dives along a lane through the
+//    players (MK_LANE); every ten seconds four scarabs, if fewer than eight monsters are around.
+// On foot they follow the gladiator's path field, built for their size (the arenas have no
+// mini-boss: the two never meet).
+
+const float ELITE_HP_K[MO_NTYPES] = { 14.0f, 0.0f, 40.0f, 6.0f };
+const float ELITE_DMG_K = 1.5f, ELITE_SPEED_K = 0.9f;
+const int ELITE_RISE = 60;
+const int EL_CHARGE_WIND = 40, EL_SLAM_WIND = 36, EL_SWING_WIND = 36, EL_DIVE_WIND = 42;
+const float EL_CHARGE_SPEED = 9.5f, EL_CHARGE_MAX = 11.0f, EL_DIVE_SPEED = 11.5f, EL_DIVE_MAX = 12.0f;
+const int EL_SWARM_EVERY = 600, EL_SWARM_CAP = 8, EL_DIVE_PAUSE = 210;
+
+float elite_slow(const Monster& m) { return m.slow_t > 0 ? 0.5f + 0.5f * m.slow_k : 1.0f; }
+
+void face_yaw(Monster& m, float yaw, float rate) {
+  m.yaw = d_wrap_pi(m.yaw + clampf(d_wrap_pi(yaw - m.yaw), -rate * DT, rate * DT));
+}
+
+// Free lane for a body of radius r from `from` towards yaw, at most max metres; *wall: it ends
+// against an obstacle (or at the edge of the zone).
+float elite_lane(Game& g, Vec3 from, float yaw, float r, float max, bool flying, bool* wall) {
+  const Vec3 d = dir_yaw(yaw);
+  float s = 0.0f;
+  *wall = false;
+  while (s < max) {
+    const float x = from.x + d.x * (s + 0.2f), z = from.z + d.z * (s + 0.2f);
+    const bool ok = flying ? level_zone_at(&g.L, x, z) == g.zone && level_body_ok(&g.L, x, z, 0.0f, r - 0.02f, PL_STEP, BODY_FLY)
+                           : fits(g, x, z, r - 0.02f);
+    if (!ok) {
+      *wall = true;
+      break;
+    }
+    s += 0.2f;
+  }
+  return fminf(s, max);
+}
+
+// On foot towards `to`: straight if nothing is in the way of its size, otherwise along the path
+// field for its radius (the monsters' field would take it through gaps where it does not fit).
+void elite_steer(Game& g, Monster& m, Vec3 to, float spd, float* dvx, float* dvz) {
+  const float r = monster_r(m);
+  *dvx = *dvz = 0.0f;
+  if (++g.session.boss_free_t >= 30) {                 // broken crates, targets down: more room to pass
+    g.session.boss_free_t = 0;
+    if (crates_whole(g) != g.session.boss_crates) {
+      bfree_build(g, r);
+      g.session.boss_field_ok = false;
+    }
+  }
+  const float ex = to.x - m.pos.x, ez = to.z - m.pos.z, d = sqrtf(ex * ex + ez * ez);
+  if (d < 1e-4f) return;
+  if (--m.repath <= 0 || (!m.direct && dist2d(m.pos, m.way) < 0.4f)) {
+    m.repath = 8;
+    const float stop = r + PL_R, k = d > stop ? (d - stop) / d : 0.0f;       // up to where it touches the target
+    m.direct = line_ok(g, m.pos, v3(m.pos.x + ex * k, 0.0f, m.pos.z + ez * k), r);
+    if (!m.direct) {
+      if (!g.session.boss_field_ok || dist2d(to, g.session.boss_goal) > 1.0f || ++g.session.boss_field_t >= 4) {
+        g.session.boss_field_t = 0;
+        bfield_build(g, to);
+      }
+      const int w = bfield_way(g, m.pos, &m.way, r);
+      if (w == WAY_NONE) m.direct = level_zone_at(&g.L, to.x, to.z) == g.zone;
+      if (w == WAY_THERE || (w == WAY_NONE && !m.direct)) m.way = m.pos;
+    }
+  }
+  const float wx = m.direct ? ex : m.way.x - m.pos.x, wz = m.direct ? ez : m.way.z - m.pos.z, wl = sqrtf(wx * wx + wz * wz);
+  if (wl > 0.05f) {
+    *dvx = wx / wl * spd;
+    *dvz = wz / wl * spd;
+  }
+}
+
+// Reinforcements: n monsters of that kind from the spawn points of the zone, or (around: the golden
+// scarab's swarm) around the mini-boss itself.
+void elite_call(Game& g, Monster& m, int type, int n, bool around) {
+  int got = 0;
+  for (int k = 0; k < n; ++k) {
+    if (!around) {
+      got += monster_spawn(g, type, true, 0) ? 1 : 0;
+      continue;
+    }
+    const float a = D_TWO_PI * ((float)k + 0.5f) / (float)n, rr = monster_r(m) + 0.5f;
+    Vec3 pos = v3(m.pos.x + d_cos(a) * rr, 0.0f, m.pos.z + d_sin(a) * rr);
+    if (level_zone_at(&g.L, pos.x, pos.z) != g.zone || !level_body_ok(&g.L, pos.x, pos.z, 0.0f, MONS[type].r, PL_STEP, BODY_FLY)) pos = m.pos;
+    got += monster_spawn(g, type, true, &pos) ? 1 : 0;
+  }
+  const float top = MONS[m.type].flying ? m.fly + 0.9f : monster_h(m) + 0.5f;
+  add_float_text(g, v3(m.pos.x, top, m.pos.z), 0xFF8A5C, N_("RINFORZI!"));
+  ev_sound_ui(g, SND_WAVE);
+  m.sq_v += 2.0f;
+  plat_log("il mini-boss chiama rinforzi: %d %s (fotogramma %u)", got, MONS[type].name, g.tick);
+}
+
+void lane_marks_off(Game& g) {
+  for (int i = 0; i < MAX_MARKERS; ++i)
+    if (g.mk[i].alive && g.mk[i].kind == MK_LANE && g.mk[i].life > g.mk[i].t + 4) g.mk[i].life = g.mk[i].t + 4;
+}
+
+// The lane of a charge or of a dive from the mini-boss towards yaw, marked on the ground: it fills
+// in wind frames, then stays while it runs.
+void lane_begin(Game& g, Monster& m, float yaw, float len, float speed, int wind, bool wall) {
+  const float r = monster_r(m);
+  m.el_yaw = yaw;
+  m.el_len = len;
+  m.el_run = 0.0f;
+  m.hitmask = 0;
+  Marker* mk = marker_new(g, MK_LANE, v3(m.pos.x, 0.0f, m.pos.z), r + 0.1f, wind + (int)(len / speed * 60.0f) + 20);
+  if (!mk) return;
+  mk->yaw = yaw;
+  mk->len = len + r;
+  mk->fire_at = wind;
+  mk->crash = wall;
+}
+
+// Along the lane at that speed: whoever it finds (once each) takes dmg and flies aside. True when
+// the run is over (the lane covered, or something in the way).
+bool lane_run(Game& g, Monster& m, float speed, float dmg, float top) {
+  const float r = monster_r(m);
+  const Vec3 d = dir_yaw(m.el_yaw);
+  m.vx = d.x * speed;
+  m.vz = d.z * speed;
+  const float moved = move(g, m, m.vx, m.vz, 1.0f, false);
+  m.el_run += moved;
+  for (int j = 0; j < MAX_PLAYERS; ++j) {
+    const Player& p = g.pl[j];
+    if (!p.active || !p.alive || ((m.hitmask >> j) & 1u) || p.pos.y > top) continue;
+    if (dist2d(p.pos, m.pos) > r + PL_R + 0.15f) continue;
+    m.hitmask |= (uint8_t)(1u << j);
+    // Pushed sideways, out of the lane, on the side they were on.
+    const float side = (p.pos.x - m.pos.x) * d.z - (p.pos.z - m.pos.z) * d.x;
+    const Vec3 n = side >= 0.0f ? v3(d.z, 0.0f, -d.x) : v3(-d.z, 0.0f, d.x);
+    hurt_player(g, j, dmg, p.pos - n - d * 0.3f, 9.0f);
+    add_shake(g, 0.12f);
+  }
+  const bool stopped = moved < speed * DT * 0.4f;
+  if (!stopped && m.el_run < m.el_len - 1e-3f) return false;
+  m.vx = m.vz = 0.0f;
+  lane_marks_off(g);
+  if (stopped) {
+    burst(g, m.pos + v3(d.x * r, 0.6f, d.z * r), 8, PC_EARTH, 3.0f);
+    add_shake(g, 0.12f);
+  }
+  return true;
+}
+
+// Royal scorpion.
+void update_royal_scorpion(Game& g, Monster& m, int k) {
+  const float r = monster_r(m), slow = elite_slow(m);
+  pick_target(g, m, k);
+  if (!(m.calls & 1u) && m.hp < m.hp_max * 0.5f) {          // at half health, once
+    m.calls |= 1u;
+    elite_call(g, m, MO_SCORPIONE, 3, false);
+  }
+  if (m.el_act == EM_SLAM) {                               // tail slam: the ring around it fills, then the blow
+    move(g, m, 0.0f, 0.0f, 0.3f, false);
+    if (++m.el_t < EL_SLAM_WIND) return;
+    for (int j = 0; j < MAX_PLAYERS; ++j) {
+      const Player& p = g.pl[j];
+      if (!p.active || !p.alive || p.pos.y > 1.0f) continue;
+      if (dist2d(p.pos, m.pos) > ELITE_SLAM_R + PL_R * 0.5f) continue;
+      hurt_player(g, j, m.dmg, m.pos, 8.0f);
+    }
+    for (int j = 0; j < 12; ++j) {
+      const float a = D_TWO_PI * (float)j / 12.0f;
+      puff(g, m.pos + v3(d_cos(a) * 1.2f, 0.2f, d_sin(a) * 1.2f), PK_PUFF, PC_SAND, v3(d_cos(a) * 5.0f, 0.6f, d_sin(a) * 5.0f), 1.3f, 24);
+    }
+    marker_new(g, MK_BLAST, v3(m.pos.x, 0.0f, m.pos.z), ELITE_SLAM_R, 12);
+    add_shake(g, 0.3f);
+    ev_sound(g, SND_SLAM, m.pos);
+    m.sq_v -= 3.0f;
+    m.el_act = EM_NONE;
+    m.state = S_RECOVER;
+    m.state_t = 34;
+    return;
+  }
+  float dvx = 0.0f, dvz = 0.0f;
+  switch (m.state) {
+    case S_APPROACH: {
+      const Vec3 to = goal_of(g, m);
+      const float d = dist2d(to, m.pos);
+      if (d > r + PL_R) elite_steer(g, m, to, m.speed * slow, &dvx, &dvz);
+      move(g, m, dvx, dvz, 0.2f, true);
+      touch_damage(g, m, m.dmg * 0.55f, 4.0f, 48);
+      if (m.target >= 0 && m.cd == 0 && d < 9.0f && d > 2.0f) {
+        const float yaw = yaw_of(to.x - m.pos.x, to.z - m.pos.z);
+        bool wall;
+        const float free = elite_lane(g, m.pos, yaw, r, EL_CHARGE_MAX, false, &wall);
+        if (free >= d - (r + PL_R + 0.3f) && free >= 2.0f) {       // the way to the target is clear: it charges
+          const float len = fminf(free, clampf(d + 3.0f, 6.0f, EL_CHARGE_MAX));
+          lane_begin(g, m, yaw, len, EL_CHARGE_SPEED, EL_CHARGE_WIND, wall && free <= len + 0.5f);
+          m.state = S_WINDUP;
+          m.state_t = EL_CHARGE_WIND;
+          ev_sound(g, SND_SCORPION, m.pos);
+        }
+      }
+      break;
+    }
+    case S_WINDUP:
+      face_yaw(m, m.el_yaw, 8.0f);
+      move(g, m, 0.0f, 0.0f, 0.3f, false);
+      if ((m.state_t & 7) == 0) puff(g, m.pos + v3(0, 0.1f, 0), PK_PUFF, PC_SAND, rng_vec(g, 1.5f, 0.6f, 0.0f, 1.5f), 0.9f, 16);
+      if (--m.state_t <= 0) {
+        m.state = S_CHARGE;
+        m.state_t = 0;
+        m.yaw = m.el_yaw;
+        m.cdx = d_sin(m.yaw);
+        m.cdz = d_cos(m.yaw);
+      }
+      break;
+    case S_CHARGE:
+      if ((++m.state_t & 3) == 0) puff(g, m.pos + v3(0, 0.15f, 0), PK_PUFF, PC_SAND, v3(-m.cdx, 0.5f, -m.cdz), 1.1f, 16);
+      if (lane_run(g, m, EL_CHARGE_SPEED * slow, m.dmg, monster_h(m))) {
+        m.el_act = EM_SLAM;                                // after every charge, the tail slam
+        m.el_t = 0;
+        marker_new(g, MK_LOB, v3(m.pos.x, 0.0f, m.pos.z), ELITE_SLAM_R, EL_SLAM_WIND);
+        ev_sound(g, SND_BOSS_SWEEP_WARN, m.pos);
+      }
+      break;
+    default:
+      move(g, m, 0.0f, 0.0f, 0.25f, false);
+      if (--m.state_t <= 0) {
+        m.state = S_APPROACH;
+        m.cd = (int)(100.0f / shoot_scale(g));
+      }
+      break;
+  }
+}
+
+// Terracotta general.
+void update_general(Game& g, Monster& m, int k) {
+  const float r = monster_r(m), slow = elite_slow(m);
+  pick_target(g, m, k);
+  const int third = m.hp < m.hp_max / 3.0f ? 2 : (m.hp < m.hp_max * 2.0f / 3.0f ? 1 : 0);
+  if (third > m.calls) {                                   // at 2/3 and at 1/3 of its health: two archers
+    elite_call(g, m, MO_ARCIERE, 2 * (third - m.calls), false);
+    m.calls = (uint8_t)third;
+  }
+  float dvx = 0.0f, dvz = 0.0f;
+  switch (m.state) {
+    case S_APPROACH: {
+      const Vec3 to = goal_of(g, m);
+      const float d = dist2d(to, m.pos);
+      if (d > r + PL_R + 0.1f) elite_steer(g, m, to, m.speed * slow, &dvx, &dvz);
+      move(g, m, dvx, dvz, 0.15f, true);
+      if (m.target >= 0 && m.cd == 0 && d < ELITE_SWEEP_R - 0.4f) {
+        m.state = S_WINDUP;
+        m.state_t = EL_SWING_WIND;
+        m.el_yaw = d > 0.2f ? yaw_of(to.x - m.pos.x, to.z - m.pos.z) : m.yaw;
+        m.hitmask = 0;
+        Marker* mk = marker_new(g, MK_SWEEP, v3(m.pos.x, 0.0f, m.pos.z), ELITE_SWEEP_R, EL_SWING_WIND + 10);
+        if (mk) {
+          mk->yaw = m.el_yaw;
+          mk->len = ELITE_SWEEP_HALF;
+          mk->fire_at = EL_SWING_WIND;
+        }
+        ev_sound(g, SND_WARRIOR, m.pos);
+      }
+      break;
+    }
+    case S_WINDUP:
+      face_yaw(m, m.el_yaw, 7.0f);
+      move(g, m, 0.0f, 0.0f, 0.3f, false);
+      if (--m.state_t <= 0) {
+        m.yaw = m.el_yaw;
+        const Vec3 f = dir_yaw(m.yaw);
+        for (int j = 0; j < MAX_PLAYERS; ++j) {
+          const Player& p = g.pl[j];
+          if (!p.active || !p.alive || ((m.hitmask >> j) & 1u) || p.pos.y > 2.4f) continue;
+          const float dx = p.pos.x - m.pos.x, dz = p.pos.z - m.pos.z, dl = sqrtf(dx * dx + dz * dz);
+          if (dl > ELITE_SWEEP_R + PL_R) continue;
+          if (dl > 0.5f && fabsf(d_wrap_pi(yaw_of(dx, dz) - m.yaw)) > ELITE_SWEEP_HALF + PL_R / dl) continue;
+          if (level_blocked(&g.L, m.pos + v3(0, 1.2f, 0), player_chest(p))) continue;     // behind a wall or a statue
+          m.hitmask |= (uint8_t)(1u << j);
+          hurt_player(g, j, m.dmg, m.pos, 10.0f);
+        }
+        for (int j = 0; j < 7; ++j) {                      // dust along the arc of the halberd
+          const Vec3 d = dir_yaw(m.yaw + ELITE_SWEEP_HALF * ((float)j / 3.0f - 1.0f));
+          puff(g, m.pos + d * (ELITE_SWEEP_R - 0.4f) + v3(0, 0.3f, 0), PK_PUFF, PC_SAND, d * 2.5f + v3(0, 0.6f, 0), 1.0f, 22);
+        }
+        burst(g, m.pos + f * 1.8f + v3(0, 0.6f, 0), 6, PC_STONE, 3.0f);
+        add_shake(g, 0.25f);
+        ev_sound(g, SND_BOSS_SWEEP, m.pos);
+        m.state = S_RECOVER;
+        m.state_t = 36;
+        m.cd = (int)(80.0f / shoot_scale(g));
+        m.sq_v -= 3.0f;
+      }
+      break;
+    default:
+      move(g, m, 0.0f, 0.0f, 0.2f, false);
+      if (--m.state_t <= 0) m.state = S_APPROACH;
+      break;
+  }
+}
+
+// Golden scarab.
+void update_golden_scarab(Game& g, Monster& m, int k) {
+  const float r = monster_r(m), slow = elite_slow(m), hover = 1.15f + ELITE_FLY;
+  pick_target(g, m, k);
+  if (--m.el_swarm <= 0) {                                 // every ten seconds a swarm, if there is room
+    m.el_swarm = EL_SWARM_EVERY;
+    if (count_monsters(g) < EL_SWARM_CAP) elite_call(g, m, MO_SCARABEO, 4, true);
+  }
+  if (m.el_act == EM_DIVE) {
+    if (++m.el_t <= EL_DIVE_WIND) {                        // it hovers higher, turned along the lane
+      face_yaw(m, m.el_yaw, 9.0f);
+      move(g, m, 0.0f, 0.0f, 0.3f, false);
+      m.fly = hover + 0.5f * (float)m.el_t / (float)EL_DIVE_WIND;
+      if (m.el_t == EL_DIVE_WIND) m.yaw = m.el_yaw;
+      return;
+    }
+    m.fly += (0.95f - m.fly) * 0.3f;                       // the dive: low and fast
+    if (lane_run(g, m, EL_DIVE_SPEED * slow, m.dmg * 2.0f, m.fly + 0.9f)) {
+      m.el_act = EM_NONE;
+      m.el_cd = EL_DIVE_PAUSE;
+      m.cd = 40;
+    }
+    return;
+  }
+  m.fly += (hover + 0.12f * d_sin((float)g.tick * 0.2f + (float)k) - m.fly) * 0.2f;
+  // Like the scarabs: towards the target with a zigzag, and it stings whoever it touches.
+  float dvx = 0.0f, dvz = 0.0f;
+  const Vec3 to = goal_of(g, m);
+  steer(g, m, to, m.speed * slow, &dvx, &dvz);
+  const float z = 0.5f * d_sin((float)g.tick * 0.11f + (float)k * 1.3f), l = sqrtf(dvx * dvx + dvz * dvz);
+  if (l > 1e-3f) {
+    const float px = -dvz / l, pz = dvx / l;
+    dvx += px * z * m.speed;
+    dvz += pz * z * m.speed;
+  }
+  move(g, m, dvx, dvz, 0.15f, true);
+  if (m.cd == 0)
+    for (int j = 0; j < MAX_PLAYERS; ++j) {
+      const Player& p = g.pl[j];
+      if (!p.active || !p.alive) continue;
+      const float d = dist2d(p.pos, m.pos);
+      if (d > r + PL_R + 0.12f || p.pos.y > m.fly + 0.4f) continue;
+      hurt_player(g, j, m.dmg, m.pos, 3.0f);
+      ev_sound(g, SND_SCARAB, m.pos);
+      m.cd = 50;
+      if (d > 1e-3f) {
+        m.kx -= (p.pos.x - m.pos.x) / d * 4.0f;
+        m.kz -= (p.pos.z - m.pos.z) / d * 4.0f;
+      }
+      break;
+    }
+  if (m.el_cd > 0) m.el_cd--;
+  if (m.el_cd == 0 && m.target >= 0) {
+    const Vec3 tp = g.pl[m.target].pos;
+    const float d = dist2d(tp, m.pos);
+    if (d > 2.5f && d < 10.0f) {
+      const float yaw = yaw_of(tp.x - m.pos.x, tp.z - m.pos.z);
+      bool wall;
+      const float free = elite_lane(g, m.pos, yaw, r, EL_DIVE_MAX, true, &wall);
+      if (free >= d) {                                     // nothing between it and the target: it dives through them
+        lane_begin(g, m, yaw, fminf(free, d + 4.0f), EL_DIVE_SPEED, EL_DIVE_WIND, false);
+        m.el_act = EM_DIVE;
+        m.el_t = 0;
+        m.vx = m.vz = 0.0f;
+        ev_sound(g, SND_SCARAB, m.pos);
+      } else {
+        m.el_cd = 20;                                      // something in the way: it tries again shortly
+      }
+    }
+  }
+}
+
+void update_elite(Game& g, Monster& m, int k) {
+  switch (m.type) {
+    case MO_SCORPIONE: update_royal_scorpion(g, m, k); break;
+    case MO_SCARABEO: update_golden_scarab(g, m, k); break;
+    default: update_general(g, m, k); break;
+  }
+}
+
 }  // namespace
+
+const char* const MINIBOSS_NAME[MO_NTYPES] = { N_("SCORPIONE REALE"), 0, N_("SCARABEO D'ORO"), N_("GENERALE DI TERRACOTTA") };
+
+float miniboss_hp(Game& g, int type) {
+  const int np = count_in_play(g) > 0 ? count_in_play(g) : 1;
+  return MONS[type].hp * ELITE_HP_K[type] * (0.5f + 0.5f * (float)np) * diff_hp(g);
+}
+
+int miniboss_find(const Game& g) {
+  for (int k = 0; k < MAX_MONSTERS; ++k)
+    if (g.mo[k].alive && g.mo[k].elite) return k;
+  return -1;
+}
+
+int miniboss_spawn(Game& g, int type) {
+  if (type < 0 || type >= MO_NTYPES || ELITE_HP_K[type] <= 0.0f) return -1;
+  int slot = -1;
+  for (int i = 0; i < MAX_MONSTERS; ++i)
+    if (!g.mo[i].alive) { slot = i; break; }
+  const ZoneDef& z = g.L.zones[g.zone];
+  if (slot < 0 || z.nspawn <= 0) return -1;
+  // The spawn point farthest from the players.
+  auto players_dist = [&](Vec3 p) {
+    float dmin = 1e30f;
+    for (int j = 0; j < MAX_PLAYERS; ++j)
+      if (g.pl[j].active && g.pl[j].alive) dmin = fminf(dmin, dist2d(g.pl[j].pos, p));
+    return dmin;
+  };
+  Vec3 pos = cell_center(&g.L, z.spawn[0][0], z.spawn[0][1]);
+  float best = -1.0f;
+  for (int k = 0; k < z.nspawn; ++k) {
+    const Vec3 sp = cell_center(&g.L, z.spawn[k][0], z.spawn[k][1]);
+    const float dmin = players_dist(sp);
+    if (dmin > best) { best = dmin; pos = sp; }
+  }
+  Monster& m = g.mo[slot];
+  memset(&m, 0, sizeof(m));
+  const MonDef& d = MONS[type];
+  m.alive = true;
+  m.elite = 1;
+  m.type = (uint8_t)type;
+  m.hp_max = m.hp = miniboss_hp(g, type);
+  m.speed = d.speed * diff_speed(g) * ELITE_SPEED_K;
+  m.dmg = d.dmg * diff_dmg(g) * ELITE_DMG_K;
+  m.fly = d.flying ? 1.15f + ELITE_FLY : 0.0f;
+  m.rise = ELITE_RISE;
+  m.target = -1;
+  m.strafe = 1.0f;
+  m.strafe_t = 3;
+  m.slow_k = 1.0f;
+  m.state_t = 20;
+  m.cd = 50;
+  m.el_cd = 150;
+  m.el_swarm = EL_SWARM_EVERY;
+  const float r = monster_r(m);
+  if (d.flying) {
+    level_push_out(&g.L, &pos.x, &pos.z, 0.0f, r, PL_STEP, BODY_FLY);
+  } else {
+    // On foot it must fit with its size, and where the heroes can be reached from: the corner of a
+    // spawn point can be a pocket too narrow for it to get out of. Its path field from a hero says
+    // which of the cells where it fits are connected to them. The spawn points from the farthest
+    // to the nearest: the first with such a cell within 2.5 m has it (the cell nearest to the point).
+    bfree_build(g, r);
+    g.session.boss_free_t = g.session.boss_field_t = 0;
+    for (int j = 0; j < MAX_PLAYERS && !g.session.boss_field_ok; ++j)
+      if (g.pl[j].active && g.pl[j].alive) bfield_build(g, g.pl[j].pos);
+    const int ncell = g.session.boss_bw * g.session.boss_bh;
+    auto fits = [&](int c) { return g.session.boss_free[c] && !(g.session.boss_field_ok && g.session.boss_field[c] == FLOW_FAR); };
+    bool placed = false;
+    bool tried[LV_MAX_SPAWN] = {};
+    for (int n = 0; n < z.nspawn && n < LV_MAX_SPAWN && !placed; ++n) {
+      int ks = -1;
+      float far = -1.0f;
+      for (int k = 0; k < z.nspawn && k < LV_MAX_SPAWN; ++k) {
+        if (tried[k]) continue;
+        const float dmin = players_dist(cell_center(&g.L, z.spawn[k][0], z.spawn[k][1]));
+        if (dmin > far) { far = dmin; ks = k; }
+      }
+      if (ks < 0) break;
+      tried[ks] = true;
+      const Vec3 sp = cell_center(&g.L, z.spawn[ks][0], z.spawn[ks][1]);
+      float near = 2.5f;
+      for (int c = 0; c < ncell; ++c) {
+        if (!fits(c)) continue;
+        const Vec3 p = bcenter(g, c);
+        const float ds = dist2d(p, sp);
+        if (ds < near) { near = ds; pos = p; placed = true; }
+      }
+    }
+    if (!placed) {                                           // no spawn point will do: anywhere in the zone, far from the players
+      float far = -1.0f;
+      for (int c = 0; c < ncell; ++c) {
+        if (!fits(c)) continue;
+        const Vec3 p = bcenter(g, c);
+        const float dmin = players_dist(p);
+        if (dmin > far) { far = dmin; pos = p; }
+      }
+    }
+    g.session.boss_field_ok = false;
+  }
+  m.pos = v3(pos.x, 0.0f, pos.z);
+  m.last_seen = m.way = m.pos;
+  float bd = 1e30f;
+  for (int j = 0; j < MAX_PLAYERS; ++j)
+    if (g.pl[j].active && g.pl[j].alive) {
+      const float dd = dist2d(g.pl[j].pos, m.pos);
+      if (dd < bd) { bd = dd; m.yaw = yaw_of(g.pl[j].pos.x - m.pos.x, g.pl[j].pos.z - m.pos.z); m.last_seen = g.pl[j].pos; }
+    }
+  for (int k = 0; k < 12; ++k) puff(g, m.pos + v3(0, 0.1f, 0), PK_PUFF, PC_EARTH, rng_vec(g, 2.5f, 0.8f, 0.6f, 2.5f), 1.3f, 34);
+  add_shake(g, 0.25f);
+  plat_log("mini-boss: %s con %d di vita a %.1f %.1f (fotogramma %u)", d.name, (int)m.hp_max, (double)m.pos.x, (double)m.pos.z, g.tick);
+  return slot;
+}
+
+bool miniboss_force(Game& g, int k) {
+  if (k < 0 || k >= MAX_MONSTERS || !g.mo[k].alive || !g.mo[k].elite) return false;
+  Monster& m = g.mo[k];
+  m.rise = 0;
+  m.cd = 0;
+  m.el_cd = 0;
+  m.el_act = EM_NONE;
+  m.state = S_APPROACH;
+  m.state_t = 0;
+  m.target = -1;
+  return true;
+}
+
+void monster_flee(Game& g, int k, int frames) {
+  Monster& m = g.mo[k];
+  if (!m.alive || m.elite) return;
+  if (frames < 1) frames = 1;
+  if (m.flee == 0 || frames < m.flee) m.flee = frames;
+}
 
 float boss_r(void) { return 1.25f; }
 float boss_speed(Game& g) { return SPEED[stage_of(g)] * diff_speed(g); }

@@ -103,7 +103,18 @@ struct Models {
   Mesh capsule_light;          // antenna light (drawn intermittently)
   Mesh explorer;               // the capsule's explorer, arms up; origin at the feet
   Mesh cube[NPCOL], ball[NPCOL], glow[NPCOL];
+  // (0.6) Zone tasks and mini-bosses. The cart to escort (origin on the ground at its centre, front
+  // +Z), one of its wheels (centre at the origin, axle along X: at +-CART_WHEEL_X, CART_WHEEL_Y,
+  // +-CART_WHEEL_Z) and the golden idol it carries (origin at its base, at CART_IDOL_Y on the cart).
+  Mesh cart, cart_wheel, idol;
+  Mesh task_mark;              // arrow pointing down (tip at the origin) above the targets and the cart
+  Mesh task_ring;              // ring on the ground around a target (radius 1: it is scaled)
+  Mesh cart_ring[3];           // ring of the heroes' distance around the cart: it moves, nobody near, monsters in the way
+  Mesh crown;                  // crown of the mini-bosses (origin at the centre of its base: it is scaled)
+  Mesh trim_scorpion, trim_warrior, trim_scarab;   // their golden trims, on the body of their kind
+  Mesh mark_half, mark_half_fill, mark_half_hit;   // the general's swing: half a disc towards +Z (radius 1)
 };
+const float CART_WHEEL_X = 0.45f, CART_WHEEL_Y = 0.22f, CART_WHEEL_Z = 0.3f, CART_WHEEL_R = 0.22f, CART_IDOL_Y = 0.5f;
 
 extern Models M;
 extern const uint32_t PARTICLE_RGB[NPCOL];

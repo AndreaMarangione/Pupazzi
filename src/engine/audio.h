@@ -20,6 +20,9 @@ enum SoundId {
   // 0.5.4, swing gates: SND_GATE is the gate that opens (it creaks), this one the gate that
   // slams shut (with the small bounce)
   SND_GATE_SHUT,
+  // 0.6, zone tasks and mini-bosses: a task is announced; a target comes down; the cart has reached
+  // the end of its track; the last seconds of the countdown; the mini-boss is coming; it is defeated
+  SND_TASK, SND_TARGET_DOWN, SND_CART_ARRIVED, SND_TICK, SND_MINIBOSS, SND_MINIBOSS_DOWN,
   NSOUNDS
 };
 // Tunes: title and menus, one for each map of the Earth (map style), the Colosseo boss, the victory.

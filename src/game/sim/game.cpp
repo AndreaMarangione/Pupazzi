@@ -59,6 +59,7 @@ void begin_zone(Game& g, int z, bool entering) {
   g.spawn_wait = 90;
   memset(g.spawn_left, 0, sizeof(g.spawn_left));
   begin_wave(g, 0);
+  task_zone_start(g); // (0.6) the task of the zone from scratch (tasks.cpp)
   boss_start(g);      // only in the last zone of an arena; otherwise no boss
   cards_zone_start(g);
   int n = 0;
@@ -101,6 +102,7 @@ void restart_zone(Game& g) {
     g.phase_t = 0;
     const int gi = g.L.zones[g.zone].exit_gate;
     if (gi >= 0) g.gate_want[gi] = 1.0f;
+    task_zone_keep(g);                               // (0.6) ...and its task done
     if (lives == 1) snprintf(sub, sizeof(sub), "%s", tr("la zona resta libera - ultima vita!"));
     else snprintf(sub, sizeof(sub), tr("la zona resta libera - ancora %d vite"), lives);
     show_msg(g, tr("SI RIPARTE!"), sub, 0xFFFFFF, 2, 120);
@@ -189,9 +191,12 @@ void update_spawning(Game& g) {
     return;
   }
   const int alive = count_monsters(g);
-  if (g.wave + 1 < g.L.zones[g.zone].nwaves) {
-    if (alive <= 1) {
-      begin_wave(g, g.wave + 1);
+  // The next wave: when almost nobody is left (0.6: with the task "scorta", when the cart has
+  // covered its share of the track; with "resisti", after the last wave the first one again).
+  const bool more = g.wave + 1 < g.L.zones[g.zone].nwaves;
+  if (more || task_waves_loop(g)) {
+    if (more ? task_wave_due(g, alive) : alive <= 1) {
+      begin_wave(g, more ? g.wave + 1 : 0);
       g.spawn_wait = 45;
       show_msg(g, tr("ARRIVANO ALTRI!"), "", 0xFF8A5C, 2, 90);
       ev_sound_ui(g, SND_WAVE);
@@ -199,6 +204,7 @@ void update_spawning(Game& g) {
     return;
   }
   if (alive > 0 || g.boss.alive) return;
+  if (!task_zone_clear(g)) return;      // (0.6) the task is not done yet, or the mini-boss of the map has to come
   if (g.zone + 1 < g.L.nzones) {
     g.phase = PH_CLEAR;
     g.phase_t = 0;
@@ -456,6 +462,7 @@ void begin_map(Game& g, bool again) {
     p.out = false;
   }
   cards_map_start(g);
+  tasks_reset(g);     // (0.6) no task done, no mini-boss called
   g.explorer_free = false;
   g.expl_t = -1;
   g.help_t = 0;
@@ -516,6 +523,7 @@ void play_update(Game& g, const Pad pads[MAX_PLAYERS]) {
   effects_update(g);
   explorer_update(g);
   update_gates(g);
+  task_update(g);     // (0.6) targets, countdown, cart, mini-boss
 
   if (g.phase == PH_FIGHT || g.phase == PH_CLEAR) strays_back(g);
   switch (g.phase) {
@@ -572,7 +580,7 @@ void play_update(Game& g, const Pad pads[MAX_PLAYERS]) {
   // Boss with no health left but still standing (it falls at the next boss_update): the team has
   // won, even if the last player fell in the same frame (lava bubble, rocket or bomb arriving after
   // the boss's turn).
-  const bool boss_beaten = g.boss.alive && g.boss.hp <= 0.0f;
+  const bool boss_beaten = (g.boss.alive && g.boss.hp <= 0.0f) || task_map_won(g);   // (0.6) or the mini-boss of the map
   if (!boss_beaten && (g.phase == PH_FIGHT || g.phase == PH_CLEAR || g.phase == PH_ENTER) && count_active(g) > 0 &&
       count_alive(g) == 0) {
     // Everyone down. Playing alone (one active player) the fall has already taken a life: with
@@ -734,6 +742,7 @@ bool load_map_preview(Game& g, int idx) {
   for (int i = 0; i < LV_MAX_GATES; ++i) g.gate_want[i] = 0.0f;
   memset(&g.boss, 0, sizeof(g.boss));
   g.zone = 0;
+  tasks_reset(g);
   return true;
 }
 
@@ -979,6 +988,22 @@ uint64_t game_state_hash(Game& g) {
     mix(gf, sizeof(gf));
   }
   // --- 0.6: zone tasks and mini-boss: their state goes into the hash here ---
+  {
+    const int ts[6] = { (int)g.task_done, g.task_t, g.task_msg_t, g.cart_why, g.mb_state, g.mb_t };
+    const float tf[2] = { g.task_hp, g.cart_s };
+    mix(ts, sizeof(ts));
+    mix(tf, sizeof(tf));
+    const ZoneDef& zd = g.L.zones[g.zone];
+    for (int k = 0; k < zd.ntargets; ++k) mix(&g.L.dyn[zd.target[k]].hp, sizeof(float));
+    for (int k = 0; k < MAX_MONSTERS; ++k) {
+      const Monster& m = g.mo[k];
+      if (!m.alive || (!m.elite && m.flee == 0)) continue;
+      const int mi[6] = { k, m.flee, (int)m.elite, (int)m.calls, m.el_act, m.el_t };
+      const float mf[2] = { m.el_yaw, m.el_run };
+      mix(mi, sizeof(mi));
+      mix(mf, sizeof(mf));
+    }
+  }
 
   // --- 0.6: hero levels in use, experience of the attempt, loose power-ups: here ---
 
@@ -1119,6 +1144,7 @@ static void net_reset_sim(Game& g) {
   g.cards_t = g.cards_age = g.cards_due = 0;
   g.cards_seq = 0;
   g.boss_thirds = g.boss_card_due = 0;
+  tasks_reset(g);
   g.explorer_free = false;
   g.expl_t = -1;
   g.expl_pos = v3(0, 0, 0);

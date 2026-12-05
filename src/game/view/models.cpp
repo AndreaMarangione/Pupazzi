@@ -1720,6 +1720,141 @@ void free_char(CharMesh& c) {
   for (int i = 0; i < 4; ++i) mesh_free(&c.accent[i]);
 }
 
+// --- 0.6: zone tasks and mini-bosses ----------------------------------------------------------
+
+// Mark of a swing on half a turn (the terracotta general): like the gladiator's sector, radius 1
+// around +Z with H on each side: edge, fill and flash of the hit.
+void build_half_marks(void) {
+  const uint32_t RED = 0xFF3A2A, FILL = 0xC8402A, HIT = 0xFFE07A;
+  const int N = 20;
+  const float H = ELITE_SWEEP_HALF, y = 0.04f;
+  begin();
+  unlit(true);
+  for (int k = 0; k < N; ++k) {
+    const float a0 = -H + 2.0f * H * (float)k / (float)N, a1 = -H + 2.0f * H * (float)(k + 1) / (float)N;
+    flat_quad(v3(0.94f * d_sin(a0), y, 0.94f * d_cos(a0)), v3(d_sin(a0), y, d_cos(a0)), v3(d_sin(a1), y, d_cos(a1)),
+              v3(0.94f * d_sin(a1), y, 0.94f * d_cos(a1)), RED);
+  }
+  flat_quad(v3(-0.97f, y, -0.02f), v3(-0.97f, y, 0.02f), v3(0.97f, y, 0.02f), v3(0.97f, y, -0.02f), RED);   // the straight side
+  M.mark_half = end();
+  for (int v = 0; v < 2; ++v) {
+    begin();
+    unlit(true);
+    const int c = mb_vert(&B, v3(0, 0.03f, 0));
+    int prev = mb_vert(&B, v3(d_sin(-H), 0.03f, d_cos(-H)));
+    for (int k = 1; k <= N; ++k) {
+      const float a = -H + 2.0f * H * (float)k / (float)N;
+      const int nv = mb_vert(&B, v3(d_sin(a), 0.03f, d_cos(a)));
+      tri_from(c, prev, nv, v3(0, -1, 0), v ? HIT : FILL);
+      prev = nv;
+    }
+    (v ? M.mark_half_hit : M.mark_half_fill) = end();
+  }
+}
+
+// The cart to escort (a wooden cart with a golden idol on a red cushion), the signs above and
+// around what a task is about, the crown and the golden trims of the mini-bosses.
+void build_tasks(void) {
+  const uint32_t wood = 0xA9743F, wood2 = 0x7E5430, wood3 = 0xC08A52, iron = 0x4E4A48, gold = 0xF2C230, gold2 = 0xC9972A;
+  const uint32_t jade = 0x2FD0A8, gold_ink = 0x5A3A08;
+  // Cart: origin on the ground at its centre, front towards +Z; the wheels are drawn separately.
+  begin();
+  bbox(-0.36f, 0.3f, -0.5f, 0.36f, 0.42f, 0.5f, 0.03f, wood);                      // bed
+  bbox(-0.41f, 0.4f, -0.54f, -0.33f, 0.6f, 0.54f, 0.02f, wood2);                    // sides
+  bbox(0.33f, 0.4f, -0.54f, 0.41f, 0.6f, 0.54f, 0.02f, wood2);
+  bbox(-0.41f, 0.4f, -0.55f, 0.41f, 0.62f, -0.47f, 0.02f, wood2);                   // back
+  bbox(-0.41f, 0.4f, 0.47f, 0.41f, 0.54f, 0.55f, 0.02f, wood2);                     // front, lower
+  tube(v3(-0.45f, 0.22f, 0.3f), v3(0.45f, 0.22f, 0.3f), 0.035f, iron, 5);           // axles
+  tube(v3(-0.45f, 0.22f, -0.3f), v3(0.45f, 0.22f, -0.3f), 0.035f, iron, 5);
+  tube(v3(0, 0.36f, 0.5f), v3(0, 0.3f, 0.98f), 0.035f, wood3, 5);                   // pole and its crossbar
+  bbox(-0.2f, 0.26f, 0.92f, 0.2f, 0.33f, 0.99f, 0.02f, wood3);
+  outline();
+  ell(0, 0.47f, 0, 0.27f, 0.08f, 0.33f, 0xC0392B, 8, 3);                            // cushion
+  outline(0.02f);
+  M.cart = end();
+  // Wheel: centre at the origin, axle along X, radius 0.22.
+  begin();
+  cyl(v3(-0.045f, 0, 0), v3(1, 0, 0), 0.22f, 0.22f, 0.09f, wood2, 10);
+  outline();
+  cyl(v3(-0.06f, 0, 0), v3(1, 0, 0), 0.07f, 0.07f, 0.12f, iron, 6);
+  for (int s = -1; s <= 1; s += 2) {                                                // spokes: they show it turning
+    box_rot(v3(0.05f * (float)s, 0, 0), v3(0.006f, 0.19f, 0.03f), xf_identity(), wood3);
+    box_rot(v3(0.05f * (float)s, 0, 0), v3(0.006f, 0.03f, 0.19f), xf_identity(), wood3);
+  }
+  skip_outline();
+  M.cart_wheel = end();
+  // Golden idol: origin at its base, facing +Z.
+  begin();
+  cyl(v3(0, 0, 0), v3(0, 1, 0), 0.18f, 0.15f, 0.09f, gold2, 8);
+  ell(0, 0.27f, 0, 0.15f, 0.2f, 0.13f, gold, 8, 4);                                 // body
+  ell(0, 0.53f, 0.01f, 0.175f, 0.15f, 0.155f, gold, 8, 5);                          // big head
+  bbox(-0.22f, 0.63f, -0.05f, 0.22f, 0.7f, 0.05f, 0.02f, gold2);                    // headdress
+  cone(v3(0, 0.69f, 0), v3(0, 1, 0), 0.075f, 0.14f, gold, 5);
+  ell(-0.19f, 0.3f, 0.02f, 0.05f, 0.13f, 0.05f, gold2, 5, 3);                       // arms
+  ell(0.19f, 0.3f, 0.02f, 0.05f, 0.13f, 0.05f, gold2, 5, 3);
+  outline(0.025f, gold_ink);
+  unlit(true);
+  ell(-0.068f, 0.55f, 0.145f, 0.036f, 0.042f, 0.02f, jade, 5, 2);                   // jade eyes
+  ell(0.068f, 0.55f, 0.145f, 0.036f, 0.042f, 0.02f, jade, 5, 2);
+  unlit(false);
+  ell(0, 0.46f, 0.15f, 0.05f, 0.013f, 0.015f, 0x7A4A10, 4, 2);                      // mouth
+  shine(-0.07f, 0.63f, 0.1f, 0.03f);
+  skip_outline();
+  M.idol = end();
+  // Sign floating above a target or the cart: an arrow pointing down, its tip at the origin.
+  begin();
+  unlit(true);
+  cone(v3(0, 0.36f, 0), v3(0, -1, 0), 0.21f, 0.36f, 0xFFB03A, 4);
+  unlit(false);
+  outline(0.035f);
+  M.task_mark = end();
+  M.task_ring = flat_ring(0.86f, 1.0f, 20, 0xFFB03A, 0.035f);
+  M.cart_ring[0] = flat_ring(0.972f, 1.0f, 40, 0x7CF29A, 0.035f);                   // it moves; nobody near; monsters in the way
+  M.cart_ring[1] = flat_ring(0.972f, 1.0f, 40, 0xF2F2F2, 0.035f);
+  M.cart_ring[2] = flat_ring(0.972f, 1.0f, 40, 0xFF5A4A, 0.035f);
+  // Crown of the mini-bosses: origin at the centre of its base (radius 0.13: it is scaled).
+  begin();
+  cyl(v3(0, 0, 0), v3(0, 1, 0), 0.12f, 0.135f, 0.075f, gold, 8);
+  for (int k = 0; k < 5; ++k) {
+    const float a = D_TWO_PI * (float)k / 5.0f;
+    cone(v3(0.115f * d_cos(a), 0.06f, 0.115f * d_sin(a)), v3(0.3f * d_cos(a), 1.0f, 0.3f * d_sin(a)), 0.045f, 0.14f, gold, 4);
+  }
+  outline(0.022f, gold_ink);
+  unlit(true);
+  for (int k = 0; k < 5; ++k) {
+    const float a = D_TWO_PI * ((float)k + 0.5f) / 5.0f;
+    ball(0.132f * d_cos(a), 0.038f, 0.132f * d_sin(a), 0.024f, k & 1 ? 0x3FD8FF : 0xFF4A3A, 4, 2);
+  }
+  unlit(false);
+  skip_outline();
+  M.crown = end();
+  // Golden trims, on the body of their kind. Royal scorpion: gold bands on the abdomen in place of
+  // the dark ones and a gold plate on the carapace.
+  begin();
+  ell(0, 0.3f, -0.51f, 0.19f, 0.105f, 0.04f, gold, 8, 3);
+  ell(0, 0.3f, -0.32f, 0.25f, 0.135f, 0.04f, gold, 8, 3);
+  ell(0, 0.3f, -0.14f, 0.285f, 0.15f, 0.04f, gold, 8, 3);
+  ell(0, 0.42f, 0.17f, 0.15f, 0.045f, 0.14f, gold2, 7, 2);
+  M.trim_scorpion = end();
+  // Terracotta general: golden pauldrons, belt and breastplate boss, red plume on the back of the head.
+  begin();
+  ell(-0.45f, 1.37f, 0, 0.185f, 0.09f, 0.195f, gold, 6, 3);
+  ell(0.45f, 1.37f, 0, 0.185f, 0.09f, 0.195f, gold, 6, 3);
+  ell(0, 0.86f, 0, 0.375f, 0.06f, 0.305f, gold, 8, 2);
+  ell(0, 1.18f, 0.3f, 0.1f, 0.1f, 0.05f, gold, 6, 3);
+  ell(0, 1.18f, 0.335f, 0.045f, 0.045f, 0.03f, 0xD8402E, 5, 2);
+  ell(0, 1.78f, -0.2f, 0.06f, 0.2f, 0.1f, 0xD8402E, 5, 3);
+  M.trim_warrior = end();
+  // Golden scarab: gold shell (elytra and thorax shield) over the turquoise one.
+  begin();
+  ell_rot(v3(-0.1f, 0.074f, -0.06f), v3(0.108f, 0.046f, 0.2f), xf_mul(xf_rot_z(0.45f), xf_rot_x(-0.15f)), gold, 6, 4);
+  ell_rot(v3(0.1f, 0.074f, -0.06f), v3(0.108f, 0.046f, 0.2f), xf_mul(xf_rot_z(-0.45f), xf_rot_x(-0.15f)), gold, 6, 4);
+  ell(0, 0.034f, 0.13f, 0.127f, 0.082f, 0.097f, gold2, 5, 3);
+  outline(0.022f, gold_ink);
+  M.trim_scarab = end();
+  build_half_marks();
+}
+
 }  // namespace
 
 void models_build(void) {
@@ -1741,6 +1876,7 @@ void models_build(void) {
   build_capsule_open();
   build_explorer();
   build_particles();
+  build_tasks();
 }
 
 void models_free(void) {
@@ -1757,7 +1893,9 @@ void models_free(void) {
                    &M.mark_sector, &M.mark_sector_fill, &M.mark_sector_hit, &M.mark_swoosh, &M.mark_lane_fill, &M.mark_lane_edge,
                    &M.mark_lane_end, &M.mark_chevron, &M.mark_impact,
                    &M.blast, &M.muzzle, &M.alert, &M.snow_ring, &M.stars, &M.smoke,
-                   &M.capsule, &M.capsule_open, &M.capsule_light, &M.explorer };
+                   &M.capsule, &M.capsule_open, &M.capsule_light, &M.explorer,
+                   &M.cart, &M.cart_wheel, &M.idol, &M.task_mark, &M.task_ring, &M.cart_ring[0], &M.cart_ring[1], &M.cart_ring[2],
+                   &M.crown, &M.trim_scorpion, &M.trim_warrior, &M.trim_scarab, &M.mark_half, &M.mark_half_fill, &M.mark_half_hit };
   for (Mesh* m : rest) mesh_free(m);
   for (int k = 0; k < NCLOSED; ++k) mesh_free(&M.closed[k]);
   mesh_free(&M.qmark);

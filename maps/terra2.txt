@@ -5,6 +5,8 @@ stile: muraglia
 zona 1: arcieri 3, scarabei 5 | guerriero 1, arcieri 4
 zona 2: arcieri 4, scarabei 6 | guerriero 1, arcieri 3, scarabei 3 | guerrieri 2, arcieri 2
 zona 3: guerriero 1, arcieri 4, scarabei 6 | arcieri 5, guerriero 1 | guerrieri 2, arcieri 3, scarabei 7
+compito 2: resisti 60
+miniboss: guerriero
 ---
 #################################
 #m.......m.........m.......""""m#

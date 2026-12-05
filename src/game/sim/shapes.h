@@ -26,3 +26,11 @@ const int ARCHER_DRAW_FRAMES = 36, ARCHER_REST_FRAMES = 24;
 // degrees): ground mark and rules.
 const float BOSS_HIP_X = 0.42f;
 const float BOSS_SWEEP_HALF = 1.22f;
+
+// Mini-bosses (0.6): how much bigger than their kind they are, drawn and for the collisions; the
+// golden scarab flies ELITE_FLY higher than the scarabs. The swing of the terracotta general covers
+// half a turn (ELITE_SWEEP_HALF on each side; the mark on the ground is MK_SWEEP with this in len).
+const float ELITE_SCALE = 1.9f;
+const float ELITE_FLY = 0.3f;
+const float ELITE_SWEEP_HALF = 1.5707964f, ELITE_SWEEP_R = 3.2f;
+const float ELITE_SLAM_R = 3.0f;

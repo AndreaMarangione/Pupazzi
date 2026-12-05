@@ -313,6 +313,7 @@ static const char* const SOUND_NAMES[NSOUNDS] = {
   "tutti_giu", "menu_sposta", "menu_ok", "menu_indietro", "carte", "carta_scelta", "pausa", "freccia_a_terra", "cenote",
   "passo_gladiatore", "spada_alzata", "fendente", "carica_scudo", "scudo_contro_muro",
   "bonus_velocita", "bonus_furia", "bonus_invincibile", "bonus_carica", "bonus_finito", "cancello_chiuso",
+  "compito", "bersaglio_abbattuto", "carro_arrivato", "conto_alla_rovescia", "miniboss", "miniboss_sconfitto",
 };
 static_assert(sizeof(SOUND_NAMES) / sizeof(SOUND_NAMES[0]) == NSOUNDS, "un nome per ogni suono");
 static const char* const MUSIC_NAMES[NMUSIC] = { "nessuno", "titolo", "piramidi", "chichenitza", "muraglia", "colosseo", "vittoria" };
@@ -1770,6 +1771,78 @@ static void define_sounds(void) {
   lay(W_TRI).env(0.003f, 0.05f, 0.03f, 2).hz(A5).gain(0.8f);
   lay(W_TRI).at(0.085f).env(0.003f, 0.04f, 0.08f, 2).hz(D5).gain(0.8f);
 
+  // --- 0.6: zone tasks and mini-bosses ---
+  // a task is announced: two horn calls, the second a fourth higher and held (D major like the other
+  // announcements), over a drum roll
+  defsnd(S[SND_TASK], "compito", -10.0f, PR_TOP, 1, 0.0f, 0.3f);
+  S[SND_TASK].duck = 0.7f;
+  lay(W_SAW).env(0.02f, 0.1f, 0.06f, 2).hz(A4).lp(1500.0f, 1500.0f, 1.0f).gain(0.7f);
+  lay(W_TRI).env(0.02f, 0.1f, 0.06f, 2).hz(220.0f).gain(0.5f);
+  lay(W_SAW).at(0.19f).env(0.02f, 0.26f, 0.2f, 2).hz(D5).lp(1700.0f, 1300.0f, 1.0f).vib(5.5f, 0.15f, 0.12f).gain(0.75f);
+  lay(W_SAW).at(0.19f).env(0.02f, 0.26f, 0.2f, 2).hz(FS5).lp(1900.0f, 1400.0f, 1.0f).vib(5.5f, 0.15f, 0.12f).gain(0.4f);
+  lay(W_TRI).at(0.19f).env(0.02f, 0.26f, 0.2f, 2).hz(D4).gain(0.5f);
+  lay(W_GRAIN).hz(180.0f, 320.0f).grain(38.0f, 0.02f).env(0.01f, 0.3f, 0.15f, 2).gain(0.35f);
+
+  // a target comes down: the stone cracks, breaks and falls in pieces, with the dull thud of the
+  // base and a dying hiss of the spell that held it up
+  defsnd(S[SND_TARGET_DOWN], "bersaglio_abbattuto", -8.0f, PR_TOP, 2, 0.03f, 0.2f);
+  S[SND_TARGET_DOWN].duck = 0.85f;
+  lay(W_CRACK).hz(420.0f, 110.0f).env(0.002f, 0.05f, 0.3f, 2).bp(1500.0f, 800.0f, 1.2f).gain(1.5f);
+  lay(W_SINE).env(0.001f, 0.03f, 0.3f, 2).hz(210.0f, 70.0f, 0.18f, P_OUT).gain(0.9f);
+  lay(W_NOISE).env(0.002f, 0.05f, 0.3f, 2).lp(2600.0f, 500.0f, 0.8f, 0.25f).gain(0.9f);
+  lay(W_GRAIN).at(0.08f).hz(300.0f, 900.0f).grain(55.0f, 0.02f).env(0.01f, 0.15f, 0.3f, 2).gain(0.4f);
+  lay(W_CRACK).at(0.22f).hz(180.0f, 80.0f).env(0.004f, 0.03f, 0.2f, 2).bp(1000.0f, 700.0f, 1.2f).gain(0.8f);
+  lay(W_SINE).at(0.02f).env(0.01f, 0.1f, 0.45f, 2).hz(1400.0f, 420.0f, 0.5f, P_OUT).vib(13.0f, 0.5f).gain(0.22f);
+
+  // the cart has arrived: the wheels stop with a wooden knock and the golden idol rings (a little
+  // fanfare of three bells going up)
+  defsnd(S[SND_CART_ARRIVED], "carro_arrivato", -10.0f, PR_TOP, 1, 0.0f, 0.3f);
+  S[SND_CART_ARRIVED].duck = 0.75f;
+  lay(W_SINE).env(0.001f, 0.01f, 0.12f, 2).hz(240.0f, 130.0f, 0.06f, P_OUT).gain(0.7f);
+  lay(W_CRACK).hz(260.0f, 120.0f).env(0.002f, 0.01f, 0.1f, 2).bp(1300.0f, 900.0f, 1.2f).gain(0.9f);
+  {
+    const float f[3] = { A5, D6, 1479.98f };
+    for (int k = 0; k < 3; ++k)
+      lay(W_FM).at(0.1f + 0.09f * (float)k).env(0.002f, 0.01f, k == 2 ? 0.55f : 0.3f, 3).hz(f[k]).fm(2.0f, 1.1f, 0.1f).gain(0.6f);
+  }
+  lay(W_TRI).at(0.28f).env(0.01f, 0.15f, 0.35f, 2).hz(D5).gain(0.35f);
+  lay(W_GRAIN).at(0.28f).hz(2800.0f, 5200.0f).grain(30.0f, 0.03f).env(0.01f, 0.1f, 0.3f, 2).gain(0.1f);
+
+  // the last seconds of the countdown: a dry wooden tick with a small bell on top
+  defsnd(S[SND_TICK], "conto_alla_rovescia", -14.0f, PR_TOP, 2, 0.0f, 0.2f);
+  lay(W_SINE).env(0.001f, 0.0f, 0.05f, 3).hz(1050.0f, 900.0f, 0.03f, P_OUT).gain(0.8f);
+  lay(W_FM).env(0.001f, 0.0f, 0.12f, 3).hz(2100.0f).fm(1.41f, 1.2f, 0.1f).gain(0.3f);
+  lay(W_NOISE).env(0.001f, 0.0f, 0.008f, 2).bp(2400.0f, 2400.0f, 1.5f).gain(0.5f);
+
+  // the mini-boss is coming: three heavy drum beats closer and closer and a low, threatening horn
+  // (D minor, darker than the announcement of a wave)
+  defsnd(S[SND_MINIBOSS], "miniboss", -8.0f, PR_TOP, 1, 0.0f, 0.5f);
+  S[SND_MINIBOSS].duck = 0.6f;
+  for (int k = 0; k < 3; ++k) {
+    const float t = k == 0 ? 0.0f : (k == 1 ? 0.3f : 0.52f);
+    lay(W_SINE).at(t).env(0.002f, 0.02f, 0.22f, 2).hz(190.0f, 75.0f, 0.12f, P_OUT).gain(0.9f);
+    lay(W_NOISE).at(t).env(0.001f, 0.01f, 0.1f, 2).lp(1800.0f, 500.0f, 0.8f, 0.1f).gain(0.6f);
+  }
+  lay(W_SAW).at(0.66f).env(0.04f, 0.4f, 0.3f, 2).hz(146.83f).lp(900.0f, 700.0f, 1.2f).vib(4.5f, 0.2f, 0.2f).gain(0.8f);
+  lay(W_SAW).at(0.66f).env(0.04f, 0.4f, 0.3f, 2).hz(174.61f).lp(1000.0f, 800.0f, 1.2f).vib(4.5f, 0.2f, 0.2f).gain(0.5f);
+  lay(W_SAW).at(0.66f).env(0.04f, 0.4f, 0.3f, 2).hz(D4).lp(1300.0f, 900.0f, 1.0f).vib(4.5f, 0.2f, 0.2f).gain(0.4f);
+
+  // the mini-boss is defeated: it bursts (a thud and the pieces flying) and a short fanfare
+  // going up to the high D, shorter than the one of the zone
+  defsnd(S[SND_MINIBOSS_DOWN], "miniboss_sconfitto", -8.0f, PR_TOP, 1, 0.0f, 0.5f);
+  S[SND_MINIBOSS_DOWN].duck = 0.6f;
+  lay(W_SINE).env(0.001f, 0.03f, 0.3f, 2).hz(200.0f, 60.0f, 0.16f, P_OUT).gain(0.9f);
+  lay(W_NOISE).env(0.002f, 0.04f, 0.3f, 2).lp(3200.0f, 600.0f, 0.8f, 0.2f).gain(0.9f);
+  {
+    const float f[4] = { D5, FS5, A5, D6 }, h[4] = { A4, D5, FS5, A5 }, t[4] = { 0.22f, 0.31f, 0.4f, 0.52f };
+    for (int k = 0; k < 4; ++k) {
+      const bool lastn = k == 3;
+      lay(W_PULSE).width(0.25f).at(t[k]).env(0.004f, lastn ? 0.25f : 0.05f, lastn ? 0.25f : 0.04f, 2).hz(f[k])
+          .lp(3400.0f, 2300.0f).vib(6.0f, lastn ? 0.15f : 0.0f, 0.1f).gain(0.7f);
+      lay(W_TRI).at(t[k]).env(0.004f, lastn ? 0.25f : 0.05f, lastn ? 0.25f : 0.04f, 2).hz(h[k]).gain(0.5f);
+    }
+  }
+
   for (int i = 1; i < NSOUNDS; ++i) finish(S[i]);
 }
 
@@ -2208,6 +2281,12 @@ static const CalEntry CAL_TAB[NSOUNDS] = {
   { 0xB98E3747u, 1.114341f },   // bonus_carica
   { 0x1A4F8159u, 0.6028065f },   // bonus_finito
   { 0xAB0BC025u, 1.800599f },   // cancello_chiuso
+  { 0xF2CB56FDu, 1.708014f },   // compito
+  { 0x5F5A144Du, 1.553351f },   // bersaglio_abbattuto
+  { 0x416830A4u, 1.139751f },   // carro_arrivato
+  { 0x86EEA730u, 1.075674f },   // conto_alla_rovescia
+  { 0xF01440EFu, 2.104426f },   // miniboss
+  { 0x248AD346u, 1.606973f },   // miniboss_sconfitto
 };
 
 // Calibration: norm brings each sound's peak to the target (peak_db, sound effects at 8, centered).

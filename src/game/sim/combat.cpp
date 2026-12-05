@@ -94,6 +94,7 @@ void kill_monster(Game& g, int k, int owner) {
     p.kills++;
     if (p.alive) heal_player(g, owner, has_card(p, CA_MERENDA) ? HEAL_KILL * 2.0f : HEAL_KILL);
   }
+  if (m.elite) task_miniboss_down(g, k, owner);      // (0.6) the mini-boss of the map: the map is won
 }
 
 // RIMBALZO: walls, boulders and trees send the shots back.
@@ -137,6 +138,7 @@ void update_straight(Game& g, Shot& s) {
       if (s.owner >= 0 && hx >= 0 && hz >= 0 && hx < g.L.W && hz < g.L.H) {
         const int d = g.L.dyn_at[hz][hx];
         if (d >= 0 && g.L.dyn[d].type == C_BREAK) crate_damage(g, d, s.kind == SK_FLAME ? s.dmg * 0.6f : s.dmg, old);
+        if (d >= 0 && g.L.dyn[d].type == C_TARGET) task_target_damage(g, d, s.dmg, s.owner, !s.special);   // (0.6) target of the zone's task
       }
       s.alive = false;
       if (s.kind == SK_FLAME) puff(g, hp, PK_FLAME, PC_FIRE, v3(0, 1.0f, 0), 0.8f, 14);
@@ -166,7 +168,9 @@ void update_straight(Game& g, Shot& s) {
       if (!m.alive || m.rise > 0 || ((s.hit >> k) & 1u)) continue;
       if (dist2d(s.pos, m.pos) > monster_r(m) + s.r) continue;
       const bool fl = MONS[m.type].flying;
-      const float base = fl ? m.fly - 0.6f : -0.3f, top = fl ? m.fly + 0.5f : monster_h(m) + 0.8f;
+      // (0.6) a flying mini-boss is bigger: so is the height at which the shots find it
+      const float tall = m.elite ? ELITE_SCALE : 1.0f;
+      const float base = fl ? m.fly - 0.6f * tall : -0.3f, top = fl ? m.fly + 0.5f * tall : monster_h(m) + 0.8f;
       if (s.pos.y < base || s.pos.y > top) continue;
       damage_monster(g, k, s.dmg, s.owner, dir, shot_knock(s.kind), !s.special);
       if (s.kind == SK_FROST && m.alive) {
@@ -214,6 +218,21 @@ void update_straight(Game& g, Shot& s) {
   }
 }
 
+// (0.6) The standing target of the current zone's task nearest to p (within 16 m), for the rockets.
+bool rocket_target(Game& g, Vec3 p, Vec3* out) {
+  const ZoneDef& zd = g.L.zones[g.zone];
+  float bd = 16.0f;
+  bool found = false;
+  for (int k = 0; k < zd.ntargets; ++k) {
+    const DynCell& dc = g.L.dyn[zd.target[k]];
+    if (dc.hp <= 0.0f) continue;
+    const Vec3 c = cell_center(&g.L, dc.cx, dc.cz);
+    const float d = dist2d(c, p);
+    if (d < bd) { bd = d; *out = v3(c.x, 1.0f, c.z); found = true; }
+  }
+  return found;
+}
+
 // Astro's rockets: they spread out, then each one chases a different monster.
 void update_crow(Game& g, Shot& s, int idx) {
   if (s.life > 10) {
@@ -238,8 +257,11 @@ void update_crow(Game& g, Shot& s, int idx) {
       if (best >= 0) s.target = best;
       else s.target = g.boss.alive ? -2 : -1;
     }
-    if (s.target != -1) {
-      const Vec3 tp = s.target >= 0 ? monster_center(g.mo[s.target]) : g.boss.pos + v3(0, 2.0f, 0);
+    // (0.6) Nobody to chase: the nearest standing target of the zone's task, if there is one.
+    Vec3 tgt = v3(0, 0, 0);
+    const bool to_target = s.target == -1 && rocket_target(g, s.pos, &tgt);
+    if (s.target != -1 || to_target) {
+      const Vec3 tp = to_target ? tgt : (s.target >= 0 ? monster_center(g.mo[s.target]) : g.boss.pos + v3(0, 2.0f, 0));
       const float want = yaw_of(tp.x - s.pos.x, tp.z - s.pos.z);
       const float diff = d_wrap_pi(want - s.yaw);
       s.yaw = d_wrap_pi(s.yaw + clampf(diff, -6.0f * DT, 6.0f * DT));
@@ -264,6 +286,17 @@ void update_crow(Game& g, Shot& s, int idx) {
     burst(g, s.pos, 8, PC_FIRE, 3.0f);
     s.alive = false;
     return;
+  }
+  // (0.6) A standing target in the way: the rocket bursts on it.
+  int tcx, tcz;
+  if (level_cell(&g.L, s.pos.x, s.pos.z, &tcx, &tcz) && g.L.cell[tcz][tcx] == C_TARGET && s.pos.y < TARGET_H) {
+    const int d = g.L.dyn_at[tcz][tcx];
+    if (d >= 0 && g.L.dyn[d].hp > 0.0f) {
+      task_target_damage(g, d, s.dmg, s.owner, false);
+      burst(g, s.pos, 8, PC_FIRE, 3.0f);
+      s.alive = false;
+      return;
+    }
   }
   if (--s.left <= 0.0f) {
     s.alive = false;
@@ -557,7 +590,7 @@ static float fury(Game& g, float dmg, int owner) {
 
 void damage_monster(Game& g, int k, float dmg, int owner, Vec3 dir, float knock, bool charges) {
   Monster& m = g.mo[k];
-  if (!m.alive) return;
+  if (!m.alive || m.flee > 0) return;        // (0.6) whoever is running away is nobody's kill
   dmg = fury(g, dmg, owner);
   m.hp -= dmg;
   const int hurt = dmg >= 4.0f ? 8 : 2;      // small, continuous damage (blizzard): just a twitch
@@ -565,7 +598,7 @@ void damage_monster(Game& g, int k, float dmg, int owner, Vec3 dir, float knock,
   m.shown = 150;
   m.reveal = 60;
   m.sq_v -= dmg >= 4.0f ? 2.0f : 0.3f;
-  const float kk = m.type == MO_GUERRIERO ? 0.35f : (m.type == MO_SCARABEO ? 1.6f : 1.0f);
+  const float kk = m.elite ? 0.1f : (m.type == MO_GUERRIERO ? 0.35f : (m.type == MO_SCARABEO ? 1.6f : 1.0f));   // a mini-boss hardly moves
   m.kx += dir.x * knock * kk;
   m.kz += dir.z * knock * kk;
   if (knock > 0.0f) m.push_by = (int8_t)(owner >= 0 && owner < MAX_PLAYERS ? owner + 1 : 0);   // who pushed it (cenote, monsters.cpp)
@@ -651,8 +684,10 @@ void explode(Game& g, Vec3 p, float radius, float dmg, int owner, float knock, b
       for (int x = pcx - r; x <= pcx + r; ++x) {
         if (x < 0 || z < 0 || x >= g.L.W || z >= g.L.H) continue;
         const int d = g.L.dyn_at[z][x];
-        if (d < 0 || g.L.dyn[d].type != C_BREAK) continue;
-        if (dist2d(cell_center(&g.L, x, z), p) < radius + 0.5f) crate_damage(g, d, big ? 250.0f : dmg, p);
+        if (d < 0 || (g.L.dyn[d].type != C_BREAK && g.L.dyn[d].type != C_TARGET)) continue;
+        if (dist2d(cell_center(&g.L, x, z), p) >= radius + 0.5f) continue;
+        if (g.L.dyn[d].type == C_TARGET) task_target_damage(g, d, dmg, owner, false);   // (0.6) a bomb: its normal damage
+        else crate_damage(g, d, big ? 250.0f : dmg, p);
       }
   marker_new(g, MK_BLAST, v3(p.x, p.y, p.z), radius, big ? 16 : 12);
   const int n = big ? 16 : 8;

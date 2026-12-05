@@ -33,7 +33,22 @@ INTESTAZIONE
                                per l'arciere)
                                il numero cresce da solo con i giocatori e con i giri
   boss: gladiatore             solo per l'arena del boss (serve la casella B)
-  # commento                   le righe che cominciano con # nell'intestazione si ignorano
+  compito 2: abbatti           il compito della zona 2 (uno per zona, al massimo): finche' non e'
+  compito 2: resisti 60        fatto la zona non si libera e il cancello resta chiuso
+  compito 2: scorta              abbatti    distruggere tutti i bersagli K della zona (obelischi
+                                            maledetti nelle piramidi, totem negli altri stili):
+                                            finche' ne resta uno arrivano rinforzi
+                                 resisti S  resistere S secondi (da 20 a 180): le ondate della zona
+                                            ricominciano da capo fino allo zero, poi i mostri scappano
+                                 scorta     portare il carro k in fondo al tracciato : (avanza solo
+                                            con un eroe vicino e nessun mostro addosso); le ondate
+                                            arrivano man mano che il carro avanza
+                               senza questa riga la zona e' come sempre: sconfiggere tutti i mostri
+  miniboss: scorpione          il mini-boss della mappa: scorpione (lo Scorpione Reale), guerriero
+                               (il Generale di Terracotta) o scarabeo (lo Scarabeo d'Oro). Arriva
+                               nell'ultima zona quando e' finita, da un punto m lontano dai
+                               giocatori; la mappa e' completata quando cade. Non per le arene.
+  # commento                 le righe che cominciano con # nell'intestazione si ignorano
 
 CARATTERI DELLA GRIGLIA
   .   terreno                  ,   sentiero lastricato    spazio   fuori dalla mappa
@@ -54,6 +69,10 @@ CARATTERI DELLA GRIGLIA
   1 2 3 4   partenze dei giocatori nella zona 1
   m   punto da cui escono i mostri (nel Colosseo e' una botola di legno)
   +   talismano                b   bomba                 B   boss
+  K   bersaglio da abbattere (compito "abbatti"): non si attraversa e ferma i colpi finche' sta
+      in piedi; abbattuto restano le macerie e ci si passa sopra
+  k   il carro da scortare, alla partenza (compito "scorta")
+  :   il tracciato del carro: binari sul sentiero, ci si cammina sopra come sul sentiero
 
 COME SI VEDONO NEGLI STILI
   Il gioco disegna da solo le forme morbide: angoli arrotondati tra sabbia, sentiero, prato e
@@ -106,3 +125,20 @@ REGOLE
     sopra le casse: alla capsula ci si deve poter avvicinare stando a terra (almeno un lato
     libero, il gioco lo controlla).
   - I mostri che camminano non salgono su blocchi e piattaforme: i punti m vanno sul terreno.
+  - Compiti (il gioco controlla tutto e dice dove sta l'errore):
+      * nell'arena del boss l'ultima zona non puo' avere un compito;
+      * i bersagli K stanno solo in una zona con "compito N: abbatti": da 1 a 6 per zona, non
+        accanto a un cancello ne' al punto in cui i giocatori entrano nella zona (le partenze
+        1-4 nella zona 1, appena dopo il cancello nelle altre), e a ognuno si deve arrivare a
+        piedi (almeno un lato libero);
+      * il carro k e il tracciato : stanno solo in una zona con "compito N: scorta": un solo
+        carro, e il tracciato parte dalla casella accanto al carro e va avanti una casella alla
+        volta (di lato o in su e in giu', non in diagonale), in fila, senza bivi e senza toccare
+        se stesso: da 8 a 63 caselle. Il carro non va accanto a un cancello ne' al punto in cui
+        i giocatori entrano nella zona;
+      * meglio lasciare un passaggio libero di fianco al tracciato per tutta la sua lunghezza
+        (il carro e' largo quasi una casella e gli eroi gli girano attorno) e tenere i cenote O
+        e l'acqua ad almeno 2 caselle: il carro sposta chi gli sta davanti;
+      * il mini-boss e' grande quasi il doppio del mostro normale: nell'ultima zona serve almeno
+        un punto m con 2 caselle libere tutto attorno, e passaggi larghi almeno 3 caselle fino
+        ai giocatori (se nessun punto m va bene il gioco lo mette nel posto libero piu' lontano).

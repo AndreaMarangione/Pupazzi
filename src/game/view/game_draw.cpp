@@ -318,7 +318,7 @@ float smooth01(float x) {
 // tail, the archer who is almost as tall as the warrior).
 static float monster_draw_top(const Monster& m) {
   static const float TOP[MO_NTYPES] = { 1.1f, 1.7f, 0.6f, 2.15f };
-  return m.pos.y + TOP[m.type];
+  return m.pos.y + (m.elite ? TOP[m.type] * ELITE_SCALE : TOP[m.type]);
 }
 
 // Arm of two pieces with lengths a and b from the shoulder s to the hand h (moved closer if it is
@@ -352,7 +352,17 @@ void draw_scorpion(const Game& g, const Monster& m, int k, uint8_t flash, float 
   // Claws: outwards (spread), downwards (droop), fingers open (open).
   float spread = 0.06f * d_sin(ph), droop = 0.0f, open = 0.1f + 0.1f * d_sin(tk * 0.09f + (float)k * 2.0f);
   bool glow = false, stunned = false;
-  if (m.state == 1) {                         // winding up: tail high and quivering, claws wide open, "!"
+  const float es = m.elite ? ELITE_SCALE : 1.0f;
+  if (m.elite && m.el_act == EM_SLAM) {       // (0.6) royal scorpion, tail slam: the tail goes straight up, claws wide
+    const float u = smooth01((float)m.el_t / 28.0f);
+    tail0 = lerpf(tail0, 1.5f, u);
+    bend = lerpf(bend, 0.16f, u) + 0.05f * d_sin(tk * 1.7f);
+    sting = lerpf(sting, 0.25f, u);
+    spread = 0.45f * u;
+    open = 0.7f;
+    flash = ((m.el_t >> 2) & 1) ? 120 : flash;
+    glow = true;
+  } else if (m.state == 1) {                  // winding up: tail high and quivering, claws wide open, "!"
     const float u = smooth01((1.0f - (float)m.state_t / 32.0f) * 3.0f);
     const float tw = 0.07f * d_sin(tk * 1.9f);
     tail0 = lerpf(tail0, 1.3f, u);
@@ -365,7 +375,7 @@ void draw_scorpion(const Game& g, const Monster& m, int k, uint8_t flash, float 
     y += 0.03f * u;
     flash = ((m.state_t >> 2) & 1) ? 120 : flash;
     glow = true;
-    push(&M.alert, at(m.pos.x, 1.55f + 0.05f * fabsf(d_sin(tk * 0.35f)), m.pos.z, 0.0f));
+    push(&M.alert, at(m.pos.x, 1.55f * es + 0.05f * fabsf(d_sin(tk * 0.35f)), m.pos.z, 0.0f));
   } else if (m.state == 2) {                  // charge: low, claws forward, sting pointed forward
     ph = m.phase * 0.8f;
     step = 0.45f;
@@ -430,7 +440,11 @@ void draw_scorpion(const Game& g, const Monster& m, int k, uint8_t flash, float 
       push(&M.stars, at(head.x + 0.3f * d_cos(a), head.y + 0.05f * d_sin(a * 2.0f), head.z + 0.3f * d_sin(a), a * 1.5f));
     }
   }
-  if (m.rise == 0) push(shadow(g, 2), at(m.pos.x, 0.0f, m.pos.z, m.yaw));
+  if (m.elite) {                              // (0.6) royal scorpion: gold bands and the crown on the carapace
+    push(&M.trim_scorpion, root, flash);
+    push(&M.crown, xf_mul(root, xf_mul(xf_translate(v3(0, 0.43f, 0.2f)), xf_scale(0.95f, 0.95f, 0.95f))), flash);
+  }
+  if (m.rise == 0) push(shadow(g, 2), scaled(at(m.pos.x, 0.0f, m.pos.z, m.yaw), es, 1.0f, es));
 }
 
 // Terracotta archer. It walks with the bow in the left hand; to shoot it kneels (right knee on the
@@ -522,24 +536,32 @@ void draw_archer(const Game& g, const Monster& m, uint8_t flash, float rise, flo
 // Body of the monster with its animations.
 void draw_monster(const Game& g, const Monster& m, int k) {
   uint8_t flash = m.hurt > 0 ? (uint8_t)(m.hurt >= 4 ? 200 : 70) : 0;
-  const float rise = m.rise > 0 ? (float)m.rise / 36.0f : 0.0f;
+  // (0.6) A mini-boss is its kind drawn ELITE_SCALE bigger, with a crown and golden trims.
+  const float es = m.elite ? ELITE_SCALE : 1.0f;
+  const float rise = m.rise > 0 ? fminf((float)m.rise / (m.elite ? 60.0f : 36.0f), 1.0f) : 0.0f;
   if (m.rise > 0) {
-    push(&M.mark_rise, xf_translate(v3(m.pos.x, 0.0f, m.pos.z)));
+    push(&M.mark_rise, scaled(xf_translate(v3(m.pos.x, 0.0f, m.pos.z)), es, 1.0f, es));
     flash = 0;
   }
-  const float sy = 1.0f + m.sq, sxz = 1.0f - 0.5f * m.sq;
+  const float sy = (1.0f + m.sq) * es, sxz = (1.0f - 0.5f * m.sq) * es;
   const float tk = (float)g.tick;
   switch (m.type) {
-    case MO_SCORPIONE: draw_scorpion(g, m, k, flash, rise, sy, sxz); break;
-    case MO_ARCIERE: draw_archer(g, m, flash, rise, sy, sxz); break;
+    case MO_SCORPIONE: draw_scorpion(g, m, k, flash, rise * es, sy, sxz); break;
+    case MO_ARCIERE: draw_archer(g, m, flash, rise * es, sy, sxz); break;
     case MO_SCARABEO: {
       const float y = m.rise > 0 ? m.fly * (1.0f - rise) : m.fly;
-      const Xform root = scaled(xf_mul(at(m.pos.x, y, m.pos.z, m.yaw), xf_rot_x(0.15f)), sxz, sy, sxz);
+      const bool dive = m.elite && m.el_act == EM_DIVE;          // golden scarab: nose down along its lane
+      const Xform root = scaled(xf_mul(at(m.pos.x, y, m.pos.z, m.yaw), xf_rot_x(dive ? 0.5f : 0.15f)), sxz, sy, sxz);
+      if (dive && ((m.el_t >> 2) & 1)) flash = 110;
       push(&M.scarab_body, root, flash);
       const float w = 0.55f * d_sin(tk * 1.9f + (float)k);
       push(&M.scarab_wing_r, xf_mul(root, xf_rot_z(w)), flash);
       push(&M.scarab_wing_l, xf_mul(root, xf_rot_z(-w)), flash);
-      push(shadow(g, 0), xf_mul(xf_translate(v3(m.pos.x, 0.0f, m.pos.z)), xf_scale(0.7f, 1.0f, 0.7f)));
+      if (m.elite) {
+        push(&M.trim_scarab, root, flash);
+        push(&M.crown, xf_mul(root, xf_mul(xf_translate(v3(0, 0.1f, 0.15f)), xf_scale(0.6f, 0.6f, 0.6f))), flash);
+      }
+      push(shadow(g, 0), xf_mul(xf_translate(v3(m.pos.x, 0.0f, m.pos.z)), xf_scale(0.7f * es, 1.0f, 0.7f * es)));
       break;
     }
     default: {
@@ -548,7 +570,7 @@ void draw_monster(const Game& g, const Monster& m, int k) {
       float tall = 1.0f, arm_r = 0.1f + d_sin(m.phase) * 0.12f, arm_l = -d_sin(m.phase) * 0.45f, roll = 0.0f;
       float halb = 0.12f, lean = 0.0f;
       if (m.state == 1) {
-        const float k2 = 1.0f - (float)m.state_t / 30.0f;
+        const float k2 = 1.0f - (float)m.state_t / (m.elite ? 36.0f : 30.0f);
         flash = ((m.state_t >> 2) & 1) ? 110 : flash;
         if (k2 < 0.8f) {
           const float u = smooth01(k2 / 0.8f);
@@ -573,15 +595,19 @@ void draw_monster(const Game& g, const Monster& m, int k) {
         halb = 0.12f + 1.9f * e;
         lean = 0.22f * e;
       }
-      const Xform root = scaled(xf_mul(at(m.pos.x, m.pos.y - 1.8f * rise, m.pos.z, m.yaw), xf_rot_x(lean)), sxz, sy * tall, sxz);
+      const Xform root = scaled(xf_mul(at(m.pos.x, m.pos.y - 1.8f * rise * es, m.pos.z, m.yaw), xf_rot_x(lean)), sxz, sy * tall, sxz);
       push(&M.warrior_body, root, flash);
+      if (m.elite) {                          // terracotta general: golden armour and the crown
+        push(&M.trim_warrior, root, flash);
+        push(&M.crown, xf_mul(root, xf_mul(xf_translate(v3(0, 1.88f, -0.01f)), xf_scale(1.55f, 1.55f, 1.55f))), flash);
+      }
       const Xform ar = limb(xf_identity(), WARRIOR_SH_X, WARRIOR_SH_Y, 0.05f, arm_r, -roll);
       push(&M.warrior_arm_r, xf_mul(root, ar), flash);
       push(&M.warrior_arm_l, limb(root, -WARRIOR_SH_X, WARRIOR_SH_Y, 0.05f, arm_l, roll), flash);
       push(&M.halberd, xf_mul(root, xf_mul(xf_translate(xf_point(ar, v3(0, -WARRIOR_ARM, 0.04f))), xf_rot_x(halb))), flash);
       push(&M.warrior_leg, part(root, -WARRIOR_HIP_X, WARRIOR_HIP_Y, 0.0f, d_sin(m.phase) * 0.6f), flash);
       push(&M.warrior_leg, part(root, WARRIOR_HIP_X, WARRIOR_HIP_Y, 0.0f, -d_sin(m.phase) * 0.6f), flash);
-      if (m.rise == 0) push(shadow(g, 2), xf_translate(v3(m.pos.x, 0.0f, m.pos.z)));
+      if (m.rise == 0) push(shadow(g, 2), scaled(xf_translate(v3(m.pos.x, 0.0f, m.pos.z)), es, 1.0f, es));
       break;
     }
   }
@@ -947,6 +973,32 @@ void push_world(const View& v, const Game& g) {
              hit > 0.0f ? 120 : 0);
         break;
       }
+      case C_TARGET: {
+        // (0.6) Target of the task "abbatti": standing, with its signs that pulse (faster when it is
+        // about to call monsters) and, while the task is on, a flame at the tip, an arrow above and
+        // a ring at its foot; down, its rubble.
+        if (dc.hp <= 0.0f) {
+          push(&v.lm.dyn[DM_RUBBLE], at(c, yaw));
+          break;
+        }
+        const bool on = g.screen == SC_PLAY && dc.zone == g.zone && task_of(g) == TASK_ABBATTI;
+        const bool calling = on && g.phase == PH_FIGHT && g.task_t < 70;
+        const float hit = (float)g.crate_hit[d] / 10.0f;
+        const float wob = 0.035f * hit * d_sin((float)g.crate_hit[d] * 2.0f);
+        const Xform xf = xf_mul(at(c, 0.0f), xf_rot_z(wob));
+        push(&v.lm.dyn[DM_TARGET], xf, hit > 0.0f ? 120 : 0);
+        const float ph = (float)g.ui_tick * (calling ? 0.35f : 0.07f) + (float)(hh % 64u) * 0.1f, pu = d_sin(ph);
+        push(&v.lm.dyn[DM_TARGET_GLOW0 + (pu > 0.35f ? 2 : (pu > -0.35f ? 1 : 0))], xf);
+        if (on) {
+          const float top = g.L.style == STYLE_PIRAMIDI ? 2.55f : 2.5f, fl = 1.5f + 0.4f * pu + (calling ? 0.8f : 0.0f);
+          push(&M.glow[PC_MOON], scaled(at(c.x, top, c.z, (float)g.ui_tick * 0.2f), fl, fl * 1.25f, fl));
+          push(&M.task_mark, scaled(at(c.x, 3.05f + 0.12f * d_sin((float)g.ui_tick * 0.09f), c.z, (float)g.ui_tick * 0.05f), 1.0f, 1.0f, 1.0f));
+          const float r = 0.82f + 0.05f * pu;
+          push(&M.task_ring, xf_mul(xf_translate(v3(c.x, 0.0f, c.z)), xf_scale(r, 1.0f, r)));
+        }
+        push(shadow(g, 2), xf_translate(v3(c.x, 0.0f, c.z)));
+        break;
+      }
       case C_TRAMP: {
         const float t = (float)g.tramp_t[d] / 20.0f;
         const float s = t > 0.0f ? 0.35f * d_sin(t * D_PI * 2.0f) * t : 0.0f;
@@ -954,6 +1006,33 @@ void push_world(const View& v, const Game& g) {
         break;
       }
       default: break;
+    }
+  }
+  // (0.6) The cart to escort, wherever its zone has got it to: the wheels turn with the way covered,
+  // the idol sways a little; while the task is on, the arrow above it and around it the ring of
+  // the distance within which a hero makes it move (green: it moves; white: nobody near; red:
+  // monsters in the way).
+  for (int z = 0; z < g.L.nzones; ++z) {
+    if (g.L.zones[z].ntrack <= 0) continue;
+    Vec3 dir;
+    const Vec3 c = task_cart_pos(g, z, &dir);
+    if (!near_view(v, g, c, CART_HERO_R + 1.0f)) continue;
+    const bool here = g.screen == SC_PLAY && z == g.zone, on = here && task_of(g) == TASK_SCORTA;
+    const float s = z < g.zone ? level_track_len(&g.L, z) : (here ? g.cart_s : 0.0f);
+    const bool moving = on && g.phase == PH_FIGHT && g.cart_why == CART_MOVES;
+    const float yaw = yaw_of(dir.x, dir.z), jolt = moving ? 0.012f * d_sin(s * 9.0f) : 0.0f;
+    const Xform root = at(c.x, jolt, c.z, yaw);
+    push(&M.cart, root);
+    for (int w = 0; w < 4; ++w)
+      push(&M.cart_wheel, xf_mul(root, xf_mul(xf_translate(v3((w & 1) ? CART_WHEEL_X : -CART_WHEEL_X, CART_WHEEL_Y, (w & 2) ? CART_WHEEL_Z : -CART_WHEEL_Z)),
+                                              xf_rot_x(s / CART_WHEEL_R))));
+    push(&M.idol, xf_mul(root, xf_mul(xf_translate(v3(0.0f, CART_IDOL_Y, 0.0f)), xf_rot_z(moving ? 0.04f * d_sin(s * 6.0f) : 0.0f))));
+    push(shadow(g, 2), xf_mul(xf_translate(v3(c.x, 0.0f, c.z)), xf_scale(1.25f, 1.0f, 1.25f)));
+    if (on) {
+      push(&M.task_mark, at(c.x, 1.75f + 0.1f * d_sin((float)g.ui_tick * 0.09f), c.z, (float)g.ui_tick * 0.05f));
+      const int why = g.cart_why == CART_BLOCKED ? 2 : (g.cart_why == CART_ALONE ? 1 : 0);
+      push(&M.cart_ring[why], xf_mul(xf_translate(v3(c.x, 0.0f, c.z)), xf_scale(CART_HERO_R, 1.0f, CART_HERO_R)));
+      if (why == 2 && ((g.ui_tick / 8u) & 1u)) push(&M.cart_ring[2], xf_mul(xf_translate(v3(c.x, 0.005f, c.z)), xf_scale(CART_BLOCK_R, 1.0f, CART_BLOCK_R)));
     }
   }
   // The map's talismans and bombs.
@@ -1114,12 +1193,13 @@ void push_markers(const Game& g) {
         // Sweep: the sector in front of the gladiator fills from the center towards the edge; when
         // it is full the sword stroke comes and for a few frames it stays clear where it hit.
         const Xform base = at(m.pos.x, m.pos.y, m.pos.z, m.yaw);
+        const bool half = marker_sweep_half(m) > 1.4f;       // (0.6) the terracotta general's swing: half a turn
         if (m.t < m.fire_at) {
           const float k = m.fire_at > 0 ? (float)m.t / (float)m.fire_at : 1.0f;
-          push(&M.mark_sector, scaled(base, m.r, 1.0f, m.r));
-          push(&M.mark_sector_fill, scaled(base, m.r * k, 1.0f, m.r * k));
+          push(half ? &M.mark_half : &M.mark_sector, scaled(base, m.r, 1.0f, m.r));
+          push(half ? &M.mark_half_fill : &M.mark_sector_fill, scaled(base, m.r * k, 1.0f, m.r * k));
         } else if (m.t < m.fire_at + 6) {
-          push(&M.mark_sector_hit, scaled(base, m.r, 1.0f, m.r));
+          push(half ? &M.mark_half_hit : &M.mark_sector_hit, scaled(base, m.r, 1.0f, m.r));
           // The sword's trail at the height of the blade, widening and dropping as it fades.
           if (m.t < m.fire_at + 4) {
             const float u = (float)(m.t - m.fire_at) / 4.0f, r = m.r * (0.8f + 0.12f * u);
@@ -1450,7 +1530,8 @@ void top_line(const Game& g, Hud* h, float x) {
     }
     xr -= tw + 26.0f;
   } else if (g.phase == PH_FIGHT && !g.boss.alive) {
-    snprintf(buf, sizeof(buf), tr("MOSTRI %d"), g.enemies_left);
+    // (0.6) holding out, the waves start over: only the monsters around are counted
+    snprintf(buf, sizeof(buf), tr("MOSTRI %d"), task_of(g) == TASK_RESISTI ? count_monsters(g) : g.enemies_left);
     stext(h, xr, cy, HF_B13, ui::A2, buf, 1.5f, 1);
     xr -= hud_text_w(HF_B13, buf, 1.5f) + 12.0f;
   } else if (g.boss.alive && count_monsters(g) > 0) {
@@ -1472,6 +1553,145 @@ void top_line(const Game& g, Hud* h, float x) {
   } else {
     snprintf(buf, sizeof(buf), tr("ZONA %d/%d"), g.zone + 1, g.L.nzones);
     stext(h, x, cy, HF_B13, ui::TX, buf, 1.5f);
+  }
+}
+
+// --- (0.6) zone tasks and mini-boss -------------------------------------------------------------
+// Second line at the top, to the right of the player panels and under the line with map, round and
+// zone: what the task of the zone asks and how far it is (targets left, time left, the cart's way
+// and why it is standing still), or the mini-boss with its name and its health.
+const float TASK_CY = HY + 40.0f, TASK_BAR_W = 110.0f, TASK_PIP = 14.0f, TASK_BOSS_BAR = 110.0f;
+const uint32_t TASK_COL = 0xFFB03A, TASK_WARM = 0xFF6A4A, TASK_GLOW = 0xC552F2;
+
+const char* task_targets_text(const Game& g) { return g.L.style == STYLE_PIRAMIDI ? tr("OBELISCHI %d/%d") : tr("TOTEM %d/%d"); }
+const char* cart_hint(int why) { return why == CART_BLOCKED ? tr("mostri addosso") : (why == CART_ALONE ? tr("nessuno vicino") : ""); }
+
+void task_bar(Hud* h, float x, float cy, float w, float k, uint32_t rgb) {
+  hud_box(h, x - 2.0f, cy - 7.0f, w + 4.0f, 14.0f, 4.0f, A(ui::SCRIM, 0.85f));
+  const float fw = floorf(clampf(k, 0.0f, 1.0f) * w + 0.5f);
+  if (fw > 0.0f) hud_box(h, x, cy - 5.0f, fw, 10.0f, 3.0f, O(rgb));
+}
+
+void task_line(const Game& g, Hud* h, float x) {
+  char buf[96];
+  const float cy = TASK_CY, xr = 640.0f - HX;
+  const int mb = miniboss_find(g);
+  if (g.mb_state == MB_FIGHT && mb >= 0) {
+    // Mini-boss: its name and the bar of its health, with a notch where it calls reinforcements.
+    const Monster& m = g.mo[mb];
+    const char* name = tr(MINIBOSS_NAME[m.type]);
+    stext(h, x, cy, HF_B13, 0xFFE14D, name, 1.5f);
+    const float x0 = x + hud_text_w(HF_B13, name, 1.5f) + 12.0f, W = fmaxf(xr - x0, 60.0f), y0 = cy - 7.0f;
+    hud_box(h, x0 - 2.0f, y0 - 2.0f, W + 4.0f, 18.0f, 5.0f, A(ui::SCRIM, 0.85f));
+    const float k = clampf(m.hp / (m.hp_max > 0.0f ? m.hp_max : 1.0f), 0.0f, 1.0f), fw = floorf(k * W + 0.5f);
+    if (fw > 0.0f) {
+      if (m.hurt > 0) hud_box(h, x0, y0, fw, 14.0f, 4.0f, 0xFFFFFFFFu);
+      else hud_box_grad(h, x0, y0, fw, 14.0f, 4.0f, O(0xFFD23C), O(0xF0762A), 90.0f);
+    }
+    if (m.type == MO_SCORPIONE) hud_rect(h, x0 + floorf(W / 2.0f), y0, 2.0f, 14.0f, 0x18081E);
+    if (m.type == MO_GUERRIERO) {
+      hud_rect(h, x0 + floorf(W / 3.0f), y0, 2.0f, 14.0f, 0x18081E);
+      hud_rect(h, x0 + floorf(2.0f * W / 3.0f), y0, 2.0f, 14.0f, 0x18081E);
+    }
+    return;
+  }
+  if (g.phase != PH_FIGHT && g.phase != PH_ENTER) return;
+  const ZoneDef& zd = g.L.zones[g.zone];
+  switch (task_of(g)) {
+    case TASK_ABBATTI: {
+      // "OBELISCHI 2/3" and a small bar for each one: how much of it is left.
+      int total = 0;
+      const int left = task_targets_left(g, &total);
+      snprintf(buf, sizeof(buf), task_targets_text(g), left, total);
+      stext(h, x, cy, HF_B13, TASK_COL, buf, 1.5f);
+      float px = x + hud_text_w(HF_B13, buf, 1.5f) + 10.0f;
+      for (int k = 0; k < zd.ntargets; ++k, px += TASK_PIP) {
+        const float hp = g.L.dyn[zd.target[k]].hp, f = clampf(hp / (g.task_hp > 0.0f ? g.task_hp : 1.0f), 0.0f, 1.0f);
+        hud_box(h, px, cy - 8.0f, 10.0f, 16.0f, 2.0f, A(ui::SCRIM, 0.85f));
+        if (hp > 0.0f) hud_rect(h, px + 2.0f, cy + 6.0f - floorf(12.0f * f + 0.5f), 6.0f, floorf(12.0f * f + 0.5f), g.crate_hit[zd.target[k]] > 0 ? 0xFFFFFF : TASK_GLOW);
+        else hud_rect(h, px + 2.0f, cy + 4.0f, 6.0f, 2.0f, 0x6A6470);
+      }
+      break;
+    }
+    case TASK_RESISTI: {
+      // "RESISTETE 0:47" and the bar of the time left; the last 5 seconds in a warm colour, blinking.
+      const int s = (g.task_t + 59) / 60;
+      snprintf(buf, sizeof(buf), tr("RESISTETE %d:%d%d"), s / 60, (s % 60) / 10, s % 10);
+      const bool last = g.task_t <= 5 * 60;
+      const uint32_t col = last ? (blink(g, 8) ? 0xFFFFFF : TASK_WARM) : TASK_COL;
+      stext(h, x, cy, HF_B13, col, buf, 1.5f);
+      task_bar(h, x + hud_text_w(HF_B13, buf, 1.5f) + 12.0f, cy, TASK_BAR_W, (float)g.task_t / (float)(zd.task_secs > 0 ? zd.task_secs * 60 : 1),
+               last ? TASK_WARM : TASK_COL);
+      break;
+    }
+    case TASK_SCORTA: {
+      // "CARRO", the bar of its way (with a notch where the next waves come) and why it stands still.
+      const char* label = tr("CARRO");
+      stext(h, x, cy, HF_B13, TASK_COL, label, 1.5f);
+      const float bx = x + hud_text_w(HF_B13, label, 1.5f) + 12.0f, len = level_track_len(&g.L, g.zone);
+      const bool stuck = g.phase == PH_FIGHT && g.cart_why != CART_MOVES;
+      task_bar(h, bx, cy, TASK_BAR_W, len > 0.0f ? g.cart_s / len : 0.0f, stuck ? (g.cart_why == CART_BLOCKED ? TASK_WARM : 0xD8D8D8) : 0x7CF29A);
+      for (int w = 1; w < zd.nwaves; ++w) hud_rect(h, bx + floorf(TASK_BAR_W * (float)w / (float)zd.nwaves), cy - 5.0f, 2.0f, 10.0f, 0x18081E);
+      if (stuck && (g.cart_why != CART_BLOCKED || blink(g, 12)))
+        stext(h, bx + TASK_BAR_W + 12.0f, cy, HF_S13, g.cart_why == CART_BLOCKED ? TASK_WARM : ui::TX, cart_hint(g.cart_why), 0.5f);
+      break;
+    }
+    default: break;
+  }
+}
+
+// Arrow on the edge of the screen towards a point of the world that is outside the framing (the
+// cart to escort, the targets still standing), like the ones towards the teammates in a LAN game.
+void edge_arrow(Hud* h, const Camera& cam, Vec3 q, uint32_t rgb) {
+  const float X0 = 40.0f, X1 = 600.0f, Y0 = 96.0f, Y1 = 428.0f, CX = 320.0f, CY = 262.0f;
+  const float* m = cam.vp.m;
+  const float cx = m[0] * q.x + m[4] * q.y + m[8] * q.z + m[12];
+  const float cy = m[1] * q.x + m[5] * q.y + m[9] * q.z + m[13];
+  const float cw = m[3] * q.x + m[7] * q.y + m[11] * q.z + m[15];
+  float dx, dy;
+  if (cw > 0.05f) {
+    const float sx = (cx / cw * 0.5f + 0.5f) * 640.0f, sy = (0.5f - cy / cw * 0.5f) * 480.0f;
+    if (sx >= 24.0f && sx <= 616.0f && sy >= 80.0f && sy <= 456.0f) return;   // in sight
+    dx = sx - CX;
+    dy = sy - CY;
+  } else {
+    dx = -cx;
+    dy = cy;
+  }
+  const float l = sqrtf(dx * dx + dy * dy);
+  if (l < 1e-3f) return;
+  dx /= l;
+  dy /= l;
+  float t = 1e30f;
+  if (dx > 1e-4f) t = fminf(t, (X1 - CX) / dx);
+  if (dx < -1e-4f) t = fminf(t, (X0 - CX) / dx);
+  if (dy > 1e-4f) t = fminf(t, (Y1 - CY) / dy);
+  if (dy < -1e-4f) t = fminf(t, (Y0 - CY) / dy);
+  const float ax = CX + dx * t, ay = CY + dy * t;
+  int k = (int)floorf(atan2f(dy, dx) / (3.14159265f / 4.0f) + 0.5f);
+  k = ((k % 8) + 8) % 8;
+  hud_icon(h, HI_ARW0 + k, ax - 10.0f + 1.0f, ay - 10.0f + 1.0f, A(ui::SCRIM, 0.9f));
+  hud_icon(h, HI_ARW0 + k, ax - 10.0f, ay - 10.0f, O(rgb));
+}
+
+void task_arrows(const Game& g, Hud* h, const Camera& cam) {
+  if (g.phase != PH_FIGHT && g.phase != PH_ENTER) return;
+  const ZoneDef& zd = g.L.zones[g.zone];
+  switch (task_of(g)) {
+    case TASK_ABBATTI:
+      for (int k = 0; k < zd.ntargets; ++k) {
+        const DynCell& dc = g.L.dyn[zd.target[k]];
+        if (dc.hp <= 0.0f) continue;
+        const Vec3 c = cell_center(&g.L, dc.cx, dc.cz);
+        edge_arrow(h, cam, v3(c.x, 1.2f, c.z), TASK_GLOW);
+      }
+      break;
+    case TASK_SCORTA: {
+      const Vec3 c = task_cart_pos(g, g.zone);
+      edge_arrow(h, cam, v3(c.x, 0.8f, c.z), TASK_COL);
+      break;
+    }
+    default: break;
   }
 }
 
@@ -1551,13 +1771,27 @@ void build_play_hud(const Game& g, Hud* h, const Camera& cam) {
   // Above the monsters that were hit: how much health is left.
   for (int k = 0; k < MAX_MONSTERS; ++k) {
     const Monster& m = g.mo[k];
-    if (!m.alive || m.rise > 0 || m.shown <= 0 || !monster_drawn(g, m)) continue;
+    if (!m.alive || m.rise > 0 || m.shown <= 0 || !monster_drawn(g, m) || m.elite) continue;   // (0.6) the mini-boss has its bar at the top
     float sx, sy;
     const float top = MONS[m.type].flying ? m.fly + 0.45f : monster_draw_top(m) + 0.1f;
     if (!to_px(cam, v3(m.pos.x, top, m.pos.z), &sx, &sy)) continue;
     const float W = m.type == MO_GUERRIERO ? 40.0f : 24.0f, w = clampf(m.hp / m.hp_max, 0.0f, 1.0f) * W;
     hud_rect(h, sx - W * 0.5f - 1.0f, sy - 5.0f, W + 2.0f, 5.0f, 0x18081E);
     hud_rect(h, sx - W * 0.5f, sy - 4.0f, w, 3.0f, 0xFF5040);
+  }
+  // (0.6) Above the targets of the task that have been hit: how much of them is left.
+  if (task_of(g) == TASK_ABBATTI && g.task_hp > 0.0f) {
+    const ZoneDef& zd = g.L.zones[g.zone];
+    for (int k = 0; k < zd.ntargets; ++k) {
+      const DynCell& dc = g.L.dyn[zd.target[k]];
+      if (dc.hp <= 0.0f || dc.hp >= g.task_hp) continue;
+      const Vec3 c = cell_center(&g.L, dc.cx, dc.cz);
+      float sx, sy;
+      if (!to_px(cam, v3(c.x, 2.75f, c.z), &sx, &sy)) continue;
+      const float W = 40.0f, w = clampf(dc.hp / g.task_hp, 0.0f, 1.0f) * W;
+      hud_rect(h, sx - W * 0.5f - 1.0f, sy - 5.0f, W + 2.0f, 5.0f, 0x18081E);
+      hud_rect(h, sx - W * 0.5f, sy - 4.0f, w, 3.0f, TASK_GLOW);
+    }
   }
   for (int i = 0; i < MAX_PLAYERS; ++i) {
     const Player& p = g.pl[i];
@@ -1587,6 +1821,7 @@ void build_play_hud(const Game& g, Hud* h, const Camera& cam) {
     ui::scrim_top(h, 96.0f);
     const float right = n > 0 ? player_icons(g, h) : HX - 12.0f;
     top_line(g, h, right + 12.0f);
+    task_line(g, h, right + 12.0f);      // (0.6) task of the zone, or the mini-boss
   }
 
   // Big messages in the center (not under the cards: they show afterwards, the game is stopped).
@@ -1609,6 +1844,7 @@ void build_play_hud(const Game& g, Hud* h, const Camera& cam) {
     stext(h, x + 4.0f, cy, HF_S13, ui::FTX, msg, 1.0f);
   }
   if (!g.paused && !g.cards_open) {
+    task_arrows(g, h, cam);
     mate_arrows(g, h, cam);
     net_wait_badge(g, h);
   }
@@ -1622,6 +1858,47 @@ void build_play_hud(const Game& g, Hud* h, const Camera& cam) {
 }  // namespace
 
 // --- shared functions ------------------------------------------------------------------
+
+// Tests (0.6), in the current language: the task line and the mini-boss bar fit to the right of
+// four player panels, and the big messages of the tasks and of the mini-bosses fit in the band in
+// the middle without being cut.
+bool task_layout_ok(Game& g, char* why, int n) {
+  const float x = HX + 4.0f * CARD_STEP - (CARD_STEP - CARD) + 12.0f, room = 640.0f - HX - x;
+  char buf[256];
+  auto bad = [&](const char* what, const char* text, float w, float max) {
+    snprintf(why, (size_t)n, "%s \"%s\": %.0f pixel su %.0f", what, text, (double)w, (double)max);
+    return false;
+  };
+  for (int style = 0; style < 2; ++style) {
+    snprintf(buf, sizeof(buf), style ? tr("TOTEM %d/%d") : tr("OBELISCHI %d/%d"), LV_MAX_TARGETS, LV_MAX_TARGETS);
+    const float w = hud_text_w(HF_B13, buf, 1.5f) + 10.0f + TASK_PIP * (float)LV_MAX_TARGETS;
+    if (w > room) return bad("riga del compito", buf, w, room);
+  }
+  snprintf(buf, sizeof(buf), tr("RESISTETE %d:%d%d"), 3, 0, 0);
+  float w = hud_text_w(HF_B13, buf, 1.5f) + 12.0f + TASK_BAR_W + 2.0f;
+  if (w > room) return bad("riga del compito", buf, w, room);
+  for (int why_k = CART_ALONE; why_k <= CART_BLOCKED; ++why_k) {
+    snprintf(buf, sizeof(buf), "%s + %s", tr("CARRO"), cart_hint(why_k));
+    w = hud_text_w(HF_B13, tr("CARRO"), 1.5f) + 12.0f + TASK_BAR_W + 12.0f + hud_text_w(HF_S13, cart_hint(why_k), 0.5f);
+    if (w > room) return bad("riga del compito", buf, w, room);
+  }
+  for (int t = 0; t < MO_NTYPES; ++t) {
+    if (!MINIBOSS_NAME[t]) continue;
+    w = hud_text_w(HF_B13, tr(MINIBOSS_NAME[t]), 1.5f) + 12.0f + TASK_BOSS_BAR;
+    if (w > room) return bad("barra del mini-boss", tr(MINIBOSS_NAME[t]), w, room);
+  }
+  for (int k = 0; k < TM_COUNT; ++k) {
+    w = hud_text_w(HF_T32, tr(TASK_MSG[k][0]), 3.0f);
+    if (w > 600.0f) return bad("messaggio grande", tr(TASK_MSG[k][0]), w, 600.0f);
+    if (!TASK_MSG[k][1][0]) continue;
+    snprintf(buf, sizeof(buf), tr(TASK_MSG[k][1]), 180);
+    w = hud_text_w(HF_S15, buf, 0.5f);
+    if (w > 600.0f) return bad("riga sotto il messaggio", buf, w, 600.0f);
+  }
+  (void)g;
+  if (n > 0) why[0] = 0;
+  return true;
+}
 
 // World point -> the HUD's virtual 320x240 grid.
 bool to_screen(const Camera& c, Vec3 p, int* sx, int* sy) {

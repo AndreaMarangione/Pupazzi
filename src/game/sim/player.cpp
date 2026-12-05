@@ -352,6 +352,11 @@ void update_blizzard(Game& g, int i) {
       }
     }
     if (g.boss.alive && dist2d(g.boss.pos, p.pos) < R + boss_r()) damage_boss(g, 1.5f, i, false);
+    const ZoneDef& zd = g.L.zones[g.zone];       // (0.6) and the targets of the zone's task
+    for (int k = 0; k < zd.ntargets; ++k) {
+      const DynCell& dc = g.L.dyn[zd.target[k]];
+      if (dc.hp > 0.0f && dist2d(cell_center(&g.L, dc.cx, dc.cz), p.pos) < R + 0.5f) task_target_damage(g, zd.target[k], 1.5f, i, false);
+    }
   }
   for (int k = 0; k < 2; ++k) {
     const float a = rng_f(g) * D_TWO_PI, r = 1.0f + rng_f(g) * (R - 1.0f);

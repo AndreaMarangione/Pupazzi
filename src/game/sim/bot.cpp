@@ -41,15 +41,25 @@ void bot_cards(Game& g, int i, Pad& pad) {
   if (b.card_t >= b.card_wait && (b.card_t & 1)) pad.btn = (uint16_t)(1u << PAD_A);
 }
 
-// Target: the nearest monster (or the boss), with the distance.
-bool nearest_target(Game& g, const Player& p, Vec3* where, float* dist, int* type) {
+enum { BOT_TARGET = -2, BOT_ELITE = 16 };    // what a bot aims at besides the monsters (MO_*) and the boss (-1)
+
+// Target: the nearest monster (or the boss), with the distance. rad: how much bigger than its kind
+// it is (0.6: the mini-bosses; 0 for the others).
+bool nearest_target(Game& g, const Player& p, Vec3* where, float* dist, int* type, float* rad) {
   float bd = 1e30f;
   bool found = false;
+  *rad = 0.0f;
   for (int k = 0; k < MAX_MONSTERS; ++k) {
     const Monster& m = g.mo[k];
-    if (!m.alive || m.rise > 0) continue;
+    if (!m.alive || m.rise > 0 || m.flee > 0) continue;
     const float d = dist2d(m.pos, p.pos);
-    if (d < bd) { bd = d; *where = monster_center(m); *type = m.type; found = true; }
+    if (d < bd) {
+      bd = d;
+      *where = monster_center(m);
+      *type = m.elite ? BOT_ELITE : (int)m.type;
+      *rad = m.elite ? monster_r(m) : 0.0f;
+      found = true;
+    }
   }
   if (g.boss.alive) {
     const float d = dist2d(g.boss.pos, p.pos) - boss_r();
@@ -62,7 +72,8 @@ bool nearest_target(Game& g, const Player& p, Vec3* where, float* dist, int* typ
 int monsters_near(Game& g, Vec3 p, float r) {
   int n = 0;
   for (int k = 0; k < MAX_MONSTERS; ++k)
-    if (g.mo[k].alive && g.mo[k].rise == 0 && dist2d(g.mo[k].pos, p) < r) n += g.mo[k].type == MO_GUERRIERO ? 2 : 1;
+    if (g.mo[k].alive && g.mo[k].rise == 0 && g.mo[k].flee == 0 && dist2d(g.mo[k].pos, p) < r)
+      n += g.mo[k].elite ? 3 : (g.mo[k].type == MO_GUERRIERO ? 2 : 1);
   if (g.boss.alive && dist2d(g.boss.pos, p) < r + boss_r()) n += 3;
   return n;
 }
@@ -70,8 +81,11 @@ int monsters_near(Game& g, Vec3 p, float r) {
 bool nearest_item(Game& g, const Player& p, int kind, float maxd, Vec3* out) {
   float bd = maxd;
   bool found = false;
+  // (0.6) Only what is in the zone they stand in: something close but beyond the wall, in the next
+  // zone, kept them going back and forth under the wall.
+  const int zone = level_zone_at(&g.L, p.pos.x, p.pos.z);
   for (int it = 0; it < g.L.nitems; ++it) {
-    if (!g.item_on[it] || g.L.items[it].kind != kind) continue;
+    if (!g.item_on[it] || g.L.items[it].kind != kind || g.L.items[it].zone != zone) continue;
     // Crate power-ups: CARICA only if the special isn't ready yet (the others don't take it).
     if (kind == IT_POWER && g.item_pw[it] == PW_CHARGE && p.charge >= pl_special_cost(p)) continue;
     const MapItem& mi = g.L.items[it];
@@ -105,6 +119,30 @@ bool capsule_goal(Game& g, const Player& p, Bot& b, Vec3* goal, Vec3* capsule) {
   return ok;
 }
 
+// (0.6) Task "abbatti": the nearest standing target of the zone, with its cell.
+bool nearest_task_target(Game& g, const Player& p, Vec3* where, float* dist, int* cx, int* cz) {
+  const ZoneDef& zd = g.L.zones[g.zone];
+  float bd = 1e30f;
+  bool found = false;
+  for (int k = 0; k < zd.ntargets; ++k) {
+    const DynCell& dc = g.L.dyn[zd.target[k]];
+    if (dc.hp <= 0.0f) continue;
+    const Vec3 c = cell_center(&g.L, dc.cx, dc.cz);
+    const float d = dist2d(c, p.pos);
+    if (d < bd) { bd = d; *where = v3(c.x, 1.0f, c.z); *cx = dc.cx; *cz = dc.cz; found = true; }
+  }
+  *dist = bd;
+  return found;
+}
+
+// Is that cell the first thing a straight shot from the player's chest meets on its way there?
+bool sees_cell(Game& g, const Player& p, int cx, int cz) {
+  const Vec3 c = cell_center(&g.L, cx, cz);
+  float t;
+  int hx, hz;
+  return level_trace(&g.L, player_chest(p), v3(c.x, 1.0f, c.z), &t, &hx, &hz) && hx == cx && hz == cz;
+}
+
 // Can a 1.6 m step be taken in that direction (no walls, rocks, tall crates)?
 bool step_ok(Game& g, const Player& p, float dx, float dz) {
   return walk_clear(g, p.pos, v3(p.pos.x + dx * 1.6f, 0.0f, p.pos.z + dz * 1.6f), PL_R, false);
@@ -121,7 +159,7 @@ bool boss_escape(Game& g, const Player& p, int i, float* ox, float* oz) {
     float ax, az, bx, bz;                      // the best way and the other one
     if (m.kind == MK_SWEEP) {
       if (m.t > m.fire_at) continue;
-      const float d = sqrtf(vx * vx + vz * vz), half = BOSS_SWEEP_HALF + 0.3f;
+      const float d = sqrtf(vx * vx + vz * vz), half = marker_sweep_half(m) + 0.3f;   // (0.6) the general's swing is wider
       const float off = d > 0.3f ? d_wrap_pi(yaw_of(vx, vz) - m.yaw) : 0.0f;
       if (d > m.r + PL_R + 0.6f || fabsf(off) > half) continue;
       const float ux = d > 0.3f ? vx / d : d_sin(m.yaw), uz = d > 0.3f ? vz / d : d_cos(m.yaw);
@@ -136,6 +174,8 @@ bool boss_escape(Game& g, const Player& p, int i, float* ox, float* oz) {
       if (along < -1.5f || along > m.len + 1.2f || fabsf(lat) > m.r + PL_R + 0.7f) continue;
       // Already run past: behind him there is no more risk.
       if (g.boss.alive && g.boss.act == BA_RUSH && (g.boss.pos.x - m.pos.x) * dx + (g.boss.pos.z - m.pos.z) * dz > along + 1.8f) continue;
+      const int eb = miniboss_find(g);         // (0.6) the same with a mini-boss that charges or dives
+      if (eb >= 0 && g.mo[eb].el_run > 0.0f && (g.mo[eb].pos.x - m.pos.x) * dx + (g.mo[eb].pos.z - m.pos.z) * dz > along + 1.8f) continue;
       const float s = lat > 0.05f ? 1.0f : (lat < -0.05f ? -1.0f : ((i & 1) ? 1.0f : -1.0f));
       ax = dz * s; az = -dx * s;
       bx = -ax; bz = -az;
@@ -220,14 +260,40 @@ void bot_one(Game& g, int i, Pad& pad) {
     const CharDef& cd = CHARS[p.ch];
 
     Vec3 tp = p.pos, it;
-    float td = 1e30f;
+    float td = 1e30f, trad = 0.0f;
     int ttype = 0;
-    const bool have = nearest_target(g, p, &tp, &td, &ttype);
+    bool have = nearest_target(g, p, &tp, &td, &ttype, &trad);
     bool have_goal = false, jumpy = false, fire = false, to_capsule = false;
     Vec3 goal = p.pos, capsule = p.pos;
     float mx = 0.0f, mz = 0.0f;
     const float range = pl_range(p), cost = pl_special_cost(p);   // with the cards (LUNGA GITTATA, SUPER CARICA)
     const float want = range * 0.75f;
+    // (0.6) Zone tasks. "abbatti": with no monster close, the nearest standing target is what to
+    // shoot at. "scorta": the cart moves only with a hero next to it.
+    const int task = task_of(g);
+    bool at_target = false, target_seen = false;
+    int tcx = 0, tcz = 0;
+    if (task == TASK_ABBATTI && (!have || td > 5.5f)) {
+      Vec3 kp = p.pos;
+      float kd = 1e30f;
+      if (nearest_task_target(g, p, &kp, &kd, &tcx, &tcz)) {
+        at_target = have = true;
+        tp = kp;
+        td = kd;
+        ttype = BOT_TARGET;
+        trad = 0.5f;
+        target_seen = sees_cell(g, p, tcx, tcz);
+      }
+    }
+    Vec3 cart = p.pos;
+    float dcart = 0.0f;
+    if (task == TASK_SCORTA) {
+      Vec3 cdir;
+      cart = task_cart_pos(g, g.zone, &cdir);
+      dcart = dist2d(cart, p.pos);
+      // next to it, each one on their side of the track
+      cart = cart + v3(cdir.z, 0.0f, -cdir.x) * ((i & 1) ? 1.15f : -1.15f) + cdir * ((i & 2) ? 0.6f : -0.2f);
+    }
     // Talisman to heal; if they don't get it within 10 seconds (one on a platform, from a narrow
     // side) they leave it alone for 15 seconds.
     if (b.heal_off > 0) b.heal_off--;
@@ -246,6 +312,40 @@ void bot_one(Game& g, int i, Pad& pad) {
       have_goal = true;
     } else if (g.boss.alive && dist2d(g.boss.pos, p.pos) < 16.0f) {
       boss_orbit(g, p, b, i, range, &mx, &mz);   // gladiator: circle around him shooting (monsters get hit anyway)
+    } else if (task == TASK_SCORTA && (!have || td > 5.0f || dcart > 3.0f)) {
+      goal = cart;
+      have_goal = dist2d(goal, p.pos) > 0.7f;
+    } else if (at_target) {
+      // Towards the target until it is in range and in sight; then a slow sidestep, shooting.
+      const float ux = (tp.x - p.pos.x) / (td > 1e-3f ? td : 1.0f), uz = (tp.z - p.pos.z) / (td > 1e-3f ? td : 1.0f);
+      if (--b.strafe_t <= 0) { b.strafe_t = 70; b.strafe = b.strafe > 0.0f ? -1.0f : 1.0f; }
+      if (td > want + 0.5f || !target_seen) {
+        goal = v3(tp.x, 0.0f, tp.z);
+        have_goal = true;
+      } else if (td < 1.6f) {
+        mx = -ux;
+        mz = -uz;
+      } else {
+        mx = -uz * b.strafe * 0.35f;
+        mz = ux * b.strafe * 0.35f;
+      }
+    } else if (have && ttype == BOT_ELITE) {
+      // Mini-boss: at the distance from which the shots reach it, circling; its marked moves are
+      // dodged below like the gladiator's.
+      const float ux = (tp.x - p.pos.x) / (td > 1e-3f ? td : 1.0f), uz = (tp.z - p.pos.z) / (td > 1e-3f ? td : 1.0f);
+      if (--b.strafe_t <= 0) { b.strafe_t = 90; b.strafe = b.strafe > 0.0f ? -1.0f : 1.0f; }
+      const float keep = clampf(range * 0.9f + trad * 0.5f, 4.2f, 7.0f);
+      if (td > keep + 1.0f) {
+        goal = v3(tp.x, 0.0f, tp.z);
+        have_goal = true;
+      } else if (td < keep - 0.8f) {
+        mx = -ux - uz * b.strafe * 0.6f;
+        mz = -uz + ux * b.strafe * 0.6f;
+        if (!step_ok(g, p, -ux, -uz)) { mx = -uz * b.strafe; mz = ux * b.strafe; }    // a wall behind: sideways
+      } else {
+        mx = -uz * b.strafe;
+        mz = ux * b.strafe;
+      }
     } else if (have) {
       const float ux = (tp.x - p.pos.x) / (td > 1e-3f ? td : 1.0f), uz = (tp.z - p.pos.z) / (td > 1e-3f ? td : 1.0f);
       if (--b.strafe_t <= 0) { b.strafe_t = 70; b.strafe = b.strafe > 0.0f ? -1.0f : 1.0f; }
@@ -374,14 +474,14 @@ void bot_one(Game& g, int i, Pad& pad) {
         pad.rx = ax / al * mag;
         pad.ry = az / al * mag;
       }
-      const bool los = !level_blocked(&g.L, player_chest(p), tp);
-      fire = los && td < range + 0.4f;
+      const bool los = at_target ? target_seen : !level_blocked(&g.L, player_chest(p), tp);
+      fire = los && td - trad < range + 0.4f;       // (0.6) a mini-boss and a target are hit at their edge
       bool sp = false;
       if (p.charge >= cost) {
         switch (p.ch) {
           case CH_MARZIO: sp = monsters_near(g, p.pos, 3.5f) >= 2; break;
           case CH_MOCHI: sp = td > 1.5f && td < 6.0f; break;
-          default: sp = td < cd.sp_range; break;
+          default: sp = td < cd.sp_range && (los || p.ch != CH_ASTRO || !at_target); break;
         }
       }
       // A lob is thrown only when the range shown on the ground is the wanted one.

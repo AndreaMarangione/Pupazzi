@@ -23,7 +23,7 @@
 # Tests in tests/ (doctest, from third_party/doctest), tools in tools/ (test frontend, generators).
 
 SRC := src/platform/core.cpp src/game/sim/game.cpp src/game/view/game_draw.cpp src/game/view/view.cpp src/game/view/camera.cpp src/game/sim/player.cpp \
-       src/game/sim/combat.cpp src/game/sim/monsters.cpp src/game/sim/flow.cpp \
+       src/game/sim/combat.cpp src/game/sim/monsters.cpp src/game/sim/flow.cpp src/game/sim/tasks.cpp \
        src/game/screens/screens.cpp src/game/screens/common.cpp src/game/screens/title.cpp \
        src/game/screens/slots.cpp src/game/screens/name.cpp src/game/screens/language.cpp src/game/screens/lan.cpp \
        src/game/screens/mode.cpp src/game/screens/map_select.cpp src/game/screens/chars.cpp src/game/screens/stats.cpp \
@@ -67,7 +67,7 @@ CHECK_ARM32 = @if command -v readelf >/dev/null 2>&1; then \
 	  done; fi
 
 TESTS := build/native/test_lang build/native/test_sys build/native/test_netin build/native/test_raster build/native/test_aim \
-         build/native/test_save build/native/test_rules build/native/test_maps build/native/test_boss build/native/test_menus
+         build/native/test_save build/native/test_rules build/native/test_maps build/native/test_boss build/native/test_menus build/native/test_tasks
 
 .PHONY: all native tools tests console arm32 arm64 pc clang hosts-arm dist test test-gl test-audio test-net test-remote clean
 all: native tools tests
@@ -159,6 +159,11 @@ $(GEN_MENUS): $(MAPS) tools/embed_maps.sh
 build/native/test_menus: tests/test_menus.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN_MENUS) $(TEST_DEPS)
 	$(CXX) $(TESTFLAGS) -o $@ tests/test_menus.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN_MENUS) $(TEST_MAIN) -lm -lpthread
 
+# Zone tasks and mini-bosses (0.6): maps, targets, countdown, cart, mini-bosses, bots (with --immagini
+# their screens).
+build/native/test_tasks: tests/test_tasks.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN) $(TEST_DEPS)
+	$(CXX) $(TESTFLAGS) -o $@ tests/test_tasks.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN) $(TEST_MAIN) -lm -lpthread
+
 # Language tests (0.5.3): texts, glyphs, line breaks.
 build/native/test_lang: tests/test_lang.cpp src/engine/lang.cpp src/engine/hud.cpp src/engine/ui.cpp src/game/save.cpp src/platform/plat.cpp $(TEST_DEPS)
 	$(CXX) $(TESTFLAGS) -o $@ tests/test_lang.cpp src/engine/lang.cpp src/engine/hud.cpp src/engine/ui.cpp src/game/save.cpp src/platform/plat.cpp $(TEST_MAIN) -lm -lpthread
@@ -188,6 +193,7 @@ test: native tools tests
 	./build/native/test_maps
 	./build/native/test_boss
 	./build/native/test_menus
+	./build/native/test_tasks
 	./build/native/host build/native/pupazzi_libretro.so --frames 120 --quiet
 
 # Sound tests: every effect and every tune in build/wav (levels, peaks, time per frame).

@@ -3000,6 +3000,261 @@ hi चार्ज!
 # Messaggi dei compiti (abbatti, resisti, scorta), riga del compito in alto, nomi dei mini-boss.
 # I testi di questa parte vanno qui sotto, prima della sezione dopo.
 
+# Annuncio del compito quando comincia la zona: messaggio grande (T32, al massimo 600 pixel) e riga
+# sotto (S15, 600 pixel). "Abbattete" i bersagli: obelischi nelle Piramidi, totem negli altri stili.
+@T32
+it ABBATTETE GLI OBELISCHI!
+en DESTROY THE OBELISKS!
+es ¡DERRIBA LOS OBELISCOS!
+pt DERRUBA OS OBELISCOS!
+zh 摧毁方尖碑！
+ja オベリスクを壊せ！
+hi ओबेलिस्क गिरा दो!
+
+@T32
+it ABBATTETE I TOTEM!
+en DESTROY THE TOTEMS!
+es ¡DERRIBA LOS TÓTEMS!
+pt DERRUBA OS TOTENS!
+zh 摧毁图腾！
+ja トーテムを壊せ！
+hi टोटेम गिरा दो!
+
+it chiamano i mostri finché restano in piedi
+en they call monsters while they stand
+es llaman monstruos mientras sigan en pie
+pt chamam monstros enquanto estiverem de pé
+zh 只要它们还立着，就会召唤怪物
+ja 立っているかぎりモンスターを呼ぶぞ
+hi जब तक खड़े हैं, राक्षस बुलाते रहेंगे
+
+@T32
+it RESISTETE!
+en HOLD OUT!
+es ¡RESISTE!
+pt AGUENTA!
+zh 坚守阵地！
+ja もちこたえろ！
+hi डटे रहो!
+
+it tenete duro per %d secondi
+en hold on for %d seconds
+es aguanta %d segundos
+pt aguenta %d segundos
+zh 坚持 %d 秒
+ja %d秒間たえぬけ
+hi %d सेकंड टिके रहो
+
+@T32
+it SCORTATE IL CARRO!
+en ESCORT THE CART!
+es ¡ESCOLTA EL CARRO!
+pt ESCOLTA O CARRO!
+zh 护送小车！
+ja 荷車を守れ！
+hi गाड़ी की रक्षा करो!
+
+it avanza con un eroe vicino e nessun mostro addosso
+en it moves with a hero nearby and no monster on it
+es avanza con un héroe cerca y sin monstruos encima
+pt avança com um herói perto e sem monstros em cima
+zh 有英雄在旁、附近没有怪物时才会前进
+ja ヒーローが近くにいて敵がいないと進む
+hi पास में हीरो हो और राक्षस न हों, तभी चलेगी
+
+# Compito fatto ma restano mostri (T32 e, sotto, S15)
+@T32
+it TUTTI ABBATTUTI!
+en ALL DOWN!
+es ¡TODOS DERRIBADOS!
+pt TODOS DERRUBADOS!
+zh 全部摧毁！
+ja ぜんぶ壊した！
+hi सब गिर गए!
+
+@T32
+it IL CARRO È ARRIVATO!
+en THE CART HAS ARRIVED!
+es ¡EL CARRO HA LLEGADO!
+pt O CARRO CHEGOU!
+zh 小车到达了！
+ja 荷車がついた！
+hi गाड़ी पहुँच गई!
+
+it ora i mostri rimasti
+en now the monsters that are left
+es ahora los monstruos que quedan
+pt agora os monstros que restam
+zh 现在消灭剩下的怪物
+ja のこりのモンスターを倒そう
+hi अब बचे हुए राक्षस
+
+# Riga del compito in alto, a destra dei riquadri dei giocatori (B13; con quattro giocatori restano
+# 402 pixel per la scritta, le barre e l'avviso del carro in S13)
+it OBELISCHI %d/%d
+en OBELISKS %d/%d
+es OBELISCOS %d/%d
+pt OBELISCOS %d/%d
+zh 方尖碑 %d/%d
+ja オベリスク %d/%d
+hi ओबेलिस्क %d/%d
+
+it TOTEM %d/%d
+en TOTEMS %d/%d
+es TÓTEMS %d/%d
+pt TOTENS %d/%d
+zh 图腾 %d/%d
+ja トーテム %d/%d
+hi टोटेम %d/%d
+
+# conto alla rovescia: minuti, decine e unità di secondi
+it RESISTETE %d:%d%d
+en HOLD OUT %d:%d%d
+es RESISTE %d:%d%d
+pt AGUENTA %d:%d%d
+zh 坚守 %d:%d%d
+ja たえろ %d:%d%d
+hi डटे रहो %d:%d%d
+
+it CARRO
+en CART
+es CARRO
+pt CARRO
+zh 小车
+ja 荷車
+hi गाड़ी
+
+# perché il carro è fermo (S13, accanto alla sua barra)
+it nessuno vicino
+en nobody near
+es nadie cerca
+pt ninguém perto
+zh 附近没有英雄
+ja 近くにだれもいない
+hi पास में कोई नहीं
+
+it mostri addosso
+en monsters in the way
+es monstruos encima
+pt monstros em cima
+zh 怪物挡路
+ja モンスターがじゃま
+hi राक्षस रास्ते में
+
+# scritte che salgono dal bersaglio abbattuto, dal carro arrivato, dal mini-boss che chiama rinforzi
+# (B13; nel codice al massimo 15 byte: il testo italiano)
+it ABBATTUTO!
+en DOWN!
+es ¡DERRIBADO!
+pt DERRUBADO!
+zh 倒下了！
+ja こわした！
+hi गिर गया!
+
+it ARRIVATO!
+en ARRIVED!
+es ¡LLEGÓ!
+pt CHEGOU!
+zh 到达！
+ja とうちゃく！
+hi पहुँच गई!
+
+it RINFORZI!
+en REINFORCEMENTS!
+es ¡REFUERZOS!
+pt REFORÇOS!
+zh 援军！
+ja えんぐん！
+hi और राक्षस!
+
+# Mini-boss a fine mappa: annuncio (T32) con la riga sotto (S15), nome accanto alla barra della vita
+# in alto (B13), sconfitta (T32)
+@T32
+it ARRIVA LO SCORPIONE REALE!
+en ROYAL SCORPION INCOMING!
+es ¡LLEGA EL ESCORPIÓN REAL!
+pt CHEGA O ESCORPIÃO REAL!
+zh 蝎王来了！
+ja サソリの王が来る！
+hi बिच्छू राजा आ रहा है!
+
+@T32
+it ARRIVA IL GENERALE!
+en THE GENERAL IS COMING!
+es ¡LLEGA EL GENERAL!
+pt CHEGA O GENERAL!
+zh 将军来了！
+ja 将軍が来る！
+hi सेनापति आ रहा है!
+
+@T32
+it ARRIVA LO SCARABEO D'ORO!
+en GOLDEN SCARAB INCOMING!
+es ¡LLEGA EL ESCARABAJO DE ORO!
+pt VEM O ESCARAVELHO DE OURO!
+zh 黄金圣甲虫来了！
+ja 黄金のスカラベが来る！
+hi सुनहरा भृंग आ रहा है!
+
+it battetelo per finire la mappa
+en beat it to finish the map
+es derrótalo para terminar el mapa
+pt derrota-o para acabar o mapa
+zh 打败它才能完成地图
+ja 倒せばマップクリアだ
+hi मैप पूरा करने के लिए इसे हराओ
+
+it SCORPIONE REALE
+en ROYAL SCORPION
+es ESCORPIÓN REAL
+pt ESCORPIÃO REAL
+zh 蝎王
+ja サソリの王
+hi बिच्छू राजा
+
+it GENERALE DI TERRACOTTA
+en TERRACOTTA GENERAL
+es GENERAL DE TERRACOTA
+pt GENERAL DE TERRACOTA
+zh 兵马俑将军
+ja 兵馬俑の将軍
+hi टेराकोटा सेनापति
+
+it SCARABEO D'ORO
+en GOLDEN SCARAB
+es ESCARABAJO DE ORO
+pt ESCARAVELHO DE OURO
+zh 黄金圣甲虫
+ja 黄金のスカラベ
+hi सुनहरा भृंग
+
+@T32
+it SCORPIONE REALE SCONFITTO!
+en ROYAL SCORPION DEFEATED!
+es ¡ESCORPIÓN REAL DERROTADO!
+pt ESCORPIÃO REAL DERROTADO!
+zh 蝎王被击败！
+ja サソリの王を倒した！
+hi बिच्छू राजा हार गया!
+
+@T32
+it GENERALE SCONFITTO!
+en GENERAL DEFEATED!
+es ¡GENERAL DERROTADO!
+pt GENERAL DERROTADO!
+zh 将军被击败！
+ja 将軍を倒した！
+hi सेनापति हार गया!
+
+@T32
+it SCARABEO D'ORO SCONFITTO!
+en GOLDEN SCARAB DEFEATED!
+es ¡ESCARABAJO DE ORO VENCIDO!
+pt ESCARAVELHO DE OURO BATIDO!
+zh 黄金圣甲虫被击败！
+ja 黄金のスカラベを倒した！
+hi सुनहरा भृंग हार गया!
+
 
 
 # === 0.6: livelli degli eroi, carte di livello, bonus dai mostri ================================
