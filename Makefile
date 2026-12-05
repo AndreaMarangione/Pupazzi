@@ -10,7 +10,7 @@
 #   make pc         core for 64-bit Linux PCs that does not depend on this machine's glibc
 #   make dist       everything deploy.sh needs: dist/APPS (console) and dist/pc
 #
-# console, pc and dist use zig as cross compiler:  pip install ziglang
+# console, pc and dist use zig as cross compiler:  pip install ziglang==0.16.0
 #
 # Sources (paths relative to src/, which is also the include root):
 #   platform/     libretro glue (core.cpp), log and clock, battery and CPU load
@@ -69,7 +69,7 @@ CHECK_ARM32 = @if command -v readelf >/dev/null 2>&1; then \
 TESTS := build/native/test_lang build/native/test_sys build/native/test_netin build/native/test_raster build/native/test_aim \
          build/native/test_save build/native/test_rules build/native/test_maps build/native/test_boss
 
-.PHONY: all native tools tests console arm32 arm64 pc dist test test-gl test-audio test-net test-remote clean
+.PHONY: all native tools tests console arm32 arm64 pc clang hosts-arm dist test test-gl test-audio test-net test-remote clean
 all: native tools tests
 native: build/native/pupazzi_libretro.so
 tools: build/native/host
@@ -100,6 +100,17 @@ $(eval $(call TARGET,native,$(CXX),$(CC),,))
 $(eval $(call TARGET,arm32,$(ZIG) c++ $(ARM32),$(ZIG) cc $(ARM32),-s,$$(CHECK_ARM32)))
 $(eval $(call TARGET,arm64,$(ZIG) c++ $(ARM64),$(ZIG) cc $(ARM64),-s,))
 $(eval $(call TARGET,pc,$(ZIG) c++ $(PC64),$(ZIG) cc $(PC64),-s,))
+# For tools/verifica: the core built by clang and the test frontend for the console's processors
+# (run with qemu), to check that the game is the same with every compiler and on every processor.
+$(eval $(call TARGET,clang,clang++,clang,,))
+clang: build/clang/pupazzi_libretro.so
+hosts-arm: build/arm32/host build/arm64/host
+build/arm32/host: tools/host.cpp src/platform/libretro.h
+	@mkdir -p build/arm32
+	$(ZIG) c++ $(ARM32) -std=c++17 -O2 -w -Isrc -o $@ $< -ldl
+build/arm64/host: tools/host.cpp src/platform/libretro.h
+	@mkdir -p build/arm64
+	$(ZIG) c++ $(ARM64) -std=c++17 -O2 -w -Isrc -o $@ $< -ldl
 
 # Test frontend: loads the core like RetroArch (optionally with an OpenGL ES context from Mesa).
 build/native/host: tools/host.cpp src/platform/libretro.h

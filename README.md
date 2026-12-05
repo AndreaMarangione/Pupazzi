@@ -465,8 +465,22 @@ build/native/pupazzi_libretro.so --frames 3600 --wav partita.wav`.
 
 Per la console serve zig come compilatore incrociato (provato con la versione 0.16.0):
 
-    python3 -m venv .zig && .zig/bin/pip install ziglang
+    python3 -m venv .zig && .zig/bin/pip install ziglang==0.16.0
     make dist ZIG=".zig/bin/python -m ziglang"     # ARM 32 e 64 bit e PC, pronti in dist/
+
+(Con zig 0.17 la build a 32 bit non passa il controllo di `memset`: serve proprio la 0.16.0, la
+stessa della CI.)
+
+Le verifiche più lunghe, che la CI non fa, sono script in `tools/verifica/` (servono clang, qemu-user
+e i pacchetti `libc6-armhf-cross` e `libc6-arm64-cross`):
+
+    tools/verifica/stessa_partita.sh   # stessa partita su gcc, clang, PC, ARM32 e ARM64 (qemu)
+    tools/verifica/rete_arm.sh         # gioco in rete tra questo PC e i core ARM della console
+    tools/verifica/sanitizer.sh        # AddressSanitizer e UBSan su prove, partite e rete
+    tools/verifica/campagna.sh         # la campagna giocata da 1, 2 e 4 giocatori automatici
+    tools/verifica/riferimento.sh      # immagini, sonoro e registri di una versione, da confrontare con un'altra
+    tools/verifica/foto.sh             # immagini del gioco da comandi scritti
+    tools/verifica/tutto.sh            # tutte le verifiche di una versione, una dopo l'altra
 
 `dist/` non è nel repository: è nell'archivio di ogni release (vedi **Pubblicare una versione**).
 

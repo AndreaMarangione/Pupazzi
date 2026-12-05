@@ -1,0 +1,81 @@
+# Piano fino alla 1.0
+
+Approvato da Andrea il 5/12/2026 ("Va bene l'ordine", "Sì va bene", "Vai procedi"). Le decisioni sul
+gioco stanno in `SPECIFICA.md`; qui c'è l'ordine dei lavori, come si lavora e a che punto si è.
+
+## Versioni
+
+| Versione | Contenuto | Stato |
+|---|---|---|
+| 0.6 | **Terra completa**, modello per gli altri pianeti: compiti nelle zone, mini-boss a fine mappa, livelli degli eroi (1–10, sbloccano carte), bonus anche dai mostri, menu dei 9 pianeti, eroi da sbloccare | in corso |
+| 0.7 | **Luna**: gravità bassa. Pulci lunari, talpa dei crateri, sputasassi, golem di regolite. Boss: verme dei crateri | |
+| 0.8 | **Marte**: tempeste di sabbia che nascondono e spingono. Ragno delle dune, verme sputasabbia, diavoletti di polvere, rover impazzito. Boss: Fobos e Deimos | |
+| 0.9 | **Venere**: pozze d'acido e lava che bruciano. Salamandra di lava, sputacido, moscerini di zolfo, tartaruga vulcano. Boss: drago di lava | |
+| 0.10 | **Mercurio**: al sole ci si scotta, all'ombra no. Lucertola del sole, cristallo che spara un raggio, scintille, golem di ferro. Boss: il Messaggero alato. Eroe: Lesto | |
+| 0.11 | **Giove**: raffiche di vento, isole da cui si cade. Ariete di tempesta, anguilla dei fulmini, meduse del vento, balena delle nubi. Boss: la Grande Macchia Rossa. Eroe: Nembo | |
+| 0.12 | **Saturno**: blocchi di ghiaccio che si muovono. Pattinatore, fromboliere di ghiaccio, schegge degli anelli, colosso di ghiaccio. Boss: il Guardiano degli Anelli. Eroe: Anello | |
+| 0.13 | **Urano**: ghiaccio che fa scivolare. Lupo del gelo, pinguino lanciapalle, pipistrelli del gelo, tricheco di metano. Boss: lo yeti di metano. Eroe: Rotolo | |
+| 0.14 | **Nettuno**: correnti che trascinano. Squalo delle correnti, pesce lanterna, banco di piranha, granchio corazzato. Boss: il Kraken. Eroe: Marea | |
+| 0.15 | **Contro** 2 contro 2 come da specifica, posti vuoti al computer, un'arena per pianeta, anche in rete | |
+| 1.0 | finale dopo il Kraken, bilanciamento di tutto il gioco con le partite di Andrea, pulizia | |
+
+Dopo la 1.0, da valutare: app per le console-controller, gioco via internet (amici non nella stessa
+Wi-Fi).
+
+Ogni pianeta: 3 mappe e l'arena del boss, le sue musiche, i testi nelle 7 lingue. Mostri ed elementi
+sono proposte di Claude: Andrea li corregge dopo averli giocati (come sciacalli → scorpioni).
+
+## Come si lavora
+
+- Ramo di lavoro `lavoro` (uno solo, riusato); a versione finita va su `main` senza commit di unione.
+- Andrea crea la release (da questa sessione tag e release sono bloccati):
+  `gh release create vX.Y.Z -R AndreaMarangione/Pupazzi --target <commit> --title "Pupazzi X.Y.Z" --notes ""`
+  oppure dalla pagina Releases di GitHub. Il resto lo fa la workflow.
+- Non si aspetta la prova sulla console per passare alla versione dopo: quello che Andrea riporta
+  entra nella versione in corso.
+- Compilatore incrociato: `pip install ziglang==0.16.0` (con la 0.17 la build a 32 bit non passa il
+  controllo di `memset`).
+
+### Verifiche di ogni versione (tutte, sulla build finale)
+
+1. `make dist`, `make`, build con clang: nessun avviso.
+2. `make test`, `make test-audio`, `make test-gl`, `make test-net`, `make test-remote`.
+3. `tools/verifica/stessa_partita.sh`: stessa partita su gcc, clang, PC, ARM32 e ARM64 (qemu).
+4. `tools/verifica/rete_arm.sh`: gioco in rete tra x86 e ARM a 32 e 64 bit.
+5. `tools/verifica/sanitizer.sh`: AddressSanitizer e UBSan su prove, menu, mappe, boss, rete.
+6. `tools/verifica/campagna.sh`: campagna con 1, 2 e 4 giocatori automatici.
+7. `tools/verifica/riferimento.sh`: immagini, sonoro e registri a confronto con la versione prima
+   (cambia solo quello che deve cambiare).
+8. Schermate nuove guardate in tutte e 7 le lingue (`tools/verifica/foto.sh`).
+9. Revisione indipendente del codice nuovo; difetti corretti con le loro prove.
+10. Documenti: README, SPECIFICA, CHANGELOG, ARCHITETTURA, `docs/anteprima.png`, questo file; stato
+    e specifica nel progetto di claude.ai.
+
+## Progetto della 0.6
+
+**Compiti nelle zone** (zona 2 delle tre mappe; l'arena no). Riga `compito N: ...` nella mappa.
+- `abbatti` (Le Piramidi): obelischi maledetti (caselle `K`) da cui continuano a uscire mostri finché
+  restano in piedi; zona libera quando sono giù tutti e non restano mostri.
+- `resisti 60` (La Grande Muraglia): le ondate ricominciano finché il tempo non finisce; allo zero i
+  mostri rimasti scappano.
+- `scorta` (Chichén Itzá): il carro (`k`) avanza sul suo tracciato (`:`) solo con un eroe vicino e
+  nessun mostro addosso; le ondate arrivano man mano che avanza; zona libera all'arrivo.
+
+**Mini-boss** a fine mappa (riga `miniboss: ...`): finite le ondate dell'ultima zona arriva la
+versione gigante di un mostro, con la barra in alto e una mossa in più. Piramidi: scorpione reale;
+Muraglia: generale di terracotta; Chichén Itzá: scarabeo d'oro.
+
+**Livelli degli eroi**: esperienza di squadra (mostri, mini-boss, boss, mappa finita, stelle) a
+ogni eroe in partita, salvata nella partita (`esperienza.<eroe>`); livelli 1–10 (+4% vita e +3% danni
+a livello, applicati all'inizio della mappa); ai livelli 3, 6 e 9 una carta personale dell'eroe. In
+rete valgono i livelli di chi ha creato la partita.
+
+**Bonus dai mostri**: ogni tanto un mostro sconfitto lascia un bonus (gli stessi delle casse).
+
+**Menu dei pianeti**: in SCEGLI LA MAPPA ← → cambiano pianeta tra i nove; quelli non ancora nel gioco
+dicono IN ARRIVO, quelli chiusi quale boss battere. **Eroi da sbloccare**: in CHI GIOCA? dopo i
+quattro eroi compaiono, chiusi, Lesto, Nembo, Anello, Rotolo e Marea con il pianeta che li sblocca.
+
+## Diario
+
+- 5/12/2026: piano approvato. Verifiche automatiche rimesse nel repository (`tools/verifica/`).

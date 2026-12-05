@@ -12,11 +12,9 @@ Ciò che è indicato come *prototipo* è il comportamento della versione 0.2.0, 
 console l'11/10/2026; *0.3*, *0.4* indicano come quella versione realizza una voce (valori da
 provare sulla console e da confermare).
 
-Ultimo aggiornamento: 3/11/2026 (0.5.6 fatta: GRAFICA nella pausa, carte al gladiatore a ogni terzo
-di vita, partita in rete salvata anche su chi si unisce; prima, 0.5.4: gioco in rete nella stessa
-Wi-Fi, ognuno col suo schermo; nomi dei salvataggi, antialias fino a 8 campioni, CPU nel riquadro
-delle prestazioni, via la storia, banner delle carte, bonus nelle casse, batteria, cancelli a
-battente).
+Ultimo aggiornamento: 5/12/2026 (piano fino alla 1.0 approvato: prima la Terra completa come
+modello, poi un pianeta per versione, Contro, 1.0; mostri ed elementi dei pianeti proposti da
+Claude; ordine dei lavori in `docs/PIANO.md`).
 
 ## 1. Il gioco in breve
 
@@ -471,6 +469,20 @@ triangoli a 60 fps fissi; con la visuale larga della 0.3.2 se ne inquadrano circ
   | Nettuno | correnti e venti che trascinano | da decidere | il Kraken |
 
   I mostri degli altri pianeti si decidono quando ci si arriva, come per la Terra.
+- [deciso 5/12, proposte di Claude accettate: Andrea le corregge dopo averle giocate] Mostri ed
+  elemento di ogni pianeta (per ognuno un corridore, un tiratore o lanciatore, uno sciame e un
+  grosso):
+
+  | Pianeta | Elemento | Mostri |
+  |---|---|---|
+  | Luna | gravità bassa: salti più alti e lunghi | pulci lunari, talpa dei crateri, sputasassi, golem di regolite |
+  | Marte | tempeste di sabbia che nascondono e spingono | ragno delle dune, verme sputasabbia, diavoletti di polvere, rover impazzito |
+  | Venere | pozze d'acido e lava che bruciano chi ci passa | salamandra di lava, sputacido, moscerini di zolfo, tartaruga vulcano |
+  | Mercurio | al sole ci si scotta, all'ombra no | lucertola del sole, cristallo che spara un raggio, scintille, golem di ferro |
+  | Giove | raffiche di vento, isole da cui si cade | ariete di tempesta, anguilla dei fulmini, meduse del vento, balena delle nubi |
+  | Saturno | blocchi di ghiaccio che si muovono | pattinatore, fromboliere di ghiaccio, schegge degli anelli, colosso di ghiaccio |
+  | Urano | ghiaccio che fa scivolare | lupo del gelo, pinguino lanciapalle, pipistrelli del gelo, tricheco di metano |
+  | Nettuno | correnti che trascinano | squalo delle correnti, pesce lanterna, banco di piranha, granchio corazzato |
 - [deciso 18/10] Terra: lo sciacallo e il lama che sputa non convincono. Al posto loro lo
   **scorpione** (corridore: alza il pungiglione e carica) e l'**arciere di terracotta** (tiratore:
   frecce lente a parabola con il cerchio rosso dove cadono, insieme ai guerrieri di terracotta).
@@ -791,8 +803,23 @@ Il gioco completo si consegna a tappe; ognuna si prova sulla console prima della
 | 0.5.4 | [deciso 29/10] gioco in rete nella stessa Wi-Fi con ognuno il suo schermo e la telecamera sul proprio eroe; nomi dei salvataggi; antialias migliore; CPU nel riquadro delle prestazioni; via la storia; banner prima delle carte; bonus nelle casse; batteria in alto a destra; cancelli a battente — consegnata il 30/10, da provare |
 | 0.5.5 | [deciso 3/11] stesso gioco, codice riordinato con schemi noti, commenti in inglese, prove con doctest, release automatiche su GitHub — consegnata il 3/11 |
 | 0.5.6 | [deciso 3/11] GRAFICA nella pausa (distanza e inclinazione della telecamera, antialias, risoluzione fino a 1280×960, dettagli, margine TV); carte al gladiatore a 2/3 e a 1/3 della vita; partita in rete salvata anche su chi si unisce — consegnata il 3/11, da provare |
-| 0.6 e dopo | un pianeta per versione, nell'ordine del viaggio: Luna, Marte, Venere, Mercurio, Giove, Saturno, Urano, Nettuno; compiti nelle zone, mini-boss, livelli e bonus; modalità Contro |
-| dopo | app per le console-controller; gioco via internet (da valutare) |
+| 0.6 | [deciso 5/12] **Terra completa**, modello per gli altri pianeti: compiti nelle zone, mini-boss a fine mappa, livelli degli eroi (1–10, sbloccano carte), bonus anche dai mostri, menu dei 9 pianeti, eroi da sbloccare |
+| 0.7 | Luna |
+| 0.8 | Marte |
+| 0.9 | Venere |
+| 0.10 | Mercurio (eroe: Lesto) |
+| 0.11 | Giove (eroe: Nembo) |
+| 0.12 | Saturno (eroe: Anello) |
+| 0.13 | Urano (eroe: Rotolo) |
+| 0.14 | Nettuno (eroe: Marea) |
+| 0.15 | modalità Contro, 2 contro 2, con un'arena per pianeta, anche in rete |
+| 1.0 | finale dopo il Kraken, bilanciamento di tutto il gioco con le partite di Andrea, pulizia |
+| dopo | da valutare: app per le console-controller; gioco via internet (amici non nella stessa Wi-Fi) |
+
+[deciso 5/12] Ogni pianeta ha 3 mappe, l'arena del boss, le sue musiche e i testi nelle 7 lingue.
+Claude lavora di fila: ogni versione finisce su `main` con il comando per la release e si passa
+alla successiva senza aspettare la prova sulla console; quello che Andrea riporta entra nella
+versione in corso. Ordine dei lavori e stato: `docs/PIANO.md`.
 
 ## 15. Registro delle decisioni
 
@@ -890,3 +917,11 @@ Il gioco completo si consegna a tappe; ognuna si prova sulla console prima della
   (1280×960, chiesta da Andrea), dettagli alti/bassi e margine TV, salvati per console; al boss le
   carte a ogni terzo di vita; per chi si unisce a una partita in rete la domanda "salvare la partita
   anche su questa console?", con il posto che si aggiorna le volte dopo. Via alla 0.5.6.
+- **5/12/2026**: "è l'ora di mandare avanti il gioco": punto della situazione e piano fino alla 1.0,
+  approvato ("Va bene l'ordine", "Vai procedi"). Prima la 0.6 con la Terra completa come modello
+  (compiti nelle zone, mini-boss, livelli degli eroi, bonus dai mostri, menu dei 9 pianeti, eroi da
+  sbloccare), poi un pianeta per versione dalla Luna a Nettuno (0.7–0.14), Contro (0.15), 1.0 con
+  finale e bilanciamento. Mostri ed elementi dei pianeti proposti da Claude e accettati: si
+  correggono dopo averli giocati. App per le console-controller e gioco via internet (amici non
+  nella stessa Wi-Fi) restano a dopo la 1.0 ("quello lo vediamo poi"). Dalla prova della 0.5.6
+  niente da sistemare.

@@ -1,0 +1,39 @@
+# Shared by the scripts of tools/verifica (sourced, not run): paths, scenarios, one run of the game.
+# The scenarios are the same for every check, so that "same game" always means the same thing.
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+HOST=${HOST:-$ROOT/build/native/host}
+CORE=${CORE:-$ROOT/build/native/pupazzi_libretro.so}
+
+# Scenario table: name | frames | environment | buttons (--in of tools/host.cpp; empty: none).
+# The menu ones go through the real menus with written buttons; the others start straight in a map
+# with automatic players. Keep the names: riferimento.sh compares runs of different versions by name.
+MENU="0:A@30-31,0:START@80-81,0:A@130-131,0:A@180-181,0:A@240-241,0:A@320-321,0:A@420-421,0:A@450-451"
+PLAY="0:ly=-1@480-700,0:rx=0.7@500-900,0:ry=-0.7@500-900,0:R@520-880,0:R2@600-610,0:L2@650-652,0:lx=1@700-800"
+PAUSE="0:START@900-902,0:DOWN@915-916,0:DOWN@925-926,0:DOWN@935-936,0:A@945-946,0:RIGHT@960-961,0:DOWN@970-971,0:RIGHT@980-981,0:B@1000-1001,0:START@1020-1022"
+AFTER="0:ly=-1@1040-1400,0:R@1040-1400,0:L@1200-1202,0:lx=-1@1250-1400"
+scenari() {
+  cat <<SCN
+bot2|3000|PUPAZZI_BOT=2 PUPAZZI_GIOCATORI=2 PUPAZZI_MAPPA=1|
+bot4_m2|3000|PUPAZZI_BOT=4 PUPAZZI_GIOCATORI=4 PUPAZZI_MAPPA=2|
+bot4_m3|3000|PUPAZZI_BOT=4 PUPAZZI_GIOCATORI=4 PUPAZZI_MAPPA=3|
+boss4|2500|PUPAZZI_BOT=4 PUPAZZI_GIOCATORI=4 PUPAZZI_MAPPA=4|
+bot1_lungo|6000|PUPAZZI_BOT=1 PUPAZZI_GIOCATORI=1 PUPAZZI_MAPPA=1|
+umano|1500|PUPAZZI_LINGUA=it|$MENU,$PLAY,$PAUSE,$AFTER
+menu_hi|1500|PUPAZZI_LINGUA=hi|$MENU,$PLAY,$PAUSE,$AFTER
+menu_ja|700|PUPAZZI_LINGUA=ja|$MENU,0:ly=-1@480-690
+SCN
+}
+
+# gira DIR "RUNNER" CORE FRAMES "ENV" "IN" [host options...]: one run with a clean environment; the
+# log (with the game hash of every frame, PUPAZZI_TRACE=1) ends up in DIR/pupazzi_log.txt.
+gira() {
+  g_dir=$1; g_run=$2; g_core=$3; g_frames=$4; g_env=$5; g_in=$6; shift 6
+  rm -rf "$g_dir"; mkdir -p "$g_dir/sav"
+  set -- --frames "$g_frames" --quiet "$@"
+  [ -n "$g_in" ] && set -- "$@" --in "$g_in"
+  # shellcheck disable=SC2086
+  (cd "$g_dir" && env -i PATH=/usr/bin:/bin HOME=/tmp PUPAZZI_REMOTO=0 PUPAZZI_OUT="$g_dir" PUPAZZI_SALVATAGGI="$g_dir/sav" \
+     PUPAZZI_TRACE=1 PUPAZZI_AA_ADATTA=0 $g_env $g_run "$g_core" "$@" > "$g_dir/host.txt" 2>&1)
+}
+# Game hashes of a run, one per line.
+traccia() { grep -a "traccia [0-9]" "$1/pupazzi_log.txt" | sed 's/.*\(traccia [0-9]* [0-9a-f]*\).*/\1/'; }

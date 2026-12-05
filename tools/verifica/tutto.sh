@@ -1,0 +1,26 @@
+#!/bin/sh
+# Every check of a version, one after the other (never two together: they would slow each other
+# down and the LAN ones depend on time). Summary in OUT/riassunto.txt. About an hour.
+#   tools/verifica/tutto.sh [OUT]      (default build/verifica)
+. "$(dirname "$0")/comune.sh"
+OUT=${1:-$ROOT/build/verifica}
+mkdir -p "$OUT"; R="$OUT/riassunto.txt"; : > "$R"
+cd "$ROOT" || exit 2
+passo() {   # passo NAME command...
+  n=$1; shift
+  "$@" > "$OUT/$n.log" 2>&1; rc=$?
+  w=$(grep -c "warning:" "$OUT/$n.log"); e=$(grep -c "ERRORE" "$OUT/$n.log")
+  echo "$n: uscita $rc, avvisi $w, ERRORE $e - $(tail -n 1 "$OUT/$n.log" | cut -c1-110)" | tee -a "$R"
+}
+passo build_dist make dist
+passo build_nativa make all clang hosts-arm build/native/test_audio
+passo test make test
+passo test_audio make test-audio
+passo test_gl make test-gl
+passo test_remote make test-remote
+passo test_net make test-net
+passo stessa_partita sh tools/verifica/stessa_partita.sh "$OUT/stessa_partita"
+passo rete_arm sh tools/verifica/rete_arm.sh "$OUT/rete_arm"
+passo sanitizer sh tools/verifica/sanitizer.sh "$OUT/sanitizer"
+passo campagna sh tools/verifica/campagna.sh "$OUT/campagna"
+echo "FINITO" >> "$R"
