@@ -490,13 +490,13 @@ zh 即将推出
 ja 近日公開
 hi जल्द आ रहा है
 
-it CONTRO arriva con la versione 0.6
-en VERSUS arrives with version 0.6
-es CONTRA llega con la versión 0.6
-pt CONTRA chega com a versão 0.6
-zh 对战模式将在0.6版本推出
-ja 対戦はバージョン0.6で登場
-hi मुक़ाबला मोड वर्ज़न 0.6 में आएगा
+it CONTRO arriva con la versione 0.15
+en VERSUS arrives with version 0.15
+es CONTRA llega con la versión 0.15
+pt CONTRA chega com a versão 0.15
+zh 对战模式将在0.15版本推出
+ja 対戦はバージョン0.15で登場
+hi मुक़ाबला मोड वर्ज़न 0.15 में आएगा
 
 it avanti
 en next

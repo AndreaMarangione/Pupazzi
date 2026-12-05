@@ -29,7 +29,7 @@ void mode_update(Game& g) {
       go_screen(g, SC_MAPS);
     } else {
       ev_sound_ui(g, SND_UI_BACK);
-      info(g, tr("CONTRO arriva con la versione 0.6"));
+      info(g, tr("CONTRO arriva con la versione 0.15"));
     }
   } else if (any_back(g)) {
     ev_sound_ui(g, SND_UI_BACK);
