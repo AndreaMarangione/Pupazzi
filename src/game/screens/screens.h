@@ -80,6 +80,7 @@ void lobby_hud(const Game& g, Hud* h);
 void mode_update(Game& g);
 void mode_card(Hud* h, float x, float y, bool insieme, bool sel);
 void mode_hud(const Game& g, Hud* h);
+void maps_enter(Game& g);
 void maps_update(Game& g);
 Giro giro_of(int w);
 void giro_text(char* buf, int n, const Giro& gr);

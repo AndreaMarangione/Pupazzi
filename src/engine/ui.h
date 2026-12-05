@@ -89,6 +89,16 @@ void toggle(Hud* h, float x, float cy, bool on);
 // Small planet (15 pixels) for planet w (WORLD_NAMES), from the top-left corner; the Earth (26).
 void planet(Hud* h, float x, float y, int w, float a = 1.0f);
 void earth(Hud* h, float x, float y);
+// (0.6) The nine planets of the journey (w as in planet()), drawn in layers of flat colours. Badge:
+// 26 pixels from the top-left corner, with the thin ring around like earth() (planet 0 is that
+// Earth); dim: a planet not reachable yet, its colours faded toward the plum of the panels. Big
+// drawing, from the Moon on (the Earth has none): centred on cx, cy, a globe of 100 pixels with its
+// shade and a soft halo of its colour (Saturn smaller with the rings, 144 x 76; Uranus 76 x 126).
+void planet_badge(Hud* h, float x, float y, int w, bool dim = false);
+void planet_big(Hud* h, float cx, float cy, int w);
+uint32_t planet_color(int w);   // the main colour of planet w
+// Lock, from the top-left corner: small (12 x 14) or big with the keyhole (20 x 24).
+void lock(Hud* h, float x, float y, bool big, uint32_t color);
 // Globe (15 pixels) centered on cx, cy: the Lingua item.
 void globe(Hud* h, float cx, float cy, uint32_t color);
 // Small arrow > (8 x 12) and < .

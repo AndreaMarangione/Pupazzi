@@ -64,8 +64,14 @@ static inline Xform boss_scabbard(void) {
 // stands on the floor, CAPSULE_FLOOR high, moved by CAPSULE_EXPLORER_Z towards the back.
 const float CAPSULE_FLOOR = 0.22f, CAPSULE_EXPLORER_Z = -0.02f;
 const float CAPSULE_LIGHT_Y = 1.3f;    // small light on top of the antenna (blinks)
+enum { NCLOSED = 5 };          // heroes still to unlock (0.6): Lesto, Nembo, Anello, Rotolo, Marea
 struct Models {
   CharMesh ch[NCHARS];
+  // Heroes still to unlock, as CHI GIOCA? shows them: a dark shape each (origin at the feet, facing
+  // +Z) and the question mark that floats in front of it (origin at its foot; closed_mark: where,
+  // in the shape's coordinates).
+  Mesh closed[NCLOSED], qmark;
+  Vec3 closed_mark[NCLOSED];
   // Monsters of Earth.
   Mesh scorpion_body, scorpion_leg, scorpion_claw_l, scorpion_claw_r, scorpion_finger_l, scorpion_finger_r;   // scorpion
   Mesh scorpion_tail[SCORPION_SEGS], scorpion_sting;             // ...segmented tail and sting

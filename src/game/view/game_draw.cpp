@@ -1196,6 +1196,17 @@ void push_particles(const Game& g) {
   }
 }
 
+// A hero still to unlock (0.6), k-th of M.closed: its dark shape, breathing, and the question mark
+// that floats in front of it, bobbing and swaying.
+static_assert(NCLOSED >= NHEROES - NCHARS, "a shape for every hero still to unlock");
+void draw_closed(int k, Vec3 pos, float yaw, float t) {
+  const float sq = 0.035f * d_sin(t * 1.5f);
+  const Xform root = at(pos, yaw);
+  push(&M.closed[k], scaled(root, 1.0f - 0.5f * sq, 1.0f + sq, 1.0f - 0.5f * sq));
+  const Vec3 q = xf_point(root, M.closed_mark[k] + v3(0.0f, 0.04f * d_sin(t * 1.9f), 0.0f));
+  push(&M.qmark, scaled(at(q, yaw + 0.45f * d_sin(t * 1.1f)), 1.25f, 1.25f, 1.25f));
+}
+
 // Menu: the characters at the map's start, facing the camera.
 void push_menu_chars(const Game& g) {
   for (int i = 0; i < MAX_PLAYERS; ++i) {
@@ -1203,11 +1214,20 @@ void push_menu_chars(const Game& g) {
     bool show = true, ready = false;
     if (g.screen == SC_CHARS) {
       show = g.joined[i];
-      ch = g.pick[i];
+      ch = g.hero_cur[i];           // the hero under the cursor: also one still to unlock
       ready = g.ready[i];
     }
     if (!show) continue;
     const Vec3 base = menu_spot(g, i);
+    if (ch < 0 || ch >= NCHARS || !hero_playable(g, ch)) {
+      // Closed: its shape (the heroes already in CHARS have none: the first one).
+      const int k = ch >= NCHARS && ch < NHEROES ? ch - NCHARS : 0;
+      const float t = (float)g.ui_tick * 0.08f + (float)i * 1.7f;
+      draw_closed(k < NCLOSED ? k : 0, base, D_PI + 0.2f * d_sin(t * 0.3f), t);
+      push(shadow(g, 0), xf_translate(base));
+      push(&M.ring_big[i], xf_translate(base));
+      continue;
+    }
     Anim a;
     memset(&a, 0, sizeof(a));
     const float t = (float)g.ui_tick * 0.08f + (float)i * 1.7f;

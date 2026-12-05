@@ -40,7 +40,7 @@ import os
 import re
 import sys
 from math import cos, pi, sin
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -403,6 +403,308 @@ def sat_ring(d, P):
         d.ellipse([P(0.5 - rx, 8.5 / 16 - ry), P(0.5 + rx, 8.5 / 16 + ry)], outline=255, width=max(1, int(round(w / 4.0 / 16.0 * P.h))))
 
 
+# --- the nine planets and the lock (0.6) ---------------------------------------------------------
+# For the map menu: every planet as a small badge (box 26, the size of the Earth above, which stays
+# as it is) and, from the Moon on, as a big drawing. A planet is a few layers of one flat colour
+# each, which ui.cpp draws one over the other (planet_badge, planet_big). A layer is painted in the
+# planet's own coordinates: centre (0, 0), limb at distance 1, y down. What lies on the globe is cut
+# at the limb, a little inside it, so that the feathered edge of the disc below does not get thicker.
+
+
+class Globe:
+    def __init__(self, P, cx, cy, px, small):
+        # cx, cy: centre in pixels of the box; px: radius in pixels; small: the badge (fewer details)
+        self.P, self.small, self.px = P, small, px
+        self.s = P.w / (P.w_px * 1.0)           # big-image pixels per pixel
+        self.cx, self.cy = cx * self.s, cy * self.s
+
+    def pt(self, x, y):
+        return (self.cx + x * self.px * self.s, self.cy + y * self.px * self.s)
+
+    def poly(self, d, pts, fill=255):
+        d.polygon([self.pt(x, y) for x, y in pts], fill=fill)
+
+    def oval(self, d, x, y, rx, ry, rot=0.0, fill=255):
+        a = rot * pi / 180.0
+        self.poly(d, [(x + rx * cos(t) * cos(a) - ry * sin(t) * sin(a), y + rx * cos(t) * sin(a) + ry * sin(t) * cos(a))
+                      for t in (2.0 * pi * k / 128 for k in range(128))], fill)
+
+    def line(self, d, pts, w, fill=255):
+        # Polyline of width w (in radii) with round ends and joints.
+        q = [self.pt(x, y) for x, y in pts]
+        width = max(1, int(round(w * self.px * self.s)))
+        d.line(q, fill=fill, width=width, joint="curve")
+        for x, y in (q[0], q[-1]):
+            d.ellipse([x - width / 2.0, y - width / 2.0, x + width / 2.0, y + width / 2.0], fill=fill)
+
+    def blob(self, d, pts, fill=255):
+        # Closed smooth outline through the points (Catmull-Rom).
+        n, out = len(pts), []
+        for i in range(n):
+            p0, p1, p2, p3 = pts[i - 1], pts[i], pts[(i + 1) % n], pts[(i + 2) % n]
+            for k in range(10):
+                t = k / 10.0
+                out.append(tuple(0.5 * (2 * p1[c] + (p2[c] - p0[c]) * t + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * t * t +
+                                        (3 * p1[c] - p0[c] - 3 * p2[c] + p3[c]) * t ** 3) for c in (0, 1)))
+        self.poly(d, out, fill)
+
+    def band(self, d, y0, t, amp=0.0, freq=4.0, ph=0.0, rot=0.0, x0=-1.2, x1=1.2, fill=255):
+        # Belt across the globe: centre line y0 + amp sin(freq x + ph), t thick (tapered to a point
+        # at x0 and x1 when they are inside the globe), turned by rot degrees around the centre.
+        a, n = rot * pi / 180.0, 64
+        top, bot = [], []
+        for k in range(n + 1):
+            x = x0 + (x1 - x0) * k / n
+            u = k / float(n)
+            th = t * (min(1.0, 6.0 * u, 6.0 * (1.0 - u)) if (x0 > -1.0 or x1 < 1.0) else 1.0)
+            y = y0 + amp * sin(freq * x + ph)
+            top.append((x, y - th / 2.0))
+            bot.append((x, y + th / 2.0))
+        self.poly(d, [(x * cos(a) - y * sin(a), x * sin(a) + y * cos(a)) for x, y in top + bot[::-1]], fill)
+
+    def on_globe(self, paint, inset=0.7):
+        # What paint draws, kept only inside the limb (inset pixels inside it), added to the layer.
+        tmp = Image.new("L", self.P.img.size, 0)
+        paint(ImageDraw.Draw(tmp))
+        mask = Image.new("L", self.P.img.size, 0)
+        r = (self.px - inset) * self.s
+        ImageDraw.Draw(mask).ellipse([self.cx - r, self.cy - r, self.cx + r, self.cy + r], fill=255)
+        self.P.img.paste(ImageChops.lighter(self.P.img, ImageChops.multiply(tmp, mask)))
+
+
+def crescents(g, d, spots, k=0.3):
+    # The lit inner wall of each crater (x, y, r): a crescent on its lower right.
+    for x, y, r in spots:
+        g.oval(d, x, y, r, r)
+        g.oval(d, x - k * r, y - k * r, r, r, 0.0, 0)
+
+
+LUNA_CRATERS = [(-0.36, -0.24, 0.27), (0.36, 0.32, 0.21), (0.38, -0.46, 0.13), (-0.14, 0.56, 0.12), (-0.66, 0.34, 0.09),
+                (0.02, -0.74, 0.08), (0.72, -0.04, 0.07), (0.06, 0.08, 0.06)]
+MERC_CRATERS = [(0.16, -0.14, 0.36), (-0.54, 0.34, 0.15), (0.46, 0.58, 0.13), (-0.42, -0.56, 0.11), (-0.1, 0.7, 0.08),
+                (0.74, -0.42, 0.07), (-0.76, -0.12, 0.07)]
+
+
+def pl_disc(g, d):
+    g.oval(d, 0, 0, 1, 1)
+
+
+def pl_shade(g, d):       # the night side: a crescent on the lower right (drawn dark, see-through)
+    g.oval(d, 0, 0, 1, 1)
+    g.oval(d, -0.24, -0.24, 1.02, 1.02, 0.0, 0)
+
+
+def pl_light(g, d):       # cartoon highlight on the upper left
+    g.oval(d, -0.46, -0.5, 0.2, 0.085, -42.0)
+    g.oval(d, -0.7, -0.2, 0.05, 0.05)
+
+
+def luna_a(g, d):         # the Moon: grey, with craters
+    g.on_globe(lambda t: [g.oval(t, x, y, r, r) for x, y, r in (LUNA_CRATERS[:3] if g.small else LUNA_CRATERS)])
+
+
+def luna_b(g, d):
+    g.on_globe(lambda t: crescents(g, t, LUNA_CRATERS[:5]))
+
+
+def marte_a(g, d):        # Mars: red-orange, the dark lands
+    def paint(t):
+        g.blob(t, [(-1.1, 0.02), (-0.62, -0.16), (-0.26, -0.04), (0.02, -0.26), (0.34, -0.14), (0.46, 0.1), (0.2, 0.32),
+                   (-0.1, 0.26), (-0.36, 0.44), (-0.72, 0.36), (-1.1, 0.5)])
+        g.oval(t, 0.56, 0.52, 0.2, 0.1, -22.0)
+        if not g.small:
+            g.oval(t, 0.2, -0.56, 0.17, 0.07, 14.0)
+            g.oval(t, -0.52, -0.5, 0.09, 0.05, -10.0)
+    g.on_globe(paint)
+
+
+def marte_b(g, d):        # the polar caps
+    def paint(t):
+        g.poly(t, [(-1.1, -1.1)] + [(x / 10.0, -0.74 + 0.045 * sin(x * 0.9)) for x in range(-11, 12)] + [(1.1, -1.1)])
+        if not g.small:
+            g.poly(t, [(-1.1, 1.1)] + [(x / 10.0, 0.9 - 0.03 * sin(x * 1.1)) for x in range(-11, 12)] + [(1.1, 1.1)])
+    g.on_globe(paint)
+
+
+def venere_a(g, d):       # Venus: cream yellow, the pale swirls of the clouds
+    def paint(t):
+        g.band(t, -0.52, 0.2, 0.07, 3.2, 0.4, -16.0)
+        g.band(t, 0.02, 0.24, 0.08, 2.8, 1.9, -16.0)
+        if not g.small:
+            g.band(t, 0.56, 0.17, 0.06, 3.4, 3.4, -16.0)
+    g.on_globe(paint)
+
+
+def venere_b(g, d):       # ...and the darker ones
+    def paint(t):
+        g.band(t, -0.26, 0.1 if not g.small else 0.14, 0.07, 3.0, 1.2, -16.0)
+        g.band(t, 0.32, 0.11 if not g.small else 0.15, 0.08, 3.0, 2.8, -16.0)
+        if not g.small:
+            g.band(t, 0.8, 0.08, 0.05, 3.4, 0.2, -16.0)
+            g.band(t, -0.8, 0.07, 0.05, 3.4, 2.2, -16.0)
+    g.on_globe(paint)
+
+
+def merc_a(g, d):         # Mercury: grey-brown, a great basin and small craters
+    g.on_globe(lambda t: [g.oval(t, x, y, r, r) for x, y, r in (MERC_CRATERS[:3] if g.small else MERC_CRATERS)])
+
+
+def merc_b(g, d):
+    def paint(t):
+        crescents(g, t, MERC_CRATERS[:4])
+        x, y, r = MERC_CRATERS[0]
+        g.oval(t, x, y, r * 0.52, r * 0.52)           # the inner ring of the basin
+        g.oval(t, x, y, r * 0.36, r * 0.36, 0.0, 0)
+    g.on_globe(paint)
+
+
+def giove_a(g, d):        # Jupiter: the dark belts
+    def paint(t):
+        g.band(t, -0.36, 0.17 if not g.small else 0.2, 0.02, 6.0, 0.0)
+        g.band(t, 0.2, 0.2 if not g.small else 0.22, 0.02, 5.0, 1.0)
+        if not g.small:
+            g.band(t, -0.74, 0.1, 0.015, 6.0, 2.0)
+            g.band(t, 0.66, 0.11, 0.015, 6.0, 3.0)
+    g.on_globe(paint)
+
+
+def giove_b(g, d):        # ...the pale zone on the equator and around the spot
+    def paint(t):
+        g.band(t, -0.08, 0.1, 0.015, 5.0, 0.5)
+        g.oval(t, 0.36, 0.36, 0.3, 0.2)
+    g.on_globe(paint)
+
+
+def giove_c(g, d):        # ...and the Great Red Spot
+    g.on_globe(lambda t: g.oval(t, 0.36, 0.36, 0.22, 0.135))
+
+
+def nettuno_a(g, d):      # Neptune: deep blue, the dark spot
+    def paint(t):
+        g.oval(t, -0.28, -0.14, 0.27, 0.16, -8.0)
+        if not g.small:
+            g.oval(t, 0.42, 0.52, 0.12, 0.07, -8.0)
+    g.on_globe(paint)
+
+
+def nettuno_b(g, d):      # ...and the bright streaks of cloud
+    def paint(t):
+        g.band(t, -0.44, 0.07 if not g.small else 0.12, 0.03, 4.0, 0.0, -8.0, -0.2, 0.62)
+        g.band(t, 0.2, 0.08 if not g.small else 0.13, 0.04, 3.5, 1.0, -8.0, -0.7, 0.5)
+        if not g.small:
+            g.band(t, 0.62, 0.06, 0.03, 4.0, 2.0, -8.0, -0.25, 0.4)
+            g.oval(t, -0.02, -0.02, 0.09, 0.035, -8.0)
+    g.on_globe(paint)
+
+
+def sat_bands(g, d):      # Saturn: two soft belts
+    def paint(t):
+        g.band(t, -0.3, 0.2, 0.0, 1.0, 0.0, SAT_TILT)
+        if not g.small:
+            g.band(t, 0.52, 0.14, 0.0, 1.0, 0.0, SAT_TILT)
+            g.band(t, -0.72, 0.1, 0.0, 1.0, 0.0, SAT_TILT)
+    g.on_globe(paint)
+
+
+# Rings: ellipses around the planet's centre, in radii of the planet, turned by tilt degrees. front:
+# only the half that passes in front of the globe (drawn again after the globe), cut just beyond the limb.
+SAT_TILT, URA_TILT = -14.0, 68.0
+
+
+def ring_layer(tilt, bands, flat, front, stroke=0.0):
+    def f(g, d):
+        tmp = Image.new("L", g.P.img.size, 0)
+        t = ImageDraw.Draw(tmp)
+        a = tilt * pi / 180.0
+        for r0, r1 in reversed(bands):            # from radius r0 to r1 along the long axis, the outer one first
+            if stroke > 0.0:                      # a thin ring: the same width all around
+                rm = 0.5 * (r0 + r1)
+                pts = [(rm * cos(u), rm * flat * sin(u)) for u in (2.0 * pi * k / 96 for k in range(97))]
+                g.line(t, [(x * cos(a) - y * sin(a), x * sin(a) + y * cos(a)) for x, y in pts], stroke)
+            else:
+                g.oval(t, 0, 0, r1, r1 * flat, tilt)
+                g.oval(t, 0, 0, r0, r0 * flat, tilt, 0)
+        if front:
+            keep = Image.new("L", g.P.img.size, 0)
+            box = [(-1.07, 0.0), (1.07, 0.0), (1.07, 3.0), (-1.07, 3.0)]
+            g.poly(ImageDraw.Draw(keep), [(x * cos(a) - y * sin(a), x * sin(a) + y * cos(a)) for x, y in box])
+            tmp = ImageChops.multiply(tmp, keep)
+        g.P.img.paste(ImageChops.lighter(g.P.img, tmp))
+    return f
+
+
+SAT_RINGS = [(1.22, 1.5), (1.6, 1.98)]
+SAT_RINGS_SMALL = [(1.24, 1.8)]
+URA_RINGS = [(1.5, 1.62)]
+
+
+def ura_band(g, d):       # Uranus: a paler belt, lying along its tilted rings' plane
+    g.on_globe(lambda t: g.band(t, 0.05, 0.3 if not g.small else 0.4, 0.0, 1.0, 0.0, URA_TILT))
+
+
+def planet_icon(fn, w, h, cx, cy, px, small):
+    # A layer in a box w x h, the planet's centre at (cx, cy) pixels and its radius px pixels.
+    def f(d, P):
+        P.w_px = w
+        fn(Globe(P, cx, cy, px, small), d)
+    return f
+
+
+# Lock (closed planet, hero still to unlock): shackle and body; the big one with the keyhole.
+def g_lock(keyhole):
+    def f(d, P):
+        w = int(round(0.15 * P.w))
+        d.arc([P(0.24, 0.06), P(0.76, 0.74)], start=180, end=360, fill=255, width=w)
+        d.line([P(0.24, 0.4)[0] + w / 2.0 - 0.5, P(0, 0.4)[1], P(0.24, 0.4)[0] + w / 2.0 - 0.5, P(0, 0.56)[1]], fill=255, width=w)
+        d.line([P(0.76, 0.4)[0] - w / 2.0 + 0.5, P(0, 0.4)[1], P(0.76, 0.4)[0] - w / 2.0 + 0.5, P(0, 0.56)[1]], fill=255, width=w)
+        d.rounded_rectangle([P(0.08, 0.46), P(0.92, 0.98)], radius=0.14 * P.w, fill=255)
+        if keyhole:
+            circle(d, P, 0.5, 0.66, 0.085, 0)
+            d.polygon([P(0.46, 0.68), P(0.54, 0.68), P(0.565, 0.86), P(0.435, 0.86)], fill=0)
+    return f
+
+
+# Small badges (PS_*: box 26, radius 11 like the Earth's sea; Saturn and Uranus smaller, with the
+# rings inside the same circle) and big drawings (PB_*: radius 50 in a box of 104; Saturn 36 and
+# Uranus 38, with their rings in a box of their own). In the game every layer is placed from the
+# planet's centre (see build): hud_icon(h, HI_PB_DISC, cx, cy, colour).
+def planet_icons():
+    out = []
+    for pre, box, px, sat, ura, small in (("PS", 26, 11.0, 5.8, 6.4, True), ("PB", 104, 50.0, 36.0, 38.0, False)):
+        c = box / 2.0
+        for name, fn in (("DISC", pl_disc), ("LUNA_A", luna_a), ("LUNA_B", luna_b), ("MARTE_A", marte_a), ("MARTE_B", marte_b),
+                         ("VENERE_A", venere_a), ("VENERE_B", venere_b), ("MERC_A", merc_a), ("MERC_B", merc_b),
+                         ("GIOVE_A", giove_a), ("GIOVE_B", giove_b), ("GIOVE_C", giove_c), ("NETT_A", nettuno_a), ("NETT_B", nettuno_b)):
+            if small and name in ("LUNA_B", "MERC_B", "GIOVE_B"):
+                continue                              # too fine for the badge
+            out.append(("%s_%s" % (pre, name), planet_icon(fn, box, box, c, c, px, small), box, box))
+        if not small:
+            out += [("PB_SHADE", planet_icon(pl_shade, box, box, c, c, px, small), box, box),
+                    ("PB_LIGHT", planet_icon(pl_light, box, box, c, c, px, small), box, box)]
+        # Saturn and Uranus: globe layers in the common box (small) or in a box that fits them (big);
+        # Uranus's ring is a thin line, the same width all around.
+        for key, r, bands_fn, tilt, rings, flat, stroke in (
+                ("SAT", sat, sat_bands, SAT_TILT, SAT_RINGS_SMALL if small else SAT_RINGS, 0.3, 0.0),
+                ("URA", ura, ura_band, URA_TILT, URA_RINGS, 0.3, 0.2 if small else 0.075)):
+            gb = box if small else int(2 * r + 4)
+            gc = gb / 2.0
+            out += [("%s_%s_DISC" % (pre, key), planet_icon(pl_disc, gb, gb, gc, gc, r, small), gb, gb),
+                    ("%s_%s_BAND" % (pre, key), planet_icon(bands_fn, gb, gb, gc, gc, r, small), gb, gb)]
+            if not small:
+                out.append(("%s_%s_SHADE" % (pre, key), planet_icon(pl_shade, gb, gb, gc, gc, r, small), gb, gb))
+            # Box of the rings: the turned ellipse of the outer edge, plus two pixels around.
+            a, ro = tilt * pi / 180.0, (rings[-1][1] + stroke) * r
+            rw = box if small else 2 * int(((ro * cos(a)) ** 2 + (ro * flat * sin(a)) ** 2) ** 0.5 + 3)
+            rh = box if small else 2 * int(((ro * sin(a)) ** 2 + (ro * flat * cos(a)) ** 2) ** 0.5 + 3)
+            for suffix, front in (("RING", False), ("RING_F", True)):
+                layer = planet_icon(ring_layer(tilt, rings, flat, front, stroke), rw, rh, rw / 2.0, rh / 2.0, r, small)
+                out.append(("%s_%s_%s" % (pre, key, suffix), layer, rw, rh))
+    return out
+
+
+PLANET_ICONS = planet_icons()
+PLANET_NAMES = set(name for name, _fn, _w, _h in PLANET_ICONS)
+
 # name, function, width, height
 ICONS = [("HEART", g_heart, 12, 12), ("HEART_EMPTY", g_heart_empty, 12, 12), ("CROSS30", g_cross, 30, 30),
          ("STAR15", g_star, 15, 15), ("STAR16", g_star, 16, 16), ("STAR16O", g_star_o, 16, 16),
@@ -415,6 +717,8 @@ ICONS = [("HEART", g_heart, 12, 12), ("HEART_EMPTY", g_heart_empty, 12, 12), ("C
          ("WIFI", g_wifi, 18, 14)]
 ICONS += [("ARW%d" % k, g_arrow(k), 20, 20) for k in range(8)]
 ICONS += [("PW%d" % k, g_power(k), 14, 14) for k in range(4)]
+ICONS += PLANET_ICONS
+ICONS += [("LOCK14", g_lock(False), 12, 14), ("LOCK24", g_lock(True), 20, 24)]
 for px in (20, 24, 30, 40):
     for k, fn in enumerate(FACE_LAYERS):
         ICONS.append(("FACE%d_%d" % (px, k), fn, px, px))
@@ -422,7 +726,9 @@ for px in (20, 24, 30, 40):
 
 def draw(fn, w, h):
     big = Image.new("L", (w * SS, h * SS), 0)
-    fn(ImageDraw.Draw(big), Mapper(w * SS, h * SS))
+    P = Mapper(w * SS, h * SS)
+    P.img = big            # for the drawings that compose their layers (the planets)
+    fn(ImageDraw.Draw(big), P)
     return big.resize((w, h), Image.BOX)
 
 
@@ -700,7 +1006,18 @@ def build():
                 sf["cps"] = [(g[0], i) for i, g in enumerate(sf["glyphs"])]
                 sf["px"] = pc
             sfaces.append(sf)
-    icons = [(name, draw(fn, w, h)) for name, fn, w, h in ICONS]
+    # Drawings: (name, image, ox, oy). The planets' layers keep only the rectangle with something
+    # in it and are placed from the centre of their box (ox, oy: where the rectangle starts from
+    # there), so that layers with different boxes share the planet's centre; the others the whole
+    # box, from its top-left corner.
+    icons = []
+    for name, fn, w, h in ICONS:
+        img, ox, oy = draw(fn, w, h), 0, 0
+        if name in PLANET_NAMES:
+            bb = img.point(lambda v: 255 if v >= 9 else 0).getbbox()      # 9: the first value that is not 0 at 4 bits
+            assert bb and w % 2 == 0 and h % 2 == 0, name
+            img, ox, oy = img.crop(bb), bb[0] - w // 2, bb[1] - h // 2
+        icons.append((name, img, ox, oy))
     items, refs = [], []
     for fi, f in enumerate(faces):
         for gi, (ch, img, ox, oy, adv) in enumerate(f["glyphs"]):
@@ -720,7 +1037,7 @@ def build():
             if sf["glow"]:
                 items.append(("sw", img.size[0] + 2 * GLOW_PAD, img.size[1] + 2 * GLOW_PAD))
                 refs.append(("sw", si, gi))
-    for ii, (name, img) in enumerate(icons):
+    for ii, (name, img, _ox, _oy) in enumerate(icons):
         items.append(("i", img.size[0], img.size[1]))
         refs.append(("i", ii, 0))
     items.append(("s", 8, 8))
@@ -798,9 +1115,9 @@ def main_header():
     for f in faces:
         face_sf.append([sf_index[(s, f["script"])] if f["script"] else 255 for s in SCRIPTS])
     icon_first = len(glyph_rows)
-    for ii, (name, img) in enumerate(icons):
+    for ii, (name, img, ox, oy) in enumerate(icons):
         x, y = where[("i", ii, 0)]
-        glyph_rows.append([x, y, img.size[0], img.size[1], 0, 0, img.size[0] * 16, len(data), 0xFFFF])
+        glyph_rows.append([x, y, img.size[0], img.size[1], ox, oy, img.size[0] * 16, len(data), 0xFFFF])
         data.extend(nibbles(img))
     sx, sy = where[("s", 0, 0)]
     assert len(glyph_rows) < 0xFFFF and len(sfaces) < 255
@@ -840,7 +1157,7 @@ def main_header():
         h.append("  HF_%s = %d," % (f["name"], fi))
     h.append("};")
     h.append("enum {")
-    for ii, (name, img) in enumerate(icons):
+    for ii, (name, img, _ox, _oy) in enumerate(icons):
         h.append("  HI_%s = %d," % (name, icon_first + ii))
     h.append("};")
     h.append("extern const HudGlyph HUD_GLYPHS[HUD_NGLYPHS];")

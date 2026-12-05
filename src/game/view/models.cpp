@@ -559,6 +559,143 @@ void build_zolfo(CharMesh& m) {
   }
 }
 
+// --- heroes still to unlock (0.6) -------------------------------------------------------------
+// In CHI GIOCA? the heroes that arrive with their planets stand as dark shapes with a warm glowing
+// edge, each with the outline of who it will be, and a question mark floating in front of them.
+// Flat colours (unlit): only the outline reads, from every side.
+
+const uint32_t SIL = 0x2B1238, SIL_EDGE = 0xFFA24F;
+const float SIL_OL = 0.028f;
+
+// Small rounded feet and hands of a shape.
+void sil_feet(float x, float z) {
+  ell(-x, 0.07f, z, 0.11f, 0.075f, 0.15f, SIL, 6, 3);
+  ell(x, 0.07f, z, 0.11f, 0.075f, 0.15f, SIL, 6, 3);
+}
+void sil_arm(float x, float y, float tilt, float len = 0.17f) {
+  ell_rot(v3(x, y, 0.02f), v3(0.075f, len, 0.075f), xf_rot_z(x < 0.0f ? -tilt : tilt), SIL, 6, 4);
+}
+
+void build_closed(void) {
+  // LESTO, drop of quicksilver (Mercurio): a drop with the tip bent back, short limbs.
+  begin();
+  unlit(true);
+  {
+    static const float DROP[9][2] = { { 0.1f, 0.0f }, { 0.16f, 0.24f }, { 0.36f, 0.36f }, { 0.58f, 0.37f }, { 0.78f, 0.3f },
+                                      { 0.96f, 0.19f }, { 1.1f, 0.1f }, { 1.22f, 0.045f }, { 1.32f, 0.0f } };
+    lathe(DROP, 9, 12, 0.16f, -0.1f, 0.8f, 0.9f, xf_identity(), SIL);
+  }
+  sil_feet(0.15f, 0.04f);
+  sil_arm(-0.39f, 0.5f, 0.45f);
+  sil_arm(0.39f, 0.5f, 0.45f);
+  outline(SIL_OL, SIL_EDGE);
+  M.closed[0] = end();
+  M.closed_mark[0] = v3(0.0f, 0.3f, 0.5f);
+
+  // NEMBO, storm cloud (Giove): a heap of puffs on two short legs, a lightning bolt in the hand.
+  begin();
+  unlit(true);
+  ell(0, 0.7f, 0, 0.42f, 0.27f, 0.3f, SIL, 10, 5);
+  ball(-0.36f, 0.72f, 0.0f, 0.23f, SIL, 8, 5);
+  ball(0.37f, 0.74f, 0.0f, 0.25f, SIL, 8, 5);
+  ball(-0.17f, 0.98f, 0.0f, 0.25f, SIL, 8, 5);
+  ball(0.17f, 1.04f, 0.0f, 0.27f, SIL, 8, 5);
+  cyl(v3(-0.15f, 0.12f, 0), v3(0, 1, 0), 0.07f, 0.08f, 0.38f, SIL, 6);
+  cyl(v3(0.15f, 0.12f, 0), v3(0, 1, 0), 0.07f, 0.08f, 0.38f, SIL, 6);
+  sil_feet(0.15f, 0.04f);
+  {
+    // The bolt: two slanted bars that meet in a zigzag, ending in a point.
+    static const float B1[4][2] = { { 0.62f, 0.86f }, { 0.74f, 0.86f }, { 0.64f, 0.56f }, { 0.52f, 0.56f } };
+    static const float B2[3][2] = { { 0.72f, 0.62f }, { 0.52f, 0.2f }, { 0.58f, 0.62f } };
+    prism(B1, 4, -0.03f, 0.03f, xf_identity(), SIL);
+    prism(B2, 3, -0.03f, 0.03f, xf_identity(), SIL);
+  }
+  outline(SIL_OL, SIL_EDGE);
+  M.closed[1] = end();
+  M.closed_mark[1] = v3(0.0f, 0.5f, 0.48f);
+
+  // ANELLO, sprite of the ice rings (Saturno): small body, big head with pointed ears and a
+  // pointed cap, a ring tilted around the waist.
+  begin();
+  unlit(true);
+  ell(0, 0.4f, 0, 0.19f, 0.23f, 0.16f, SIL, 8, 5);
+  ball(0, 0.84f, 0, 0.26f, SIL, 10, 6);
+  cone(v3(-0.2f, 0.88f, 0), v3(-1.0f, 0.42f, 0), 0.1f, 0.3f, SIL, 6);
+  cone(v3(0.2f, 0.88f, 0), v3(1.0f, 0.42f, 0), 0.1f, 0.3f, SIL, 6);
+  cone(v3(0, 1.02f, 0), v3(0.22f, 1.0f, -0.1f), 0.17f, 0.36f, SIL, 7);
+  sil_feet(0.11f, 0.03f);
+  sil_arm(-0.27f, 0.46f, 0.6f, 0.13f);
+  sil_arm(0.27f, 0.46f, 0.6f, 0.13f);
+  outline(SIL_OL, SIL_EDGE);
+  torus(xf_mul(xf_translate(v3(0, 0.44f, 0)), xf_mul(xf_rot_z(0.3f), xf_rot_x(0.28f))), 0.44f, 0.04f, 18, 5, SIL);
+  outline(0.022f, SIL_EDGE);
+  M.closed[2] = end();
+  M.closed_mark[2] = v3(0.0f, 0.34f, 0.56f);
+
+  // ROTOLO, rolling ball of ice (Urano): a big ball with ice spikes on its back, small feet.
+  begin();
+  unlit(true);
+  ball(0, 0.6f, 0, 0.5f, SIL, 12, 7);
+  cone(v3(0, 1.02f, -0.02f), v3(0.05f, 1.0f, -0.1f), 0.14f, 0.3f, SIL, 6);
+  cone(v3(-0.3f, 0.94f, -0.02f), v3(-0.55f, 1.0f, -0.1f), 0.12f, 0.26f, SIL, 6);
+  cone(v3(0.3f, 0.94f, -0.02f), v3(0.55f, 1.0f, -0.1f), 0.12f, 0.26f, SIL, 6);
+  cone(v3(-0.45f, 0.72f, -0.02f), v3(-1.0f, 0.45f, -0.1f), 0.11f, 0.22f, SIL, 6);
+  cone(v3(0.45f, 0.72f, -0.02f), v3(1.0f, 0.45f, -0.1f), 0.11f, 0.22f, SIL, 6);
+  sil_feet(0.2f, 0.1f);
+  outline(SIL_OL, SIL_EDGE);
+  M.closed[3] = end();
+  M.closed_mark[3] = v3(0.0f, 0.34f, 0.68f);
+
+  // MAREA, sea creature with the trident (Nettuno): a crest on the head, fins at the sides, the
+  // trident held upright.
+  begin();
+  unlit(true);
+  ell(0, 0.46f, 0, 0.23f, 0.3f, 0.19f, SIL, 8, 5);
+  ball(0, 0.94f, 0, 0.25f, SIL, 10, 6);
+  cone(v3(0, 1.1f, 0), v3(0, 1.0f, -0.12f), 0.1f, 0.32f, SIL, 6);                              // the crest: three spines in a fan
+  cone(v3(-0.1f, 1.08f, 0), v3(-0.55f, 1.0f, -0.12f), 0.085f, 0.25f, SIL, 6);
+  cone(v3(0.1f, 1.08f, 0), v3(0.55f, 1.0f, -0.12f), 0.085f, 0.25f, SIL, 6);
+  cone(v3(-0.2f, 0.96f, 0), v3(-1.0f, 0.3f, -0.2f), 0.11f, 0.24f, SIL, 5);
+  cone(v3(0.2f, 0.96f, 0), v3(1.0f, 0.3f, -0.2f), 0.11f, 0.24f, SIL, 5);
+  sil_feet(0.13f, 0.05f);
+  sil_arm(-0.3f, 0.5f, 0.5f);
+  ell_rot(v3(0.33f, 0.6f, 0.04f), v3(0.075f, 0.17f, 0.075f), xf_rot_z(1.0f), SIL, 6, 4);      // the arm that holds it
+  outline(SIL_OL, SIL_EDGE);
+  cyl(v3(0.47f, 0.02f, 0.06f), v3(0, 1, 0), 0.03f, 0.03f, 1.08f, SIL, 6);                     // trident
+  bbox(0.32f, 1.06f, 0.035f, 0.62f, 1.12f, 0.085f, 0.0f, SIL);
+  cone(v3(0.345f, 1.1f, 0.06f), v3(0, 1, 0), 0.04f, 0.24f, SIL, 5);
+  cone(v3(0.47f, 1.1f, 0.06f), v3(0, 1, 0), 0.045f, 0.32f, SIL, 5);
+  cone(v3(0.595f, 1.1f, 0.06f), v3(0, 1, 0), 0.04f, 0.24f, SIL, 5);
+  outline(0.022f, SIL_EDGE);
+  M.closed[4] = end();
+  M.closed_mark[4] = v3(-0.04f, 0.34f, 0.5f);
+
+  // The question mark (0.46 m tall, origin at its foot, facing +Z): a hook of short tubes with round
+  // joints, the stem and the dot. Amber like the edge of the shapes, dark outline.
+  begin();
+  unlit(true);
+  {
+    const uint32_t col = 0xFFC45A;
+    const float R = 0.115f, r = 0.042f, cy = 0.33f;
+    Vec3 prev = v3(0, 0, 0);
+    for (int k = 0; k <= 7; ++k) {
+      const float a = 2.9f - 4.3f * (float)k / 7.0f;        // from the left end over the top to the lower right
+      const Vec3 p = v3(R * d_cos(a), cy + R * d_sin(a), 0.0f);
+      ball(p.x, p.y, p.z, r, col, 6, 3);
+      if (k > 0) tube(prev, p, r, col, 6);
+      prev = p;
+    }
+    const Vec3 mid = v3(0.0f, 0.165f, 0.0f), foot = v3(0.0f, 0.125f, 0.0f);
+    tube(prev, mid, r, col, 6);
+    ball(mid.x, mid.y, mid.z, r, col, 6, 3);
+    tube(mid, foot, r, col, 6);
+    ball(foot.x, foot.y, foot.z, r, col, 6, 3);
+    ball(0.0f, 0.03f, 0.0f, 0.052f, col, 7, 4);
+  }
+  outline(0.02f);
+  M.qmark = end();
+}
+
 // --- Earth monsters ---------------------------------------------------------------------
 
 // SCORPIONE (runner, since 0.5.1 in place of the jackal): amber desert scorpion, flat and wide:
@@ -1591,6 +1728,7 @@ void models_build(void) {
   build_mochi(M.ch[CH_MOCHI]);
   build_marzio(M.ch[CH_MARZIO]);
   build_zolfo(M.ch[CH_ZOLFO]);
+  build_closed();
   build_scorpion();
   build_archer();
   build_scarab();
@@ -1621,6 +1759,8 @@ void models_free(void) {
                    &M.blast, &M.muzzle, &M.alert, &M.snow_ring, &M.stars, &M.smoke,
                    &M.capsule, &M.capsule_open, &M.capsule_light, &M.explorer };
   for (Mesh* m : rest) mesh_free(m);
+  for (int k = 0; k < NCLOSED; ++k) mesh_free(&M.closed[k]);
+  mesh_free(&M.qmark);
   for (int i = 0; i < 4; ++i) {
     mesh_free(&M.shadow[i]);
     mesh_free(&M.shadow_tone[0][i]);

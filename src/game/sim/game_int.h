@@ -530,6 +530,12 @@ struct Game {
   // --- 0.6: menus --------------------------------------------------------------------------------
   // Planet under the cursor in SCEGLI LA MAPPA and whatever else the new menus need: fields below
   // this comment.
+  // Menu state like map_sel and pick: it changes only with the pads, the same on every console of a
+  // LAN game. planet_sel: planet (WORLD_*) under the cursor in SCEGLI LA MAPPA; when it has maps,
+  // map_sel is one of them. hero_cur: hero (0..NHEROES-1) under each player's cursor in CHI GIOCA?,
+  // which also goes over the heroes still to unlock; pick stays the last playable one it was on.
+  int planet_sel;
+  int hero_cur[MAX_PLAYERS];
 
   GameSession session;          // keep it last: game_init clears everything before it
 };
@@ -694,6 +700,22 @@ void go_screen(Game& g, int s);           // change screen (SC_*)
 void screens_update(Game& g);             // a step of the current screen (not SC_PLAY)
 void screens_hud(const Game& g, Hud* h);  // what the current screen draws (not SC_PLAY)
 void menu_info(Game& g, const char* s);   // notice in the menus in place of the footer (2 seconds)
+// (0.6) The heroes of the solar system, one per planet in the order of the journey (hero h comes
+// from planet h): the first NCHARS are in CHARS, the others arrive with their planets and until
+// then are shown closed in CHI GIOCA? (game/screens/chars.cpp).
+const int NHEROES = NWORLDS;
+struct HeroSoon { const char* name; const char* who; };    // a hero not in the game yet: no values
+extern const HeroSoon HEROES_SOON[NHEROES - NCHARS];       // heroes NCHARS..NHEROES-1
+bool hero_playable(const Game& g, int hero);   // the unlock rule: can hero (0..NHEROES-1) be played now?
+int hero_or_playable(const Game& g, int hero, int player);   // hero if playable, otherwise one that is: what may enter a game
+// Planets in the map menu (game/screens/map_select.cpp): not in the game yet, closed until the boss
+// of the planet before is beaten, open.
+enum { PLANET_SOON = 0, PLANET_CLOSED, PLANET_OPEN };
+int planet_state(int w);
+// Tests, in the current language: the texts of SCEGLI LA MAPPA (the planet under the cursor) and of
+// CHI GIOCA? (heroes under the cursors, also closed; levels) fit in their places.
+bool maps_layout_ok(const Game& g, char* why, int n);
+bool chars_layout_ok(const Game& g, char* why, int n);
 const char* net_error_text(Game& g, int e, char* buf, int n);   // what to say for a network error (NE_*)
 void play_menus_update(Game& g);  // pause and join popups, during the game
 void play_menus_hud(const Game& g, Hud* h);

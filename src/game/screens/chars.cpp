@@ -1,18 +1,131 @@
-// Hero choice: everyone with their own pad.
+// Hero choice: everyone with their own pad. Since 0.6 the cursor runs over all the nine heroes of
+// the solar system: after the ones that can be played come, closed, those that arrive with their
+// planets (which boss unlocks them; A says no), and every playable hero shows its level.
 #include "game/screens/screens.h"
 #include <stdio.h>
 #include <string.h>
+
+// The heroes still to come, in the order of their planets (Mercurio, Giove, Saturno, Urano, Nettuno):
+// only what the menu shows. When a planet arrives its hero moves from here (the first of the table)
+// into CHARS, and hero_playable decides when it can be played.
+const HeroSoon HEROES_SOON[NHEROES - NCHARS] = {
+  { N_("LESTO"), N_("goccia d'argento vivo") },
+  { N_("NEMBO"), N_("nuvola di tempesta") },
+  { N_("ANELLO"), N_("folletto degli anelli di ghiaccio") },
+  { N_("ROTOLO"), N_("palla di ghiaccio che rotola") },
+  { N_("MAREA"), N_("creatura marina col tridente") },
+};
+
+// The unlock rule, the only place that says which heroes can be played: today the four of CHARS;
+// the others when their planet is in the game and its boss has been beaten.
+bool hero_playable(const Game& g, int hero) {
+  (void)g;
+  return hero >= 0 && hero < NCHARS;
+}
+
+// What may enter a game: hero itself if it can be played, otherwise the first playable one from
+// the player's own place on (never a closed hero, whatever the menus hold).
+int hero_or_playable(const Game& g, int hero, int player) {
+  if (hero_playable(g, hero)) return hero;
+  for (int k = 0; k < NHEROES; ++k) {
+    const int c = ((player < 0 ? 0 : player) + k) % NHEROES;
+    if (hero_playable(g, c)) return c;
+  }
+  return 0;
+}
 
 namespace screens {
 
 const int CHARS_START_DELAY = 50;
 
-// Opening the hero choice: whoever already plays starts from their hero; nobody is ready yet.
+namespace {
+
+int hero_at(const Game& g, int i) { return g.hero_cur[i] >= 0 && g.hero_cur[i] < NHEROES ? g.hero_cur[i] : 0; }
+const char* hero_name(int hero) { return hero < NCHARS ? CHARS[hero].name : HEROES_SOON[hero - NCHARS].name; }
+const char* hero_who(int hero) { return hero < NCHARS ? CHARS[hero].who : HEROES_SOON[hero - NCHARS].who; }
+
+// "si sblocca battendo il boss di MERCURIO": hero h comes from planet h.
+void unlock_text(char* buf, int n, int hero) { snprintf(buf, (size_t)n, tr("si sblocca battendo il boss di %s"), tr(WORLD_NAMES[hero])); }
+// The notice when A is pressed on a closed hero (in place of the footer): one line.
+void unlock_notice(char* buf, int n, int hero) {
+  snprintf(buf, (size_t)n, tr("%s si sblocca battendo il boss di %s"), tr(hero_name(hero)), tr(WORLD_NAMES[hero]));
+}
+void level_text(char* buf, int n, int level) { snprintf(buf, (size_t)n, tr("LIV. %d"), level); }
+
+// Label with the level: next to the name above the heads (big) and in the player's box (small).
+const int LV_FACE = HF_B12, LV_FACE_S = HF_B10;
+const float LV_TRACK = 1.0f, LV_PAD = 6.0f, LV_H = 20.0f, LV_TRACK_S = 0.5f, LV_PAD_S = 4.0f, LV_H_S = 16.0f;
+float level_w(const char* s, bool small) {
+  return hud_text_w(small ? LV_FACE_S : LV_FACE, s, small ? LV_TRACK_S : LV_TRACK) + 2.0f * (small ? LV_PAD_S : LV_PAD) + 3.0f;
+}
+
+// The panel above the heads: who the hero under the cursor of player `show` is. First line: player,
+// name, level (or CHIUSO), who they are; second line: shot and special, or which boss unlocks them.
+struct Who {
+  bool open;
+  const char* name;
+  char who[256], level[48], line2[256];
+  const char *normal, *special;
+  float w1, w2, W, X;          // natural widths of the two lines, panel
+  float who_room, special_room, line2_room;
+};
+const float WHO_Y = 94.0f, WHO_H = 60.0f, WHO_MIN = 420.0f, WHO_MAX = 576.0f, WHO_PAD = 20.0f;
+
+void who_of(const Game& g, int show, Who* p) {
+  const int hero = hero_at(g, show);
+  p->open = hero_playable(g, hero);
+  p->name = tr(hero_name(hero));
+  p->normal = p->special = "";
+  p->line2[0] = 0;
+  const float gpw = ui::gp_w(show), nw = hud_text_w(HF_B22, p->name, 2.0f);
+  float chip;
+  if (p->open) {
+    const CharDef& cd = CHARS[hero];
+    snprintf(p->who, sizeof(p->who), "%s · %s", tr(cd.who), tr(cd.role));
+    level_text(p->level, sizeof(p->level), hero_level(g, hero));
+    chip = level_w(p->level, false);
+    p->normal = tr(cd.normal);
+    p->special = tr(cd.special);
+    // buttons 34 wide
+    p->w2 = 2.0f * (34.0f + 8.0f) + hud_text_w(HF_S13, p->normal, 0.3f) + 20.0f + hud_text_w(HF_S13, p->special, 0.3f) + 2.0f;
+  } else {
+    snprintf(p->who, sizeof(p->who), "%s", tr(hero_who(hero)));
+    snprintf(p->level, sizeof(p->level), "%s", tr("CHIUSO"));
+    chip = level_w(p->level, false);
+    unlock_text(p->line2, sizeof(p->line2), hero);
+    p->w2 = 12.0f + 9.0f + hud_text_w(HF_S13, p->line2, 0.3f) + 2.0f;     // the lock, then the text
+  }
+  const float head = gpw + 10.0f + nw + 10.0f + chip + 12.0f;
+  p->w1 = head + hud_text_w(HF_S13, p->who, 0.5f);
+  p->W = fminf(fmaxf(fmaxf(p->w1, p->w2) + 2.0f * WHO_PAD, WHO_MIN), WHO_MAX);
+  p->X = floorf(320.0f - p->W * 0.5f);
+  p->who_room = p->W - 2.0f * WHO_PAD - head;
+  p->special_room = p->W - 2.0f * WHO_PAD - (2.0f * (34.0f + 8.0f) + hud_text_w(HF_S13, p->normal, 0.3f) + 20.0f);
+  p->line2_room = p->W - 2.0f * WHO_PAD - (12.0f + 9.0f);
+}
+
+// One box per player, at the bottom.
+const float BOX_Y = 346.0f, BOX_W = 134.0f, BOX_H = 82.0f;
+float box_x(int i) { return 32.5f + 147.0f * (float)i; }
+
+int footer_items(const char* it[6]) {
+  it[0] = "←→"; it[1] = tr("personaggio");
+  it[2] = "A"; it[3] = tr("pronto");
+  it[4] = "B"; it[5] = tr("esci");
+  return 6;
+}
+
+}  // namespace
+
+// Opening the hero choice: whoever already plays starts from their hero; nobody is ready yet. Every
+// cursor starts on a hero that can be played.
 void chars_enter(Game& g) {
   for (int i = 0; i < MAX_PLAYERS; ++i) {
     g.ready[i] = false;
     g.joined[i] = g.pl[i].active;
     if (g.pl[i].active) g.pick[i] = g.pl[i].ch;
+    g.pick[i] = hero_or_playable(g, g.pick[i], i);
+    g.hero_cur[i] = g.pick[i];
   }
   g.chars_t = 0;
 }
@@ -23,15 +136,33 @@ void chars_update(Game& g) {
       if (confirm(g, i)) {
         g.joined[i] = true;
         g.ready[i] = false;
+        g.hero_cur[i] = g.pick[i] = hero_or_playable(g, g.pick[i], i);
         ev_sound_ui(g, SND_UI_OK);
       }
       continue;
     }
     if (!g.ready[i]) {
-      if (g.in[i].nav == NAV_LEFT) { g.pick[i] = (g.pick[i] + NCHARS - 1) % NCHARS; ev_sound_ui(g, SND_UI_MOVE); }
-      if (g.in[i].nav == NAV_RIGHT) { g.pick[i] = (g.pick[i] + 1) % NCHARS; ev_sound_ui(g, SND_UI_MOVE); }
-      if (confirm(g, i)) { g.ready[i] = true; ev_sound_ui(g, SND_UI_OK); }
-      else if (back(g, i)) {
+      // The cursor goes around all the heroes, closed ones included; pick follows it only onto
+      // those that can be played, so what the game reads is always a playable hero.
+      const int step = g.in[i].nav == NAV_LEFT ? NHEROES - 1 : (g.in[i].nav == NAV_RIGHT ? 1 : 0);
+      if (step) {
+        g.hero_cur[i] = (hero_at(g, i) + step) % NHEROES;
+        if (hero_playable(g, g.hero_cur[i])) g.pick[i] = g.hero_cur[i];
+        ev_sound_ui(g, SND_UI_MOVE);
+      }
+      if (confirm(g, i)) {
+        const int hero = hero_at(g, i);
+        if (hero_playable(g, hero)) {
+          g.pick[i] = hero;
+          g.ready[i] = true;
+          ev_sound_ui(g, SND_UI_OK);
+        } else {                        // closed: no, and which boss unlocks it
+          char buf[200];
+          unlock_notice(buf, sizeof(buf), hero);
+          info(g, buf);
+          ev_sound_ui(g, SND_UI_BACK);
+        }
+      } else if (back(g, i)) {
         ev_sound_ui(g, SND_UI_BACK);
         g.joined[i] = false;
         if (g.pl[i].active) player_leave(g, i);
@@ -52,7 +183,7 @@ void chars_update(Game& g) {
   if (joined > 0 && ready == joined) {
     if (++g.chars_t >= CHARS_START_DELAY) {
       for (int i = 0; i < MAX_PLAYERS; ++i) {
-        if (g.joined[i]) player_join(g, i, g.pick[i], false);
+        if (g.joined[i]) player_join(g, i, hero_or_playable(g, g.pick[i], i), false);   // the only way from this menu into a game
         else if (g.pl[i].active) player_leave(g, i);
       }
       start_map(g, g.map_sel);
@@ -76,35 +207,37 @@ void chars_hud(const Game& g, Hud* h) {
     ui::text(h, 321, 81, HF_S15, A(ui::SCRIM, 0.9f), fitted, 2.0f, 0);
     ui::text(h, 320, 80, HF_S15, O(ui::FTX), fitted, 2.0f, 0);
   }
-  // The attack and the special of whoever chooses first.
+  // The hero of whoever chooses first: who it is, level, attack and special.
   int show = -1;
   for (int i = 0; i < MAX_PLAYERS && show < 0; ++i)
     if (g.joined[i] && !g.ready[i]) show = i;
   if (show >= 0) {
-    // Two lines above the heads: who (name, where from, what type), then attack and special.
-    const CharDef& cd = CHARS[g.pick[show]];
-    const char *nm = tr(cd.name), *normal = tr(cd.normal), *special = tr(cd.special);
-    snprintf(buf, sizeof(buf), "%s · %s", tr(cd.who), tr(cd.role));
-    const float w1 = 24.0f + 10.0f + hud_text_w(HF_B22, nm, 2.0f) + 12.0f + hud_text_w(HF_S13, buf, 0.5f);
-    const float w2 = 2.0f * (34.0f + 8.0f) + hud_text_w(HF_S13, normal, 0.3f) + 20.0f + hud_text_w(HF_S13, special, 0.3f) + 2.0f;   // buttons 34 wide
-    const float W = fminf(fmaxf(fmaxf(w1, w2) + 40.0f, 420.0f), 576.0f), X = floorf(320.0f - W * 0.5f);
-    ui::panel(h, X, 94, W, 60, 12.0f);
-    float x = X + 20.0f;
-    x += ui::gp(h, x, 112, show) + 10.0f;
-    ui::text(h, x, 112, HF_B22, O(ui::TX), nm, 2.0f);
-    x += hud_text_w(HF_B22, nm, 2.0f) + 12.0f;
+    Who p;
+    who_of(g, show, &p);
+    const float X = p.X, W = p.W;
     char fitted[256];
-    ui::text(h, x, 113, HF_S13, O(ui::MU), ui::fit(fitted, sizeof(fitted), buf, HF_S13, 0.5f, X + W - 20.0f - x), 0.5f);
-    x = X + 20.0f;
-    x += ui::keycap(h, x, 137, "R1", false) + 8.0f;
-    ui::text(h, x, 137, HF_S13, O(ui::TX), normal, 0.3f);
-    x += hud_text_w(HF_S13, normal, 0.3f) + 20.0f;
-    x += ui::keycap(h, x, 137, "L1", false) + 8.0f;
-    ui::text(h, x, 137, HF_S13, O(ui::L1), ui::fit(fitted, sizeof(fitted), special, HF_S13, 0.3f, X + W - 20.0f - x), 0.3f);
+    ui::panel(h, X, WHO_Y, W, WHO_H, 12.0f);
+    float x = X + WHO_PAD;
+    x += ui::gp(h, x, 112, show) + 10.0f;
+    ui::text(h, x, 112, HF_B22, O(p.open ? ui::TX : ui::MU), p.name, 2.0f);
+    x += hud_text_w(HF_B22, p.name, 2.0f) + 10.0f;
+    x += ui::tag(h, x, 112, p.level, p.open ? ui::L1 : ui::L2, LV_FACE, LV_TRACK, LV_PAD, LV_H) + 12.0f;
+    ui::text(h, x, 113, HF_S13, O(ui::MU), ui::fit(fitted, sizeof(fitted), p.who, HF_S13, 0.5f, p.who_room), 0.5f);
+    x = X + WHO_PAD;
+    if (p.open) {
+      x += ui::keycap(h, x, 137, "R1", false) + 8.0f;
+      ui::text(h, x, 137, HF_S13, O(ui::TX), p.normal, 0.3f);
+      x += hud_text_w(HF_S13, p.normal, 0.3f) + 20.0f;
+      x += ui::keycap(h, x, 137, "L1", false) + 8.0f;
+      ui::text(h, x, 137, HF_S13, O(ui::L1), ui::fit(fitted, sizeof(fitted), p.special, HF_S13, 0.3f, p.special_room), 0.3f);
+    } else {
+      ui::lock(h, x, 137.0f - 7.0f, false, ui::L2);
+      ui::text(h, x + 12.0f + 9.0f, 137, HF_S13, O(ui::TX), ui::fit(fitted, sizeof(fitted), p.line2, HF_S13, 0.3f, p.line2_room), 0.3f);
+    }
   }
   // One box per player, at the bottom.
   for (int i = 0; i < MAX_PLAYERS; ++i) {
-    const float x = 32.5f + 147.0f * (float)i, y = 346.0f, W = 134.0f, H = 82.0f, cx = x + W * 0.5f;
+    const float x = box_x(i), y = BOX_Y, W = BOX_W, H = BOX_H, cx = x + W * 0.5f;
     if (!g.joined[i]) {
       ui::panel_off(h, x, y, W, H, 12.0f);
       ui::gp(h, x + 12.0f, y + 16.0f, i);
@@ -120,28 +253,99 @@ void chars_hud(const Game& g, Hud* h) {
       }
       continue;
     }
-    const CharDef& cd = CHARS[g.pick[i]];
+    const int hero = hero_at(g, i);
+    const bool open = hero_playable(g, hero);
     if (g.ready[i]) ui::card_sel(h, x, y, W, H, 12.0f);
     else ui::panel(h, x, y, W, H, 12.0f);
-    ui::gp(h, x + 12.0f, y + 16.0f, i);
-    ui::face(h, x + W - 12.0f - 24.0f, y + 5.0f, 24, g.pick[i], 0);
-    const char* nm = tr(cd.name);
-    ui::text(h, cx, y + 46.0f, HF_B16, O(ui::TX), nm, 2.0f, 0);
+    const float gw = ui::gp(h, x + 12.0f, y + 16.0f, i);
+    if (open) {
+      // The hero's face and, between the player's label and the face, its level.
+      ui::face(h, x + W - 12.0f - 24.0f, y + 5.0f, 24, hero, 0);
+      level_text(buf, sizeof(buf), hero_level(g, hero));
+      ui::tag(h, x + 12.0f + gw + 6.0f, y + 16.0f, buf, ui::L1, LV_FACE_S, LV_TRACK_S, LV_PAD_S, LV_H_S);
+    } else {
+      ui::lock(h, x + W - 12.0f - 22.0f, y + 5.0f, true, ui::L2);
+    }
+    const char* nm = tr(hero_name(hero));
+    ui::text(h, cx, y + 46.0f, HF_B16, O(open ? ui::TX : ui::MU), nm, 2.0f, 0);
     if (!g.ready[i]) {
       const float nw = hud_text_w(HF_B16, nm, 2.0f);
       ui::chev(h, cx - nw * 0.5f - 18.0f, y + 40.0f, false, ui::L1);
       ui::chev(h, cx + nw * 0.5f + 10.0f, y + 40.0f, true, ui::L1);
-      const char* t = tr("pronto");
-      const float kw = 22.0f + 7.0f + hud_text_w(HF_S13, t, 0.5f);
-      ui::key(h, cx - kw * 0.5f, y + 66.0f, "A");
-      ui::text(h, cx - kw * 0.5f + 29.0f, y + 66.0f, HF_S13, O(ui::MU), t, 0.5f);
+      if (open) {
+        const char* t = tr("pronto");
+        const float kw = 22.0f + 7.0f + hud_text_w(HF_S13, t, 0.5f);
+        ui::key(h, cx - kw * 0.5f, y + 66.0f, "A");
+        ui::text(h, cx - kw * 0.5f + 29.0f, y + 66.0f, HF_S13, O(ui::MU), t, 0.5f);
+      } else {
+        ui::text(h, cx, y + 66.0f, HF_B13, O(ui::L2), tr("CHIUSO"), 2.0f, 0);
+      }
     } else {
       ui::text(h, cx, y + 66.0f, HF_B13, O(ui::L1), tr("PRONTO!"), 2.0f, 0);
     }
   }
   if (g.chars_t > 0) ui::title(h, 320, 234, HF_T44, tr("SI PARTE!"), 6.0f, false);
-  const char* it[6] = { "←→", tr("personaggio"), "A", tr("pronto"), "B", tr("esci") };
-  ui::footer(h, it, 6);
+  // Footer, or the notice of a closed hero in its place.
+  if (g.session.info_t > 0) {
+    toast(h, g.session.info, ui::L1);
+  } else {
+    const char* it[6];
+    ui::footer(h, it, footer_items(it));
+  }
 }
 
 }  // namespace screens
+
+using namespace screens;
+
+// Tests: in the current language, with the heroes under the cursors of whoever has joined (closed
+// ones too) and the levels at their widest, no text is cut or leaves its box.
+bool chars_layout_ok(const Game& g, char* why, int n) {
+  char buf[256];
+  why[0] = 0;
+  auto bad = [&](const char* what, const char* s) {
+    if (!why[0]) snprintf(why, (size_t)n, "%s: %s", what, s);
+    return false;
+  };
+  const char* title = tr("CHI GIOCA?");
+  if (hud_text_w(HF_T38, title, 3.0f) + 2.0f * 64.0f > 640.0f - 2.0f * ui::SAFE_X) return bad("titolo largo", title);
+  char lv[48];
+  level_text(lv, sizeof(lv), HERO_LEVEL_MAX);
+  for (int i = 0; i < MAX_PLAYERS; ++i) {
+    if (!g.joined[i]) continue;
+    const int hero = hero_at(g, i);
+    const bool open = hero_playable(g, hero);
+    // The panel above the heads, as if this player were the one it shows.
+    Who p;
+    who_of(g, i, &p);
+    if (p.X < ui::SAFE_X || p.X + p.W > 640.0f - ui::SAFE_X) return bad("riquadro dell'eroe fuori dal margine", p.name);
+    const float extra = open ? level_w(lv, false) - level_w(p.level, false) : 0.0f;     // room for the highest level
+    if (p.w1 + fmaxf(extra, 0.0f) + 2.0f * WHO_PAD > WHO_MAX) return bad("chi e' l'eroe: tagliato", p.who);
+    if (hud_text_w(HF_S13, open ? p.special : p.line2, 0.3f) > (open ? p.special_room : p.line2_room))
+      return bad(open ? "speciale tagliato" : "riga dello sblocco tagliata", open ? p.special : p.line2);
+    // The player's box: label, level and face in a row; the name between the arrows; the last line.
+    const float x = box_x(i), gw = ui::gp_w(i);
+    if (x < ui::SAFE_X || x + BOX_W > 640.0f - ui::SAFE_X || BOX_Y + BOX_H > 480.0f - ui::SAFE_Y - 22.0f - 4.0f)
+      return bad("riquadro del giocatore fuori posto", "");
+    if (open && x + 12.0f + gw + 6.0f + level_w(lv, true) > x + BOX_W - 12.0f - 24.0f - 3.0f) return bad("livello sopra la faccia", lv);
+    const char* nm = tr(hero_name(hero));
+    if (hud_text_w(HF_B16, nm, 2.0f) + 2.0f * 18.0f > BOX_W - 8.0f) return bad("nome largo nel riquadro", nm);
+    const char* last = open ? tr("pronto") : tr("CHIUSO");
+    const float lw = open ? 22.0f + 7.0f + hud_text_w(HF_S13, last, 0.5f) : hud_text_w(HF_B13, last, 2.0f);
+    if (lw > BOX_W - 16.0f || hud_text_w(HF_B13, tr("PRONTO!"), 2.0f) > BOX_W - 16.0f) return bad("ultima riga larga nel riquadro", last);
+    // The notice of a closed hero: one line, so that it stays under the boxes.
+    if (!open) {
+      unlock_notice(buf, sizeof(buf), hero);
+      if (hud_text_w(HF_S14, buf, 0.5f) > 440.0f) return bad("avviso dell'eroe chiuso su piu' righe", buf);
+    }
+  }
+  const char* it[6];
+  const int ni = footer_items(it);
+  float fw = 0.0f;
+  for (int k = 0; k + 1 < ni; k += 2) {
+    if (k > 0) fw += 8.0f;
+    fw += (it[k][1] ? fmaxf(34.0f, hud_text_w(HF_B10, it[k], 1.0f) + 17.0f) : 22.0f) + 7.0f + hud_text_w(HF_S14, it[k + 1], 0.5f) + 7.0f;
+  }
+  if (ui::SAFE_X + fw > 640.0f - ui::SAFE_X) return bad("piede largo", it[1]);
+  return true;
+}

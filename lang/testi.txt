@@ -3012,3 +3012,147 @@ hi चार्ज!
 # SCEGLI LA MAPPA con i nove pianeti, eroi chiusi in CHI GIOCA?.
 # I testi di questa parte vanno qui sotto.
 
+
+# piede di SCEGLI LA MAPPA, accanto alle frecce ← → (S14)
+it pianeta
+en planet
+es planeta
+pt planeta
+zh 星球
+ja 惑星
+hi ग्रह
+
+# etichetta di un pianeta ancora chiuso (B13) e di un eroe ancora da sbloccare (B12 sopra le teste,
+# B13 nel riquadro del giocatore, al massimo 118 pixel)
+it CHIUSO
+en LOCKED
+es CERRADO
+pt FECHADO
+zh 未解锁
+ja ロック中
+hi बंद
+
+# avviso con A su un pianeta che non e' ancora nel gioco: il nome del pianeta (S14, al massimo tre
+# righe da 440 pixel)
+it %s arriva con una delle prossime versioni
+en %s arrives with a future version
+es %s llega con una próxima versión
+pt %s chega com uma próxima versão
+zh %s将在后续版本推出
+ja %sは今後のバージョンで登場
+hi %s आगे के किसी वर्ज़न में आएगा
+
+# eroi che arrivano con i loro pianeti: nome (B22 sopra le teste, B16 nei riquadri) e chi sono (S13)
+@B22
+it LESTO
+en LESTO
+es LESTO
+pt LESTO
+zh 莱斯托
+ja レスト
+hi लेस्तो
+
+@B22
+it NEMBO
+en NEMBO
+es NEMBO
+pt NEMBO
+zh 嫩博
+ja ネンボ
+hi नेम्बो
+
+@B22
+it ANELLO
+en ANELLO
+es ANELLO
+pt ANELLO
+zh 阿内洛
+ja アネッロ
+hi अनेल्लो
+
+@B22
+it ROTOLO
+en ROTOLO
+es ROTOLO
+pt ROTOLO
+zh 罗托洛
+ja ロートロ
+hi रोतोलो
+
+@B22
+it MAREA
+en MAREA
+es MAREA
+pt MAREA
+zh 马雷亚
+ja マレーア
+hi मारेआ
+
+it goccia d'argento vivo
+en drop of quicksilver
+es gota de plata líquida
+pt gota de prata líquida
+zh 水银滴
+ja 水銀のしずく
+hi पारे की बूँद
+
+it nuvola di tempesta
+en storm cloud
+es nube de tormenta
+pt nuvem de tempestade
+zh 风暴云
+ja 嵐の雲
+hi तूफ़ानी बादल
+
+it folletto degli anelli di ghiaccio
+en sprite of the ice rings
+es duende de los anillos de hielo
+pt duende dos anéis de gelo
+zh 冰环精灵
+ja 氷の輪の妖精
+hi बर्फ़ के छल्लों का बौना
+
+it palla di ghiaccio che rotola
+en rolling ball of ice
+es bola de hielo que rueda
+pt bola de gelo que rola
+zh 滚动的冰球
+ja 転がる氷の玉
+hi लुढ़कता बर्फ़ का गोला
+
+it creatura marina col tridente
+en sea creature with a trident
+es criatura marina con tridente
+pt criatura marinha com tridente
+zh 手持三叉戟的海洋生物
+ja 三叉の槍を持つ海の生き物
+hi त्रिशूल वाला समुद्री जीव
+
+# sotto il nome di un eroe chiuso, al posto di colpo e speciale: il pianeta (S13, al massimo 515 pixel)
+it si sblocca battendo il boss di %s
+en unlocks when you beat the boss of %s
+es se desbloquea al vencer al jefe de %s
+pt desbloqueia-se ao vencer o chefe de %s
+zh 击败%s的首领后解锁
+ja %sのボスを倒すと解放
+hi %s के बॉस को हराने पर मिलेगा
+
+# avviso con A su un eroe chiuso: l'eroe e il pianeta (S14, una riga sola da 440 pixel: sta sotto
+# i riquadri dei giocatori)
+it %s si sblocca battendo il boss di %s
+en %s unlocks when you beat the boss of %s
+es %s se desbloquea al vencer al jefe de %s
+pt %s desbloqueia-se ao vencer o chefe de %s
+zh 击败%2$s的首领后解锁%1$s
+ja %2$sのボスを倒すと%1$sが解放
+hi %2$s के बॉस को हराने पर %1$s मिलेगा
+
+# livello dell'eroe, etichetta accanto al nome (B12) e nel riquadro del giocatore (B10, al massimo
+# 49 pixel con il livello 10)
+it LIV. %d
+en LV. %d
+es NIV. %d
+pt NÍV. %d
+zh %d级
+ja Lv.%d
+hi स्तर %d

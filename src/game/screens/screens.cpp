@@ -11,7 +11,7 @@ namespace screens {
 const Screen SCREENS[NSCREENS] = {
   /* SC_TITLE */ { NULL, title_update, title_hud },
   /* SC_MODE  */ { NULL, mode_update, mode_hud },
-  /* SC_MAPS  */ { NULL, maps_update, maps_hud },
+  /* SC_MAPS  */ { maps_enter, maps_update, maps_hud },
   /* SC_CHARS */ { chars_enter, chars_update, chars_hud },
   /* SC_PLAY  */ { NULL, NULL, NULL },
   /* SC_STATS */ { NULL, stats_update, stats_hud },

@@ -779,13 +779,13 @@ void game_reset(Game& g) {
   for (int i = 0; i < MAX_PLAYERS; ++i) {
     memset(&g.pl[i], 0, sizeof(Player));
     g.joined[i] = g.ready[i] = false;
-    g.pick[i] = i % NCHARS;
+    g.pick[i] = g.hero_cur[i] = i % NCHARS;
   }
   g.rng = 0x9E3779B9u;
   g.tick = 0;
   g.loop = 0;
   g.map_idx = 0;
-  g.map_sel = 0;
+  g.map_sel = g.planet_sel = 0;
   g.kills = g.deaths = g.wipes = g.maps_done = g.restarts = 0;
   for (int i = 0; i < MAX_PLAYERS; ++i) {
     g.lives_kept[i] = -1;
@@ -1080,7 +1080,7 @@ static void net_reset_sim(Game& g) {
   for (int i = 0; i < MAX_PLAYERS; ++i) {
     memset(&g.pl[i], 0, sizeof(Player));
     g.joined[i] = g.ready[i] = false;
-    g.pick[i] = i % NCHARS;
+    g.pick[i] = g.hero_cur[i] = i % NCHARS;
     g.lives_kept[i] = -1;
     g.vita_kept[i] = g.stats_kept[i] = false;
     g.kills_kept[i] = g.deaths_kept[i] = 0;
@@ -1106,7 +1106,7 @@ static void net_reset_sim(Game& g) {
   g.pause_owner = g.pause_sel = 0;
   g.paused = g.pause_help = g.pause_gfx = false;
   g.gfx_sel = 0;
-  g.loop = g.map_idx = g.map_sel = 0;
+  g.loop = g.map_idx = g.map_sel = g.planet_sel = 0;
   g.kills = g.deaths = g.wipes = g.maps_done = g.restarts = 0;
   g.boss_seq = 0;
   g.zone = g.phase = g.phase_t = 0;

@@ -67,7 +67,7 @@ CHECK_ARM32 = @if command -v readelf >/dev/null 2>&1; then \
 	  done; fi
 
 TESTS := build/native/test_lang build/native/test_sys build/native/test_netin build/native/test_raster build/native/test_aim \
-         build/native/test_save build/native/test_rules build/native/test_maps build/native/test_boss
+         build/native/test_save build/native/test_rules build/native/test_maps build/native/test_boss build/native/test_menus
 
 .PHONY: all native tools tests console arm32 arm64 pc clang hosts-arm dist test test-gl test-audio test-net test-remote clean
 all: native tools tests
@@ -147,6 +147,18 @@ build/native/test_maps: tests/test_maps.cpp $(GAME_SRC) $(GEN) $(TEST_DEPS)
 build/native/test_boss: tests/test_boss.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN) $(TEST_DEPS)
 	$(CXX) $(TESTFLAGS) -o $@ tests/test_boss.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN) $(TEST_MAIN) -lm -lpthread
 
+# Menu tests (0.6): the nine planets of the map menu and the heroes still to unlock. The game with
+# the campaign maps plus a second planet made of copies of them ("mondo: luna"), to try a planet
+# that has maps but is closed until the boss of the one before is beaten.
+GEN_MENUS := build/gen/maps_menus_data.cpp
+MAPS_LUNA := $(patsubst maps/terra%,build/gen/menus/luna%,$(MAPS))
+$(GEN_MENUS): $(MAPS) tools/embed_maps.sh
+	@mkdir -p build/gen/menus
+	for f in $(MAPS); do sed -e 's/^mondo: terra/mondo: luna/' $$f > build/gen/menus/luna$${f#maps/terra} || exit 1; done
+	sh tools/embed_maps.sh $(MAPS) $(MAPS_LUNA) > $@
+build/native/test_menus: tests/test_menus.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN_MENUS) $(TEST_DEPS)
+	$(CXX) $(TESTFLAGS) -o $@ tests/test_menus.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN_MENUS) $(TEST_MAIN) -lm -lpthread
+
 # Language tests (0.5.3): texts, glyphs, line breaks.
 build/native/test_lang: tests/test_lang.cpp src/engine/lang.cpp src/engine/hud.cpp src/engine/ui.cpp src/game/save.cpp src/platform/plat.cpp $(TEST_DEPS)
 	$(CXX) $(TESTFLAGS) -o $@ tests/test_lang.cpp src/engine/lang.cpp src/engine/hud.cpp src/engine/ui.cpp src/game/save.cpp src/platform/plat.cpp $(TEST_MAIN) -lm -lpthread
@@ -175,6 +187,7 @@ test: native tools tests
 	./build/native/test_rules
 	./build/native/test_maps
 	./build/native/test_boss
+	./build/native/test_menus
 	./build/native/host build/native/pupazzi_libretro.so --frames 120 --quiet
 
 # Sound tests: every effect and every tune in build/wav (levels, peaks, time per frame).

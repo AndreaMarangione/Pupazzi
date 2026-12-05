@@ -424,6 +424,93 @@ void earth(Hud* h, float x, float y) {
   hud_icon(h, HI_EARTH_RING, x, y, A(L1, 0.7f));
 }
 
+// --- the nine planets (0.6) -------------------------------------------------------------------
+// Drawings of tools/make_font.py: every layer is placed from the planet's centre. The round planets
+// share the disc (and, big, shade and highlight) and have up to three layers of their own; Saturn
+// and Uranus have their own globe, between the far half of the rings and the near one.
+namespace {
+
+struct PlanetLook {
+  uint32_t body;
+  int n;                         // layers over the disc
+  int16_t small[3], big[3];      // their drawings, as a badge and big (-1: too fine for the badge)
+  uint32_t rgb[3];
+};
+const PlanetLook LOOK[9] = {
+  { 0x2F6FE0, 0, { -1, -1, -1 }, { -1, -1, -1 }, { 0, 0, 0 } },                                                        // Terra: earth()
+  { 0xC9CED9, 2, { HI_PS_LUNA_A, -1, -1 }, { HI_PB_LUNA_A, HI_PB_LUNA_B, -1 }, { 0x9AA1B2, 0xEEF1F7, 0 } },             // Luna
+  { 0xE5633D, 2, { HI_PS_MARTE_A, HI_PS_MARTE_B, -1 }, { HI_PB_MARTE_A, HI_PB_MARTE_B, -1 }, { 0xB23C2A, 0xFBF1E9, 0 } },      // Marte
+  { 0xF0CD82, 2, { HI_PS_VENERE_A, HI_PS_VENERE_B, -1 }, { HI_PB_VENERE_A, HI_PB_VENERE_B, -1 }, { 0xFBE9BE, 0xD9A152, 0 } },  // Venere
+  { 0xA89A8C, 2, { HI_PS_MERC_A, -1, -1 }, { HI_PB_MERC_A, HI_PB_MERC_B, -1 }, { 0x7E7163, 0xC9BDAE, 0 } },             // Mercurio
+  { 0xEBC08E, 3, { HI_PS_GIOVE_A, -1, HI_PS_GIOVE_C }, { HI_PB_GIOVE_A, HI_PB_GIOVE_B, HI_PB_GIOVE_C }, { 0xB8703F, 0xF8E6C8, 0xD9482E } },   // Giove
+  { 0xEAD38F, 0, { -1, -1, -1 }, { -1, -1, -1 }, { 0xCDAF68, 0xF1E2B8, 0 } },                                           // Saturno: belts, rings
+  { 0x7FD8E8, 0, { -1, -1, -1 }, { -1, -1, -1 }, { 0xB5EEF5, 0xE4FAFC, 0 } },                                           // Urano: belt, ring
+  { 0x3F63E0, 2, { HI_PS_NETT_A, HI_PS_NETT_B, -1 }, { HI_PB_NETT_A, HI_PB_NETT_B, -1 }, { 0x2A3FA8, 0x9DB8FF, 0 } },   // Nettuno
+};
+const uint32_t PLANET_FADE = 0x241236;      // not reachable yet: the colours go 55% of the way to this plum
+const uint32_t PLANET_SHADE = 0x4D1A0A28u, PLANET_LIGHT = 0x59FFFFFFu;   // night side (30%) and highlight (35%)
+
+inline uint32_t faded(uint32_t rgb, bool dim) { return O(dim ? mix(rgb, PLANET_FADE, 0.55f) : rgb); }
+
+// Saturn (w = 6) or Uranus (7): far half of the rings, globe with its belts, near half.
+void ringed(Hud* h, float cx, float cy, int w, bool big, bool dim) {
+  const PlanetLook& L = LOOK[w];
+  const bool sat = w == 6;
+  const int ring = big ? (sat ? HI_PB_SAT_RING : HI_PB_URA_RING) : (sat ? HI_PS_SAT_RING : HI_PS_URA_RING);
+  const int ring_f = big ? (sat ? HI_PB_SAT_RING_F : HI_PB_URA_RING_F) : (sat ? HI_PS_SAT_RING_F : HI_PS_URA_RING_F);
+  const int disc = big ? (sat ? HI_PB_SAT_DISC : HI_PB_URA_DISC) : (sat ? HI_PS_SAT_DISC : HI_PS_URA_DISC);
+  const int band = big ? (sat ? HI_PB_SAT_BAND : HI_PB_URA_BAND) : (sat ? HI_PS_SAT_BAND : HI_PS_URA_BAND);
+  hud_icon(h, ring, cx, cy, faded(L.rgb[1], dim));
+  hud_icon(h, disc, cx, cy, faded(L.body, dim));
+  hud_icon(h, band, cx, cy, faded(L.rgb[0], dim));
+  if (big) hud_icon(h, sat ? HI_PB_SAT_SHADE : HI_PB_URA_SHADE, cx, cy, PLANET_SHADE);
+  hud_icon(h, ring_f, cx, cy, faded(L.rgb[1], dim));
+}
+
+}  // namespace
+
+uint32_t planet_color(int w) { return LOOK[w >= 0 && w < 9 ? w : 0].body; }
+
+void planet_badge(Hud* h, float x, float y, int w, bool dim) {
+  if (w < 0 || w > 8) w = 0;
+  x = floorf(x + 0.5f);
+  y = floorf(y + 0.5f);
+  const float cx = x + 13.0f, cy = y + 13.0f;
+  if (w == 0) {
+    hud_icon(h, HI_EARTH_SEA, x, y, faded(0x2F6FE0, dim));
+    hud_icon(h, HI_EARTH_LAND, x, y, faded(0x3FC04A, dim));
+  } else if (w == 6 || w == 7) {
+    ringed(h, cx, cy, w, false, dim);
+  } else {
+    const PlanetLook& L = LOOK[w];
+    hud_icon(h, HI_PS_DISC, cx, cy, faded(L.body, dim));
+    for (int k = 0; k < L.n; ++k)
+      if (L.small[k] >= 0) hud_icon(h, L.small[k], cx, cy, faded(L.rgb[k], dim));
+  }
+  hud_icon(h, HI_EARTH_RING, x, y, dim ? O(mix(L1, PLANET_FADE, 0.72f)) : A(L1, 0.7f));
+}
+
+void planet_big(Hud* h, float cx, float cy, int w) {
+  if (w < 1 || w > 8) return;
+  cx = floorf(cx + 0.5f);
+  cy = floorf(cy + 0.5f);
+  const PlanetLook& L = LOOK[w];
+  const float r = w == 6 ? 36.0f : (w == 7 ? 38.0f : 50.0f);
+  hud_ellipse(h, cx, cy, r + 2.0f, r + 2.0f, A(L.body, 0.30f), 12.0f);     // halo
+  if (w == 6 || w == 7) {
+    ringed(h, cx, cy, w, true, false);
+    return;
+  }
+  hud_icon(h, HI_PB_DISC, cx, cy, O(L.body));
+  for (int k = 0; k < L.n; ++k) hud_icon(h, L.big[k], cx, cy, O(L.rgb[k]));
+  hud_icon(h, HI_PB_SHADE, cx, cy, PLANET_SHADE);
+  hud_icon(h, HI_PB_LIGHT, cx, cy, PLANET_LIGHT);
+}
+
+void lock(Hud* h, float x, float y, bool big, uint32_t color) {
+  hud_icon(h, big ? HI_LOCK24 : HI_LOCK14, x, y, (color >> 24) ? color : O(color));
+}
+
 void globe(Hud* h, float cx, float cy, uint32_t color) {
   const uint32_t c = (color >> 24) ? color : O(color);
   hud_ring(h, cx, cy, 7.5f, 7.5f, 1.5f, c);
