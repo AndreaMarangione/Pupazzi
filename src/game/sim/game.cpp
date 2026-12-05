@@ -908,6 +908,10 @@ void game_request_quit(Game& g) { g.session.quit = true; }
 bool game_player_active(Game& g, int i) { return i >= 0 && i < MAX_PLAYERS && g.pl[i].active; }
 uint32_t game_player_rgb(int i) { return PLAYER_RGB[i >= 0 && i < MAX_PLAYERS ? i : MAX_PLAYERS]; }
 
+// Hero levels (0.6). Placeholders until the levels are in: everyone at level 1, no experience.
+int hero_level(const Game& g, int ch) { (void)g; (void)ch; return 1; }
+void xp_add(Game& g, int amount) { (void)g; (void)amount; }
+
 uint64_t game_state_hash(Game& g) {
   uint64_t h = 1469598103934665603ull;
   auto mix = [&](const void* p, size_t n) {
@@ -974,6 +978,10 @@ uint64_t game_state_hash(Game& g) {
     const float gf[2] = { g.L.gates[i].open, g.L.gates[i].vel };
     mix(gf, sizeof(gf));
   }
+  // --- 0.6: zone tasks and mini-boss: their state goes into the hash here ---
+
+  // --- 0.6: hero levels in use, experience of the attempt, loose power-ups: here ---
+
   // The explorer of the capsule.
   const uint8_t pf = g.explorer_free;
   mix(&pf, 1);

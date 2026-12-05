@@ -3,11 +3,13 @@
 # comune.sh with the system compiler (gcc), clang, the PC core (zig) and the console cores (ARM 32
 # and 64 bit, run with qemu). Compares the game hash of every frame.
 #   tools/verifica/stessa_partita.sh [OUT]      (default build/verifica/stessa_partita)
+#   VARIANTI="clang pc" ...                     only some (default: clang pc arm32 arm64)
 # Needs: clang++, ziglang 0.16.0 (make dist), qemu-user, libc6-armhf-cross, libc6-arm64-cross.
 . "$(dirname "$0")/comune.sh"
 OUT=${1:-$ROOT/build/verifica/stessa_partita}
 SYS32=${SYS32:-/usr/arm-linux-gnueabihf}; SYS64=${SYS64:-/usr/aarch64-linux-gnu}
 cd "$ROOT" || exit 2
+VARIANTI=${VARIANTI:-clang pc arm32 arm64}
 make -s native tools clang pc console hosts-arm > /dev/null || { echo "ERRORE: build"; exit 2; }
 fail=0
 scenari | while IFS='|' read -r name frames envs in; do
@@ -17,7 +19,7 @@ scenari | while IFS='|' read -r name frames envs in; do
   n=$(wc -l < "$OUT/$name/gcc.tr")
   echo "$name: $n fotogrammi, ultimo: $(tail -n 1 "$OUT/$name/gcc.tr")"
   [ "$n" -eq "$frames" ] || { echo "  ERRORE: gcc ha fatto $n fotogrammi su $frames"; echo x >> "$OUT/falliti"; }
-  for v in clang pc arm32 arm64; do
+  for v in $VARIANTI; do
     case $v in
       clang) run="$ROOT/build/native/host"; core="$ROOT/build/clang/pupazzi_libretro.so" ;;
       pc)    run="$ROOT/build/native/host"; core="$ROOT/build/pc/pupazzi_libretro.so" ;;

@@ -517,6 +517,20 @@ struct Game {
   bool giro_done;               // the round has been checked (end of the arena)
   bool giro_up;                 // next round opened (the planet's stars start again from zero)
   int giro_stars, giro_was;     // stars of the planet in the round just finished; that round
+  // --- 0.6: zone tasks and mini-boss -----------------------------------------------------------
+  // One zone of every map has a task instead of "clear the zone" (destroy the targets the monsters
+  // come from, hold out for a while, escort the cart) and the last zone ends with a mini-boss.
+  // State of the task and of the mini-boss of the current zone: fields below this comment.
+
+  // --- 0.6: hero levels, level cards, power-ups dropped by the monsters -------------------------
+  // Every hero has a level (1-10) from the experience saved in the game being played; the levels
+  // are read when the map starts and do not change during it. Experience earned by the team in
+  // this attempt, levels in use, loose power-ups: fields below this comment.
+
+  // --- 0.6: menus --------------------------------------------------------------------------------
+  // Planet under the cursor in SCEGLI LA MAPPA and whatever else the new menus need: fields below
+  // this comment.
+
   GameSession session;          // keep it last: game_init clears everything before it
 };
 
@@ -607,6 +621,13 @@ int map_in_world(int i);          // position of map i in its planet (0 = the fi
 bool map_unlocked(int i);         // can map i be played?
 int star_count(uint8_t s);        // how many stars in a SAVE_STAR_* mask
 extern const char* const WORLD_NAMES[NWORLDS];   // "TERRA", "LUNA"...
+// --- hero levels (0.6) ---
+// Level of hero ch (CH_*) in the game being played, from 1 to HERO_LEVEL_MAX: fixed for the whole map.
+const int HERO_LEVEL_MAX = 10;
+int hero_level(const Game& g, int ch);
+// Experience earned by the team (every hero in play gets it when the attempt ends).
+const int XP_MINIBOSS = 100, XP_BOSS = 300, XP_MAP = 100, XP_STAR = 30;
+void xp_add(Game& g, int amount);
 // --- player.cpp ---
 void player_join(Game& g, int i, int ch, bool mid_game);
 void player_leave(Game& g, int i);

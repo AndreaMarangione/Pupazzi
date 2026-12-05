@@ -2994,3 +2994,21 @@ pt CARREGADO!
 zh 充能！
 ja チャージ！
 hi चार्ज!
+
+
+# === 0.6: compiti nelle zone e mini-boss ========================================================
+# Messaggi dei compiti (abbatti, resisti, scorta), riga del compito in alto, nomi dei mini-boss.
+# I testi di questa parte vanno qui sotto, prima della sezione dopo.
+
+
+
+# === 0.6: livelli degli eroi, carte di livello, bonus dai mostri ================================
+# Esperienza e livelli a fine mappa e in CHI GIOCA?, le dodici carte di livello.
+# I testi di questa parte vanno qui sotto, prima della sezione dopo.
+
+
+
+# === 0.6: menu dei pianeti, eroi da sbloccare ===================================================
+# SCEGLI LA MAPPA con i nove pianeti, eroi chiusi in CHI GIOCA?.
+# I testi di questa parte vanno qui sotto.
+
