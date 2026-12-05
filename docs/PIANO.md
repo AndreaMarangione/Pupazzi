@@ -76,6 +76,27 @@ rete valgono i livelli di chi ha creato la partita.
 dicono IN ARRIVO, quelli chiusi quale boss battere. **Eroi da sbloccare**: in CHI GIOCA? dopo i
 quattro eroi compaiono, chiusi, Lesto, Nembo, Anello, Rotolo e Marea con il pianeta che li sblocca.
 
+## Progetto della 0.7 (bozza, da rifinire quando la 0.6 è su main)
+
+**Prima il registro dei pianeti** (stesso gioco, verificato con `riferimento.sh`): una tabella dei
+mostri (nome, parole per le mappe, pianeta, valori, funzione di aggiornamento), un'interfaccia per i
+boss (inizio, passo, stato proprio in un'area generica), una tabella dei pianeti (gravità, elemento,
+musiche, eroe). Un file per pianeta nelle regole (`sim/worlds/terra.cpp`, `luna.cpp`...), uno nella
+vista (modelli e pose), uno per gli stili delle mappe: così più lavori in parallelo non si toccano. I
+giocatori automatici ragionano sulle proprietà dei mostri (vicino/lontano, segni a terra), non sul
+tipo. Per ogni pianeta, prima un commit di "contratto" (identificativi, nomi, stile, file delle
+mappe, suoni), poi i lavori in parallelo: regole e prove; modelli e stile; mappe; musiche ed effetti.
+
+**Luna.** Gravità 0,4: salti alti (circa 2,5 m) e lunghi (fino a 8 m); i muri restano
+invalicabili, i crepacci (caselle `O`, disegnati come crateri profondi) si saltano. Mappe: Mare
+della Tranquillità (la vecchia sonda e la bandiera), I crateri (crepacci da saltare), Il lato
+nascosto (buio, cristalli luminosi), arena La tana del verme. Mostri: pulci lunari (sciame: saltano,
+passano i crepacci), talpa dei crateri (corridore: viaggia sottoterra e sbuca dove segna), sputasassi
+(lanciatore: sassi lenti ad arco alto), golem di regolite (grosso: pestone con un'onda ad anello da
+saltare). Boss: il verme dei crateri (esce dai crateri dell'arena, sputa sassi, si tuffa e riemerge
+sotto gli eroi; vulnerabile quando è fuori). Compiti: antenne aliene da abbattere, resistere,
+scortare il rover. Mini-boss: pulce regina, talpa gigante, golem antico.
+
 ## Diario
 
 - 5/12/2026: piano approvato. Verifiche automatiche rimesse nel repository (`tools/verifica/`).
