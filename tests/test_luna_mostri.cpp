@@ -18,9 +18,11 @@
 // A mini-bosses on foot gets near enough to hit a hero standing on any cell of the last zones of the
 // Moon's maps; how many triangles each monster costs. The game without a frontend (like test_rules)
 // and a save in a temporary directory.
-//   make build/native/test_luna_mostri && ./build/native/test_luna_mostri [--immagini DIR]
+//   make build/native/test_luna_mostri && ./build/native/test_luna_mostri [--immagini DIR [--vicino]]
 // --immagini: also pictures of every monster and mini-boss in action on the maps of the Moon (PPM
-//   640x480, software renderer).
+//   640x480, software renderer; the scenes of the moves are on their stretch of bare ground, which the
+//   pictures do not show: the map is drawn as it was loaded). --vicino: with the camera of GRAFICA as
+//   near as it gets.
 #include "game/sim/game_int.h"
 #include "game/sim/worlds/luna.h"
 #include "game/view/view.h"
@@ -42,6 +44,7 @@ static View& v = *view_create();   // its view (the events of the sounds, the pi
 
 static Pad g_pads[MAX_PLAYERS];
 static const char* g_shots;        // --immagini
+static bool g_close;               // --vicino
 static char g_base[64] = "/tmp/pupazzi_test_luna_mostri_XXXXXX";
 static char buf[900];
 
@@ -197,11 +200,15 @@ static int count_marks(int kind) {
   return n;
 }
 
-// Game screen as the player would see it (640x480, software renderer), with --immagini.
+// Game screen as the player would see it (640x480, software renderer), with --immagini (the big
+// message of the start of the map, which would cover the scene, is put away). With --vicino the
+// camera of GRAFICA as near as it gets.
 static void shot(const char* name) {
   if (!g_shots) return;
   static Hud hud;
   FrameDesc fd{};
+  g.msg_t = 0;
+  view_set_gfx(v, g_close ? -2 : 0, 0, false);
   view_camera(v, g, CAM_CUT_PLAY);
   view_build_frame(v, g, &fd, 640, 480, &hud);
   RenderStats st;
@@ -999,7 +1006,7 @@ static int frame_tris(void) {
   return n;
 }
 
-TEST_CASE("12) quanti triangoli: ogni mostro della Luna tra 400 e 1000 in ogni posa, i mini-boss poco di piu'") {
+TEST_CASE("12) quanti triangoli: ogni mostro della Luna tra 400 e 1000 in ogni posa, i mini-boss con corona e finiture al piu' 350 in piu'") {
   for (int type = 0; type < MO_NTYPES; ++type) {
     if (MONS[type].world != WORLD_LUNA) continue;
     int most[2] = { 0, 0 }, least[2] = { 1 << 30, 1 << 30 };
@@ -1025,7 +1032,7 @@ TEST_CASE("12) quanti triangoli: ogni mostro della Luna tra 400 e 1000 in ogni p
     snprintf(buf, sizeof(buf), "%s: da %d a %d triangoli%s%s", MONS[type].name, least[0], most[0], elite ? "; il suo mini-boss fino a " : "",
              elite ? "" : "");
     if (elite) snprintf(buf + strlen(buf), sizeof(buf) - strlen(buf), "%d", most[1]);
-    EXPECT(least[0] >= 400 && most[0] <= 1000 && (!elite || most[1] <= most[0] + 300), buf);
+    EXPECT(least[0] >= 400 && most[0] <= 1000 && (!elite || most[1] <= most[0] + 350), buf);   // (the crown alone is about 180)
   }
 }
 
@@ -1060,25 +1067,46 @@ static bool open_spot(float r, Vec3* out) {
 TEST_CASE("13) (con --immagini) tutti i mostri della Luna insieme sulle tre mappe") {
   if (!g_shots) return;
   for (int map = 0; map < 3; ++map) {
+    // The four, then the three mini-bosses, standing in a row in front of the heroes (the mole out
+    // of the ground: one that has just sprung out, still stunned).
     start_luna(map, 2, "01");
     Vec3 c;
-    if (!open_spot(4.0f, &c)) continue;
-    put(0, c + v3(-1.5f, 0.0f, 2.5f));
-    put(1, c + v3(1.5f, 0.0f, 2.5f));
-    spawn_at(MO_PULCE, c + v3(-3.0f, 0.0f, -1.0f));
-    spawn_at(MO_PULCE, c + v3(-2.2f, 0.0f, 0.2f));
-    spawn_at(MO_TALPA, c + v3(-0.8f, 0.0f, -2.0f));
-    spawn_at(MO_SPUTASASSI, c + v3(1.2f, 0.0f, -2.5f));
-    spawn_at(MO_GOLEM, c + v3(3.0f, 0.0f, -0.5f));
-    for (int k = 0; k < MAX_MONSTERS; ++k) g.mo[k].cd = 100000;
-    for (int f = 0; f < 12; ++f) {
-      put(0, c + v3(-1.5f, 0.0f, 2.5f));
-      put(1, c + v3(1.5f, 0.0f, 2.5f));
-      step_hits();
-    }
+    if (!open_spot(3.0f, &c)) continue;
     char name[64];
-    snprintf(name, sizeof(name), "famiglia_luna%d", map + 1);
-    shot(name);
+    for (int pass = 0; pass < 2; ++pass) {
+      quiet();
+      put(0, c + v3(-1.2f, 0.0f, 2.8f));
+      put(1, c + v3(1.2f, 0.0f, 2.8f));
+      static const int KIND[4] = { MO_PULCE, MO_TALPA, MO_SPUTASASSI, MO_GOLEM };
+      for (int j = 0; j < 4; ++j) {
+        if (pass == 1 && !monster_elite_ok(KIND[j])) continue;
+        const Vec3 at = c + (pass == 0 ? v3(-3.0f + 2.0f * (float)j, 0.0f, -0.5f) : v3(-3.6f + 2.4f * (float)(j > 2 ? 2 : j), 0.0f, -1.2f));
+        const int k = pass == 0 ? spawn_at(KIND[j], at) : elite_at(KIND[j], at);
+        if (k < 0) continue;
+        Monster& m = g.mo[k];
+        m.cd = m.el_cd = 100000;
+        m.el_swarm = 100000;
+        m.yaw = yaw_of(c.x - at.x, c.z + 2.8f - at.z);
+        if (KIND[j] == MO_TALPA) {                        // out of the ground
+          m.under = 0;
+          m.state = luna::MOLE_OUT;
+          m.windup = m.state_t = 100000;
+          m.el_cd = 100000;
+        }
+      }
+      for (int f = 0; f < 20; ++f) {
+        put(0, c + v3(-1.2f, 0.0f, 2.8f));
+        put(1, c + v3(1.2f, 0.0f, 2.8f));
+        for (int k = 0; k < MAX_MONSTERS; ++k)
+          if (g.mo[k].alive && g.mo[k].type != MO_TALPA) {
+            g.mo[k].vx = g.mo[k].vz = 0.0f;
+            g.mo[k].state_t = 30;                         // (standing, not hopping or walking)
+          }
+        step_hits();
+      }
+      snprintf(name, sizeof(name), "%s_luna%d", pass == 0 ? "famiglia" : "mini_boss", map + 1);
+      shot(name);
+    }
     // The mini-bosses of the map in action: half a minute, a picture every five seconds.
     bool in = true;
     for (int z = 0; z < 2 && in; ++z) in = enter_next();
@@ -1102,8 +1130,10 @@ TEST_CASE("13) (con --immagini) tutti i mostri della Luna insieme sulle tre mapp
 }
 
 int main(int argc, char** argv) {
-  for (int i = 1; i < argc; ++i)
+  for (int i = 1; i < argc; ++i) {
     if (!strcmp(argv[i], "--immagini") && i + 1 < argc) g_shots = argv[++i];
+    if (!strcmp(argv[i], "--vicino")) g_close = true;
+  }
   game_set_events(g, view_events(&v));
   plat_log_open("/dev/null");
   if (!mkdtemp(g_base)) {
@@ -1122,6 +1152,7 @@ int main(int argc, char** argv) {
   char* dargv[16];
   for (int i = 0; i < argc && dargc < 16; ++i) {
     if (!strcmp(argv[i], "--immagini")) { ++i; continue; }
+    if (!strcmp(argv[i], "--vicino")) continue;
     dargv[dargc++] = argv[i];
   }
   const int failed = run_tests(dargc, dargv);

@@ -11,11 +11,12 @@ const MonsterLook MONSTER_LOOKS[] = {   // (one row less or more than MO_NTYPES:
   { build_archer,   0,                    draw_archer,    1.7f,  24.0f, 1,      0 },   // MO_ARCIERE
   { build_scarab,   build_scarab_elite,   draw_scarab,    0.6f,  24.0f, 0,      0 },   // MO_SCARABEO (golden scarab)
   { build_warrior,  build_warrior_elite,  draw_warrior,   2.15f, 40.0f, 2,      2 },   // MO_GUERRIERO (terracotta general)
-  // The Moon (0.7). PLACEHOLDER rows (slice L1): L1 sets its own values.
-  { build_flea,     build_flea_elite,     draw_flea,      0.6f,  20.0f, 0,      0 },   // MO_PULCE (queen flea)
+  // The Moon (0.7): the flea flies (its bar follows its hops), the spitter's eyes stand on stalks; the
+  // queen flea calls on a timer, the giant mole at half health, the ancient golem at 2/3 and 1/3.
+  { build_flea,     build_flea_elite,     draw_flea,      0.75f, 20.0f, 0,      0 },   // MO_PULCE (queen flea)
   { build_mole,     build_mole_elite,     draw_mole,      0.85f, 24.0f, 1,      1 },   // MO_TALPA (giant mole)
-  { build_spitter,  0,                    draw_spitter,   1.0f,  24.0f, 1,      0 },   // MO_SPUTASASSI
-  { build_golem,    build_golem_elite,    draw_golem,     2.1f,  40.0f, 2,      2 },   // MO_GOLEM (ancient golem)
+  { build_spitter,  0,                    draw_spitter,   1.1f,  24.0f, 1,      0 },   // MO_SPUTASASSI
+  { build_golem,    build_golem_elite,    draw_golem,     2.05f, 40.0f, 2,      2 },   // MO_GOLEM (ancient golem)
 };
 
 const BossLook BOSS_LOOKS[] = {
