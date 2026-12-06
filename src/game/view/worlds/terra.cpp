@@ -870,7 +870,8 @@ void draw_warrior(const Game& g, const Monster& m, int k, uint8_t flash, float r
 // --- boss: poses ---------------------------------------------------------------------------
 
 // Pose of the giant Gladiator, computed only from its state (walk, action in progress, roar,
-// defeat).
+// defeat). In an anonymous namespace like the other types of this file: only this file sees it.
+namespace {
 struct BossPose {
   float lean, twist, drop;      // torso forward/back (on the feet), turned, lowered (m)
   float arm_r, arm_l;           // sword arm and shield arm (like the characters: -pi/2 forward)
@@ -884,6 +885,7 @@ struct BossPose {
   bool javelin;                 // javelin in hand
   bool stars;                   // stunned: little stars around the helmet
 };
+}  // namespace
 
 const float BOSS_ACT_THROW = 30.0f;            // "standard" frame of the javelin throw
 const float BOSS_REST_R = -0.35f, BOSS_REST_L = -0.8f, BOSS_REST_ROLL_L = -0.3f, BOSS_REST_WRIST = 0.55f;
