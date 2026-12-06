@@ -866,10 +866,10 @@ bool glr_init(glr_get_proc_t get_proc) {
   const char* version = (const char*)gl.GetString(GL_VERSION);
   snprintf(g_info, sizeof(g_info), "%s | %s", renderer ? renderer : "?", version ? version : "?");
   plat_log("GL: vendor=%s renderer=%s version=%s", vendor ? vendor : "?", renderer ? renderer : "?", version ? version : "?");
+  GLint max_tex = 0;
   {
     // Information useful for future choices (formats, extensions): only in the log.
     const char* glsl = (const char*)gl.GetString(GL_SHADING_LANGUAGE_VERSION);
-    GLint max_tex = 0;
     gl.GetIntegerv(GL_MAX_TEXTURE_SIZE, &max_tex);
     plat_log("GL: glsl=%s, texture massima %d", glsl ? glsl : "?", (int)max_tex);
     GLint na = 0;
@@ -923,8 +923,15 @@ bool glr_init(glr_get_proc_t get_proc) {
   // block for rectangles. Linear filter: at 640x480 the glyphs fall pixel for pixel and come out
   // identical to the software renderer; at other resolutions (GRAFICA, 0.5.6) and with the TV
   // margin they stay smooth.
+  // 0.7: the atlas is 2048 wide and as tall as the texts need, a multiple of 64 rows (make_font.py):
+  // a texture that is not a power of two, which OpenGL ES 2 allows only with CLAMP_TO_EDGE and
+  // without mipmaps, as here. A GPU whose largest texture is smaller would draw no text: the log
+  // says so clearly.
   int aw = 0, ah = 0;
   const uint8_t* atlas = hud_atlas(&aw, &ah);
+  if (max_tex > 0 && (aw > max_tex || ah > max_tex))
+    plat_log("GL: ERRORE: l'atlante dei caratteri e' %dx%d, oltre la texture massima della GPU (%d): niente scritte", aw, ah,
+             (int)max_tex);
   hud_solid_uv(&SOLID_U, &SOLID_V);
   gl.GenTextures(1, &g_tex_font);
   gl.ActiveTexture(GL_TEXTURE0);
