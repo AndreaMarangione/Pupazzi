@@ -331,7 +331,9 @@ struct Delayed { int frame, id; float pan; };
 
 // mode: 0 music and sound effects (at 7 and 8), 1 music only, 2 effects only; same request sequence each time
 static Buf run_battle(int mode, Timing* tmp, int* nplays, int song = MUS_PIRAMIDI) {
-  audio_reset();
+  // From the state of a console just switched on, like the tunes of case 3: what is measured here must
+  // not depend on the cases run before (the noise of the drums comes from the engine's random numbers).
+  audio_init(RATE);
   silence(RATE);
   audio_set_volume(mode == 2 ? 0 : 7, mode == 1 ? 0 : 8);
   audio_clear_stats();
@@ -458,8 +460,8 @@ TEST_CASE("4) battaglia affollata: 60 s, le piramidi, 4 giocatori (ASTRO, MOCHI,
   free(b.s);
   // the other maps: the same battle with their music, against the same sound effects
   printf("bilanciamento delle altre mappe (musica da sola, LU sotto gli effetti):");
-  const int other[3] = { MUS_CHICHENITZA, MUS_MURAGLIA, MUS_COLOSSEO };
-  for (int k = 0; k < 3; ++k) {
+  const int other[] = { MUS_CHICHENITZA, MUS_MURAGLIA, MUS_COLOSSEO, MUS_TRANQUILLITA, MUS_CRATERI, MUS_LATO_NASCOSTO, MUS_TANA };
+  for (int k = 0; k < (int)(sizeof(other) / sizeof(other[0])); ++k) {
     Buf bo = run_battle(1, &tm2, &p2, other[k]);
     const double lo = loudness(bo);
     printf(" %s %.1f LUFS (%.1f)", audio_music_name(other[k]), lo, ls - lo);
