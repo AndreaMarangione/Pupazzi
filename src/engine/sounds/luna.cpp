@@ -179,7 +179,7 @@ static void song_tranquillita(SongSrc& s) {
   // on the backbeat), break (only the bell and the stars), A'' (theremin with the bell an octave above, ending on
   // the turnaround to A). 40 bars, loop from bar 5.
   src_defaults(s);
-  s.name = "tranquillita"; s.bpm = 104.0f; s.swing = 0.5f; s.loop = 4; s.key = 2; s.mode = M_MAJ; s.gain = 0.8f;
+  s.name = "tranquillita"; s.bpm = 104.0f; s.swing = 0.5f; s.loop = 4; s.key = 2; s.mode = M_MAJ; s.gain = 0.765f;
   s.chords =
     "Dmaj7 | E/D | Dmaj7 | E/D |"
     "D | E/D | Bm7 | Gmaj7 | D/F# | Em7 | Gmaj7 A | D |"
@@ -259,7 +259,7 @@ static void song_crateri(SongSrc& s) {
   // glass, the snare in half time), break (toms bouncing, the marimba hopping), A'' (lead in thirds, handclaps).
   // 40 bars, loop from bar 5.
   src_defaults(s);
-  s.name = "crateri"; s.bpm = 120.0f; s.swing = 0.58f; s.loop = 4; s.key = 7; s.mode = M_MIX; s.gain = 0.8f;
+  s.name = "crateri"; s.bpm = 120.0f; s.swing = 0.58f; s.loop = 4; s.key = 7; s.mode = M_MIX; s.gain = 0.75f;
   s.chords =
     "G | F | C | D7 |"
     "G | G7 | F | C | G | Em | Am D | G |"
@@ -345,7 +345,7 @@ static void song_lato_nascosto(SongSrc& s) {
   // two parts over F-Em-F-Em, deeper down), break (the crystals alone), A'' (lead with the choir in thirds; the
   // B7 at the end leads back to A). 40 bars, loop from bar 5.
   src_defaults(s);
-  s.name = "lato_nascosto"; s.bpm = 108.0f; s.swing = 0.5f; s.loop = 4; s.key = 4; s.mode = M_MIN; s.gain = 0.8f;
+  s.name = "lato_nascosto"; s.bpm = 108.0f; s.swing = 0.5f; s.loop = 4; s.key = 4; s.mode = M_MIN; s.gain = 0.71f;
   s.chords =
     "Em7 | Fmaj7 | Em7 | Fmaj7 |"
     "Em7 | Cmaj7 | Am7 | Bm7 | Em7 | Cmaj7 | Am7 | B7sus4 B7 |"
@@ -461,16 +461,16 @@ static void song_tana(SongSrc& s) {
     "D5:6 Bb4:2 F5:6 D5:2 |"
     "!G4:3 C5:3 Eb5:2 D5:3 C5:3 G4:2 | !Ab4:3 Db5:3 F5:2 Ab5:4 G5:2 F5:2 | !Eb5:3 C5:3 Ab4:2 C5:3 Eb5:3 Ab5:2 |"
     "G5:4 F5:2 D5:2 B4:4 G4:4 |";
-  s.tc[T_LEAD] = tcfg(I_LEAD_BOSS, 0.36f, 0.0f, 0.18f, 0.85f, 0);
-  s.tc[T_HARM] = tcfg(I_LEAD_BOSS, 0.2f, -0.25f, 0.15f, 0.85f, 0);
+  s.tc[T_LEAD] = tcfg(I_LEAD_BOSS, 0.5f, 0.0f, 0.18f, 0.85f, 0);
+  s.tc[T_HARM] = tcfg(I_LEAD_BOSS, 0.26f, -0.25f, 0.15f, 0.85f, 0);
   s.harm = ".... ........ ffffffff tttttttt .... oooooooo";
-  s.tc[T_BASS] = tcfg(I_BASS_BOSS, 0.3f, 0.0f, 0.0f, 0.8f, 36);
+  s.tc[T_BASS] = tcfg(I_BASS_BOSS, 0.36f, 0.0f, 0.0f, 0.8f, 36);
   s.pat[0][0] = "1.1. 8.1. 1.1. 8.1.";      // eighths, with the octave
   s.pat[0][1] = "1.11 1.11 1.11 1.11";      // the gallop: the worm's heartbeat
   s.pat[0][2] = "1.1. 1.1. 1.1. 5.8.";
   s.pat[0][3] = "1.1. 3.3. 5.5. 7.7.";      // up the G7
   s.arr[0] = "bbbb aaaaaaaa aaaaaaaa cccccccd bbbb aaaaaaaa";
-  s.tc[T_CHORD] = tcfg(I_STAB, 0.2f, 0.25f, 0.12f, 0.5f, 55);
+  s.tc[T_CHORD] = tcfg(I_STAB, 0.16f, 0.25f, 0.12f, 0.5f, 55);
   s.pat[1][0] = "x..x ..x. x..x ..x.";      // dry, off the beat
   s.pat[1][1] = "x... x... x... x...";
   s.arr[1] = ".... ........ aaaaaaaa bbbbbbbb .... aaaaaaaa";
@@ -480,9 +480,9 @@ static void song_tana(SongSrc& s) {
   s.tc[T_ARP] = tcfg(I_ARP, 0.2f, 0.3f, 0.25f, 0.6f, 60);
   s.pat[3][0] = "0120 1201 2012 0120";      // in threes against the fours
   s.arr[3] = ".... ........ ........ aaaaaaaa .... aaaaaaaa";
-  // kick, snare, hi-hat, open hi-hat, cymbal, timpani (C, G, D flat), handclaps
-  const int dk[ND] = { I_KICK, I_SNARE, I_HAT, I_OHAT, I_CRASH, I_TIMPANI, I_CLAP };
-  const float dv[ND] = { 0.55f, 0.45f, 0.11f, 0.09f, 0.2f, 0.42f, 0.28f };
+  // kick, snare drum, hi-hat, open hi-hat, cymbal, timpani (C, G, D flat), handclaps
+  const int dk[ND] = { I_KICK, I_SNARE_MIL, I_HAT, I_OHAT, I_CRASH, I_TIMPANI, I_CLAP };
+  const float dv[ND] = { 0.48f, 0.38f, 0.07f, 0.07f, 0.17f, 0.36f, 0.25f };
   const float dp[ND] = { 0.0f, 0.05f, 0.28f, 0.28f, -0.22f, -0.05f, -0.12f };
   memcpy(s.dk, dk, sizeof(dk)); memcpy(s.dvol, dv, sizeof(dv)); memcpy(s.dpan, dp, sizeof(dp));
   s.choke = true;
