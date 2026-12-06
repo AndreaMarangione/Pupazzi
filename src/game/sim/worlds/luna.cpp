@@ -172,9 +172,10 @@ struct Pounce {
   float wave_k;
   int land;
 };
-// Flea: hops of 0.59 s on the Moon, 0.38 m high, 2.7 m long; the pounce 0.89 s, 0.86 m high.
+// Flea: hops of 0.59 s on the Moon, 0.38 m high, 2.7 m long; the pounce 0.89 s, 0.86 m high. Its circle is wider
+// than the ring of a hero (0.5 m), so that one is not taken for the other.
 const FleaKind FLEA_K = { 0.42f, 2.6f, 2.5f, 6 };
-const Pounce FLEA_P = { 27, 3.9f, 0.6f, 1.0f, 0.0f, 0, 0.0f, 24 };
+const Pounce FLEA_P = { 27, 3.9f, 0.8f, 1.0f, 0.0f, 0, 0.0f, 24 };
 // Queen flea: bigger hops and pounces; the great leap (EM_LEAP) 1.36 s in the air, 2 m above its hops,
 // at a hero 3.5 to 11 m away, every 6 seconds or so: the circle of 2 m and a wave of 4.5 m.
 const FleaKind QUEEN_K = { 0.8f, 3.0f, 3.2f, 10 };

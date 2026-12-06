@@ -385,7 +385,7 @@ TEST_CASE("4) pulce lunare: si acquatta e segna dove atterra; chi resta li' pren
   const float dmg = MONS[MO_PULCE].dmg * diff_dmg(g);
   snprintf(buf, sizeof(buf), "accanto all'eroe si acquatta (stato %d) e segna il cerchio di %.2f m sull'eroe (a %.2f m), fermo; il balzo arriva dopo %d "
            "fotogrammi: %.1f di danno (%.1f), una volta sola", a.state, (double)a.r, (double)a.off, a.hit_after, (double)a.dmg, (double)dmg);
-  EXPECT(a.mark_at >= 0 && a.state == luna::FLEA_CROUCH && a.still && fabsf(a.r - 0.6f) < 0.01f && a.off < 0.05f && a.hit_after >= 70 &&
+  EXPECT(a.mark_at >= 0 && a.state == luna::FLEA_CROUCH && a.still && fabsf(a.r - 0.8f) < 0.01f && a.off < 0.05f && a.hit_after >= 70 &&
              a.hit_after <= 90 && fabsf(a.dmg - dmg) < 0.01f,
          buf);
   const Pounced b = flea_scene(true);

@@ -180,7 +180,7 @@ void build_spitter(void) {
 
 // GOLEM DI REGOLITE (the big one): a two-metre heap of dark slate rocks held together by glowing
 // cracks: a massive chest with paler rocks on the shoulders, a small head sunk between them with two
-// glowing eyes, a glowing crack down the chest; arms and short legs separate (it lifts a foot to stomp).
+// glowing eyes, a glowing forked crack on the chest; arms and short legs separate (it lifts a foot to stomp).
 // From above: a dark block with two pale shoulder rocks and the glow. The boulder of the ancient golem.
 void build_golem(void) {
   begin();
@@ -193,10 +193,11 @@ void build_golem(void) {
   unlit(true);
   bbox(-0.15f, 1.72f, 0.255f, -0.05f, 1.78f, 0.272f, 0.0f, GO_GLOW);       // eyes
   bbox(0.05f, 1.72f, 0.255f, 0.15f, 1.78f, 0.272f, 0.0f, GO_GLOW);
-  {                                                                        // the crack down the chest, zigzag
-    static const float C[4][2] = { { -0.12f, 1.5f }, { 0.07f, 1.26f }, { -0.07f, 1.04f }, { 0.02f, 0.8f } };
-    for (int k = 0; k < 3; ++k) {
-      const Vec3 a = v3(C[k][0], C[k][1], 0.362f), b = v3(C[k + 1][0], C[k + 1][1], 0.362f), d = b - a;
+  {                                                                        // the crack across the chest: a trunk that forks
+    static const float C[4][4] = { { 0.0f, 1.52f, 0.03f, 1.2f }, { 0.03f, 1.2f, -0.2f, 0.92f }, { 0.03f, 1.2f, 0.24f, 0.98f },
+                                   { -0.2f, 0.92f, -0.27f, 0.76f } };
+    for (int k = 0; k < 4; ++k) {
+      const Vec3 a = v3(C[k][0], C[k][1], 0.362f), b = v3(C[k][2], C[k][3], 0.362f), d = b - a;
       box_rot((a + b) * 0.5f, v3(0.035f, length(d) * 0.5f + 0.02f, 0.008f), xf_rot_z(-d_atan2(d.x, d.y)), GO_GLOW);
     }
   }
