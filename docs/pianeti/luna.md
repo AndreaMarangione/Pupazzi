@@ -37,6 +37,9 @@ e in `game/view/draw_int.h` (aspetto): le fette ne cambiano il corpo, non il nom
   il fronte prende il danno una volta e viene spinto; saltando passa sotto. Disegnata in arancio e
   giallo (chiara sul grigio); gli automatici la saltano.
 - **Lancio in aria** (`player_launch`): l'eroe colpito viene lanciato all'altezza data, su ogni pianeta.
+  Finché è in aria e per 20 fotogrammi dopo che è tornato a terra (`Player::tramp_t` diverso da zero) i
+  colpi a terra dei mostri della Luna non lo prendono e le talpe non mirano a lui il graffio: il colpo
+  dopo un lancio è sempre uno che si vede arrivare (revisione della 0.7).
 - **Tane `V`** (`Level::dens`, al massimo 8, da 1 a 12 caselle ciascuna, centro e raggio): per le
   collisioni come l'acqua; il caricatore controlla distanza da cancelli, partenze e capsula. Disegno
   di serie: buco scuro con l'orlo (`Style::den` per farne un altro).

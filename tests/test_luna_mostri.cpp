@@ -479,6 +479,44 @@ static Sprung mole_scene(int how) {
   return o;
 }
 
+// A mole (the giant one with `giant`) springs out 0.6 m in front of hero 0, who has a straight wall at
+// their back: the throw has nowhere to go but straight up, and the hero comes down next to it. Then
+// the hero stays there (how = 0), runs along the wall as soon as they can (1) or jumps at once (2).
+// Until the mole is back under the ground: the frame they came down, the frame the scratch is marked
+// and the frame of the second hit (-1: never), the hits, how far the throw carried them.
+struct Thrown { int landed, marked, second, hits; float moved; };
+static Thrown thrown_scene(bool giant, int how) {
+  Thrown o = { -1, -1, -1, 0, 0.0f };
+  start_luna(0, 1, "0");
+  const Vec3 c = arena(9, 6);
+  int hcx, hcz;
+  level_cell(&g.L, c.x, c.z, &hcx, &hcz);
+  for (int dx = -3; dx <= 3; ++dx) g.L.cell[hcz - 1][hcx + dx] = C_WALL;    // the wall, along the north side of its cell
+  const Vec3 hero = cell_center(&g.L, hcx, hcz), at = hero + v3(0.0f, 0.0f, 0.6f);
+  put(0, hero);
+  const int k = giant ? elite_at(MO_TALPA, at) : spawn_at(MO_TALPA, at);
+  if (k < 0) return o;
+  Monster& m = g.mo[k];
+  m.under = 1;                                            // under there, its circle about to end
+  m.state = luna::MOLE_MARK;
+  m.windup = m.state_t = 2;
+  bool air = false;
+  for (int f = 0; f < 300 && !(f > 10 && m.under); ++f) {
+    memset(g_pads, 0, sizeof(g_pads));
+    const Player& p = g.pl[0];
+    if (o.landed >= 0 && how == 1) g_pads[0].lx = 1.0f;
+    if (o.landed >= 0 && how == 2) g_pads[0].btn = (uint16_t)(1u << PAD_R2);
+    const Hits h = step_hits();
+    if (!p.grounded && o.landed < 0) o.moved = fmaxf(o.moved, dist2d(p.pos, hero));
+    if (air && p.grounded && o.landed < 0) o.landed = f;
+    air |= !p.grounded;
+    if (o.marked < 0 && newest(MK_SWEEP)) o.marked = f;
+    if (h.dmg[0] > 0.0f && ++o.hits == 2) o.second = f;
+  }
+  memset(g_pads, 0, sizeof(g_pads));
+  return o;
+}
+
 TEST_CASE("5) talpa dei crateri: sotto terra niente la tocca; il cerchio dove sbuca; chi resta dentro vola in alto, chi esce o salta no") {
   // Under the ground: shots, explosions and hits pass.
   start_luna(0, 1, "0");
@@ -574,6 +612,21 @@ TEST_CASE("5) talpa dei crateri: sotto terra niente la tocca; il cerchio dove sb
   snprintf(buf, sizeof(buf), "un crepaccio tra la talpa e l'eroe: %d fotogrammi sotto terra, mai sopra il crepaccio (%d), al massimo a %.1f m dall'eroe",
            frames_under, over, (double)nearest);
   EXPECT(k2 >= 0 && frames_under > 100 && over == 0 && nearest > 2.5f, buf);
+
+  // Thrown up (no control until they land), the hero is not scratched in the air nor as soon as they
+  // land: the scratch is marked only 20 frames after it (and lands after its wind-up), so who gets away
+  // at once is hit only by the blow that threw them; who stays is scratched, but could have avoided it.
+  // (0.7 review: the scratch was aimed at them in the air and landed 8 frames after they came down.)
+  for (int giant = 0; giant < 2; ++giant) {
+    const int wind = giant ? 30 : 24;
+    const Thrown s = thrown_scene(giant != 0, 0), r = thrown_scene(giant != 0, 1), j = thrown_scene(giant != 0, 2);
+    snprintf(buf, sizeof(buf), "%s che sbuca davanti a un eroe con le spalle al muro: lanciato dritto in su (spostato di %.2f m), giu' al fotogramma %d; "
+             "se resta li' il graffio e' segnato al %d e arriva al %d; chi corre via appena puo' prende %d colpi, chi salta subito %d",
+             giant ? "talpa gigante" : "talpa", (double)s.moved, s.landed, s.marked, s.second, r.hits, j.hits);
+    EXPECT(s.landed > 0 && s.moved < 0.5f && s.hits == 2 && s.marked >= s.landed + 20 && s.second >= s.landed + 20 + wind && r.landed > 0 &&
+               r.hits == 1 && j.landed > 0 && j.hits == 1,
+           buf);
+  }
 }
 
 // --- 6) spitter -------------------------------------------------------------------------------------------

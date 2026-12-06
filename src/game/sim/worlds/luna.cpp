@@ -5,7 +5,10 @@
 // docs/PIANO.md (Luna).
 //
 // Every blow of theirs is marked on the ground before it lands, and each one asks something
-// different of the heroes:
+// different of the heroes. Whoever has been thrown up (by a mole, by the giant mole's run) has no
+// control until they land: until they have been back on the ground for a moment (thrown(), a third of
+// a second) no blow on the ground finds them and no mole aims its scratch at them, so that the next
+// blow is always one they can see coming and get away from (never two in a row they cannot avoid).
 //  - lunar flea (the swarm): it hops after its target, high and slow in the low gravity, over the
 //    crevasses and the low walls (its row flies); near it, it crouches and the spot where it will
 //    come down is marked: move away.
@@ -55,6 +58,11 @@ const int EL_SWARM_CAP = 8;          // the queen's swarm: only with fewer monst
 bool in_play(const Game& g, int j) { return g.pl[j].active && g.pl[j].alive; }
 float slow_of(const Monster& m) { return m.elite ? elite_slow(m) : (m.slow_t > 0 ? m.slow_k : 1.0f); }
 
+// Thrown up and not yet able to get out of the way: in the air without control (Player::tramp_t > 0,
+// player_launch, as after a trampoline) or back on the ground for less than 20 frames (tramp_t < 0,
+// counting up to 0: the margin to step away).
+bool thrown(const Player& p) { return p.tramp_t != 0; }
+
 // Height of what a flea stands on at (x, z): the ground, the top of a block, of a platform, of a low
 // wall. -1 over a hole (a crevasse, a den), over the water and outside the grid: a flea never stops
 // there.
@@ -92,8 +100,8 @@ void toss(Game& g, int j, Vec3 c, float h) {
 
 // Whoever stands on the ground (GROUND_TOP) within the circle (c, r) when the blow lands: dmg, pushed
 // away from c by knock, thrown up `up` metres (0: not). Returns the players in the circle as a mask
-// (also those the blow did not hurt: invulnerable, behind the shield), for the wave that may start
-// from there and must not hit them again.
+// (also those the blow did not hurt: invulnerable, behind the shield, just down from a throw), for the
+// wave that may start from there and must not hit them again.
 uint8_t ground_blow(Game& g, Vec3 c, float r, float dmg, float knock, float up) {
   uint8_t in = 0;
   for (int j = 0; j < MAX_PLAYERS; ++j) {
@@ -101,17 +109,19 @@ uint8_t ground_blow(Game& g, Vec3 c, float r, float dmg, float knock, float up) 
     if (!in_play(g, j) || !p.grounded || p.pos.y > c.y + GROUND_TOP || p.pos.y < c.y - 0.5f) continue;
     if (dist2d(p.pos, c) > r + PL_R * 0.5f) continue;
     in |= (uint8_t)(1u << j);
+    if (thrown(p)) continue;                              // came down into it from a throw: they could not leave it
     if (hurt_player(g, j, dmg, c, knock) && up > 0.0f) toss(g, j, c, up);
   }
   return in;
 }
 
 // The sector of radius r and half span `half` towards yaw from c: whoever stands in it, even partly
-// (not who is jumping over it), takes dmg. The moles' scratch, marked first with MK_SWEEP.
+// (not who is jumping over it, nor who was thrown up and could not get out of it), takes dmg. The
+// moles' scratch, marked first with MK_SWEEP.
 void sector_blow(Game& g, Vec3 c, float r, float half, float yaw, float dmg, float knock) {
   for (int j = 0; j < MAX_PLAYERS; ++j) {
     const Player& p = g.pl[j];
-    if (!in_play(g, j) || p.pos.y > c.y + 0.9f) continue;
+    if (!in_play(g, j) || p.pos.y > c.y + 0.9f || thrown(p)) continue;
     const float dx = p.pos.x - c.x, dz = p.pos.z - c.z, dl = sqrtf(dx * dx + dz * dz);
     if (dl > r + PL_R) continue;
     if (dl > 0.3f && fabsf(d_wrap_pi(yaw_of(dx, dz) - yaw)) > half + PL_R / dl) continue;
@@ -127,11 +137,12 @@ void dust(Game& g, Vec3 p, int n, float size, float spread) {
   }
 }
 
-// The player in play nearest to p within `reach` that is seen from there (-1: none).
+// The player in play nearest to p within `reach` that is seen from there and can get away from a blow
+// marked now (not thrown up: in the air, or just down; -1: none).
 int nearest_hero(Game& g, Vec3 p, float reach) {
   int best = -1;
   for (int j = 0; j < MAX_PLAYERS; ++j) {
-    if (!in_play(g, j) || !player_visible_from(g, j, p)) continue;
+    if (!in_play(g, j) || !player_visible_from(g, j, p) || thrown(g.pl[j])) continue;
     const float d = dist2d(g.pl[j].pos, p);
     if (d < reach) {
       reach = d;
@@ -465,7 +476,7 @@ bool dig_run(Game& g, Monster& m) {
   m.el_t++;
   for (int j = 0; j < MAX_PLAYERS; ++j) {
     const Player& p = g.pl[j];
-    if (!in_play(g, j) || ((m.hitmask >> j) & 1u) || !p.grounded || p.pos.y > GROUND_TOP) continue;
+    if (!in_play(g, j) || ((m.hitmask >> j) & 1u) || !p.grounded || p.pos.y > GROUND_TOP || thrown(p)) continue;
     if (dist2d(p.pos, m.pos) > r + PL_R + 0.15f) continue;
     m.hitmask |= (uint8_t)(1u << j);
     const float side = (p.pos.x - m.pos.x) * d.z - (p.pos.z - m.pos.z) * d.x;
