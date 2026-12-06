@@ -1,7 +1,6 @@
 # Testi della Luna (0.7): nomi delle mappe, dei mini-boss e del verme, messaggi propri delle sue
 # mappe (antenne aliene, rover, crepacci, gravita' bassa). Stesse regole di lang/testi.txt (vedi lassu'
 # le regole e docs/pianeti/suoni_testi.md); i testi comuni a tutti i pianeti restano in testi.txt.
-# Li completa la fetta L4 (docs/pianeti/luna.md): qui ci sono gia' tutti, nelle 7 lingue.
 
 # Mappe della Luna: nomi nel menu delle mappe e messaggio grande all'inizio della mappa (T32).
 @T32
@@ -47,7 +46,7 @@ en low gravity: jumps go higher
 es gravedad baja: los saltos llegan más alto
 pt gravidade baixa: os saltos vão mais alto
 zh 低重力：跳得更高
-ja 低重力：ジャンプがより高くなる
+ja 低重力：ジャンプがもっと高くなる
 hi कम गुरुत्व: छलांग और ऊँची जाती है
 
 # Il boss della Luna, il verme dei crateri: sconfitto (T32, con la riga sotto in S15) e la riga sotto
@@ -100,7 +99,7 @@ hi नीचे!
 # compito in alto, B13).
 @T32
 it ABBATTETE LE ANTENNE!
-en TAKE DOWN THE ANTENNAS!
+en DESTROY THE ANTENNAS!
 es ¡DERRIBA LAS ANTENAS!
 pt DERRUBA AS ANTENAS!
 zh 摧毁天线！
@@ -112,7 +111,7 @@ en the alien antennas call the monsters
 es las antenas alienígenas llaman a los monstruos
 pt as antenas alienígenas chamam os monstros
 zh 外星天线会召唤怪物
-ja 宇宙人のアンテナがモンスターを呼ぶ
+ja 宇宙人のアンテナがモンスターを呼ぶぞ
 hi एलियन एंटेना राक्षसों को बुलाते हैं
 
 it ANTENNE %d/%d
@@ -153,7 +152,8 @@ hi रोवर
 
 # Mini-boss della Luna a fine mappa: annuncio (T32, la riga sotto in S15: "battetela" per la pulce e
 # la talpa, "battetelo" per il golem in testi.txt), nome accanto alla barra della vita in alto (B13),
-# sconfitta (T32).
+# sconfitta (T32). "battetela" serve a due mini-boss: in spagnolo la pulce e' femminile e la talpa
+# maschile (el topo), quindi li' una frase senza pronome.
 @T32
 it ARRIVA LA PULCE REGINA!
 en QUEEN FLEA INCOMING!
@@ -174,7 +174,7 @@ hi विशाल छछूंदर आ रहा है!
 
 @T32
 it ARRIVA IL GOLEM ANTICO!
-en THE ANCIENT GOLEM IS COMING!
+en ANCIENT GOLEM INCOMING!
 es ¡LLEGA EL GÓLEM ANTIGUO!
 pt CHEGA O GOLEM ANTIGO!
 zh 远古魔像来了！
@@ -183,7 +183,7 @@ hi प्राचीन गोलेम आ रहा है!
 
 it battetela per finire la mappa
 en beat it to finish the map
-es derrótala para terminar el mapa
+es gana el combate para terminar el mapa
 pt derrota-a para acabar o mapa
 zh 打败它才能完成地图
 ja 倒せばマップクリアだ
