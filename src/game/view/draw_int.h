@@ -131,7 +131,7 @@ struct MonsterLook {
   int shadow;                   // size of its shadow (see shadow)
   int mb_notches;               // its mini-boss's bar at the top: notches at equal steps (where it calls reinforcements)
 };
-extern const MonsterLook MONSTER_LOOKS[MO_NTYPES];
+extern const MonsterLook MONSTER_LOOKS[];   // MO_NTYPES rows (checked in worlds/looks.cpp)
 
 // Boss (BOSS_*, Boss::type). draw: the whole boss with its pose and its shadow (flash: hit; dim:
 // fading while it vanishes after the defeat).
@@ -151,7 +151,7 @@ struct ShotLook {
   void (*draw)(const Game& g, const Shot& s);
   float shadow;                 // small shadow under it (scale of shadow 0, pushed after draw), 0 none
 };
-extern const ShotLook SHOT_LOOKS[NSHOTKINDS];
+extern const ShotLook SHOT_LOOKS[];   // NSHOTKINDS rows (checked in worlds/looks.cpp)
 
 // --- the heroes' shots (game_draw.cpp) ---------------------------------------------------------
 void draw_bullet(const Game& g, const Shot& s);

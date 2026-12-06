@@ -87,7 +87,7 @@ Quattro lavori in parallelo, ognuno sui suoi file, tutti con immagini, sonoro e 
   pianeti (gravità) e degli stili; i mostri, i mini-boss e il gladiatore della Terra in
   `src/game/sim/worlds/terra.cpp`; i giocatori automatici ragionano sulle proprietà, non sul tipo;
 - **aspetto delle mappe**: uno stile è una riga di tabella con colori e funzioni; quelli della Terra
-  in `src/game/view/worlds/terra_look.cpp`;
+  in `src/game/view/worlds/terra_styles.cpp`;
 - **aspetto delle creature**: tabelle per mostri, boss e colpi; quelli della Terra in
   `src/game/view/worlds/terra.cpp`;
 - **suoni, testi, caratteri**: suoni e musiche in `src/engine/sounds/<pianeta>.cpp`, testi in

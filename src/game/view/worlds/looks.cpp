@@ -5,7 +5,7 @@
 
 namespace look {
 
-const MonsterLook MONSTER_LOOKS[] = {   // (one row less or more than MO_NTYPES: it does not compile)
+const MonsterLook MONSTER_LOOKS[] = {   // (one row less or more than MO_NTYPES: it does not compile, see below)
   // build          build_elite           draw            top    bar_w  shadow  mb_notches
   { build_scorpion, build_scorpion_elite, draw_scorpion,  1.1f,  24.0f, 2,      1 },   // MO_SCORPIONE (royal scorpion)
   { build_archer,   0,                    draw_archer,    1.7f,  24.0f, 1,      0 },   // MO_ARCIERE
@@ -18,6 +18,8 @@ const MonsterLook MONSTER_LOOKS[] = {   // (one row less or more than MO_NTYPES:
   { build_spitter,  0,                    draw_spitter,   1.1f,  24.0f, 1,      0 },   // MO_SPUTASASSI
   { build_golem,    build_golem_elite,    draw_golem,     2.05f, 40.0f, 2,      2 },   // MO_GOLEM (ancient golem)
 };
+
+static_assert(sizeof(MONSTER_LOOKS) / sizeof(MONSTER_LOOKS[0]) == MO_NTYPES, "a row for every MO_* id of game/sim/level.h");
 
 const BossLook BOSS_LOOKS[] = {
   // build          draw             dead_frames  bar_notches
@@ -39,5 +41,6 @@ const ShotLook SHOT_LOOKS[] = {
   { build_javelin,  draw_javelin, 0.6f },   // SK_JAVELIN  (Gladiator)
   { build_stone,    draw_stone,   0.0f },   // SK_STONE    (0.7, the Moon: its shadow is in draw_stone)
 };
+static_assert(sizeof(SHOT_LOOKS) / sizeof(SHOT_LOOKS[0]) == NSHOTKINDS, "a row for every SK_* id of game/sim/game_int.h");
 
 }  // namespace look

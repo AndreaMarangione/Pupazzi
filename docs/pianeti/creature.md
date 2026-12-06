@@ -24,7 +24,7 @@ in un `namespace { }` dentro.
   `draw`, `top` (cima del disegno: barra della salute e fiammella di chi brucia), `bar_w` (larghezza
   della barra sopra la testa, pixel a 640×480), `shadow` (0 piccola, 1 media, 2 grande), `mb_notches`
   (tacche nella barra del mini-boss in alto: dove chiama rinforzi). Una riga in più o in meno di
-  `MO_NTYPES` non compila.
+  `MO_NTYPES` non compila (`static_assert` in `looks.cpp`; lo stesso per `BOSS_LOOKS` e `SHOT_LOOKS`).
 - `BOSS_LOOKS[BOSS_*]` (`Boss::type`): `build`, `draw`, `dead_frames` (per quanti fotogrammi si vede
   ancora dopo la sconfitta), `bar_notches` (tacche nella barra del boss: le fasi).
 - `SHOT_LOOKS[SK_*]`: `build` (0 per i colpi degli eroi, già in `models.cpp`), `draw`, `shadow`

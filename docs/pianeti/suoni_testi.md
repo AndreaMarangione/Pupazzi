@@ -53,10 +53,9 @@ test-audio` fallisce con l'elenco degli effetti da rifare e il loro file. Allora
 
     make test-audio                  # scrive build/wav/taratura.txt, una tabella per file
     # copiare la tabella "// sounds/luna.cpp" sopra CAL in sounds/luna.cpp
-    make test-audio                  # ora "tabella CAL_TAB giusta"
+    make test-audio                  # ora "tabelle CAL giuste"
 
-(il messaggio della prova parla ancora di "CAL_TAB di src/engine/audio.cpp": vale la tabella del file
-indicato). Ogni effetto si misura per conto suo (`skip` dice da dove prende i numeri casuali; per gli
+Ogni effetto si misura per conto suo (`skip` dice da dove prende i numeri casuali; per gli
 effetti nuovi è 0): aggiungere o cambiare un effetto non cambia la taratura degli altri, quindi non si
 toccano mai le righe di altri pianeti.
 

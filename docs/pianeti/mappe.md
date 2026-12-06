@@ -20,8 +20,8 @@ dell'HUD dei bersagli (`game_draw.cpp`).
 ## Aggiungere uno stile
 
 1. **L'identificativo** (non è della vista): `STYLE_<NOME>` nell'enum di `src/game/sim/level.h`,
-   prima di `NSTYLES`, e il nome della riga `stile:` delle mappe nella tabella `SN[]` di
-   `src/game/sim/level.cpp` (con il messaggio d'errore che elenca i nomi).
+   prima di `NSTYLES`, e la sua riga in `MAP_STYLES` di `src/game/sim/worlds/registry.cpp` (la parola
+   della riga `stile:` delle mappe, il pianeta e il resto: vedi `docs/pianeti/regole.md`).
 2. **La riga nella tabella** di `worlds/styles.cpp`: la dichiarazione `extern const Style LOOK_<NOME>;`
    e `&LOOK_<NOME>,` nella posizione del suo `STYLE_*`. Un `static_assert` controlla che le righe
    siano tante quanti gli stili.
