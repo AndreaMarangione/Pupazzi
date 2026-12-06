@@ -74,6 +74,15 @@ Il Makefile compila da solo ogni `src/game/sim/worlds/*.cpp`. Esempio completo: 
   `player_launch` (l'eroe lanciato in aria), `lob_time` (i tiri a parabola salgono uguali su ogni
   pianeta), le tane `V` (`Level::dens`, `level_den_at`, `level_hole_at`). Dettagli in
   `docs/pianeti/luna.md`.
+- (0.8, Marte) la tempesta di sabbia (`storm.cpp`: `storm_on`, `storm_push`, `storm_lee_at`, `storm_hides`;
+  la riga `tempesta:` delle mappe e `MapStyleDef::storm_every`, `storm_len`): il vento spinge chi
+  cammina dentro `move`, tranne chi fa una mossa segnata a terra e chiama `brace(m)` nel suo passo (i
+  mini-boss, chi vola e chi è sotto terra non sono mai spinti); `lane_blow` (un colpo lungo una
+  corsia: chi c'è dentro è colpito e spinto lungo di essa); `web_new` e `web_at` (ragnatele `MK_WEB`:
+  gli eroi a metà velocità); `pull_players` (risucchio verso un punto, a ogni fotogramma che dura);
+  `MonDef::hurt` (il danno che un mostro prende davvero, 0: tutto); un boss con due corpi
+  (`Boss::form`, `body_r`, `body_h`: `boss_r` e `boss_h` li usano quando non sono zero; `Boss::sky`).
+  Dettagli in `docs/pianeti/marte.md`.
 - Crepe (`MK_ROOT`, con `marker_new`): `open_at` quando si apre, `fire_at` quando spuntano le pietre,
   `dmg` il danno che porta. Le fa scattare `cracks_update` (`combat.cpp`, a ogni passo, prima del boss)
   su ogni pianeta: chi ci sta sopra (piedi sotto 1 m) prende `dmg` una volta per mossa (le crepe fatte
@@ -100,14 +109,18 @@ come si muove (dritto, a parabola, freccia, razzo; oppure una funzione nuova).
   `bot_keep`) e i segni a terra: `MK_LOB` (dove cade un colpo), `MK_SWEEP` (fendente), `MK_LANE`
   (corsia di una carica), `MK_ROOT` (crepa), `MK_WAVE` (onda d'urto: la saltano). Una mossa che fa
   male va segnata a terra con uno di questi, prima di colpire, o i giocatori automatici non la
-  schivano.
+  schivano; e il segno deve esserci ancora nel fotogramma del colpo (un cerchio che dura quanto la
+  mossa sparisce un fotogramma prima: la vita del segno è la durata più uno o due).
+- **Vento** (0.8): una mossa segnata a terra che il vento non deve spostare dal suo segno chiama
+  `brace(m)` in ogni passo in cui dura.
 - **Testi**: con `N_()` nelle righe e tradotti in `lang/testi.txt` (`tools/make_lang.py`); il
   registro (`plat_log`) in italiano senza `tr`.
 
 ## Cosa provare
 
 - `tests/test_rules.cpp`, caso 14e: controlla da solo ogni riga (parole che riportano alla riga,
-  valori, funzioni, messaggi, stili e boss, gravità).
+  valori, funzioni, messaggi, stili e boss, gravità); 14f le meccaniche della Luna, 14h quelle di
+  Marte (tempeste, ragnatele, risucchio, colpo lungo una corsia, boss a due corpi).
 - `tests/test_tasks.cpp`, caso 14: i messaggi delle righe (bersagli, mini-boss) stanno al loro
   posto in tutte le lingue.
 - Una prova per ogni mossa di mostri e mini-boss (come `test_tasks` per i mini-boss della Terra) e

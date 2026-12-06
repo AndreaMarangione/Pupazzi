@@ -18,15 +18,18 @@ Le mappe della Terra, nell'ordine:  terra1.txt Le Piramidi, terra2.txt La Grande
                                     terra3.txt Chichen Itza, terra_boss.txt Il Colosseo (arena del boss)
 Le mappe della Luna, nell'ordine:   luna1.txt Mare della Tranquillita', luna2.txt I Crateri,
                                     luna3.txt Il Lato Nascosto, luna_boss.txt La Tana del Verme (arena)
+Le mappe di Marte, nell'ordine:     marte1.txt Le Dune Rosse, marte2.txt Valles Marineris,
+                                    marte3.txt Il Polo Nord, marte_boss.txt Il Monte Olimpo (arena)
 
 INTESTAZIONE
   nome: Le Piramidi            nome mostrato nei menu (i nomi delle mappe di serie sono tradotti
                                nelle altre lingue; un nome nuovo resta com'e' in tutte)
-  mondo: terra                 il pianeta: terra o luna
+  mondo: terra                 il pianeta: terra, luna o marte
   stile: piramidi              aspetto della mappa: piramidi, chichenitza, muraglia, colosseo
-                               (Terra); tranquillita, crateri, lato_nascosto, tana (Luna)
+                               (Terra); tranquillita, crateri, lato_nascosto, tana (Luna);
+                               dune, canyon, polo, olimpo (Marte)
                                (senza questa riga: colosseo per le arene, piramidi per le altre;
-                               sulla Luna tana e tranquillita)
+                               sulla Luna tana e tranquillita, su Marte olimpo e dune)
   zona 1: scorpioni 3, scarabei 4 | scorpioni 4
                                mostri della zona 1: le ondate sono separate da |
                                mostri: scorpione (o scorpioni), arciere (o arcieri: quelli di
@@ -35,10 +38,13 @@ INTESTAZIONE
                                da 1 a 30 per gruppo, al massimo 4 gruppi per ondata e 4 ondate
                                (valgono ancora i nomi di prima: sciacallo per lo scorpione, lama
                                per l'arciere)
-                               sulla Luna: pulce (o pulci), talpa (o talpe), sputasassi, golem
+                               sulla Luna: pulce (o pulci), talpa (o talpe), sputasassi, golem;
+                               su Marte: ragno (o ragni), sputasabbia, diavoletto (o diavoletti),
+                               rover
                                il numero cresce da solo con i giocatori e con i giri
   boss: gladiatore             solo per l'arena del boss (serve la casella B): gladiatore sulla
-                               Terra, verme sulla Luna (esce dalle tane V)
+                               Terra, verme sulla Luna (esce dalle tane V), fobos_deimos su Marte
+                               (Fobos e Deimos: una luna giu', che parte da B, l'altra in cielo)
   compito 2: abbatti           il compito della zona 2 (uno per zona, al massimo): finche' non e'
   compito 2: resisti 60        fatto la zona non si libera e il cancello resta chiuso
   compito 2: scorta              abbatti    distruggere tutti i bersagli K della zona (obelischi
@@ -54,9 +60,18 @@ INTESTAZIONE
   miniboss: scorpione          il mini-boss della mappa: scorpione (lo Scorpione Reale), guerriero
                                (il Generale di Terracotta) o scarabeo (lo Scarabeo d'Oro); sulla
                                Luna pulce (la Pulce Regina), talpa (la Talpa Gigante) o golem (il
-                               Golem Antico). Arriva
+                               Golem Antico); su Marte diavoletto (il Diavolo di Polvere), ragno
+                               (il Ragno Gigante) o rover (il Rover Corazzato). Arriva
                                nell'ultima zona quando e' finita, da un punto m lontano dai
                                giocatori; la mappa e' completata quando cade. Non per le arene.
+  tempesta: 40 8               tempeste di sabbia: una ogni 40 secondi (piu' o meno 5; la prima dopo
+                               la meta') con il vento che soffia per 8 secondi, dopo 3 di annuncio;
+                               da 20 a 120 e da 3 a 20 secondi (ogni almeno 13 piu' della durata).
+                               "tempesta: no" le toglie. Senza questa riga quelle dello stile: dune,
+                               canyon e polo 40 8, gli altri niente. Il vento spinge chi cammina
+                               (gli eroi anche nei burroni); al riparo, fino a 3 caselle sottovento a
+                               quello che e' alto almeno 1 m (muri, rocce, alberi, blocchi c, casse,
+                               cancelli chiusi, bersagli K), no; i muretti = non riparano
   # commento                 le righe che cominciano con # nell'intestazione si ignorano
 
 CARATTERI DELLA GRIGLIA
@@ -71,7 +86,8 @@ CARATTERI DELLA GRIGLIA
   ~   acqua: non si attraversa, nemmeno saltando; i colpi passano (gli scarabei ci volano sopra)
   O   cenote: ci si cade dentro e si perde una vita (saltandoci sopra no: e' l'atterraggio che
       conta); i mostri che camminano non ci entrano da soli, ma una spinta (bombe, colpi forti)
-      ce li butta dentro; i colpi e gli scarabei ci passano sopra. Sulla Luna e' un crepaccio
+      ce li butta dentro; i colpi e gli scarabei ci passano sopra. Su Marte e' un burrone di
+      polvere rossa (stesse regole del crepaccio). Sulla Luna e' un crepaccio
       (senz'acqua): stesse regole, le pulci ci passano sopra, le talpe sottoterra no
   V   tana del verme (solo nell'arena della Luna, boss: verme): come l'acqua per chi cammina,
       nemmeno saltando; da 1 a 12 caselle vicine fanno una tana (meglio 5 a croce: .V. VVV .V.,
@@ -138,6 +154,16 @@ COME SI VEDONO NEGLI STILI
                terra smossa e le crepe attorno. Fuori: la parete del cratere a gradoni, bassa a
                sud (# meglio a ovale, come in luna_boss.txt).
 
+  Su Marte (SEGNAPOSTO: le forme di serie con i colori del pianeta; i disegni veri arrivano con
+  la 0.8): sabbia rossa, # pareti di roccia rossa; O burrone di polvere rossa; K nido dei ragni
+  (un mucchio di sabbia avvolto nella seta, con le uova che brillano); k la sonda (un robottino
+  dorato con l'antenna). Nelle tempeste il cielo si fa arancione e la sabbia corre: si vede fino a
+  circa 7 m.
+  dune         sabbia rossa delle dune.
+  canyon       il fondo ocra del grande canyon.
+  polo         ghiaccio bianco e rosa di polvere.
+  olimpo       il basalto scuro della caldera in cima al vulcano (l'arena di Fobos e Deimos).
+
 REGOLE
   - La zona 1 e' quella con le partenze. Ogni cancello G porta alla zona successiva: le zone
     vanno in fila, senza bivi, ognuna tutta collegata (niente stanze chiuse).
@@ -183,7 +209,8 @@ REGOLE
         e l'acqua ad almeno 2 caselle: il carro sposta chi gli sta davanti;
       * "resisti" va solo in una zona che ha i suoi mostri (la riga "zona N: ..."); sulle righe
         "compito" e "miniboss" non va scritto altro (compito 2: abbatti, non: abbatti tutto);
-      * il mini-boss che cammina (scorpione, guerriero; sulla Luna talpa e golem) e' grande quasi
+      * il mini-boss che cammina (scorpione, guerriero; sulla Luna talpa e golem; su Marte ragno
+        e rover: largo 1,6 m il ragno gigante, 1,8 m il rover corazzato) e' grande quasi
         il doppio del mostro normale: largo 1,6 m lo scorpione e la talpa gigante, 1,8 m il
         guerriero e il golem antico. Deve poter arrivare vicino a chi
         sta in qualunque punto dell'ultima zona, e il gioco lo controlla cosi': il mini-boss si

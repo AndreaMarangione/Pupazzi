@@ -177,20 +177,22 @@ stessi file.
 - Regole: `sim/registry.h` con le tabelle in `sim/worlds/registry.cpp` (`WORLDS` pianeti e gravità,
   `MAP_STYLES` stili delle mappe, `MONS` mostri e loro mini-boss, `BOSSES` boss); i mostri, i mini-boss
   e il Gladiatore della Terra in `sim/worlds/terra.cpp`, quelli della Luna in `sim/worlds/luna.cpp` e
-  `luna_verme.cpp` (0.7), con gli aiuti comuni di `sim/monsters_int.h` (namespace `mon`). `grav(g)` è
-  la gravità del pianeta della mappa.
+  `luna_verme.cpp` (0.7), quelli di Marte in `sim/worlds/marte.cpp` e `marte_lune.cpp` (0.8), con gli
+  aiuti comuni di `sim/monsters_int.h` (namespace `mon`). `grav(g)` è la gravità del pianeta della
+  mappa.
 - Vista: `view/draw_int.h` e le tabelle di `view/worlds/looks.cpp` (`MONSTER_LOOKS`, `BOSS_LOOKS`,
   `SHOT_LOOKS`: costruzione delle mesh, pose, barre); `view/level_look.h` e la tabella degli stili di
   `view/worlds/styles.cpp` (colori, parametri e funzioni di uno stile: alberi, rocce, muri, cancelli,
   paesaggio...). La Terra: `view/worlds/terra.cpp` e `terra_styles.cpp`; la Luna (0.7):
-  `view/worlds/luna.cpp`, `luna_verme.cpp`, `luna_styles.cpp` e il sasso `luna_sasso.cpp`.
+  `view/worlds/luna.cpp`, `luna_verme.cpp`, `luna_styles.cpp` e il sasso `luna_sasso.cpp`; Marte (0.8):
+  `view/worlds/marte.cpp`, `marte_lune.cpp` (con la meteorite e la scheggia), `marte_styles.cpp`.
 - Sonoro: il motore in `engine/audio.cpp`, gli effetti e le musiche in `engine/sounds/` (`comune.cpp`
   e un file per pianeta, ognuno con la sua tabella di taratura `CAL`).
-- Testi: `lang/testi.txt` e un file per pianeta (`lang/terra.txt`, `lang/luna.txt`); `make_lang.py` e
+- Testi: `lang/testi.txt` e un file per pianeta (`lang/terra.txt`, `lang/luna.txt`, `lang/marte.txt`); `make_lang.py` e
   `make_font.py` leggono tutti i `lang/*.txt`. L'atlante dei caratteri cresce a passi di 64 righe (al
   massimo 4096; con la Luna 2048×2176).
 - Come si aggiunge un pianeta: `docs/pianeti/`; il contratto della Luna, con i file di ognuno dei
-  quattro lavori in parallelo, in `docs/pianeti/luna.md`.
+  quattro lavori in parallelo, in `docs/pianeti/luna.md`; quello di Marte in `docs/pianeti/marte.md`.
 
 Meccaniche comuni nate con la Luna, a disposizione di ogni pianeta (nei file comuni):
 - gravità della mappa (`grav(g)`) e tiri ad arco che salgono alla stessa altezza in un tempo che
@@ -204,6 +206,20 @@ Meccaniche comuni nate con la Luna, a disposizione di ogni pianeta (nei file com
   `combat.cpp`);
 - riga d'inizio del pianeta (`WorldDef::hint`), scorta e bersagli dello stile (`MapStyleDef::escort_*`,
   `StyleInfo`).
+
+Meccaniche comuni nate con Marte (0.8):
+- tempesta di sabbia (`sim/storm.cpp`, stato in `Game::storm*` e nell'impronta solo quando c'è): il
+  calendario (riga `tempesta:` della mappa o dello stile), l'annuncio, il vento che spinge dentro il
+  movimento di eroi e mostri (`storm_push`; `mon::brace` per le mosse segnate), il riparo sottovento a
+  quello che è alto almeno 1 m, la vista corta (7 m) di mostri ed eroi; nella vista cielo arancione,
+  foschia (`FrameDesc::haze_*`, un velo dei due renderer dopo il mondo e prima dei segni a terra),
+  sabbia che corre e frecce al bordo; i giocatori automatici si piegano contro il vento;
+- ragnatele (`web_new`, segno `MK_WEB`): gli eroi a metà velocità;
+- risucchio verso un punto (`pull_players`, `Player::pull_x`, `pull_z`);
+- colpo lungo una corsia (`mon::lane_blow`);
+- il danno che un mostro prende davvero (`MonDef::hurt`);
+- un boss con due corpi (`Boss::form`, `body_r`, `body_h`, `sky`; `boss_r` e `boss_h` del corpo giù) e
+  le meteoriti (`SK_METEOR`, a parabola con il cerchio rosso).
 
 ## Stile del codice
 

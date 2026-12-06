@@ -63,6 +63,11 @@ void draw_sasso(const Game& g, const Shot& s);
   terra che ogni mostro o boss può riusare (`mark_lob`, `mark_fill`, `mark_sector*`, `mark_half*`,
   `mark_lane_*`, `mark_chevron`, `mark_impact`, `mark_crack*`, `rock_spikes`, `ring`...).
 
+Nella tempesta di sabbia (0.8) la vista comune fa il resto: i mostri a più di 7 m da ogni eroe non si
+disegnano (`monster_drawn`), la foschia copre il mondo ma non i segni a terra (disegnati dopo il velo,
+`FrameDesc::haze_from`). Un mostro che vola nel vento va più veloce: la sua posa può guardare
+`storm_on(g)` (il diavoletto gira più svelto).
+
 ## Limiti (docs/LAVORARE.md)
 
 Un mostro 400–1.000 triangoli (tutti i pezzi insieme, contorno compreso), un personaggio

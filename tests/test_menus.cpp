@@ -169,12 +169,12 @@ static bool hud_inside(const char** why) {
 }
 
 // The Earth's boss beaten, as in a game: the arena cleared and the end of the map reached.
-static bool beat_terra_boss(void) {
+static bool beat_boss(int w) {
   int bm = -1;
   for (int i = 0; i < maps_count(); ++i)
-    if (maps_world(i) == WORLD_TERRA && maps_is_boss(i)) bm = i;
+    if (maps_world(i) == w && maps_is_boss(i)) bm = i;
   if (bm < 0) return false;
-  save_data()->maps_open[WORLD_TERRA] = 4;
+  save_data()->maps_open[w] = 4;
   game_init(g);
   memset(g_pads, 0, sizeof(g_pads));
   game_quick_start(g, bm, 1, "0");
@@ -191,6 +191,7 @@ static bool beat_terra_boss(void) {
   }
   return g.phase == PH_MAP_DONE;
 }
+static bool beat_terra_boss(void) { return beat_boss(WORLD_TERRA); }
 
 TEST_CASE("1) le mappe di prova: la Terra, la Luna, Marte e Venere hanno mappe, gli altri pianeti no") {
   new_game("uno");
@@ -401,6 +402,27 @@ TEST_CASE("6) il secondo pianeta: chiuso finche' non si batte il boss di quello 
   press(0, PAD_A);
   step(80);
   EXPECT(g.screen == SC_PLAY && g.map_idx == luna(0) && g.L.world == WORLD_LUNA, "si gioca sulla Luna");
+}
+
+TEST_CASE("6b) (0.8) Marte: chiuso finche' non si batte il verme della Luna, poi aperto; il viaggio va avanti su Marte") {
+  new_game("sei_b");
+  save_data()->maps_open[WORLD_TERRA] = 4;
+  save_data()->maps_open[WORLD_LUNA] = 4;
+  EXPECT(planet_state(WORLD_LUNA) == PLANET_OPEN && planet_state(WORLD_MARTE) == PLANET_CLOSED && !map_unlocked(marte(0)),
+         "la Luna aperta con tutte le sue mappe, il verme mai battuto: Marte e' chiuso");
+  const bool done = beat_boss(WORLD_LUNA);
+  snprintf(buf, sizeof(buf), "verme battuto (%d): mappe.marte=%d, Marte e' aperto con la sua prima mappa", (int)done, save_data()->maps_open[WORLD_MARTE]);
+  EXPECT(done && save_data()->maps_open[WORLD_MARTE] == 1 && planet_state(WORLD_MARTE) == PLANET_OPEN && map_unlocked(marte(0)) && !map_unlocked(marte(1)),
+         buf);
+  EXPECT(planet_state(WORLD_VENERE) == PLANET_CLOSED, "Venere resta chiusa (si apre battendo Fobos e Deimos)");
+  step(400);
+  press(0, PAD_A);
+  EXPECT(g.screen == SC_CHARS && g.map_sel == marte(0), "dopo la fine dell'arena della Luna: CHI GIOCA? sulla prima mappa di Marte");
+  press(0, PAD_A);
+  press(0, PAD_A);
+  step(80);
+  snprintf(buf, sizeof(buf), "si gioca su Marte: mappa %d (%s), pianeta %d, tempeste ogni %d s", g.map_idx, g.L.name, g.L.world, g.L.storm_every);
+  EXPECT(g.screen == SC_PLAY && g.map_idx == marte(0) && g.L.world == WORLD_MARTE && g.L.storm_every == 40, buf);
 }
 
 TEST_CASE("7) il giro degli eroi comprende i cinque ancora chiusi") {

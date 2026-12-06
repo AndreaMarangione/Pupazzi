@@ -103,6 +103,16 @@ L'ordine in cui un hook aggiunge vertici e triangoli fa parte del risultato: le 
 prove si confrontano bit per bit. Spostare o riordinare codice di uno stile già fatto cambia le
 foto; per uno stile nuovo non importa.
 
+## Tempeste di sabbia (0.8)
+
+Le mappe di uno stile con le tempeste (`MapStyleDef::storm_every`, `storm_len`; su Marte dune, canyon e
+polo) le hanno anche senza la riga `tempesta:`; la riga le cambia (`tempesta: 40 8`) o le toglie
+(`tempesta: no`). Il riparo dal vento è sottovento a quello che è alto almeno 1 m (muri, rocce, alberi,
+blocchi `c`, casse intere, cancelli chiusi, bersagli in piedi), fino a 3 caselle: in ogni zona servono
+ripari per ogni direzione del vento (`tests/test_maps.cpp`, caso 6, ne vuole almeno 15 caselle), e
+attorno ai burroni il vento spinge dentro chi resta fermo sul bordo. Lo stile non disegna niente della
+tempesta: foschia, sabbia che corre e frecce sono della vista comune (`game_draw.cpp`).
+
 ## Limiti (da `docs/LAVORARE.md`)
 
 - geometria fissa di una mappa (`LevelMeshes::chunk`) attorno a **20–27 mila triangoli**: oggi la

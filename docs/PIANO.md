@@ -193,7 +193,7 @@ I giocatori automatici camminano controvento e stanno lontani dai bordi dei burr
 lascia tre ragnatele a ventaglio; chiama i ragni), **rover corazzato** (due cariche di fila, il trapano
 a giro intero; chiama gli sputasabbia).
 
-**Boss: Fobos e Deimos**, nell'arena *La caldera del Monte Olimpo*. Una delle due lune è giù
+**Boss: Fobos e Deimos**, nell'arena *Il Monte Olimpo* (la caldera in cima al vulcano). Una delle due lune è giù
 nell'arena, l'altra in cielo; la vita è una sola (barra "FOBOS E DEIMOS").
 - **Fobos** (grande, 1,5 m): rotola lungo una corsia segnata e rimbalza una volta sui muri; salta e
   ricade su un cerchio segnato (2,5 m, 1 s) con l'onda d'urto.
@@ -214,8 +214,8 @@ nell'arena, l'altra in cielo; la vita è una sola (barra "FOBOS E DEIMOS").
 3. *Il Polo Nord* (`marte3`, stile `polo`): ghiaccio bianco e rosa, crepe, le cupole di una base;
    tutti i mostri, arrivano i rover. Compito: **scortare la sonda** (un piccolo robot che cammina).
    Mini-boss: rover corazzato.
-4. *La caldera del Monte Olimpo* (`marte_boss`, stile `olimpo`): il fondo del vulcano, pareti di
-   lava scura, il cielo con le due lune.
+4. *Il Monte Olimpo* (`marte_boss`, stile `olimpo`): la caldera, il fondo del vulcano, pareti di
+   lava scura, il cielo con le due lune ("La caldera del Monte Olimpo" non sta nel menu delle mappe).
 
 **Meccaniche comuni del contratto**: la tempesta (stato nella partita e nell'impronta, riga della
 mappa, spinta nel movimento di eroi e mostri, caselle al riparo calcolate all'inizio di ogni
@@ -274,3 +274,10 @@ apre battendo il verme. Mostri, numeri e mappe sono proposte: Andrea le corregge
   prove), corretto con la partita identica. Riferimento della 0.7.0 in `build/verifica/rif_070` (la
   Terra identica alla 0.6.0 tranne il numero della versione nei menu): è la base per Marte. Da ora
   `tutto.sh` va ripreso da `sanitizer` quando la macchina è carica (2 ore non bastano).
+- 7/12/2026: contratto di Marte fatto (identificativi, righe, tempeste di sabbia con il riparo
+  sottovento, la vista corta e la foschia, ragnatele, risucchio, colpo lungo una corsia, il danno vero
+  di un mostro, boss a due corpi con le meteoriti, segnaposto giocabili da capo a fine; la Terra e la
+  Luna identiche alla 0.7.0 in tutti gli scenari, immagini e sonoro compresi). Partono le quattro fette
+  M1–M4 (`docs/pianeti/marte.md`). L'arena si chiama *Il Monte Olimpo*: "La Caldera del Monte Olimpo"
+  non sta nella riga di un'arena del menu delle mappe. Nel menu il pianeta finto delle prove ora è
+  Venere.
