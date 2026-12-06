@@ -1,4 +1,4 @@
-// Languages: the table of texts (lang_data.h, from lang/testi.txt) and the lookup by Italian text
+// Languages: the table of texts (lang_data.h, from lang/*.txt) and the lookup by Italian text
 // (format in lang.h). The lookup is by FNV-1a hash of the text, then the text is compared: a text
 // that is not there (name of a custom map, numbers) stays as it is.
 #include "engine/lang.h"

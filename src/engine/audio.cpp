@@ -1238,6 +1238,8 @@ static void define_content(void) {
   for (int id = 1; id < NSOUNDS; ++id) {
     snprintf(what, sizeof(what), "suono %d", id);
     if (!g_snd[id].name) content_err("nessun file lo definisce", what);
+    for (int j = 1; j < id && g_snd[id].name; ++j)   // the calibration and build/wav go by name
+      if (g_snd[j].name && !strcmp(g_snd[j].name, g_snd[id].name)) content_err("nome gia' usato da un altro suono", g_snd[id].name);
   }
   for (int i = 0; i < NINST; ++i) {
     snprintf(what, sizeof(what), "strumento %d", i);
