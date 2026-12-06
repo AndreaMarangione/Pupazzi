@@ -698,42 +698,54 @@ TEST_CASE("7) golem di regolite: il cerchio ai piedi, il piede, l'onda d'urto; c
 
 TEST_CASE("8) pulce regina: il gran balzo col cerchio dove atterra e l'onda; ogni 10 secondi quattro pulci se c'e' posto") {
   // Hero 0 is the target, 7 m away; hero 1 at 3.4 m from it (the wave), hero 2 too, but it jumps.
-  start_luna(0, 3, "012");
-  const Vec3 c = arena(9, 6);
-  const Vec3 at[3] = { c + v3(2.0f, 0.0f, 0.0f), c + v3(2.0f, 0.0f, 3.4f), c + v3(2.0f, 0.0f, -3.4f) };
-  for (int i = 0; i < 3; ++i) put(i, at[i]);
-  const int k = elite_at(MO_PULCE, c + v3(-5.0f, 0.0f, 0.0f));
-  int mark_at = -1, land_at = -1;
-  float took[3] = { 0, 0, 0 }, r = 0.0f, wave_r = 0.0f, high = 0.0f;
-  for (int f = 0; f < 260 && k >= 0; ++f) {
-    for (int i = 0; i < 3; ++i)
-      if (land_at < 0 || i != 2) put(i, at[i]);
-    if (land_at >= 0 && f == land_at + 28) g_pads[2].btn = (uint16_t)(1u << PAD_R2);    // the front gets to 3.4 m 45 frames after the landing
-    if (land_at >= 0 && f == land_at + 48) g_pads[2].btn = 0;
-    const Hits h = step_hits();
-    const Monster& m = g.mo[k];
-    if (mark_at < 0 && m.el_act == luna::EM_LEAP && newest(MK_LOB)) {
-      mark_at = f;
-      r = newest(MK_LOB)->r;
-      shot("pulce_regina_si_acquatta");
+  // The second time hero 0 runs out of the circle when it sees it: only the wave finds it.
+  int k = -1;
+  Vec3 c = v3(0, 0, 0);
+  for (int pass = 0; pass < 2; ++pass) {
+    start_luna(0, 3, "012");
+    c = arena(9, 6);
+    const Vec3 at[3] = { c + v3(2.0f, 0.0f, 0.0f), c + v3(2.0f, 0.0f, 3.4f), c + v3(2.0f, 0.0f, -3.4f) };
+    for (int i = 0; i < 3; ++i) put(i, at[i]);
+    k = elite_at(MO_PULCE, c + v3(-5.0f, 0.0f, 0.0f));
+    int mark_at = -1, land_at = -1;
+    float took[3] = { 0, 0, 0 }, r = 0.0f, wave_r = 0.0f, high = 0.0f;
+    for (int f = 0; f < 260 && k >= 0; ++f) {
+      for (int i = 0; i < 3; ++i)
+        if ((land_at < 0 || i != 2) && (pass == 0 || i != 0 || mark_at < 0)) put(i, at[i]);
+      if (land_at >= 0 && f == land_at + 28) g_pads[2].btn = (uint16_t)(1u << PAD_R2);    // the front gets to 3.4 m 45 frames after the landing
+      if (land_at >= 0 && f == land_at + 48) g_pads[2].btn = 0;
+      const Hits h = step_hits();
+      const Monster& m = g.mo[k];
+      if (mark_at < 0 && m.el_act == luna::EM_LEAP && newest(MK_LOB)) {
+        mark_at = f;
+        r = newest(MK_LOB)->r;
+        if (pass == 0) shot("pulce_regina_si_acquatta");
+        if (pass == 1) g_pads[0].lx = 1.0f;               // out of the circle (2.5 m: still within the wave)
+      }
+      if (mark_at >= 0 && f == mark_at + 30) g_pads[0].lx = 0.0f;
+      if (mark_at >= 0 && m.el_act == luna::EM_LEAP) high = fmaxf(high, m.fly);
+      if (mark_at >= 0 && f == mark_at + 85 && pass == 0) shot("pulce_regina_gran_balzo");
+      if (land_at < 0 && newest(MK_WAVE)) {
+        land_at = f;
+        wave_r = newest(MK_WAVE)->r;
+      }
+      if (land_at >= 0 && f == land_at + 22 && pass == 0) shot("pulce_regina_onda");
+      for (int i = 0; i < 3; ++i) took[i] += h.dmg[i];
     }
-    if (mark_at >= 0 && m.el_act == luna::EM_LEAP) high = fmaxf(high, m.fly);
-    if (mark_at >= 0 && f == mark_at + 85) shot("pulce_regina_gran_balzo");
-    if (land_at < 0 && newest(MK_WAVE)) {
-      land_at = f;
-      wave_r = newest(MK_WAVE)->r;
+    memset(g_pads, 0, sizeof(g_pads));
+    const float dmg = k >= 0 ? g.mo[k].dmg : 0.0f;
+    if (pass == 0) {
+      snprintf(buf, sizeof(buf), "a 7 m il gran balzo: cerchio di %.1f m sull'eroe, atterra %d fotogrammi dopo (in volo fino a %.1f m): lui %.1f (%.1f), "
+               "l'onda di %.1f m prende chi e' a 3,4 m: %.1f (%.1f), chi salta %.1f", (double)r, land_at - mark_at, (double)high, (double)took[0],
+               (double)(dmg * 2.5f), (double)wave_r, (double)took[1], (double)(dmg * 1.5f), (double)took[2]);
+      EXPECT(k >= 0 && mark_at >= 0 && fabsf(r - 2.0f) < 0.01f && land_at - mark_at >= 120 && fabsf(took[0] - dmg * 2.5f) < 0.01f &&
+                 fabsf(wave_r - 4.5f) < 0.01f && fabsf(took[1] - dmg * 1.5f) < 0.01f && took[2] == 0.0f && high > 2.5f,
+             buf);
+    } else {
+      snprintf(buf, sizeof(buf), "visto il cerchio l'eroe ne esce: lo prende solo l'onda (%.1f, %.1f)", (double)took[0], (double)(dmg * 1.5f));
+      EXPECT(k >= 0 && mark_at >= 0 && fabsf(took[0] - dmg * 1.5f) < 0.01f, buf);
     }
-    if (land_at >= 0 && f == land_at + 22) shot("pulce_regina_onda");
-    for (int i = 0; i < 3; ++i) took[i] += h.dmg[i];
   }
-  memset(g_pads, 0, sizeof(g_pads));
-  const float dmg = k >= 0 ? g.mo[k].dmg : 0.0f;
-  snprintf(buf, sizeof(buf), "a 7 m il gran balzo: cerchio di %.1f m sull'eroe, atterra %d fotogrammi dopo (in volo fino a %.1f m): lui %.1f (%.1f), "
-           "l'onda di %.1f m prende chi e' a 3,4 m: %.1f (%.1f), chi salta %.1f", (double)r, land_at - mark_at, (double)high, (double)took[0],
-           (double)(dmg * 2.5f), (double)wave_r, (double)took[1], (double)(dmg * 1.5f), (double)took[2]);
-  EXPECT(k >= 0 && mark_at >= 0 && fabsf(r - 2.0f) < 0.01f && land_at - mark_at >= 120 && fabsf(took[0] - dmg * 2.5f) < 0.01f &&
-             fabsf(wave_r - 4.5f) < 0.01f && fabsf(took[1] - dmg * 1.5f) < 0.01f && took[2] == 0.0f && high > 2.5f,
-         buf);
   // Its swarm: four fleas around it when the time is up, not with eight monsters in the zone.
   if (k < 0) return;
   Monster& m = g.mo[k];
@@ -752,75 +764,107 @@ TEST_CASE("8) pulce regina: il gran balzo col cerchio dove atterra e l'onda; ogn
 // --- 9) giant mole ------------------------------------------------------------------------------------------
 
 TEST_CASE("9) talpa gigante: la corsa sotto terra nella corsia segnata, il cerchio piu' grande; a meta' vita tre talpe") {
-  start_luna(0, 2, "01");
-  const Vec3 c = arena(9, 6);
-  const Vec3 at[2] = { c + v3(3.0f, 0.0f, 0.0f), c + v3(3.0f, 0.0f, 3.5f) };   // on the lane, 3.5 m to its side
-  for (int i = 0; i < 2; ++i) put(i, at[i]);
-  const int k = elite_at(MO_TALPA, c + v3(-4.0f, 0.0f, 0.0f));
-  if (k < 0) {
-    EXPECT(false, "la talpa gigante arriva");
-    return;
-  }
-  Monster& m = g.mo[k];
-  m.state = luna::MOLE_OUT;                               // the end of its time out of the ground
-  m.state_t = 0;
-  int lane_at = -1, under_at = -1, out_at = -1, hit_at = -1, hurt = 0;
-  float took[2] = { 0, 0 }, flew = 0.0f, len = 0.0f, yaw_err = 9.0f;
-  for (int f = 0; f < 200; ++f) {
-    if (hit_at < 0) put(0, at[0]);
-    put(1, at[1]);
-    const Hits h = step_hits();
-    const Marker* ln = newest(MK_LANE);
-    if (lane_at < 0 && ln) {
-      lane_at = f;
-      len = ln->len;
-      yaw_err = fabsf(d_wrap_pi(ln->yaw - yaw_of(at[0].x - m.pos.x, at[0].z - m.pos.z)));
-      shot("talpa_gigante_corsia");
+  const Vec3 at[2] = { v3(3.0f, 0.0f, 0.0f), v3(3.0f, 0.0f, 3.5f) };   // (from the middle) on the lane, and 3.5 m to its side
+  Vec3 c = v3(0, 0, 0);
+  for (int pass = 0; pass < 2; ++pass) {                  // hero 0 stays on the lane; it steps out of it when it sees it
+    start_luna(0, 2, "01");
+    c = arena(9, 6);
+    for (int i = 0; i < 2; ++i) put(i, c + at[i]);
+    const int k = elite_at(MO_TALPA, c + v3(-4.0f, 0.0f, 0.0f));
+    if (k < 0) {
+      EXPECT(false, "la talpa gigante arriva");
+      return;
     }
-    if (under_at < 0 && m.under && m.el_act == luna::EM_DIG) {
-      under_at = f;
-      const float hp = m.hp;
-      damage_monster(g, k, 100.0f, 0, v3(1, 0, 0), 0.0f, true);
-      hurt += m.hp < hp;
+    Monster& m = g.mo[k];
+    m.state = luna::MOLE_OUT;                             // the end of its time out of the ground
+    m.state_t = 0;
+    int lane_at = -1, under_at = -1, out_at = -1, hit_at = -1, hurt = 0;
+    float took[2] = { 0, 0 }, flew = 0.0f, len = 0.0f, yaw_err = 9.0f;
+    for (int f = 0; f < 200; ++f) {
+      if (hit_at < 0 && (pass == 0 || lane_at < 0)) put(0, c + at[0]);
+      put(1, c + at[1]);
+      const Hits h = step_hits();
+      const Marker* ln = newest(MK_LANE);
+      if (lane_at < 0 && ln) {
+        lane_at = f;
+        len = ln->len;
+        yaw_err = fabsf(d_wrap_pi(ln->yaw - yaw_of(at[0].x + 4.0f, at[0].z)));
+        if (pass == 0) shot("talpa_gigante_corsia");
+        if (pass == 1) g_pads[0].ly = -1.0f;              // out of the lane, away from hero 1
+      }
+      if (lane_at >= 0 && f == lane_at + 20) memset(g_pads, 0, sizeof(g_pads));
+      if (under_at < 0 && m.under && m.el_act == luna::EM_DIG) {
+        under_at = f;
+        const float hp = m.hp;
+        damage_monster(g, k, 100.0f, 0, v3(1, 0, 0), 0.0f, true);
+        hurt += m.hp < hp;
+      }
+      if (under_at >= 0 && f == under_at + 6 && pass == 0) shot("talpa_gigante_scava");
+      if (under_at >= 0 && out_at < 0 && !m.under) out_at = f;
+      for (int i = 0; i < 2; ++i) took[i] += h.dmg[i];
+      if (h.dmg[0] > 0.0f && hit_at < 0) hit_at = f;
+      if (hit_at >= 0) flew = fmaxf(flew, g.pl[0].pos.y);
     }
-    if (under_at >= 0 && f == under_at + 6) shot("talpa_gigante_scava");
-    if (under_at >= 0 && out_at < 0 && !m.under) out_at = f;
-    for (int i = 0; i < 2; ++i) took[i] += h.dmg[i];
-    if (h.dmg[0] > 0.0f && hit_at < 0) hit_at = f;
-    if (hit_at >= 0) flew = fmaxf(flew, g.pl[0].pos.y);
-  }
-  snprintf(buf, sizeof(buf), "a 7 m la corsia lunga %.1f m verso l'eroe (scarto %.2f rad) per %d fotogrammi, poi sotto terra (nessun danno: %d); "
-           "nella corsia %.1f (%.1f) e vola a %.1f m, accanto niente (%.1f); fuori alla fine (%d), stordita (%d)", (double)len, (double)yaw_err,
-           under_at - lane_at, hurt, (double)took[0], (double)(m.dmg * 0.9f), (double)flew, (double)took[1], out_at, m.el_cd);
-  EXPECT(lane_at >= 0 && len >= 7.0f && yaw_err < 0.05f && under_at - lane_at >= 46 && under_at - lane_at <= 49 && hurt == 0 &&
-             fabsf(took[0] - m.dmg * 0.9f) < 0.01f && flew > 1.2f && took[1] == 0.0f && out_at > under_at,
-         buf);
-  // The ambush: under the ground to the hero, the circle of 2.1 m.
-  quiet();
-  const int k2 = elite_at(MO_TALPA, c + v3(-4.0f, 0.0f, 0.0f));
-  Monster& m2 = g.mo[k2];
-  m2.state = luna::MOLE_OUT;
-  m2.state_t = 0;
-  m2.el_len = 5.0f;                                       // (it has just run along a lane: now the ambush)
-  int mark_at = -1, sprung = -1;
-  float r = 0.0f, dmg = 0.0f;
-  for (int f = 0; f < 600; ++f) {
-    if (sprung < 0) put(0, at[0]);
-    put(1, at[1]);
-    const Hits h = step_hits();
-    if (mark_at < 0 && newest(MK_LOB)) {
-      mark_at = f;
-      r = newest(MK_LOB)->r;
-      shot("talpa_gigante_cerchio");
-    }
-    if (h.dmg[0] > 0.0f && sprung < 0) {
-      sprung = f;
-      dmg = h.dmg[0];
+    memset(g_pads, 0, sizeof(g_pads));
+    if (pass == 0) {
+      snprintf(buf, sizeof(buf), "a 7 m la corsia lunga %.1f m verso l'eroe (scarto %.2f rad) per %d fotogrammi, poi sotto terra (nessun danno: %d); "
+               "nella corsia %.1f (%.1f) e vola a %.1f m, accanto niente (%.1f); fuori alla fine (%d), stordita (%d)", (double)len, (double)yaw_err,
+               under_at - lane_at, hurt, (double)took[0], (double)(m.dmg * 0.9f), (double)flew, (double)took[1], out_at, m.el_cd);
+      EXPECT(lane_at >= 0 && len >= 7.0f && yaw_err < 0.05f && under_at - lane_at >= 46 && under_at - lane_at <= 49 && hurt == 0 &&
+                 fabsf(took[0] - m.dmg * 0.9f) < 0.01f && flew > 1.2f && took[1] == 0.0f && out_at > under_at,
+             buf);
+    } else {
+      snprintf(buf, sizeof(buf), "vista la corsia l'eroe ne esce di lato: la corsa non lo prende (%.1f)", (double)took[0]);
+      EXPECT(lane_at >= 0 && under_at > lane_at && took[0] == 0.0f, buf);
     }
   }
-  snprintf(buf, sizeof(buf), "l'agguato: cerchio di %.1f m, sbuca %d fotogrammi dopo: %.1f (%.1f)", (double)r, sprung - mark_at, (double)dmg, (double)m2.dmg);
-  EXPECT(mark_at >= 0 && fabsf(r - 2.1f) < 0.01f && sprung - mark_at >= 52 && sprung - mark_at <= 58 && fabsf(dmg - m2.dmg) < 0.01f, buf);
+  // The ambush: under the ground to the hero, the circle of 2.1 m; the hero stays in it, or leaves it.
+  int k2 = -1;
+  for (int pass = 0; pass < 2; ++pass) {
+    quiet();
+    put(0, c + at[0]);
+    k2 = elite_at(MO_TALPA, c + v3(-4.0f, 0.0f, 0.0f));
+    Monster& m2 = g.mo[k2];
+    m2.state = luna::MOLE_OUT;
+    m2.state_t = 0;
+    m2.el_len = 5.0f;                                     // (it has just run along a lane: now the ambush)
+    int mark_at = -1, sprung = -1;
+    float r = 0.0f, dmg = 0.0f, flew = 0.0f;
+    for (int f = 0; f < 600 && (mark_at < 0 || f < mark_at + 110); ++f) {
+      if (sprung < 0 && (pass == 0 || mark_at < 0)) put(0, c + at[0]);
+      put(1, c + at[1]);
+      const Hits h = step_hits();
+      const Marker* mk = newest(MK_LOB);
+      if (mark_at < 0 && mk) {
+        mark_at = f;
+        r = mk->r;
+        if (pass == 0) shot("talpa_gigante_cerchio");
+        const float dx = g.pl[0].pos.x - mk->pos.x, dz = g.pl[0].pos.z - mk->pos.z, l = sqrtf(dx * dx + dz * dz);
+        if (pass == 1) {                                  // away from its middle
+          g_pads[0].lx = l > 0.01f ? dx / l : 1.0f;
+          g_pads[0].ly = l > 0.01f ? dz / l : 0.0f;
+        }
+      }
+      if (mark_at >= 0 && f == mark_at + 30) memset(g_pads, 0, sizeof(g_pads));
+      if (h.dmg[0] > 0.0f && sprung < 0) {
+        sprung = f;
+        dmg = h.dmg[0];
+      }
+      if (sprung >= 0) flew = fmaxf(flew, g.pl[0].pos.y);
+    }
+    memset(g_pads, 0, sizeof(g_pads));
+    if (pass == 0) {
+      snprintf(buf, sizeof(buf), "l'agguato: cerchio di %.1f m, sbuca %d fotogrammi dopo: %.1f (%.1f), l'eroe vola a %.1f m", (double)r, sprung - mark_at,
+               (double)dmg, (double)m2.dmg, (double)flew);
+      EXPECT(mark_at >= 0 && fabsf(r - 2.1f) < 0.01f && sprung - mark_at >= 52 && sprung - mark_at <= 58 && fabsf(dmg - m2.dmg) < 0.01f && flew > 2.0f,
+             buf);
+    } else {
+      snprintf(buf, sizeof(buf), "visto il cerchio l'eroe ne esce: niente (%.1f)", (double)dmg);
+      EXPECT(mark_at >= 0 && sprung < 0, buf);
+    }
+  }
   // Half health: three moles, once.
+  Monster& m2 = g.mo[k2];
   for (int i = 0; i < 2; ++i) g.pl[i].invuln = 100000;
   m2.hp = m2.hp_max * 0.55f;
   step(2);
