@@ -142,7 +142,7 @@ bool begin_switch(Game& g) {
   b.alt = 0;
   b.under = true;                                // both up in the air: nothing hits them, nobody bumps into them
   b.check = b.pos;                               // where the one that goes up was (the drawing)
-  marker_new(g, MK_LOB, spot, LAND_R, SWITCH_T);
+  marker_new(g, MK_LOB, spot, LAND_R, SWITCH_T + 2);    // (still on the ground in the frame it falls)
   act_begin(g, FD_SWITCH);
   b.wind = SWITCH_T;
   ev_sound(g, SND_MOON_RISE, b.pos);
@@ -161,6 +161,7 @@ bool begin_roll(Game& g) {
   b.act_yaw = yaw;
   b.lane = free;
   b.crash = wall;
+  b.check = b.pos;                               // where the lane starts (the roll hits only inside it)
   Marker* mk = marker_new(g, MK_LANE, v3(b.pos.x, 0.0f, b.pos.z), r + 0.1f, ROLL_WIND + (int)(free / ROLL_V[stage_of(g)] * 60.0f) + 20);
   if (mk) {
     mk->yaw = yaw;
@@ -181,11 +182,22 @@ bool begin_jump(Game& g) {
   if (!landing_spot(g, g.pl[b.target].pos, boss_r(g), &spot)) return false;
   b.aim = spot;
   b.check = b.pos;                               // where it jumped from (the drawing)
-  marker_new(g, MK_LOB, spot, LAND_R, JUMP_WIND);
+  marker_new(g, MK_LOB, spot, LAND_R, JUMP_WIND + 2);   // (still on the ground in the frame it lands)
   act_begin(g, FD_JUMP);
   b.wind = JUMP_WIND;
   ev_sound(g, SND_MOON_RISE, b.pos);
   return true;
+}
+
+// At 2/3 and at 1/3 of the health (after the card choice): the roar of the two moons, everything faster.
+void roar_begin(Game& g) {
+  Boss& b = g.boss;
+  act_begin(g, FD_ROAR);
+  b.wind = b.roar = ROAR_T;
+  add_shake(g, 0.35f);
+  show_msg(g, b.stage <= 1 ? tr("SI ARRABBIANO!") : tr("SONO FURIOSE!"), tr("le lune vanno più veloci"), 0xFF8A5C, 2, 120);
+  ev_sound(g, SND_MOONS_ROAR, b.pos);
+  plat_log("boss: fase %d (fotogramma %u)", b.stage + 1, g.tick);
 }
 
 // The next attack (after the rest): the change after ATTACKS_PER_FORM of them (after every one in the
@@ -235,6 +247,7 @@ bool moons_force_act(Game& g, int act) {
     case FD_ROLL: return begin_roll(g);
     case FD_JUMP: return begin_jump(g);
     case FD_SWITCH: return begin_switch(g);
+    case FD_ROAR: roar_begin(g); return true;
     default: act_begin(g, act); return true;
   }
 }
@@ -315,8 +328,7 @@ void moons_update(Game& g) {
           break;
         }
         b.stage = stage;
-        act_begin(g, FD_ROAR);
-        b.wind = b.roar = ROAR_T;
+        roar_begin(g);
         break;
       }
       next_attack(g);
@@ -341,6 +353,8 @@ void moons_update(Game& g) {
       for (int j = 0; j < MAX_PLAYERS; ++j) {
         const Player& p = g.pl[j];
         if (!in_play(g, j) || ((b.hitmask >> j) & 1u) || p.pos.y > 1.0f || dist2d(p.pos, b.pos) > r + PL_R + 0.1f) continue;
+        const float along = (p.pos.x - b.check.x) * d.x + (p.pos.z - b.check.z) * d.z;
+        if (along < -PL_R) continue;               // behind where the lane starts: out of its mark
         b.hitmask |= (uint8_t)(1u << j);
         const float side = (p.pos.x - b.pos.x) * d.z - (p.pos.z - b.pos.z) * d.x;
         const Vec3 n = side >= 0.0f ? v3(d.z, 0.0f, -d.x) : v3(-d.z, 0.0f, d.x);
@@ -372,12 +386,6 @@ void moons_update(Game& g) {
       act_begin(g, FD_REST);
       break;
     case FD_ROAR:
-      if (b.act_t == 1) {
-        add_shake(g, 0.35f);
-        show_msg(g, b.stage == 1 ? tr("SI ARRABBIANO!") : tr("SONO FURIOSE!"), tr("le lune vanno più veloci"), 0xFF8A5C, 2, 120);
-        ev_sound(g, SND_MOONS_ROAR, b.pos);
-        plat_log("boss: fase %d (fotogramma %u)", b.stage + 1, g.tick);
-      }
       if (b.act_t >= ROAR_T) act_begin(g, FD_REST);
       break;
     default:

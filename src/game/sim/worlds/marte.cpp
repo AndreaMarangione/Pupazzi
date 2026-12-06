@@ -395,7 +395,7 @@ void giant_spider(Game& g, Monster& m, int k) {
   m.way = m.pos;
   m.cdx = spot.x;
   m.cdz = spot.z;
-  marker_new(g, MK_LOB, spot, LEAP_R, LEAP_MARK_T + LEAP_AIR_T);
+  marker_new(g, MK_LOB, spot, LEAP_R, LEAP_MARK_T + LEAP_AIR_T + 2);    // (still on the ground in the frame it lands)
   ev_sound(g, SND_SPIDER_HISS, m.pos);
 }
 

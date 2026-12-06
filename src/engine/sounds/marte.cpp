@@ -152,7 +152,21 @@ static void song_olimpo(SongSrc& s) {
 // Calibration of the sounds of this file (see CalEntry in audio_int.h): name, hash, peak, skip.
 // PLACEHOLDER: M4 writes it again with its own sounds (make test-audio prints the table).
 static const CalEntry CAL[] = {
-  { "ragno_soffio",        0x00000000u, 1.0f,         0 },
+  { "ragno_soffio",        0x145BE9D9u, 0.6187033f,   0 },
+  { "ragno_balzo",         0x584C96B2u, 0.3878536f,   0 },
+  { "ragnatela",           0x823A4F74u, 0.6459534f,   0 },
+  { "sabbia_scava",        0x6EC20F58u, 0.7353307f,   0 },
+  { "getto_di_sabbia",     0x8F679C01u, 1.367238f,    0 },
+  { "diavoletto_vortice",  0x0385C00Bu, 0.619978f,    0 },
+  { "rover_motore",        0x935D60FFu, 0.8360306f,   0 },
+  { "rover_schianto",      0x9FA89ED8u, 1.79549f,     0 },
+  { "trapano",             0xFBDAC381u, 0.7929445f,   0 },
+  { "tempesta_arriva",     0x49650D5Eu, 0.9523817f,   0 },
+  { "tempesta_raffica",    0x30C41766u, 0.797029f,    0 },
+  { "luna_cade",           0x0D59BE31u, 1.634772f,    0 },
+  { "luna_sale",           0x1ADEC5FCu, 0.9938258f,   0 },
+  { "meteorite",           0xD0352DABu, 1.445219f,    0 },
+  { "lune_ruggito",        0x6DE6CB21u, 1.181058f,    0 },
 };
 
 void sounds_marte(SoundFile& f) {

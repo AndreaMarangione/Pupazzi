@@ -64,7 +64,7 @@ enum {
 enum { FORM_FOBOS = 0, FORM_DEIMOS };
 
 // Boss::act of Phobos and Deimos. Besides form, body_r, body_h and sky (game_int.h) the moons use: Boss::aim,
-// where the moon of a jump or of a change comes down; Boss::check, where it went up from (the drawing);
+// where the moon of a jump or of a change comes down; Boss::check, where it went up from (the drawing), or where its lane starts;
 // Boss::wind, the frames of the move in progress (the drawing reads act_t / wind); Boss::alt, the attacks
 // since the last change; Boss::shots, frames to the next meteorite; act_yaw, lane, run, crash: the roll
 // (phase: how far it has rolled, over its radius); under: while a moon is in the air (a jump, a change)
