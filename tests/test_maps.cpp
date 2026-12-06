@@ -940,6 +940,17 @@ TEST_CASE("5) le mappe della Luna: a piedi, crepacci, tane, giganti, compiti, tr
       snprintf(buf, sizeof(buf), "%s: %d tane tutto attorno al centro (al massimo %.0f gradi tra due), libere attorno %d, lontane dalla partenza %d", id,
                L.ndens, (double)(gap * 180.0f / D_PI), ringed, far);
       EXPECT(L.ndens == 6 && gap <= 100.0f * D_PI / 180.0f && ringed == L.ndens && far == L.ndens, buf);
+      // The cover does not trap: no cell of free ground with fewer than two free sides (a dead end
+      // where the worm's slam or its eruption would corner a hero).
+      int cornered = 0, kx = -1, kz = -1;
+      for (int cz = 0; cz < L.H; ++cz)
+        for (int cx = 0; cx < L.W; ++cx) {
+          if (L.zone[cz][cx] != 0 || !ground_free(&L, cx, cz)) continue;
+          const int sides = ground_free(&L, cx + 1, cz) + ground_free(&L, cx - 1, cz) + ground_free(&L, cx, cz + 1) + ground_free(&L, cx, cz - 1);
+          if (sides < 2) { if (!cornered) { kx = cx; kz = cz; } cornered++; }
+        }
+      snprintf(buf, sizeof(buf), "%s: nessun vicolo cieco tra i ripari (%d, il primo %d,%d)", id, cornered, kx, kz);
+      EXPECT(cornered == 0, buf);
     } else {
       // What the design of each map relies on: the task of zone 2.
       const ZoneDef& zd = L.zones[1];
