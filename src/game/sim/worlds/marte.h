@@ -11,16 +11,24 @@
 namespace marte {
 
 // --- monsters: one step of monster k (MonDef::update) ----------------------------------------------
-void spider(Game& g, Monster& m, int k);          // runner: fast; at 3 m it rears up and leaps along a short marked lane; a cobweb where it lands
-void sand_spitter(Game& g, Monster& m, int k);    // shooter: under the sand (Monster::under), it comes out 6-9 m from a hero and shoots a jet of sand along a marked lane
-void devil(Game& g, Monster& m, int k);           // swarm: little dust whirls that fly round their target; faster in a storm's wind (storm_on)
-void rover(Game& g, Monster& m, int k);           // big one: slow; it charges along a long marked lane, stunned against a wall
-float rover_hurt(const Game& g, const Monster& m, float dmg);   // stunned against a wall it takes more (MonDef::hurt, the armoured one too)
+// spider (the runner): fast; at 3 m it rears up and leaps along a short marked lane; a cobweb where it lands.
+// sand_spitter (the shooter): under the sand (Monster::under), it comes out 6-9 m from a hero and shoots a jet
+// of sand along a marked lane. devil (the swarm): little dust whirls that fly round their target, faster in a
+// storm's wind (storm_on). rover (the big one): slow; it charges along a long marked lane, stunned against a
+// wall; rover_hurt: stunned it takes more (MonDef::hurt, the armoured one too).
+void spider(Game& g, Monster& m, int k);
+void sand_spitter(Game& g, Monster& m, int k);
+void devil(Game& g, Monster& m, int k);
+void rover(Game& g, Monster& m, int k);
+float rover_hurt(const Game& g, const Monster& m, float dmg);
 
 // --- mini-bosses (MonDef::elite_update) ----------------------------------------------------------------
-void dust_devil(Game& g, Monster& m, int k);      // the great dust devil: it pulls whoever is within 4 m (pull_players); it calls the devils
-void giant_spider(Game& g, Monster& m, int k);    // the giant spider: a great leap onto a marked circle, three cobwebs in a fan; it calls the spiders
-void armored_rover(Game& g, Monster& m, int k);   // the armoured rover: two charges in a row along marked lanes; it calls the sand spitters
+// dust_devil, the great dust devil: it pulls whoever is within 4 m (pull_players); it calls the devils.
+// giant_spider: a great leap onto a marked circle, three cobwebs in a fan; it calls the spiders.
+// armored_rover: two charges in a row along marked lanes; it calls the sand spitters.
+void dust_devil(Game& g, Monster& m, int k);
+void giant_spider(Game& g, Monster& m, int k);
+void armored_rover(Game& g, Monster& m, int k);
 
 // --- Phobos and Deimos (BossDef) -------------------------------------------------------------------------
 void moons_start(Game& g);
@@ -64,11 +72,12 @@ enum {
 enum { FORM_FOBOS = 0, FORM_DEIMOS };
 
 // Boss::act of Phobos and Deimos. Besides form, body_r, body_h and sky (game_int.h) the moons use: Boss::aim,
-// where the moon of a jump or of a change comes down; Boss::check, where it went up from (the drawing), or where its lane starts;
-// Boss::wind, the frames of the move in progress (the drawing reads act_t / wind); Boss::alt, the attacks
-// since the last change; Boss::shots, frames to the next meteorite; act_yaw, lane, run, crash: the roll
-// (phase: how far it has rolled, over its radius); under: while a moon is in the air (a jump, a change)
-// nothing hits it; roar: frames left of the roar (the common drawing makes it flash).
+// where the moon of a jump or of a change comes down; Boss::check, where it went up from (the drawing) or
+// where the lane of its roll starts; Boss::wind, the frames of the move in progress (the drawing reads
+// act_t / wind); Boss::alt, the attacks since the last change; Boss::shots, frames to the next meteorite;
+// act_yaw, lane, run, crash: the roll (phase: how far it has rolled, over its radius); under: while a moon
+// is in the air (a jump, a change) nothing hits it; roar: frames left of the roar (the common drawing makes
+// it flash).
 enum {
   FD_NONE = -1,
   FD_ROLL = 0,          // the moon down rolls along a lane marked towards a hero (MK_LANE)

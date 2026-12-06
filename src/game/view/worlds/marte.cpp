@@ -77,7 +77,10 @@ void build_sand_spitter(void) {
   const uint32_t skin = 0xEAD3A2, band = 0xC98E7A, belly = 0xF6EAD0, mouth = 0x5A1420, tooth = 0xFFF8E8;
   const uint32_t sand = 0xC8794A, sand2 = 0xA85E38;
   begin();
-  for (int k = 0; k < 3; ++k) ell(0, 0.08f + 0.2f * (float)k, 0.0f, 0.3f - 0.035f * (float)k, 0.16f, 0.28f - 0.03f * (float)k, (k & 1) ? band : skin, 8, 4);
+  for (int k = 0; k < 3; ++k) {
+    const float f = (float)k;
+    ell(0, 0.08f + 0.2f * f, 0.0f, 0.3f - 0.035f * f, 0.16f, 0.28f - 0.03f * f, (k & 1) ? band : skin, 8, 4);
+  }
   outline();
   for (int k = 0; k < 3; ++k) ell(0, 0.1f + 0.2f * (float)k, 0.2f - 0.03f * (float)k, 0.17f, 0.1f, 0.08f, belly, 6, 3);
   torus(xf_translate(v3(0, 0.02f, 0)), 0.36f, 0.07f, 10, 3, sand2);       // the ring of sand where it came out
@@ -120,7 +123,8 @@ void build_devil(void) {
   end(&MA.devil_whirl);
   begin();
   ell(0, DEVIL_HEAD_Y, 0.0f, 0.17f, 0.15f, 0.16f, head, 8, 5);
-  for (int s = -1; s <= 1; s += 2) cone(v3((float)s * 0.1f, DEVIL_HEAD_Y + 0.1f, -0.02f), v3((float)s * 0.5f, 1.0f, -0.2f), 0.045f, 0.14f, horn, 5);
+  for (int s = -1; s <= 1; s += 2)
+    cone(v3((float)s * 0.1f, DEVIL_HEAD_Y + 0.1f, -0.02f), v3((float)s * 0.5f, 1.0f, -0.2f), 0.045f, 0.14f, horn, 5);
   outline(0.02f);
   unlit(true);
   ell(-0.06f, DEVIL_HEAD_Y + 0.02f, 0.14f, 0.04f, 0.05f, 0.02f, 0xFFE45C, 5, 3);
@@ -171,7 +175,8 @@ void build_spider_elite(void) {        // PLACEHOLDER: a golden hourglass on the
 
 void build_devil_elite(void) {         // PLACEHOLDER: golden horns and a golden ring round the whirl
   begin();
-  for (int s = -1; s <= 1; s += 2) cone(v3((float)s * 0.1f, DEVIL_HEAD_Y + 0.1f, -0.02f), v3((float)s * 0.5f, 1.0f, -0.2f), 0.05f, 0.18f, 0xF2C230, 6);
+  for (int s = -1; s <= 1; s += 2)
+    cone(v3((float)s * 0.1f, DEVIL_HEAD_Y + 0.1f, -0.02f), v3((float)s * 0.5f, 1.0f, -0.2f), 0.05f, 0.18f, 0xF2C230, 6);
   torus(xf_translate(v3(0, -0.02f, 0)), 0.3f, 0.03f, 10, 3, 0xF2C230);
   end(&MA.trim_devil);
 }
@@ -264,7 +269,8 @@ void draw_devil(const Game& g, const Monster& m, int k, uint8_t flash, float ris
   const float spin = tk * (pull ? 0.9f : (storm_on(g) ? 0.6f : 0.4f)) + (float)k * 1.7f, wide = pull ? 1.3f : 1.0f;
   const Xform base = xf_translate(v3(m.pos.x, y, m.pos.z));
   push(&MA.devil_whirl, xf_mul(base, xf_mul(xf_rot_y(spin), xf_scale(sxz * wide, sy, sxz * wide))), flash);
-  const Xform head = scaled(xf_mul(base, xf_mul(xf_translate(v3(0.0f, 0.03f * d_sin(tk * 0.3f + (float)k), 0.0f)), xf_rot_y(m.yaw))), sxz, sy, sxz);
+  const float bob = 0.03f * d_sin(tk * 0.3f + (float)k);
+  const Xform head = scaled(xf_mul(base, xf_mul(xf_translate(v3(0.0f, bob, 0.0f)), xf_rot_y(m.yaw))), sxz, sy, sxz);
   push(&MA.devil_head, head, flash);
   if (m.elite) {
     push(&MA.trim_devil, head, flash);
@@ -291,11 +297,14 @@ void draw_rover(const Game& g, const Monster& m, int k, uint8_t flash, float ris
     pitch = 0.06f;
     stars = true;
   }
-  const Xform root = scaled(xf_mul(at(m.pos.x + dx, m.pos.y - 1.4f * rise * es, m.pos.z, m.yaw), xf_mul(xf_rot_x(pitch), xf_rot_z(roll))), sxz, sy, sxz);
+  const Xform tilt = xf_mul(xf_rot_x(pitch), xf_rot_z(roll));
+  const Xform root = scaled(xf_mul(at(m.pos.x + dx, m.pos.y - 1.4f * rise * es, m.pos.z, m.yaw), tilt), sxz, sy, sxz);
   push(&MA.rover_body, root, flash);
   for (int s = -1; s <= 1; s += 2)
-    for (int w = -1; w <= 1; ++w)
-      push(&MA.rover_wheel, xf_mul(root, xf_mul(xf_translate(v3((float)s * ROVER_WHEEL_X, ROVER_WHEEL_R, (float)w * ROVER_WHEEL_Z)), xf_rot_x(wheel))), flash);
+    for (int w = -1; w <= 1; ++w) {
+      const Vec3 axle = v3((float)s * ROVER_WHEEL_X, ROVER_WHEEL_R, (float)w * ROVER_WHEEL_Z);
+      push(&MA.rover_wheel, xf_mul(root, xf_mul(xf_translate(axle), xf_rot_x(wheel))), flash);
+    }
   if (m.elite) {
     push(&MA.trim_rover, root, flash);
     push(&M.crown, xf_mul(root, xf_mul(xf_translate(v3(0, 1.38f, 0.31f)), xf_scale(0.8f, 0.8f, 0.8f))), flash);

@@ -388,7 +388,8 @@ void giant_spider(Game& g, Monster& m, int k) {
   touch_damage(g, m, m.dmg * 0.5f, 4.0f, 48);
   m.state_t = m.target >= 0 && d < 3.0f && d > r + PL_R + 0.12f ? m.state_t + 1 : 0;    // (0.12: touch_damage's reach)
   Vec3 spot;
-  if (m.target < 0 || m.cd > 0 || d > 8.0f || (d < 3.0f && (m.state_t < 90 || m.state_t % 30 != 0)) || !leap_spot(g, m.pos, to, r, &spot)) return;
+  const bool stuck = d < 3.0f && m.state_t >= 90 && m.state_t % 30 == 0;     // (it looks for a spot twice a second)
+  if (m.target < 0 || m.cd > 0 || d > 8.0f || (d < 3.0f && !stuck) || !leap_spot(g, m.pos, to, r, &spot)) return;
   m.el_act = EM_GREAT_LEAP;
   m.el_t = 0;
   m.state_t = 0;

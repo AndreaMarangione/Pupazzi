@@ -93,9 +93,11 @@ void draw_moons(const Game& g, const Boss& b, uint8_t flash, uint8_t dim) {
     const float r = MOON_R[form], sq = ground ? 1.0f + b.sq : 1.0f, s = out;
     Xform xf;
     if (ground) {                                   // facing its target, rolling along the lane
-      xf = xf_mul(at(c.x, c.y * sq * s, c.z, b.face), xf_mul(xf_rot_x(b.act == marte::FD_ROLL ? b.phase : 0.0f), xf_scale(s / sqrtf(sq), s * sq, s / sqrtf(sq))));
+      const float wide = s / sqrtf(sq), roll = b.act == marte::FD_ROLL ? b.phase : 0.0f;
+      xf = xf_mul(at(c.x, c.y * sq * s, c.z, b.face), xf_mul(xf_rot_x(roll), xf_scale(wide, s * sq, wide)));
     } else {                                        // in the air or in the sky: turning slowly
-      xf = xf_mul(at(c, b.face + 0.004f * tk * (float)(form + 1)), xf_mul(xf_rot_x(0.2f * d_sin(tk * 0.01f + (float)form)), xf_scale(s, s, s)));
+      const float turn = b.face + 0.004f * tk * (float)(form + 1), tip = 0.2f * d_sin(tk * 0.01f + (float)form);
+      xf = xf_mul(at(c, turn), xf_mul(xf_rot_x(tip), xf_scale(s, s, s)));
     }
     push(&MV.moon[form], xf, form == b.form ? flash : 0, dim);
     if (ground || c.y < 6.0f) push(shadow(g, 3), xf_mul(xf_translate(v3(c.x, 0.0f, c.z)), xf_scale(r * 0.75f * s, 1.0f, r * 0.75f * s)));
@@ -134,7 +136,8 @@ void draw_meteor(const Game& g, const Shot& s) {
     const Vec3 back = s.vel * (-1.0f / l);
     for (int t = 1; t <= 2; ++t) {
       const float f = 1.6f - 0.4f * (float)t;
-      push(&M.glow[t == 1 ? PC_FIRE : PC_GOLD], scaled(at(s.pos + back * (0.45f * (float)t * k), 0.0f), f * k * 2.0f, f * k * 2.0f, f * k * 2.0f));
+      const float gs = f * k * 2.0f;
+      push(&M.glow[t == 1 ? PC_FIRE : PC_GOLD], scaled(at(s.pos + back * (0.45f * (float)t * k), 0.0f), gs, gs, gs));
     }
   }
   const float gy = ground_under(g, v3(s.pos.x, 9.0f, s.pos.z));

@@ -373,7 +373,7 @@ void moons_update(Game& g) {
       break;
     }
     case FD_JUMP:
-      if (b.act_t == JUMP_WIND / 3) b.under = true;     // up in the air (after a third of Boss::wind): nothing hits it, nobody bumps into it
+      if (b.act_t == JUMP_WIND / 3) b.under = true;     // up in the air after a third of the move: nothing hits it, nobody bumps into it
       if (b.act_t < JUMP_WIND) break;
       land(g, b.aim);
       act_begin(g, FD_REST);

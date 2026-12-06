@@ -310,8 +310,8 @@ static Run fight(int frames, bool hold = false) {
   return r;
 }
 
-TEST_CASE("1) ogni mostro di Marte esce e agisce per 20 secondi sulle tre mappe, con la calma e con la tempesta, senza uscire dalla griglia, "
-          "entrare negli ostacoli ne' finire in un burrone") {
+TEST_CASE("1) ogni mostro di Marte esce e agisce per 20 secondi sulle tre mappe, con la calma e con la tempesta, "
+          "senza uscire dalla griglia, entrare negli ostacoli ne' finire in un burrone") {
   game_init(g);                 // (it reads the maps)
   EXPECT(marte_map(0) >= 0 && marte_map(3) >= 0 && maps_is_boss(marte_map(3)) && marte_map(4) < 0,
          "le mappe di Marte ci sono: tre e l'arena di Fobos e Deimos");
@@ -324,8 +324,9 @@ TEST_CASE("1) ogni mostro di Marte esce e agisce per 20 secondi sulle tre mappe,
         int out = 0;
         for (int k = 0; k < 4; ++k) out += monster_spawn(g, type, false, 0) ? 1 : 0;
         const Run r = fight(1200, windy != 0);
-        snprintf(buf, sizeof(buf), "%s, %s%s: %d usciti, 20 s con due eroi fermi: %d colpi agli eroi, %.0f m percorsi in tutto, fuori dalla "
-                 "griglia %d, dentro un ostacolo %d, spariti %d (%d fotogrammi di vento)", g.L.name, MONS[type].name, windy ? " nella tempesta" : "",
+        snprintf(buf, sizeof(buf), "%s, %s%s: %d usciti, 20 s con due eroi fermi: %d colpi agli eroi, %.0f m percorsi in tutto, "
+                 "fuori dalla griglia %d, dentro un ostacolo %d, spariti %d (%d fotogrammi di vento)", g.L.name, MONS[type].name,
+                 windy ? " nella tempesta" : "",
                  out, r.hits, (double)r.walked, r.outside, r.inside, r.gone, r.wind);
         EXPECT(in && out == 4 && r.most >= 1 && r.outside == 0 && r.inside == 0 && r.gone == 0 && (r.hits > 0 || r.walked > 4.0f) &&
                    (windy ? r.wind >= 400 : r.wind == 0),

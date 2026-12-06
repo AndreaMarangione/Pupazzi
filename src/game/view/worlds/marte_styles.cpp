@@ -24,8 +24,8 @@ void nest_target(MeshBuilder* mb, const Style& S, int d) {
     dome(mb, v3(0, 0, 0), 0.78f, 1.1f, 0.78f, 10, 3, sand);
     dome(mb, v3(0, 0.05f, 0), 0.62f, 1.35f, 0.62f, 10, 3, silk);
     for (int k = 0; k < 4; ++k) {
-      const float a = D_HALF_PI * (float)k + 0.4f;
-      pipe(mb, v3(d_cos(a) * 0.95f, 0.0f, d_sin(a) * 0.95f), v3(d_cos(a) * 0.2f, 1.3f, d_sin(a) * 0.2f), 0.025f, 0.02f, 4, silk);   // threads
+      const float a = D_HALF_PI * (float)k + 0.4f, ca = d_cos(a), sa = d_sin(a);
+      pipe(mb, v3(ca * 0.95f, 0.0f, sa * 0.95f), v3(ca * 0.2f, 1.3f, sa * 0.2f), 0.025f, 0.02f, 4, silk);   // the threads
     }
     outline(mb, p, 0.04f, TARGET_INK);
     unlit(mb, true);
@@ -40,8 +40,10 @@ void nest_target(MeshBuilder* mb, const Style& S, int d) {
   unlit(mb, true);
   for (int k = 0; k < 3; ++k) {
     const float a = D_TWO_PI * (float)k / 3.0f;
-    for (int e = 0; e < 3; ++e)
-      mb_ellipsoid(mb, v3(d_cos(a) * 0.4f + 0.08f * (float)(e - 1), 0.9f + 0.05f * (float)e, d_sin(a) * 0.4f), v3(0.07f, 0.09f, 0.07f), 5, 3, col);
+    for (int e = 0; e < 3; ++e) {
+      const Vec3 egg = v3(d_cos(a) * 0.4f + 0.08f * (float)(e - 1), 0.9f + 0.05f * (float)e, d_sin(a) * 0.4f);
+      mb_ellipsoid(mb, egg, v3(0.07f, 0.09f, 0.07f), 5, 3, col);
+    }
   }
   unlit(mb, false);
 }
