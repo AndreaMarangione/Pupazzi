@@ -365,10 +365,89 @@ static void song_crateri(SongSrc& s) {
 }
 
 static void song_lato_nascosto(SongSrc& s) {
-  song_placeholder(s, "lato_nascosto", 84.0f, 4, M_PHR, 0.8f,
-                   "Em | Em | F | Em | Dm | F | G | F | Em |",
-                   "r:16 | E5:6 F5:2 G5:8 | A5:4 G5:4 F5:8 | E5:4 B4:4 E5:8 | D5:4 F5:4 A5:8 | C6:4 A5:4 F5:8 |"
-                   "G5:4 B5:4 D6:8 | C6:4 A5:4 F5:8 | E5:8 G5:4 B4:4 |");
+  // E minor in the dark, 108 BPM in half time: the far side, black sky, crystals that glow. A drone on E and B
+  // hums under everything (under F major it turns lydian, the crystals' colour); seventh chords ring on the
+  // bell, the glass glitters above, a rattle and the finger cymbals tick like drops in a cave, the big gong
+  // opens the parts. Intro (E minor and F major, back and forth), A (a soft square lead, low: a voice in the
+  // dark, the semitone sighs C-B and F-E), A' (the theme with a choir an octave below), B (the choir sings in
+  // two parts over F-Em-F-Em, deeper down), break (the crystals alone), A'' (lead with the choir in thirds; the
+  // B7 at the end leads back to A). 40 bars, loop from bar 5.
+  src_defaults(s);
+  s.name = "lato_nascosto"; s.bpm = 108.0f; s.swing = 0.5f; s.loop = 4; s.key = 4; s.mode = M_MIN; s.gain = 0.8f;
+  s.chords =
+    "Em7 | Fmaj7 | Em7 | Fmaj7 |"
+    "Em7 | Cmaj7 | Am7 | Bm7 | Em7 | Cmaj7 | Am7 | B7sus4 B7 |"
+    "Em7 | Cmaj7 | Am7 | Bm7 | Em7 | Cmaj7 | Am7 | B7sus4 B7 |"
+    "Fmaj7 | Em7 | Fmaj7 | Em7 | Dm7 | Am7 | Fmaj7 | B7 |"
+    "Em7 | Fmaj7 | Em7 | Fmaj7 |"
+    "Em7 | Cmaj7 | Am7 | Bm7 | Em7 | Cmaj7 | Am7 | B7sus4 B7 |";
+  s.lead =
+    // intro: the crystals, then the lead comes out of the dark
+    "r:16 | r:16 | r:8 B4:4 E5:4 | F5:6 E5:2 C5:4 B4:4 |"
+    // A
+    "E5:4 B4:2 E5:2 G5:6 F#5:2 | E5:8 r:2 B4:2 C5:2 D5:2 | E5:6 C5:2 A4:4 G4:4 | F#4:8 r:4 B4:2 D5:2 |"
+    "E5:4 B4:2 E5:2 G5:6 A5:2 | B5:8 r:2 G5:2 A5:2 B5:2 | C6:6 B5:2 A5:4 E5:4 | E5:4 F#5:4 D#5:8 |"
+    // A': with the choir below
+    "E5:4 B4:2 E5:2 G5:4 B5:4 | ~B5:8 G5:2 E5:2 C5:2 E5:2 | E5:6 C5:2 A4:4 C5:4 | D5:8 F#5:4 A5:4 |"
+    "G5:4 E5:2 G5:2 B5:6 A5:2 | G5:8 r:2 E5:2 F#5:2 G5:2 | A5:6 G5:2 E5:4 C5:4 | B4:4 E5:4 D#5:6 B4:2 |"
+    // B: the choir in two parts
+    "A4:12 C5:4 | B4:16 | C5:6 D5:2 E5:8 | D5:8 B4:8 | F5:8 D5:4 C5:4 | E5:12 C5:4 | A4:8 C5:4 E5:4 | D#5:8 B4:4 F#4:4 |"
+    // break: the crystals alone, then the lead again
+    "r:16 | r:16 | r:8 B4:4 E5:4 | F5:6 E5:2 C5:4 B4:4 |"
+    // A'': with the choir in thirds
+    "E5:4 B4:2 E5:2 G5:6 F#5:2 | E5:8 r:2 B4:2 C5:2 D5:2 | E5:6 C5:2 A4:4 G4:4 | F#4:8 r:4 B4:2 D5:2 |"
+    "E5:4 B4:2 E5:2 G5:6 A5:2 | B5:8 r:2 G5:2 A5:2 B5:2 | C6:6 B5:2 A5:4 E5:4 | E5:4 F#5:4 D#5:8 |";
+  s.tc[T_LEAD] = tcfg(I_LEAD_SOFT, 0.3f, 0.0f, 0.3f, 0.9f, 0);
+  s.tc[T_LEAD].glide = 0.12f;
+  s.tl2 = tcfg(I_CHOIR, 0.4f, 0.05f, 0.3f, 0.95f, 0);
+  s.larr = ".... ........ ........ xxxxxxxx .... ........";
+  s.tc[T_HARM] = tcfg(I_CHOIR, 0.24f, -0.3f, 0.3f, 0.95f, 0);
+  s.harm = ".... ........ oooooooo tttttttt .... tttttttt";
+  s.tc[T_BASS] = tcfg(I_BASS_SOFT, 0.32f, 0.0f, 0.0f, 0.9f, 40);
+  s.pat[0][0] = "1------- ..1-5-..";
+  s.pat[0][1] = "1------- 1-------";      // two chords in the bar
+  s.pat[0][2] = "1---------------";
+  s.arr[0] = "..cc aaaaaaab aaaaaaab cccccccc cccc aaaaaaab";
+  s.tc[T_CHORD] = tcfg(I_BELL, 0.13f, 0.2f, 0.35f, 0.95f, 64);   // crystal chords
+  s.pat[1][0] = "x---------------";
+  s.pat[1][1] = "x------- x-------";
+  s.arr[1] = "aaaa aaaaaaab aaaaaaab aaaaaaaa aaaa aaaaaaab";
+  s.tc[T_PAD] = tcfg(I_DRONE, 0.12f, -0.15f, 0.1f, 1.0f, 52);  // the hum of the dark: E and B
+  s.tc[T_PAD].pedal = 1;
+  s.pat[2][0] = "x---------------";
+  s.arr[2] = "aaaa aaaaaaaa aaaaaaaa aaaaaaaa aaaa aaaaaaaa";
+  s.tc[T_ARP] = tcfg(I_GLASS, 0.18f, 0.35f, 0.45f, 0.85f, 72);  // the glitter, high up
+  s.pat[3][0] = "0-2-4-2-1-3-5-3-";
+  s.pat[3][1] = "0246 4202 1357 5313";
+  s.pat[3][2] = "6---4---5---3---";
+  s.arr[3] = "cccc aaaaaaaa aaaaaaaa bbbbbbbb cccc bbbbbbbb";
+  // kick, wooden rim, rattle, rain stick (a glitter that swells), big gong, finger cymbals (pitched by the three
+  // tom tones: the drops), handclaps
+  const int dk[ND] = { I_KICK, I_BOMBO_RIM, I_SONAJA, I_RAINSTICK, I_GONG_BIG, I_ZILLS, I_CLAP };
+  const float dv[ND] = { 0.46f, 0.3f, 0.2f, 0.2f, 0.26f, 0.12f, 0.18f };
+  const float dp[ND] = { 0.0f, -0.1f, 0.3f, -0.3f, 0.0f, 0.25f, 0.12f };
+  memcpy(s.dk, dk, sizeof(dk)); memcpy(s.dvol, dv, sizeof(dv)); memcpy(s.dpan, dp, sizeof(dp));
+  s.choke = false;
+  s.tom[0] = 1.0f; s.tom[1] = 0.749f; s.tom[2] = 0.891f;
+  s.drum[0][DK_KICK] = "x... ..x. ..x. ...."; s.drum[0][DK_SNARE] = ".... .... x... ....";  // A
+  s.drum[0][DK_HAT] = "x.o. x.oo x.o. x.oo"; s.drum[0][DK_TOM] = ".... .... .... ..1.";
+  s.drum[1][DK_KICK] = "x... ..x. ..x. ...."; s.drum[1][DK_SNARE] = ".... .... x... ..o.";  // end of a phrase: glitter
+  s.drum[1][DK_HAT] = "x.o. x.oo x.o. x..."; s.drum[1][DK_OHAT] = "x... .... .... ....";
+  s.drum[1][DK_TOM] = ".... .... ..2. 3...";
+  s.drum[2][DK_CRASH] = "x... .... .... ...."; s.drum[2][DK_TOM] = "1... ..2. .... 3...";   // intro
+  s.drum[2][DK_OHAT] = ".... .... x... ....";
+  s.drum[3][DK_KICK] = "x... .... x... ...."; s.drum[3][DK_SNARE] = ".... x... .... x...";  // B
+  s.drum[3][DK_CLAP] = ".... .... x... ...."; s.drum[3][DK_HAT] = "x.o. x.o. x.o. x.o.";
+  s.drum[4][DK_KICK] = "x... .... .... ...."; s.drum[4][DK_TOM] = "1... 2... 3... 2...";   // break
+  s.drum[4][DK_OHAT] = "x... .... .... ....";
+  s.drum[5][DK_KICK] = "x... ..x. ..x. ...."; s.drum[5][DK_SNARE] = ".... .... x... ....";  // A''
+  s.drum[5][DK_CLAP] = ".... .... x... ...."; s.drum[5][DK_HAT] = "x.o. x.oo x.o. x.oo"; s.drum[5][DK_TOM] = ".... .... .... ..1.";
+  s.drum[6][DK_KICK] = "x... ..x. ..x. ...."; s.drum[6][DK_SNARE] = ".... .... x... ....";  // a part begins
+  s.drum[6][DK_HAT] = "..o. x.oo x.o. x.oo"; s.drum[6][DK_CRASH] = "x... .... .... ....";
+  s.drum[7][DK_KICK] = "x... ..x. x... x.x."; s.drum[7][DK_SNARE] = ".... .... x.o. x.xx";  // fill
+  s.drum[7][DK_TOM] = "1.2. 3.2. .... ....";
+  s.darr = "ceeh gaaaaaab gaaaaaab gddddddh eeeh gffffffh";
+  s.dly_mix = 0.3f; s.dly_fb = 0.4f;
 }
 
 static void song_tana(SongSrc& s) {
