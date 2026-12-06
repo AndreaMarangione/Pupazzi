@@ -23,7 +23,7 @@ Il Makefile compila da solo ogni `src/game/sim/worlds/*.cpp`. Esempio completo: 
 ## Passo per passo
 
 1. **Identificativi** (nel commit di "contratto" del pianeta, prima dei lavori in parallelo), in
-   `level.h`, sempre in fondo: l'ordine fa parte della partita e dei salvataggi. `MO_PULCE`... prima
+   `level.h`, sempre in fondo: l'ordine fa parte della partita (le ondate, per esempio). `MO_PULCE`... prima
    di `MO_NTYPES`, `BOSS_VERME` prima di `NBOSSES`, `STYLE_MARE`... prima di `NSTYLES`. I pianeti
    (`WORLD_*`) ci sono già tutti.
 2. **Righe** in `worlds/registry.cpp`, nell'ordine degli identificativi (una riga dimenticata resta
