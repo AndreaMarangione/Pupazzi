@@ -173,9 +173,13 @@ void flag(MeshBuilder* mb, const Style& S, Vec3 at) {
   quad_f(mb, v3(0.03f, y0, e), v3(x1, y0, e), v3(x1, y0 + 0.13f, e), v3(0.03f, y0 + 0.13f, e), v3(0, 0, 1), 0xE8742A);
   Vec3 pl[9];
   pl[0] = v3(0.52f, 1.68f, 2.0f * e);
-  for (int k = 0; k < 8; ++k) pl[k + 1] = v3(0.52f + 0.13f * d_cos(D_TWO_PI * (float)k / 7.0f), 1.68f + 0.13f * d_sin(D_TWO_PI * (float)k / 7.0f), 2.0f * e);
+  for (int k = 0; k < 8; ++k) {
+    const float a = D_TWO_PI * (float)k / 7.0f;
+    pl[k + 1] = v3(0.52f + 0.13f * d_cos(a), 1.68f + 0.13f * d_sin(a), 2.0f * e);
+  }
   fan_f(mb, pl, 9, v3(0, 0, 1), 0x2F6FD0);
-  quad_f(mb, v3(0.3f, 1.66f, 3.0f * e), v3(0.74f, 1.62f, 3.0f * e), v3(0.75f, 1.65f, 3.0f * e), v3(0.3f, 1.69f, 3.0f * e), v3(0, 0, 1), 0xF2C94C);
+  const float e3 = 3.0f * e;   // the planet's ring
+  quad_f(mb, v3(0.3f, 1.66f, e3), v3(0.74f, 1.62f, e3), v3(0.75f, 1.65f, e3), v3(0.3f, 1.69f, e3), v3(0, 0, 1), 0xF2C94C);
   place(mb, p, at, -0.3f, 1.0f);
 }
 
@@ -253,7 +257,8 @@ void luna_spire(MeshBuilder* mb, const Style& S, Vec3 at, float s, uint32_t h, b
   if (far_side(S)) {
     if (detailed) light_pool(mb, S, at, 1.7f);
     moon_rock(mb, S, at, 0.95f * s, h, detailed, S.rock_dark);
-    shard(mb, at + v3(0, 0.15f, 0), normalize(v3(0.08f * hs((int)h, 1, 3), 1.0f, 0.08f * hs((int)h, 2, 3))), 2.7f * s, 0.2f * s, GLOW_CYAN, GLOW_TEAL);
+    const Vec3 up = normalize(v3(0.08f * hs((int)h, 1, 3), 1.0f, 0.08f * hs((int)h, 2, 3)));
+    shard(mb, at + v3(0, 0.15f, 0), up, 2.7f * s, 0.2f * s, GLOW_CYAN, GLOW_TEAL);
     shard(mb, at + v3(0.22f * s, 0.1f, 0.1f * s), normalize(v3(0.5f, 1.0f, 0.2f)), 1.3f * s, 0.12f * s, GLOW_VIOLET, 0x9A6FE0);
     shard(mb, at + v3(-0.2f * s, 0.1f, -0.06f * s), normalize(v3(-0.45f, 1.0f, -0.25f)), 1.0f * s, 0.1f * s, GLOW_CYAN, GLOW_TEAL);
     return;
@@ -276,12 +281,13 @@ void luna_spire(MeshBuilder* mb, const Style& S, Vec3 at, float s, uint32_t h, b
 void luna_low_wall(MeshBuilder* mb, const Style& S, int cx, int cz, Vec3 c, uint32_t h) {
   const LowWall lw = low_wall_shape(cx, cz, c, 0.2f);
   const float ex = (lw.w || lw.e) ? 0.78f : 0.6f, ez = (lw.n || lw.s) ? 0.78f : 0.6f;
-  const float ox = (lw.e && !lw.w ? 0.12f : 0.0f) - (lw.w && !lw.e ? 0.12f : 0.0f), oz = (lw.s && !lw.n ? 0.12f : 0.0f) - (lw.n && !lw.s ? 0.12f : 0.0f);
+  const float ox = (lw.e && !lw.w ? 0.12f : 0.0f) - (lw.w && !lw.e ? 0.12f : 0.0f);
+  const float oz = (lw.s && !lw.n ? 0.12f : 0.0f) - (lw.n && !lw.s ? 0.12f : 0.0f);
   dome(mb, c + v3(ox, -0.06f, oz), ex + 0.08f, 0.2f, ez + 0.08f, 8, 1, lighten(S.low, -0.16f));
   dome(mb, c + v3(ox, -0.05f, oz), ex, LOW_H + 0.05f, ez, 8, 2, S.low);
   if (far_side(S)) {
-    if (h % 3u == 0u) shard(mb, c + v3(0.1f * hs(cx, cz, 5), 0.35f, 0.1f * hs(cx, cz, 6)), normalize(v3(0.3f * hs(cx, cz, 7), 1.0f, 0.2f)), 0.55f, 0.07f,
-                            GLOW_CYAN, GLOW_TEAL);
+    const Vec3 b = c + v3(0.1f * hs(cx, cz, 5), 0.35f, 0.1f * hs(cx, cz, 6));
+    if (h % 3u == 0u) shard(mb, b, normalize(v3(0.3f * hs(cx, cz, 7), 1.0f, 0.2f)), 0.55f, 0.07f, GLOW_CYAN, GLOW_TEAL);
     return;
   }
   if (h % 2u == 0u) moon_rock(mb, S, c + v3(0.15f * hs(cx, cz, 5), LOW_H - 0.1f, 0.12f * hs(cx, cz, 6)), 0.34f, h, false, S.low_top);
@@ -525,8 +531,8 @@ void luna_pit_dressing(MeshBuilder* mb, const Style& S, Vec3 p0, Vec3 p1, Vec3 n
     const Vec3 c = p0 + u * t - n * 0.16f;
     const uint32_t h = hash2((int)(c.x * 5.0f), (int)(c.z * 5.0f), 153);
     if (far_side(S)) {
-      if (h % 3u != 0u) shard(mb, c, normalize(v3(n.x * 0.6f, 1.0f, n.z * 0.6f) + u * (0.3f * hs((int)h, 1, 2))), 0.32f + 0.18f * hf((int)h, 2, 3), 0.05f,
-                             GLOW_CYAN, GLOW_TEAL);
+      const Vec3 d = normalize(v3(n.x * 0.6f, 1.0f, n.z * 0.6f) + u * (0.3f * hs((int)h, 1, 2)));
+      if (h % 3u != 0u) shard(mb, c, d, 0.32f + 0.18f * hf((int)h, 2, 3), 0.05f, GLOW_CYAN, GLOW_TEAL);
     } else if (h % 3u == 0u) {
       pebble(mb, c, 1.0f, S.rock_dark);
     }
@@ -558,8 +564,8 @@ void sky_south(const Style& S, bool earth) {
     if (!earth) {   // the Milky Way, a faint band across the sky
       const float zz = z - 0.05f, ya = 4.0f + 0.12f * (x0 - st.x + 96.0f), yb = 4.0f + 0.12f * (x1 - st.x + 96.0f);
       quad_f(mb, v3(x0, ya, zz), v3(x1, yb, zz), v3(x1, yb + 3.2f, zz), v3(x0, ya + 3.2f, zz), v3(0, 0, -1), 0x161B30);
-      quad_f(mb, v3(x0, ya + 0.9f, zz - 0.02f), v3(x1, yb + 0.9f, zz - 0.02f), v3(x1, yb + 2.1f, zz - 0.02f), v3(x0, ya + 2.1f, zz - 0.02f), v3(0, 0, -1),
-             0x23293F);
+      const float zc = zz - 0.02f;   // its brighter core
+      quad_f(mb, v3(x0, ya + 0.9f, zc), v3(x1, yb + 0.9f, zc), v3(x1, yb + 2.1f, zc), v3(x0, ya + 2.1f, zc), v3(0, 0, -1), 0x23293F);
     }
     unlit(mb, false);
   }
@@ -594,7 +600,8 @@ void sky_south(const Style& S, bool earth) {
   }
   for (int k = 0; k + 1 < 11; ++k) {
     const float a0 = -D_HALF_PI + D_PI * (float)k / 10.0f, a1 = -D_HALF_PI + D_PI * (float)(k + 1) / 10.0f;
-    const Vec3 i0 = ec + v3(R * 0.35f * d_cos(a0), R * 1.005f * d_sin(a0), -0.14f), i1 = ec + v3(R * 0.35f * d_cos(a1), R * 1.005f * d_sin(a1), -0.14f);
+    const Vec3 i0 = ec + v3(R * 0.35f * d_cos(a0), R * 1.005f * d_sin(a0), -0.14f);
+    const Vec3 i1 = ec + v3(R * 0.35f * d_cos(a1), R * 1.005f * d_sin(a1), -0.14f);
     quad_f(mb, i0, i1, sh[k + 1], sh[k], v3(0, 0, -1), 0x0E1A34);
   }
   unlit(mb, false);
@@ -630,8 +637,9 @@ void moon_far(const Style& S, float crater_p, float crater_big, int crystals, bo
       const uint32_t h = hash2(gx, gz, 814);
       if (h % 3u == 0u) {
         const float s = strip ? 2.5f : 6.0f;
-        dome(mb, v3(x, -0.1f, z), s * (1.0f + hf(gx, gz, 815)), (strip ? 0.45f : 1.6f) * (0.6f + hf(gx, gz, 816)), s * (0.7f + 0.6f * hf(gx, gz, 817)), 8, 2,
-             lighten(ground, 0.04f * hs(gx, gz, 818)));
+        const float hgt = (strip ? 0.45f : 1.6f) * (0.6f + hf(gx, gz, 816));
+        const uint32_t col = lighten(ground, 0.04f * hs(gx, gz, 818));
+        dome(mb, v3(x, -0.1f, z), s * (1.0f + hf(gx, gz, 815)), hgt, s * (0.7f + 0.6f * hf(gx, gz, 817)), 8, 2, col);
       } else if (strip) {
         if (crystals > 0 && h % 3u == 1u) crystal_cluster(mb, S, v3(x, 0, z), 0.9f + 0.4f * hf(gx, gz, 819), h);
         else moon_rock(mb, S, v3(x, 0, z), 0.6f + 0.7f * hf(gx, gz, 819), h, false, S.rock);
@@ -870,8 +878,8 @@ void alien_stalks(MeshBuilder* mb, const Style& S) {
   unlit(mb, true);
   for (int k = 0; k < 6; ++k) {
     const float a = 2.4f * (float)k + 0.3f, rr = 0.2f + 0.2f * hf(k, 7, 2);
-    mb_ellipsoid(mb, v3(rr * d_cos(a) + 0.15f * d_cos(a), 0.95f + 0.25f * hf(k, 7, 3), rr * d_sin(a) + 0.15f * d_sin(a)), v3(0.05f, 0.07f, 0.05f), 4, 2,
-                 S.bush_flower);
+    const Vec3 tip = v3((rr + 0.15f) * d_cos(a), 0.95f + 0.25f * hf(k, 7, 3), (rr + 0.15f) * d_sin(a));
+    mb_ellipsoid(mb, tip, v3(0.05f, 0.07f, 0.05f), 4, 2, S.bush_flower);
   }
   unlit(mb, false);
 }
@@ -931,7 +939,10 @@ void antenna_target(MeshBuilder* mb, const Style& S, int d) {
   }
   const uint32_t col = TARGET_GLOW[d - DM_TARGET_GLOW0];
   unlit(mb, true);
-  for (int k = 0; k < 3; ++k) mb_cylinder(mb, v3(0, 0.62f + 0.32f * (float)k, 0), 0.16f - 0.015f * (float)k, 0.15f - 0.015f * (float)k, 0.09f, 8, col);
+  for (int k = 0; k < 3; ++k) {
+    const float r = 0.16f - 0.015f * (float)k;
+    mb_cylinder(mb, v3(0, 0.62f + 0.32f * (float)k, 0), r, r - 0.01f, 0.09f, 8, col);
+  }
   mb_ellipsoid(mb, v3(0, AN_TOP + 0.12f, 0), v3(0.17f, 0.17f, 0.17f), 7, 4, col);
   for (int k = 0; k < 3; ++k) {
     const float a = D_TWO_PI * (float)k / 3.0f + 0.52f;
@@ -959,10 +970,9 @@ void worm_den(MeshBuilder* mb, const Style& S, Vec3 c, float r, int cells) {
   for (int k = 0; k < SEG; ++k) {
     const float a0 = D_TWO_PI * (float)k / (float)SEG, a1 = D_TWO_PI * (float)(k + 1) / (float)SEG;
     const float j0 = 0.08f * hs(k, (int)(c.x * 4.0f), 3), j1 = 0.08f * hs((k + 1) % SEG, (int)(c.x * 4.0f), 3);
-    const Vec3 i0 = v3(c.x + d_cos(a0) * ri, 0.2f + j0, c.z + d_sin(a0) * ri), i1 = v3(c.x + d_cos(a1) * ri, 0.2f + j1, c.z + d_sin(a1) * ri);
-    const Vec3 m0 = v3(c.x + d_cos(a0) * rm, 0.3f + j0, c.z + d_sin(a0) * rm), m1 = v3(c.x + d_cos(a1) * rm, 0.3f + j1, c.z + d_sin(a1) * rm);
-    const Vec3 o0 = v3(c.x + d_cos(a0) * ro, 0.0f, c.z + d_sin(a0) * ro), o1 = v3(c.x + d_cos(a1) * ro, 0.0f, c.z + d_sin(a1) * ro);
-    const Vec3 d0 = v3(c.x + d_cos(a0) * ri * 0.86f, -0.5f, c.z + d_sin(a0) * ri * 0.86f), d1 = v3(c.x + d_cos(a1) * ri * 0.86f, -0.5f, c.z + d_sin(a1) * ri * 0.86f);
+    auto at = [&](float a, float r, float y) { return v3(c.x + d_cos(a) * r, y, c.z + d_sin(a) * r); };
+    const Vec3 i0 = at(a0, ri, 0.2f + j0), i1 = at(a1, ri, 0.2f + j1), m0 = at(a0, rm, 0.3f + j0), m1 = at(a1, rm, 0.3f + j1);
+    const Vec3 o0 = at(a0, ro, 0.0f), o1 = at(a1, ro, 0.0f), d0 = at(a0, ri * 0.86f, -0.5f), d1 = at(a1, ri * 0.86f, -0.5f);
     quad_f(mb, i0, i1, m1, m0, v3(0, 1, 0), (k & 1) ? rim : rim2);
     quad_f(mb, m0, m1, o1, o0, v3(d_cos(a0), 1.2f, d_sin(a0)), (k & 1) ? rim2 : rim);
     quad_f(mb, i0, i1, d1, d0, v3(c.x - i0.x, 0.0f, c.z - i0.z), wall);
@@ -998,10 +1008,14 @@ void rover(MeshBuilder* mb, const Style& S, int piece) {
       for (int s = -1; s <= 1; s += 2) {
         Vec3 e[8];
         e[0] = v3(0.065f * (float)s, 0.94f, 0.447f);
-        for (int k = 0; k < 7; ++k) e[k + 1] = v3(0.065f * (float)s + 0.045f * d_cos(D_TWO_PI * (float)k / 6.0f), 0.94f + 0.045f * d_sin(D_TWO_PI * (float)k / 6.0f), 0.447f);
+        for (int k = 0; k < 7; ++k) {
+          const float a = D_TWO_PI * (float)k / 6.0f;
+          e[k + 1] = v3(0.065f * (float)s + 0.045f * d_cos(a), 0.94f + 0.045f * d_sin(a), 0.447f);
+        }
         fan_f(mb, e, 8, v3(0, 0, 1), 0x1E3A6E);
-        quad_f(mb, v3(0.065f * (float)s + 0.01f, 0.955f, 0.449f), v3(0.065f * (float)s + 0.03f, 0.955f, 0.449f), v3(0.065f * (float)s + 0.03f, 0.975f, 0.449f),
-               v3(0.065f * (float)s + 0.01f, 0.975f, 0.449f), v3(0, 0, 1), 0xFFFFFF);
+        const float gx = 0.065f * (float)s;   // the glint
+        quad_f(mb, v3(gx + 0.01f, 0.955f, 0.449f), v3(gx + 0.03f, 0.955f, 0.449f), v3(gx + 0.03f, 0.975f, 0.449f), v3(gx + 0.01f, 0.975f, 0.449f),
+               v3(0, 0, 1), 0xFFFFFF);
       }
       unlit(mb, false);
       break;
