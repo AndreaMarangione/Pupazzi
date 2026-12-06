@@ -17,7 +17,10 @@
 #   engine/       maths, meshes, software and GPU renderers, sound synthesizer, interface, texts
 #   game/         public game API (game.h) and save files
 #   game/sim/     the deterministic game: rules, heroes, monsters, boss, cards, levels, bots
+#   game/sim/worlds/   ...the monsters, mini-bosses and boss of each planet (one file per planet)
 #   game/view/    drawing of the game: scene, models, level geometry
+#   game/view/worlds/  ...the creatures and the map styles of each planet
+#   engine/sounds/     the sound effects and the tunes of each planet
 #   game/screens/ menus and screens
 #   net/          LAN play
 # Tests in tests/ (doctest, from third_party/doctest), tools in tools/ (test frontend, generators).
@@ -32,6 +35,8 @@ SRC := src/platform/core.cpp src/game/sim/game.cpp src/game/view/game_draw.cpp s
        src/game/sim/maps.cpp src/game/view/models.cpp src/engine/swr.cpp src/engine/glr.cpp src/engine/hud.cpp \
        src/engine/ui.cpp src/engine/lang.cpp src/engine/mesh.cpp src/platform/plat.cpp src/game/save.cpp \
        src/engine/audio.cpp src/platform/sysinfo.cpp src/net/net.cpp
+# One file per planet (0.7): its rules, its look and its sounds are picked up from these folders.
+SRC += $(sort $(wildcard src/game/sim/worlds/*.cpp src/game/view/worlds/*.cpp src/engine/sounds/*.cpp))
 HDR := $(shell find src -name '*.h')
 # Campaign maps, in order: embedded in the core and copied into the mappe/ folder on the console.
 MAPS := maps/terra1.txt maps/terra2.txt maps/terra3.txt maps/terra_boss.txt
