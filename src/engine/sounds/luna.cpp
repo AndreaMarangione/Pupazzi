@@ -238,24 +238,24 @@ static void song_tranquillita(SongSrc& s) {
   s.tl2 = tcfg(I_BELL, 0.4f, 0.1f, 0.3f, 0.95f, 0);
   s.larr = "xxxx ........ xxxxxxxx ........ xxxx ........";
   s.tc[T_HARM] = tcfg(I_BELL, 0.2f, -0.3f, 0.3f, 0.95f, 0);
-  s.harm = ".... ........ tttttttt tttttttt .... OOOOOOO.";
+  s.harm = ".... ........ tttttttt tttttttt .... uuuuuuu.";
   s.tc[T_BASS] = tcfg(I_BASS_SOFT, 0.34f, 0.0f, 0.0f, 0.9f, 38);
   s.pat[0][0] = "1-----.. 5-----..";      // half time
   s.pat[0][1] = "1------- 1-------";      // two chords in the bar
   s.pat[0][2] = "1---------------";
   s.pat[0][3] = "1-----1- 5---8---";      // B: it moves more
   s.arr[0] = "..cc aaaaaaba aaaaaaba dddddddb cccc aaaaaabb";
-  s.tc[T_PAD] = tcfg(I_WARM, 0.15f, -0.2f, 0.25f, 1.0f, 55);
+  s.tc[T_PAD] = tcfg(I_WARM, 0.12f, -0.2f, 0.25f, 1.0f, 55);
   s.pat[2][0] = "x---------------";
   s.arr[2] = "aaaa aaaaaaaa aaaaaaaa aaaaaaaa aaaa aaaaaaaa";
-  s.tc[T_ARP] = tcfg(I_GLASS, 0.16f, 0.35f, 0.4f, 0.9f, 67);
+  s.tc[T_ARP] = tcfg(I_GLASS, 0.24f, 0.35f, 0.4f, 0.9f, 67);
   s.pat[3][0] = "0-1-2-3-4-3-2-1-";
   s.pat[3][1] = "0123 4321 0123 4321";    // sixteenths: the sky full of stars
   s.pat[3][2] = "0---1---2---3---";
   s.arr[3] = "cccc aaaaaaaa aaaaaaaa bbbbbbbb cccc bbbbbbbb";
   // kick, wooden rim, hi-hat, open hi-hat, finger cymbals (the stars), timpani (D, A, G), handclaps
   const int dk[ND] = { I_KICK, I_BOMBO_RIM, I_HAT, I_OHAT, I_ZILLS, I_TIMPANI, I_CLAP };
-  const float dv[ND] = { 0.38f, 0.3f, 0.11f, 0.09f, 0.15f, 0.34f, 0.2f };
+  const float dv[ND] = { 0.46f, 0.34f, 0.11f, 0.09f, 0.15f, 0.34f, 0.2f };
   const float dp[ND] = { 0.0f, -0.1f, 0.3f, 0.3f, -0.3f, 0.0f, 0.15f };
   memcpy(s.dk, dk, sizeof(dk)); memcpy(s.dvol, dv, sizeof(dv)); memcpy(s.dpan, dp, sizeof(dp));
   s.choke = true;
@@ -278,10 +278,90 @@ static void song_tranquillita(SongSrc& s) {
 }
 
 static void song_crateri(SongSrc& s) {
-  song_placeholder(s, "crateri", 100.0f, 2, M_MIN, 0.8f,
-                   "Dm | Dm | Bb | C | Dm | Gm | Bb | C | A |",
-                   "r:16 | D5:4 F5:4 A5:8 | Bb5:4 A5:4 F5:8 | G5:4 E5:4 C5:8 | D5:4 F5:4 A5:4 F5:4 | G5:4 Bb5:4 D6:8 |"
-                   "D6:4 Bb5:4 F5:8 | E5:4 G5:4 C6:8 | C#5:4 E5:4 A5:8 |");
+  // G mixolydian (the F natural: cheeky), 120 BPM with a shuffle: hopping from crater to crater. Low gravity in
+  // the rhythm: the melody climbs and hangs on a long note, then comes down in little hops with rests between
+  // them; the bass bounces between the root and the octave; the kick lands late (on the "and") and leaves the
+  // fourth beat empty, and at the end of each phrase the drums float away while three toms go "boing". The
+  // chords are dub stabs on the offbeat with their echo. Intro (the bass alone, then the marimba), A (the synth
+  // lead), A' (lead and marimba answer each other every two bars), B (floating: long notes gliding in thirds, the
+  // glass, the snare in half time), break (toms bouncing, the marimba hopping), A'' (lead in thirds, handclaps).
+  // 40 bars, loop from bar 5.
+  src_defaults(s);
+  s.name = "crateri"; s.bpm = 120.0f; s.swing = 0.58f; s.loop = 4; s.key = 7; s.mode = M_MIX; s.gain = 0.8f;
+  s.chords =
+    "G | F | C | D7 |"
+    "G | G7 | F | C | G | Em | Am D | G |"
+    "G | G7 | F | C | G | Em | Am D | G |"
+    "C | D | Bm | Em | C | D | Em | D |"
+    "G | F | C | D7 |"
+    "G | G7 | F | C | G | Em | Am D | C D7 |";
+  s.lead =
+    // intro: the bass alone, then the marimba hops in
+    "r:16 | r:16 | r:8 G4:2 r:2 C5:2 r:2 | A4:2 r:2 C5:2 r:2 D5:2 r:2 F#5:2 r:2 |"
+    // A: climb, hang, hop down
+    "G4:2 B4:2 D5:2 G5:6 ^A5:2 G5:2 | F5:2 r:2 D5:2 r:2 B4:4 r:4 | F4:2 A4:2 C5:2 F5:6 ^G5:2 F5:2 | E5:2 r:2 C5:2 r:2 G4:4 r:4 |"
+    "G4:2 B4:2 D5:2 G5:6 ^A5:2 B5:2 | E6:2 r:2 B5:2 r:2 G5:4 r:2 G5:2 | A5:2 C6:2 A5:2 E5:2 F#5:2 A5:2 D6:2 C6:2 |"
+    "B5:2 r:2 G5:2 r:2 /G4:4 r:4 |"
+    // A': the lead calls, the marimba answers
+    "G4:2 B4:2 D5:2 G5:6 ^A5:2 G5:2 | F5:2 r:2 D5:2 r:2 B4:4 r:4 | C6:1 A5:1 F5:2 C5:2 A5:1 F5:1 C5:2 F5:2 A5:2 C6:2 |"
+    "G5:2 E5:2 C5:2 E5:2 G5:2 C6:2 r:4 |"
+    "G4:2 B4:2 D5:2 G5:6 ^A5:2 B5:2 | E6:2 r:2 B5:2 r:2 G5:4 r:4 | A5:1 B5:1 C6:2 A5:2 E5:2 F#5:1 G5:1 A5:2 F#5:1 E5:1 D5:2 |"
+    "G5:2 D5:2 B4:2 G4:2 r:8 |"
+    // B: floating
+    "E5:6 G5:2 C6:8 | _D6:8 A5:4 F#5:4 | F#5:6 B5:2 D6:8 | _E6:8 B5:4 G5:4 |"
+    "E5:6 G5:2 C6:4 E6:4 | D6:6 C6:2 A5:4 F#5:4 | G5:6 B5:2 E5:8 | F#5:6 E5:2 D5:4 r:4 |"
+    // break: the marimba hops over the toms
+    "r:8 G5:2 r:2 D5:2 r:2 | r:8 F5:2 r:2 C5:2 r:2 | r:8 E5:2 r:2 G5:2 r:2 | A5:2 r:2 C6:2 r:2 F#5:2 r:2 D5:2 r:2 |"
+    // A'': the lead in thirds, to the turnaround
+    "G4:2 B4:2 D5:2 G5:6 ^A5:2 G5:2 | F5:2 r:2 D5:2 r:2 B4:4 r:4 | F4:2 A4:2 C5:2 F5:6 ^G5:2 F5:2 | E5:2 r:2 C5:2 r:2 G4:4 r:4 |"
+    "G4:2 B4:2 D5:2 G5:6 ^A5:2 B5:2 | E6:2 r:2 B5:2 r:2 G5:4 r:2 G5:2 | A5:2 C6:2 A5:2 E5:2 F#5:2 A5:2 D6:2 C6:2 |"
+    "E5:2 G5:2 C6:2 G5:2 F#5:2 D5:2 C5:2 A4:2 |";
+  s.tc[T_LEAD] = tcfg(I_LEAD, 0.32f, 0.0f, 0.22f, 0.85f, 0);
+  s.tc[T_LEAD].glide = 0.08f;
+  s.tl2 = tcfg(I_MARIMBA, 0.46f, 0.15f, 0.25f, 0.95f, 0);
+  s.larr = "..xx ........ ..xx..xx ........ xxxx ........";
+  s.tc[T_HARM] = tcfg(I_HARM, 0.24f, -0.3f, 0.2f, 0.85f, 0);
+  s.tc[T_HARM].glide = 0.08f;
+  s.harm = ".... ........ ........ tttttttt .... tttttttt";
+  s.tc[T_BASS] = tcfg(I_BASS, 0.17f, 0.0f, 0.0f, 0.8f, 36);
+  s.pat[0][0] = "1-.. 8-.. 1-.5 ..8.";      // root, the octave up ("boing"), root, fifth, octave
+  s.pat[0][1] = "1-.. 8-.. 1-.. 8-..";      // two chords in the bar
+  s.pat[0][2] = "1-----.. 5-----..";        // B: floating
+  s.pat[0][3] = "1... ..8. .... 5...";      // break
+  s.arr[0] = "aaaa aaaaaaba aaaaaaba cccccccc dddd aaaaaabb";
+  s.tc[T_CHORD] = tcfg(I_STAB, 0.17f, 0.25f, 0.32f, 0.5f, 60);
+  s.pat[1][0] = "..x. ..x. ..x. ..x.";      // dub stabs on the offbeat
+  s.arr[1] = ".... aaaaaaaa aaaaaaaa ........ .... aaaaaaaa";
+  s.tc[T_PAD] = tcfg(I_WARM, 0.13f, -0.25f, 0.2f, 1.0f, 55);
+  s.pat[2][0] = "x---------------";
+  s.arr[2] = ".... ........ ........ aaaaaaaa .... aaaaaaaa";
+  s.tc[T_ARP] = tcfg(I_GLASS, 0.26f, 0.35f, 0.35f, 0.9f, 67);
+  s.pat[3][0] = "0-1-2-3-4-3-2-1-";
+  s.pat[3][1] = "0-2-1-3-2-4-3-5-";
+  s.arr[3] = ".... ........ ........ aaaaaaaa .... bbbbbbbb";
+  // kick, snare, hi-hat, open hi-hat, cymbal, toms (the "boing"), handclaps
+  const int dk[ND] = { I_KICK, I_SNARE, I_HAT, I_OHAT, I_CRASH, I_TOM, I_CLAP };
+  const float dv[ND] = { 0.55f, 0.38f, 0.09f, 0.08f, 0.16f, 0.42f, 0.28f };
+  const float dp[ND] = { 0.0f, 0.05f, 0.3f, 0.3f, -0.25f, 0.0f, -0.12f };
+  memcpy(s.dk, dk, sizeof(dk)); memcpy(s.dvol, dv, sizeof(dv)); memcpy(s.dpan, dp, sizeof(dp));
+  s.choke = true;
+  s.tom[0] = 1.335f; s.tom[1] = 1.0f; s.tom[2] = 0.749f;
+  s.drum[0][DK_KICK] = "x... ..x. ..x. ...."; s.drum[0][DK_SNARE] = ".... x... .... x..."; s.drum[0][DK_HAT] = "x.x. x.x. x.x. x.x.";
+  s.drum[1][DK_KICK] = "x... ..x. .... ...."; s.drum[1][DK_SNARE] = ".... x... .... ....";   // the end of a phrase floats
+  s.drum[1][DK_HAT] = "x.x. x.x. .... ...."; s.drum[1][DK_TOM] = ".... .... 1..2 ..3.";
+  s.drum[2][DK_KICK] = "x... ..x. ..x. ...."; s.drum[2][DK_HAT] = "x.x. x.x. x.x. x.x.";   // intro
+  s.drum[3][DK_KICK] = "x... .... ..x. ...."; s.drum[3][DK_SNARE] = ".... .... x... ....";  // B: half time
+  s.drum[3][DK_HAT] = "..x. ..x. ..x. ..x."; s.drum[3][DK_OHAT] = ".... .... .... ..o.";
+  s.drum[4][DK_KICK] = "x... .... x... ...."; s.drum[4][DK_TOM] = "1..1 ..2. .2.. 3...";   // break: bouncing toms
+  s.drum[4][DK_CLAP] = ".... x... .... x...";
+  s.drum[5][DK_KICK] = "x... ..x. ..x. ...."; s.drum[5][DK_SNARE] = ".... x... .... x...";  // A'': with handclaps
+  s.drum[5][DK_CLAP] = ".... x... .... x..."; s.drum[5][DK_HAT] = "x.x. x.x. x.x. x.x."; s.drum[5][DK_OHAT] = ".... ...o .... ...o";
+  s.drum[6][DK_KICK] = "x... ..x. ..x. ...."; s.drum[6][DK_SNARE] = ".... x... .... x...";  // a part begins
+  s.drum[6][DK_HAT] = "..x. x.x. x.x. x.x."; s.drum[6][DK_CRASH] = "x... .... .... ....";
+  s.drum[7][DK_KICK] = "x... ..x. x.x. x..."; s.drum[7][DK_SNARE] = ".... x... x.x. xxxx";  // fill
+  s.drum[7][DK_TOM] = ".... .... .2.. .3..";
+  s.darr = "ccch gaaaaaab gaaaaaab dddddddh eeeh gffffffh";
+  s.dly_mix = 0.24f; s.dly_fb = 0.32f;
 }
 
 static void song_lato_nascosto(SongSrc& s) {
