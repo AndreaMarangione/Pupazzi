@@ -833,13 +833,18 @@ Fatto senza console, anche sui file veri del firmware (immagine della MOD 4.0.3)
   restavano contro il muro, colpi a bruciapelo sui bersagli a vuoto, mini-boss sconfitto mentre
   l'ultimo eroe era a terra) e 4 piccoli, tutti corretti con le loro prove.
 
-Si può sapere solo sulla console (0.6): quanto durano e quanto sono difficili le mappe con il
-compito e il mini-boss con giocatori veri (con i giocatori automatici una mappa dura da 2 a 3 minuti
-e mezzo); se la riga del compito, le frecce ai bordi e lo Scarabeo d'Oro si leggono bene sullo
-schermo piccolo; il volume dei suoni nuovi; il passo dei livelli e dei bonus; i pianeti piccoli e
-le sagome degli eroi chiusi nei menu; la fluidità con i binari e un mini-boss in campo. E, dalle
-versioni prima: se la Mali regge 960×720 e 1280×960 a 60 fotogrammi al secondo
-(con e senza antialias) e se il RetroArch della console cambia risoluzione al volo; quale margine
+Si può sapere solo sulla console (0.7): come si gioca con la gravità bassa (1,6 secondi in aria, il
+controllo in volo); se cerchi, corsie e onde si leggono sul grigio della Luna e nel buio del Lato
+Nascosto sullo schermo piccolo; il lancio in aria delle talpe con giocatori veri; quanto durano e
+quanto sono difficili le mappe, i mini-boss e il verme (con i giocatori automatici una mappa della
+Luna dura da 2 minuti e mezzo a 4, il verme da 1 a 2); i volumi dei suoni e delle musiche nuove; la
+fluidità con il verme e le onde in campo. E, dalla 0.6: quanto durano e quanto sono difficili le
+mappe della Terra con il compito e il mini-boss con giocatori veri (con i giocatori automatici una
+mappa dura da 2 a 3 minuti e mezzo); se la riga del compito, le frecce ai bordi e lo Scarabeo d'Oro
+si leggono bene sullo schermo piccolo; il volume dei suoni nuovi; il passo dei livelli e dei
+bonus; i pianeti piccoli e le sagome degli eroi chiusi nei menu; la fluidità con i binari e un
+mini-boss in campo. E, dalle versioni prima: se la Mali regge 960×720 e 1280×960 a 60 fotogrammi
+al secondo (con e senza antialias) e se il RetroArch della console cambia risoluzione al volo; quale margine
 serve alla TV di casa; come ci si trova con la telecamera alle varie tacche; il salvataggio di chi
 si unisce su console vere (anche spegnendone una a metà); le carte al gladiatore con giocatori
 veri. E, come prima: il gioco in rete sul Wi-Fi vero (messaggi persi e ritardi veri, la scritta
