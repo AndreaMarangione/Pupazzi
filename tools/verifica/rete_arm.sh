@@ -4,7 +4,7 @@
 # frames in common must be equal.
 #   tools/verifica/rete_arm.sh [OUT] [FRAMES]
 . "$(dirname "$0")/comune.sh"
-OUT=${1:-$ROOT/build/verifica/rete_arm}; N=${2:-2600}
+OUT=$(assoluto "${1:-$ROOT/build/verifica/rete_arm}"); N=${2:-2600}
 SYS32=${SYS32:-/usr/arm-linux-gnueabihf}; SYS64=${SYS64:-/usr/aarch64-linux-gnu}
 bad=0; port=56610
 for a in arm32 arm64; do

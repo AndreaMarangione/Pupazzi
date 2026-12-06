@@ -7,7 +7,7 @@ gioco stanno in `SPECIFICA.md`; qui c'è l'ordine dei lavori, come si lavora e a
 
 | Versione | Contenuto | Stato |
 |---|---|---|
-| 0.6 | **Terra completa**, modello per gli altri pianeti: compiti nelle zone, mini-boss a fine mappa, livelli degli eroi (1–10, sbloccano carte), bonus anche dai mostri, menu dei 9 pianeti, eroi da sbloccare | in corso |
+| 0.6 | **Terra completa**, modello per gli altri pianeti: compiti nelle zone, mini-boss a fine mappa, livelli degli eroi (1–10, sbloccano carte), bonus anche dai mostri, menu dei 9 pianeti, eroi da sbloccare | fatta il 6/12 |
 | 0.7 | **Luna**: gravità bassa. Pulci lunari, talpa dei crateri, sputasassi, golem di regolite. Boss: verme dei crateri | |
 | 0.8 | **Marte**: tempeste di sabbia che nascondono e spingono. Ragno delle dune, verme sputasabbia, diavoletti di polvere, rover impazzito. Boss: Fobos e Deimos | |
 | 0.9 | **Venere**: pozze d'acido e lava che bruciano. Salamandra di lava, sputacido, moscerini di zolfo, tartaruga vulcano. Boss: drago di lava | |
@@ -107,3 +107,12 @@ scortare il rover. Mini-boss: pulce regina, talpa gigante, golem antico.
   3.9.9, `RG35XXPRO-V1.0.5-BASE-20260522`, dalle release di cbepx-me) e script di avvio provato nel
   RetroArch a 32 bit emulato. 0.6 avviata: tre lavori in parallelo (compiti e mini-boss; livelli,
   carte di livello e bonus; menu dei pianeti ed eroi chiusi).
+- 6/12/2026: 0.6.0 fatta. I tre lavori uniti (tre correzioni nate dall'unione: una prova da adeguare,
+  il livello di un suono da rimisurare, un controllo delle prove di rete); revisione indipendente
+  (nessun difetto grave, 3 medi e 4 piccoli, corretti con le prove); verifiche complete sulla build
+  finale. Da ricordare per la 0.7: l'atlante dei caratteri è a 2009 righe su 2048 (i testi dei
+  prossimi pianeti lo faranno raddoppiare: controllare memoria e tempi); `MAX_MAPS` è 16 (ne servono
+  36); il limite d'uso della sessione ferma i lavori paralleli ogni poche ore (salvare sempre con un
+  commit locale e riprendere con un messaggio all'agente); un comando in background dura al massimo
+  due ore (`tutto.sh` si riprende da un passo); agli script di verifica vanno bene anche cartelle
+  relative.

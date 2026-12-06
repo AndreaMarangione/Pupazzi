@@ -4,7 +4,7 @@
 # e.g. tools/verifica/foto.sh /tmp/f "120,300" "0:A@30-31" PUPAZZI_LINGUA=ja PUPAZZI_RENDERER=software
 # Writes OUT/fNNNNN.png (needs Pillow). The last frame asked decides how long the game runs.
 . "$(dirname "$0")/comune.sh"
-OUT=$1; AT=$2; IN=$3; shift 3
+OUT=$(assoluto "$1"); AT=$2; IN=$3; shift 3
 last=$(echo "$AT" | tr ',' '\n' | sort -n | tail -n 1)
 gira "$OUT" "$HOST" "$CORE" $((last + 2)) "PUPAZZI_RENDERER=software $*" "$IN" --dump "$OUT" --at "$AT"
 python3 -I - "$OUT" <<'PY'

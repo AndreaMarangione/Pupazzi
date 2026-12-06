@@ -4,7 +4,7 @@
 # remote controller tests. Any report is an error.
 #   tools/verifica/sanitizer.sh [OUT]      (default build/verifica/sanitizer)
 . "$(dirname "$0")/comune.sh"
-OUT=${1:-$ROOT/build/verifica/sanitizer}
+OUT=$(assoluto "${1:-$ROOT/build/verifica/sanitizer}")
 T="$OUT/albero"
 rm -rf "$OUT"; mkdir -p "$T"
 (cd "$ROOT" && cp -a Makefile src maps tools tests third_party lang "$T/")

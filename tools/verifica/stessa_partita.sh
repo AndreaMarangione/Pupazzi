@@ -6,7 +6,7 @@
 #   VARIANTI="clang pc" ...                     only some (default: clang pc arm32 arm64)
 # Needs: clang++, ziglang 0.16.0 (make dist), qemu-user, libc6-armhf-cross, libc6-arm64-cross.
 . "$(dirname "$0")/comune.sh"
-OUT=${1:-$ROOT/build/verifica/stessa_partita}
+OUT=$(assoluto "${1:-$ROOT/build/verifica/stessa_partita}")
 SYS32=${SYS32:-/usr/arm-linux-gnueabihf}; SYS64=${SYS64:-/usr/aarch64-linux-gnu}
 cd "$ROOT" || exit 2
 VARIANTI=${VARIANTI:-clang pc arm32 arm64}

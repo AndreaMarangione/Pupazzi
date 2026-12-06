@@ -3,7 +3,7 @@
 # 8 minutes of game each): how far they get, falls, stars, and nothing strange in the logs.
 #   tools/verifica/campagna.sh [OUT] [FRAMES]
 . "$(dirname "$0")/comune.sh"
-OUT=${1:-$ROOT/build/verifica/campagna}; N=${2:-30000}
+OUT=$(assoluto "${1:-$ROOT/build/verifica/campagna}"); N=${2:-30000}
 bad=0
 for p in 1 2 4; do
   gira "$OUT/bot$p" "$HOST" "$CORE" "$N" "PUPAZZI_RENDERER=software PUPAZZI_RES=320 PUPAZZI_HUD=0 PUPAZZI_BOT=$p PUPAZZI_GIOCATORI=$p PUPAZZI_MAPPA=1" ""

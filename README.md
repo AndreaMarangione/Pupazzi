@@ -752,8 +752,24 @@ Fatto senza console, anche sui file veri del firmware (immagine della MOD 4.0.3)
   unisce; voce di menu nel RetroArch a 32 bit in emulazione, anche a 1280×960 e con i salvataggi
   della 0.4, della 0.5.3 e della 0.5.5; revisione indipendente: nessun difetto grave, 3 piccoli e
   le rifiniture segnalate corretti.
+- 0.6: compiti, mini-boss, livelli, carte di livello, bonus dai mostri e menu dei pianeti provati dal
+  core vero e nelle prove (880 controlli in 12 programmi); schermate nuove guardate in italiano,
+  giapponese e hindi, testi misurati nelle 7 lingue; sonoro, GPU, rete (14 prove) e comandi dalla
+  rete passate; stessa partita su gcc, clang, PC, ARM32 e ARM64 in 11 scenari, tre dei quali con una
+  mappa intera (compito, mini-boss, fine mappa) ed eroi dal livello 3 al 10; gioco in rete tra x86
+  e ARM a 32 e 64 bit in emulazione, partite uguali; AddressSanitizer e UBSan puliti; campagna con
+  1, 2 e 4 giocatori automatici; script di avvio nel RetroArch a 32 bit della console in
+  emulazione, anche con i salvataggi della 0.4, della 0.5.3 e della 0.5.6; revisione indipendente:
+  nessun difetto grave, 3 medi (mini-boss che in due mappe non raggiungevano certi angoli e
+  restavano contro il muro, colpi a bruciapelo sui bersagli a vuoto, mini-boss sconfitto mentre
+  l'ultimo eroe era a terra) e 4 piccoli, tutti corretti con le loro prove.
 
-Si può sapere solo sulla console: se la Mali regge 960×720 e 1280×960 a 60 fotogrammi al secondo
+Si può sapere solo sulla console (0.6): quanto durano e quanto sono difficili le mappe con il
+compito e il mini-boss con giocatori veri (con i giocatori automatici una mappa dura da 2 a 3 minuti
+e mezzo); se la riga del compito, le frecce ai bordi e lo Scarabeo d'Oro si leggono bene sullo
+schermo piccolo; il volume dei suoni nuovi; il passo dei livelli e dei bonus; i pianeti piccoli e
+le sagome degli eroi chiusi nei menu; la fluidità con i binari e un mini-boss in campo. E, dalle
+versioni prima: se la Mali regge 960×720 e 1280×960 a 60 fotogrammi al secondo
 (con e senza antialias) e se il RetroArch della console cambia risoluzione al volo; quale margine
 serve alla TV di casa; come ci si trova con la telecamera alle varie tacche; il salvataggio di chi
 si unisce su console vere (anche spegnendone una a metà); le carte al gladiatore con giocatori

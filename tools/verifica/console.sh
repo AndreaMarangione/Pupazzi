@@ -12,7 +12,7 @@
 # empty environment, as the user nobody; the binfmt handlers are registered only for the duration
 # of the test.
 . "$(dirname "$0")/comune.sh"
-OUT=${1:-$ROOT/build/verifica/console}
+OUT=$(assoluto "${1:-$ROOT/build/verifica/console}")
 FIRMWARE=${FIRMWARE:-/home/claude/firmware/devroot}
 FRAMES=${FRAMES:-600}
 [ -d "$FIRMWARE/mnt/vendor/deep/retro" ] || { echo "saltata: manca la copia del firmware ($FIRMWARE)"; exit 0; }

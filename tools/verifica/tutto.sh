@@ -5,7 +5,7 @@
 #   tools/verifica/tutto.sh [OUT] [STEP]    (default build/verifica; with STEP it starts from that
 #                                            step, e.g. "sanitizer", keeping the summary so far)
 . "$(dirname "$0")/comune.sh"
-OUT=${1:-$ROOT/build/verifica}
+OUT=$(assoluto "${1:-$ROOT/build/verifica}")
 DA=${2:-}
 mkdir -p "$OUT"; R="$OUT/riassunto.txt"; [ -n "$DA" ] || : > "$R"
 cd "$ROOT" || exit 2

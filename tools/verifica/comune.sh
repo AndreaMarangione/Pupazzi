@@ -3,6 +3,8 @@
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 HOST=${HOST:-$ROOT/build/native/host}
 CORE=${CORE:-$ROOT/build/native/pupazzi_libretro.so}
+# Output folders are used after a cd: always absolute.
+assoluto() { case $1 in /*) echo "$1" ;; *) echo "$(pwd)/$1" ;; esac; }
 
 # Scenario table: name | frames | environment | buttons (--in of tools/host.cpp; empty: none) | saves
 # to start from (empty: none).

@@ -7,6 +7,8 @@
 #   tools/verifica/riferimento.sh confronta DIR_PRIMA DIR_DOPO
 . "$(dirname "$0")/comune.sh"
 cmd=${1:-}; A=${2:-}; B=${3:-}
+[ -n "$A" ] && A=$(assoluto "$A")
+[ -n "$B" ] && B=$(assoluto "$B")
 norm_log() {   # the log without what changes at every run: times, speeds, paths, build
   grep -a -v "traccia [0-9]" "$1" | sed -E 's/^[0-9]+\.[0-9]+ +//; s/[0-9]+([.,][0-9]+)? ?ms/N ms/g; s/[0-9]+([.,][0-9]+)? fps/N fps/g; s#/[^ ]*/##g' \
     | grep -a -v -i "build\|cpu\|batteria\|prestazioni\|stato:"
