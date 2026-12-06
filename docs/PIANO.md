@@ -176,3 +176,9 @@ più veloce e si scelgono le carte, come col gladiatore.
   `TEMPO=60` (una volta la terza prova ha visto finire prima la seconda console). Atlante dei caratteri:
   con 60 testi a pianeta si arriva a circa 3.800 righe su 4.096 alla fine: gli aloni dei titoli sono
   dove risparmiare se serve. Avviato il contratto della Luna.
+- 6/12/2026: contratto della Luna fatto e unito (identificativi, righe, gravità 8,8 con i tiri a
+  parabola che salgono alla stessa altezza, mostri e boss sotto terra, onda d'urto da saltare, tane
+  `V`, crepacci asciutti, riga d'inizio del pianeta, scorta e bersagli per stile, segnaposto giocabili
+  da capo a fine; Terra identica a prima). Partite le quattro fette: mostri e mini-boss, verme, mappe
+  e stili, musiche/effetti/testi (`docs/pianeti/luna.md`). Il golem resta largo come il guerriero
+  (0,48 m), se no il golem antico non passa dai passaggi di due caselle.
