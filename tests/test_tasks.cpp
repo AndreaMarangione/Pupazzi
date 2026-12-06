@@ -1649,6 +1649,49 @@ TEST_CASE("15) i giocatori automatici: abbattono gli obelischi, resistono, scort
   }
 }
 
+TEST_CASE("20) (revisione 0.7) abbatti: i bersagli chiamano i mostri piccoli e medi della zona, non i grossi; un giocatore da solo abbatte le antenne") {
+  int moon = -1;                                          // the Mare della Tranquillità: antennas in zone 2
+  for (int i = 0; i < maps_count() && moon < 0; ++i)
+    if (maps_world(i) == WORLD_LUNA) moon = i;
+  // Its zone 2 has fleas, spitters and a golem in its waves: forty calls of the three antennas (the
+  // monsters taken away after each, so that the cap never stops them) never bring a golem.
+  const bool in = start_in(moon, 1, 1, "0");
+  int by[MO_NTYPES] = {};
+  for (int c = 0; c < 40; ++c) {
+    quiet();
+    g.task_t = 1;
+    step();
+    for (int k = 0; k < MAX_MONSTERS; ++k)
+      if (g.mo[k].alive && g.mo[k].summoned) by[g.mo[k].type]++;
+  }
+  bool golem_in_waves = false;
+  const ZoneDef& zd = g.L.zones[g.zone];
+  for (int w = 0; w < zd.nwaves; ++w)
+    for (int k = 0; k < zd.wave[w].nkinds; ++k) golem_in_waves |= zd.wave[w].kind[k] == MO_GOLEM;
+  snprintf(buf, sizeof(buf), "Mare della Tranquillita', 40 chiamate delle antenne: pulci %d, sputasassi %d, golem %d (il golem e' nelle ondate: %d; i mostri "
+           "con piu' di %.0f di vita li portano solo le ondate)", by[MO_PULCE], by[MO_SPUTASASSI], by[MO_GOLEM], golem_in_waves, (double)TARGET_CALL_HP);
+  EXPECT(in && golem_in_waves && MONS[MO_GOLEM].hp > TARGET_CALL_HP && by[MO_GOLEM] == 0 && by[MO_PULCE] > 0 && by[MO_SPUTASASSI] > 0, buf);
+  // A zone with only big ones in its waves calls those (one at each target).
+  quiet();
+  for (int w = 0; w < zd.nwaves; ++w)
+    for (int k = 0; k < zd.wave[w].nkinds; ++k) g.L.zones[g.zone].wave[w].kind[k] = MO_GOLEM;
+  g.task_t = 1;
+  step();
+  snprintf(buf, sizeof(buf), "una zona con soli golem nelle ondate: le antenne chiamano golem (%d)", count_summoned(MO_GOLEM));
+  EXPECT(count_summoned(MO_GOLEM) == zd.ntargets && count_summoned(-1) == zd.ntargets, buf);
+
+  // One automatic player alone gets the three antennas down, from when the zone starts, in about the
+  // time one takes on the Earth's first map (there about 4,700 frames): before the review, with the
+  // golems the antennas called piling up, not even in 15,000. (A new game: heroes of level 1, whatever
+  // the tests before left in the save.)
+  save_slot_new(0);
+  int done = -1, falls = 0;
+  bot_run(moon, 1, 1, "0", 9000, false, &done, &falls);
+  snprintf(buf, sizeof(buf), "Mare della Tranquillita', zona 2 con un solo giocatore automatico: antenne abbattute dopo %d fotogrammi (al massimo 9000), "
+           "cadute %d", done, falls);
+  EXPECT(done >= 0 && falls <= 1, buf);
+}
+
 // --- pictures ------------------------------------------------------------------------------------------
 
 static void pictures(void) {

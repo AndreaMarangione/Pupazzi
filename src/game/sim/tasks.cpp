@@ -73,16 +73,22 @@ void set_done(Game& g) {
 }
 
 // Every standing target calls a group next to itself: one kind among those of the zone's waves,
-// 3 of the small ones or 1 of the others, while fewer than the cap are alive.
+// 3 of the small ones or 1 of the others, while fewer than the cap are alive. (0.7 review) Not the
+// big ones (health over TARGET_CALL_HP: golems, terracotta warriors), which come only with the waves
+// (a zone that has nothing else calls those): with a golem of 300 every 9 seconds from each antenna, a
+// lone player of the Mare della Tranquillità never got the antennas down.
 void targets_call(Game& g) {
   const ZoneDef& zd = zone_def(g);
   int kinds[MO_NTYPES], nk = 0;
-  for (int w = 0; w < zd.nwaves; ++w)
-    for (int k = 0; k < zd.wave[w].nkinds; ++k) {
-      bool have = false;
-      for (int j = 0; j < nk; ++j) have |= kinds[j] == zd.wave[w].kind[k];
-      if (!have && nk < MO_NTYPES) kinds[nk++] = zd.wave[w].kind[k];
-    }
+  for (int pass = 0; pass < 2 && nk == 0; ++pass)
+    for (int w = 0; w < zd.nwaves; ++w)
+      for (int k = 0; k < zd.wave[w].nkinds; ++k) {
+        const int kind = zd.wave[w].kind[k];
+        if (pass == 0 && MONS[kind].hp > TARGET_CALL_HP) continue;
+        bool have = false;
+        for (int j = 0; j < nk; ++j) have |= kinds[j] == kind;
+        if (!have && nk < MO_NTYPES) kinds[nk++] = kind;
+      }
   if (nk == 0) return;
   const int np = count_in_play(g) > 0 ? count_in_play(g) : 1;
   const int cap = TARGET_CAP_BASE + TARGET_CAP_PLAYER * np;

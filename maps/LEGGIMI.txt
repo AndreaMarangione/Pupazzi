@@ -43,7 +43,8 @@ INTESTAZIONE
   compito 2: resisti 60        fatto la zona non si libera e il cancello resta chiuso
   compito 2: scorta              abbatti    distruggere tutti i bersagli K della zona (obelischi
                                             maledetti nelle piramidi, totem negli altri stili):
-                                            finche' ne resta uno arrivano rinforzi
+                                            finche' ne resta uno arrivano rinforzi (mostri della
+                                            zona; i grossi, guerrieri e golem, solo con le ondate)
                                  resisti S  resistere S secondi (da 20 a 180): le ondate della zona
                                             ricominciano da capo fino allo zero, poi i mostri scappano
                                  scorta     portare il carro k in fondo al tracciato : (avanza solo

@@ -882,6 +882,9 @@ void monster_flee(Game& g, int k, int frames);   // monster k runs away and vani
 // Targets to destroy ("abbatti"): the first call TARGET_CALL_FIRST frames after the zone starts,
 // then every TARGET_CALL_EVERY, while fewer than TARGET_CAP_BASE + TARGET_CAP_PLAYER per player are alive.
 const int TARGET_CALL_FIRST = 240, TARGET_CALL_EVERY = 540, TARGET_CAP_BASE = 5, TARGET_CAP_PLAYER = 2;
+// (0.7 review) The targets do not call the kinds with more health than this (golems, warriors): only
+// the waves bring them.
+const float TARGET_CALL_HP = 150.0f;
 // Cart to escort ("scorta"): it moves at CART_SPEED with a hero within CART_HERO_R and no monster within CART_BLOCK_R.
 const float CART_SPEED = 1.0f, CART_HERO_R = 3.5f, CART_BLOCK_R = 2.0f, CART_R = 0.55f, CART_TOP = 1.0f;
 enum { CART_MOVES = 0, CART_ALONE, CART_BLOCKED, CART_ARRIVED };
