@@ -552,7 +552,13 @@ void mole_step(Game& g, Monster& m, int k) {
       }
       if (j >= 0) face_to(m, g.pl[j].pos, 4.0f);
       if (m.state_t > 0) return;
-      m.state = MOLE_DIVE;                                // time is up: back under the ground
+      // Time is up. The giant mole, in turn with its ambush, runs under the ground along a lane at its
+      // target (EM_DIG) if it can; otherwise (and the next time after a run) the ambush.
+      if (m.elite) {
+        if (try_dig(g, m)) return;
+        m.el_len = 0.0f;                                  // an ambush: the next time a run may come
+      }
+      m.state = MOLE_DIVE;                                // back under the ground
       m.windup = m.state_t = MOLE_DIVE_T;
       return;
     }
@@ -846,11 +852,7 @@ void giant_mole(Game& g, Monster& m, int k) {
     m.el_cd = m.el_t = 0;
     m.el_len = 0.0f;
   }
-  if (m.state == MOLE_OUT && m.state_t <= 0 && m.el_cd == 0 && m.el_t == 0) {
-    if (try_dig(g, m)) return;
-    m.el_len = 0.0f;                                      // an ambush: the next time a run may come
-  }
-  mole_step(g, m, k);
+  mole_step(g, m, k);                                     // (at the end of its time out: the run, mole_step)
 }
 
 // Ancient golem: on foot after its target; near it two stomps in a row (EM_WAVES: two circles at its

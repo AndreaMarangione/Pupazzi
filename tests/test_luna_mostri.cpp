@@ -13,7 +13,7 @@
 //  - regolith golem: the circle at its feet, the foot, the shock wave (jumped, it passes below);
 //  - queen flea: the great leap, its circle and its wave; four fleas every ten seconds if there is room;
 //  - giant mole: the run under the ground along its marked lane, the bigger circle; three moles at half
-//    health;
+//    health; left to itself (as it comes, never put into a state by the test), runs and ambushes in turn;
 //  - ancient golem: two waves in a row, the boulder at whoever is far; two spitters at 2/3 and 1/3.
 // A mini-bosses on foot gets near enough to hit a hero standing on any cell of the last zones of the
 // Moon's maps; how many triangles each monster costs. The game without a frontend (like test_rules)
@@ -769,7 +769,7 @@ TEST_CASE("8) pulce regina: il gran balzo col cerchio dove atterra e l'onda; ogn
 
 // --- 9) giant mole ------------------------------------------------------------------------------------------
 
-TEST_CASE("9) talpa gigante: la corsa sotto terra nella corsia segnata, il cerchio piu' grande; a meta' vita tre talpe") {
+TEST_CASE("9) talpa gigante: la corsa sotto terra nella corsia segnata a turno con l'agguato, il cerchio piu' grande; a meta' vita tre talpe") {
   const Vec3 at[2] = { v3(3.0f, 0.0f, 0.0f), v3(3.0f, 0.0f, 3.5f) };   // (from the middle) on the lane, and 3.5 m to its side
   Vec3 c = v3(0, 0, 0);
   for (int pass = 0; pass < 2; ++pass) {                  // hero 0 stays on the lane; it steps out of it when it sees it
@@ -781,12 +781,13 @@ TEST_CASE("9) talpa gigante: la corsa sotto terra nella corsia segnata, il cerch
       EXPECT(false, "la talpa gigante arriva");
       return;
     }
+    // As it comes: out of the ground for a moment, then its moves. (0.7 review: the test used to put it
+    // straight into the end of its time out, the one state where the run was tried, and did not see
+    // that by itself the mole never got there: it dived in the same step.)
     Monster& m = g.mo[k];
-    m.state = luna::MOLE_OUT;                             // the end of its time out of the ground
-    m.state_t = 0;
     int lane_at = -1, under_at = -1, out_at = -1, hit_at = -1, hurt = 0;
     float took[2] = { 0, 0 }, flew = 0.0f, len = 0.0f, yaw_err = 9.0f;
-    for (int f = 0; f < 200; ++f) {
+    for (int f = 0; f < 260; ++f) {
       if (hit_at < 0 && (pass == 0 || lane_at < 0)) put(0, c + at[0]);
       put(1, c + at[1]);
       const Hits h = step_hits();
@@ -813,10 +814,11 @@ TEST_CASE("9) talpa gigante: la corsa sotto terra nella corsia segnata, il cerch
     }
     memset(g_pads, 0, sizeof(g_pads));
     if (pass == 0) {
-      snprintf(buf, sizeof(buf), "a 7 m la corsia lunga %.1f m verso l'eroe (scarto %.2f rad) per %d fotogrammi, poi sotto terra (nessun danno: %d); "
-               "nella corsia %.1f (%.1f) e vola a %.1f m, accanto niente (%.1f); fuori alla fine (%d), stordita (%d)", (double)len, (double)yaw_err,
-               under_at - lane_at, hurt, (double)took[0], (double)(m.dmg * 0.9f), (double)flew, (double)took[1], out_at, m.el_cd);
-      EXPECT(lane_at >= 0 && len >= 7.0f && yaw_err < 0.05f && under_at - lane_at >= 46 && under_at - lane_at <= 49 && hurt == 0 &&
+      snprintf(buf, sizeof(buf), "a 7 m, finito il primo momento fuori dalla terra (fotogramma %d), la corsia lunga %.1f m verso l'eroe (scarto %.2f rad) "
+               "per %d fotogrammi, poi sotto terra (nessun danno: %d); nella corsia %.1f (%.1f) e vola a %.1f m, accanto niente (%.1f); fuori alla fine "
+               "(%d), stordita (%d)", lane_at, (double)len, (double)yaw_err, under_at - lane_at, hurt, (double)took[0], (double)(m.dmg * 0.9f),
+               (double)flew, (double)took[1], out_at, m.el_cd);
+      EXPECT(lane_at >= 40 && lane_at <= 50 && len >= 7.0f && yaw_err < 0.05f && under_at - lane_at >= 46 && under_at - lane_at <= 49 && hurt == 0 &&
                  fabsf(took[0] - m.dmg * 0.9f) < 0.01f && flew > 1.2f && took[1] == 0.0f && out_at > under_at,
              buf);
     } else {
@@ -825,15 +827,13 @@ TEST_CASE("9) talpa gigante: la corsa sotto terra nella corsia segnata, il cerch
     }
   }
   // The ambush: under the ground to the hero, the circle of 2.1 m; the hero stays in it, or leaves it.
+  // As it comes, 3.5 m from the hero: too near for a run (4 to 11 m), so the ambush.
   int k2 = -1;
   for (int pass = 0; pass < 2; ++pass) {
     quiet();
     put(0, c + at[0]);
-    k2 = elite_at(MO_TALPA, c + v3(-4.0f, 0.0f, 0.0f));
+    k2 = elite_at(MO_TALPA, c + at[0] + v3(-3.5f, 0.0f, 0.0f));
     Monster& m2 = g.mo[k2];
-    m2.state = luna::MOLE_OUT;
-    m2.state_t = 0;
-    m2.el_len = 5.0f;                                     // (it has just run along a lane: now the ambush)
     int mark_at = -1, sprung = -1;
     float r = 0.0f, dmg = 0.0f, flew = 0.0f;
     for (int f = 0; f < 600 && (mark_at < 0 || f < mark_at + 110); ++f) {
@@ -882,6 +882,36 @@ TEST_CASE("9) talpa gigante: la corsa sotto terra nella corsia segnata, il cerch
   step(30);
   snprintf(buf, sizeof(buf), "sopra meta' vita nessuna talpa (%d); sotto, tre (%d) e poi basta (%d)", above, called, count_summoned(MO_TALPA));
   EXPECT(above == 0 && called == 3 && count_summoned(MO_TALPA) == 3, buf);
+
+  // Left to itself for a minute, with a hero who keeps 7 m from it (out of the circle of an ambush at
+  // once): it runs along its lane in turn with the ambush, never two runs in a row.
+  start_luna(0, 1, "0");
+  const Vec3 c3 = arena(9, 6);
+  put(0, c3 + v3(3.0f, 0.0f, 0.0f));
+  const int k3 = elite_at(MO_TALPA, c3 + v3(-4.0f, 0.0f, 0.0f));
+  int runs = 0, ambushes = 0, last = -1, twice = 0, was_act = EM_NONE, was_state = -1;
+  for (int f = 0; f < 3600 && k3 >= 0 && g.mo[k3].alive; ++f) {
+    Monster& m3 = g.mo[k3];
+    if (dist2d(g.pl[0].pos, m3.pos) < 6.0f && g.pl[0].grounded && m3.state != luna::MOLE_MARK) {
+      const Vec3 away = m3.pos + v3(7.0f, 0.0f, 0.0f);
+      put(0, level_fits(&g.L, g.zone, away.x, away.z, 0.5f) ? away : m3.pos + v3(-7.0f, 0.0f, 0.0f));
+    }
+    step_hits();
+    m3.hp = m3.hp_max;                                    // (above half health: no moles called)
+    if (m3.el_act == luna::EM_DIG && was_act != luna::EM_DIG) {
+      twice += last == 1;
+      last = 1;
+      runs++;
+    }
+    if (m3.state == luna::MOLE_MARK && was_state != luna::MOLE_MARK) {
+      last = 0;
+      ambushes++;
+    }
+    was_act = m3.el_act;
+    was_state = m3.state;
+  }
+  snprintf(buf, sizeof(buf), "un minuto da sola con un eroe a 7 m: corse lungo la corsia %d, agguati %d, due corse di fila %d", runs, ambushes, twice);
+  EXPECT(k3 >= 0 && runs >= 3 && ambushes >= 3 && twice == 0, buf);
 }
 
 // --- 10) ancient golem --------------------------------------------------------------------------------------
