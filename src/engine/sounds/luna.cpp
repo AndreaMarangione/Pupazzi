@@ -2,9 +2,6 @@
 // the crater worm and of the fall into a deep crevasse; the tunes of its maps (Mare della
 // Tranquillita', Crateri, Lato nascosto) and of the worm's den. The ids are in audio.h (block of the
 // Moon), the instruments in audio_int.h.
-//
-// PLACEHOLDER (slice L4, see docs/pianeti/luna.md): the four tunes are still simple stand-ins, so that the
-// game has something to play; L4 replaces them with the same ids and the same names.
 #include "engine/audio_int.h"
 #include <string.h>
 
@@ -169,34 +166,9 @@ static void define_sounds(SDef* S) {
   lay(W_NOISE).at(0.05f).env(0.2f, 0.25f, 0.6f, 2).bp(1400.0f, 380.0f, 2.0f, 1.0f).ccurve(P_IN).gain(0.35f);
 }
 
-// --- the tunes ---------------------------------------------------------------------------------------
-// PLACEHOLDER: all four alike (soft lead, warm pad, glass arpeggio, soft bass, light drums), each in its
-// own key and tempo: one bar of intro, then eight bars in a loop (from bar 2).
-
-static void song_placeholder(SongSrc& s, const char* name, float bpm, int key, int mode, float gain, const char* chords,
-                             const char* lead) {
-  src_defaults(s);
-  s.name = name; s.bpm = bpm; s.swing = 0.5f; s.loop = 1; s.key = key; s.mode = mode; s.gain = gain;
-  s.chords = chords;
-  s.lead = lead;
-  s.tc[T_LEAD] = tcfg(I_LEAD_SOFT, 0.34f, 0.0f, 0.25f, 0.9f, 0);
-  s.tc[T_BASS] = tcfg(I_BASS_SOFT, 0.34f, 0.0f, 0.0f, 0.9f, 36);
-  s.pat[0][0] = "1------- 5-------";
-  s.arr[0] = "a aaaaaaaa";
-  s.tc[T_PAD] = tcfg(I_WARM, 0.15f, -0.15f, 0.2f, 1.0f, 55);
-  s.pat[2][0] = "x---------------";
-  s.arr[2] = "a aaaaaaaa";
-  s.tc[T_ARP] = tcfg(I_GLASS, 0.17f, 0.3f, 0.35f, 0.9f, 67);
-  s.pat[3][0] = "0-1-2-1-0-1-2-1-";
-  s.arr[3] = "a aaaaaaaa";
-  // kick, wooden rim, hi-hat, open hi-hat, finger cymbals, timpani, handclaps
-  const int dk[ND] = { I_KICK, I_BOMBO_RIM, I_HAT, I_OHAT, I_ZILLS, I_TIMPANI, I_CLAP };
-  const float dv[ND] = { 0.35f, 0.3f, 0.12f, 0.1f, 0.16f, 0.3f, 0.2f };
-  memcpy(s.dk, dk, sizeof(dk)); memcpy(s.dvol, dv, sizeof(dv));
-  s.drum[0][DK_KICK] = "x... .... x... ...."; s.drum[0][DK_SNARE] = ".... x... .... x..."; s.drum[0][DK_HAT] = "o.o. o.o. o.o. o.o.";
-  s.darr = "a aaaaaaaa";
-  s.dly_mix = 0.28f; s.dly_fb = 0.35f;
-}
+// --- the tunes (original compositions): see the notation at the title tune (sounds/comune.cpp) ----
+// The four share the sky of the title tune (bell, glass, soft pads, echo), each with its own character: wonder,
+// play, mystery, the fight.
 
 static void song_tranquillita(SongSrc& s) {
   // D major with the lydian shimmer of E over D (the G sharp), 104 BPM in half time: the grey plain, the old
@@ -451,10 +423,85 @@ static void song_lato_nascosto(SongSrc& s) {
 }
 
 static void song_tana(SongSrc& s) {
-  song_placeholder(s, "tana", 132.0f, 0, M_MIN, 0.8f,
-                   "Cm | Cm | Ab | Bb | Cm | Fm | Ab | Bb | G |",
-                   "r:16 | C5:2 C5:2 Eb5:2 G5:2 C6:8 | Ab5:4 G5:4 Eb5:8 | F5:4 D5:4 Bb4:8 | C5:2 Eb5:2 G5:4 C6:8 |"
-                   "C6:4 Ab5:4 F5:8 | Eb5:4 C5:4 Ab4:8 | D5:4 F5:4 Bb5:8 | B4:4 D5:4 G5:8 |");
+  // C minor with the phrygian D flat (the menace of what is under the ground), 144 BPM: the worm's den.
+  // Intro: its heartbeat (timpani and a galloping bass on C), the choir rising, a snare roll. A: the riff of the
+  // synth lead on the 3+3+2 of the tresillo, a semitone higher on D flat; A' (in fifths, like a power chord, the
+  // dry stabs off the beat), B (it builds: the lead goes high in long notes, the choir, the arpeggio in threes
+  // against the fours, open hi-hats on the offbeat, down to G7), break (drums and timpani, the gallop: the worm
+  // under the ground), A'' (the riff in octaves, everything together). 40 bars, loop from bar 5.
+  src_defaults(s);
+  s.name = "tana"; s.bpm = 144.0f; s.swing = 0.5f; s.loop = 4; s.key = 0; s.mode = M_MIN; s.gain = 0.75f;
+  s.chords =
+    "Cm | Cm | Db | G |"
+    "Cm | Db | Cm | Bb | Cm | Db | Ab | G |"
+    "Cm | Db | Cm | Bb | Cm | Db | Ab | G |"
+    "Ab | Bb | Cm | Cm | Ab | Bb | G | G7 |"
+    "Cm | Cm | Db | G |"
+    "Cm | Db | Cm | Bb | Cm | Db | Ab | G |";
+  s.lead =
+    // intro: the heartbeat
+    "r:16 | r:16 | r:16 | r:8 G4:2 Ab4:2 B4:2 D5:2 |"
+    // A: the riff
+    "!G4:3 C5:3 Eb5:2 D5:3 C5:3 G4:2 | !Ab4:3 Db5:3 F5:2 Eb5:3 Db5:3 Ab4:2 | !G4:3 C5:3 Eb5:2 G5:4 F5:2 Eb5:2 |"
+    "D5:6 Bb4:2 F5:6 D5:2 |"
+    "!G4:3 C5:3 Eb5:2 D5:3 C5:3 G4:2 | !Ab4:3 Db5:3 F5:2 Ab5:4 G5:2 F5:2 | !Eb5:3 C5:3 Ab4:2 C5:3 Eb5:3 Ab5:2 |"
+    "G5:4 F5:2 D5:2 B4:4 G4:4 |"
+    // A': in fifths, climbing at the end
+    "!G4:3 C5:3 Eb5:2 D5:3 C5:3 G4:2 | !Ab4:3 Db5:3 F5:2 Eb5:3 Db5:3 Ab4:2 | !G4:3 C5:3 Eb5:2 G5:4 F5:2 Eb5:2 |"
+    "D5:6 Bb4:2 F5:6 D5:2 |"
+    "!G4:3 C5:3 Eb5:2 D5:3 C5:3 G4:2 | !Ab4:3 Db5:3 F5:2 Ab5:4 G5:2 F5:2 | !C6:3 Ab5:3 Eb5:2 Ab5:3 C6:3 Eb6:2 |"
+    "D6:4 C6:2 B5:2 G5:4 D5:4 |"
+    // B: it builds
+    "Eb5:4 Ab5:4 C6:8 | D6:6 C6:2 Bb5:4 F5:4 | !Eb6:8 D6:4 C6:4 | G5:8 r:4 G5:2 Ab5:2 |"
+    "C6:6 Bb5:2 Ab5:4 Eb5:4 | F5:4 Bb5:4 D6:8 | D6:6 C6:2 B5:4 G5:4 | F5:4 D5:4 B4:4 G4:4 |"
+    // break: the worm under the ground
+    "r:16 | r:16 | r:16 | r:8 G4:2 Ab4:2 B4:2 D5:2 |"
+    // A'': in octaves
+    "!G4:3 C5:3 Eb5:2 D5:3 C5:3 G4:2 | !Ab4:3 Db5:3 F5:2 Eb5:3 Db5:3 Ab4:2 | !G4:3 C5:3 Eb5:2 G5:4 F5:2 Eb5:2 |"
+    "D5:6 Bb4:2 F5:6 D5:2 |"
+    "!G4:3 C5:3 Eb5:2 D5:3 C5:3 G4:2 | !Ab4:3 Db5:3 F5:2 Ab5:4 G5:2 F5:2 | !Eb5:3 C5:3 Ab4:2 C5:3 Eb5:3 Ab5:2 |"
+    "G5:4 F5:2 D5:2 B4:4 G4:4 |";
+  s.tc[T_LEAD] = tcfg(I_LEAD_BOSS, 0.36f, 0.0f, 0.18f, 0.85f, 0);
+  s.tc[T_HARM] = tcfg(I_LEAD_BOSS, 0.2f, -0.25f, 0.15f, 0.85f, 0);
+  s.harm = ".... ........ ffffffff tttttttt .... oooooooo";
+  s.tc[T_BASS] = tcfg(I_BASS_BOSS, 0.3f, 0.0f, 0.0f, 0.8f, 36);
+  s.pat[0][0] = "1.1. 8.1. 1.1. 8.1.";      // eighths, with the octave
+  s.pat[0][1] = "1.11 1.11 1.11 1.11";      // the gallop: the worm's heartbeat
+  s.pat[0][2] = "1.1. 1.1. 1.1. 5.8.";
+  s.pat[0][3] = "1.1. 3.3. 5.5. 7.7.";      // up the G7
+  s.arr[0] = "bbbb aaaaaaaa aaaaaaaa cccccccd bbbb aaaaaaaa";
+  s.tc[T_CHORD] = tcfg(I_STAB, 0.2f, 0.25f, 0.12f, 0.5f, 55);
+  s.pat[1][0] = "x..x ..x. x..x ..x.";      // dry, off the beat
+  s.pat[1][1] = "x... x... x... x...";
+  s.arr[1] = ".... ........ aaaaaaaa bbbbbbbb .... aaaaaaaa";
+  s.tc[T_PAD] = tcfg(I_CHOIR, 0.12f, -0.2f, 0.2f, 1.0f, 55);
+  s.pat[2][0] = "x---------------";
+  s.arr[2] = "..aa ........ ........ aaaaaaaa ..aa aaaaaaaa";
+  s.tc[T_ARP] = tcfg(I_ARP, 0.2f, 0.3f, 0.25f, 0.6f, 60);
+  s.pat[3][0] = "0120 1201 2012 0120";      // in threes against the fours
+  s.arr[3] = ".... ........ ........ aaaaaaaa .... aaaaaaaa";
+  // kick, snare, hi-hat, open hi-hat, cymbal, timpani (C, G, D flat), handclaps
+  const int dk[ND] = { I_KICK, I_SNARE, I_HAT, I_OHAT, I_CRASH, I_TIMPANI, I_CLAP };
+  const float dv[ND] = { 0.55f, 0.45f, 0.11f, 0.09f, 0.2f, 0.42f, 0.28f };
+  const float dp[ND] = { 0.0f, 0.05f, 0.28f, 0.28f, -0.22f, -0.05f, -0.12f };
+  memcpy(s.dk, dk, sizeof(dk)); memcpy(s.dvol, dv, sizeof(dv)); memcpy(s.dpan, dp, sizeof(dp));
+  s.choke = true;
+  s.tom[0] = 1.059f; s.tom[1] = 0.794f; s.tom[2] = 1.122f;
+  s.drum[0][DK_KICK] = "x... ..x. x... ..x."; s.drum[0][DK_SNARE] = ".... x... .... x..."; s.drum[0][DK_HAT] = "x.x. x.x. x.x. x.x.";
+  s.drum[1][DK_KICK] = "x... ..x. x.x. x..."; s.drum[1][DK_SNARE] = ".... x... ..x. x.xx";  // end of a phrase
+  s.drum[1][DK_HAT] = "x.x. x.x. x.x. ...."; s.drum[1][DK_TOM] = ".... .... .... 1.2.";
+  s.drum[2][DK_KICK] = "x... .... x... ...."; s.drum[2][DK_TOM] = "1... ..1. 1... ..1.";   // intro: the heartbeat
+  s.drum[3][DK_KICK] = "x.x. ..x. x.x. ..x."; s.drum[3][DK_SNARE] = ".... x... .... x...";  // B
+  s.drum[3][DK_CLAP] = ".... x... .... x..."; s.drum[3][DK_HAT] = "x... x... x... x..."; s.drum[3][DK_OHAT] = "..x. ..x. ..x. ..x.";
+  s.drum[4][DK_KICK] = "x..x ..x. x..x ..x."; s.drum[4][DK_TOM] = "1.1. 2.2. 1.1. 3.3.";   // break
+  s.drum[4][DK_CLAP] = ".... x... .... x...";
+  s.drum[5][DK_KICK] = "x... ..x. x... ..x."; s.drum[5][DK_SNARE] = ".... x... .... x...";  // A''
+  s.drum[5][DK_CLAP] = ".... x... .... x..."; s.drum[5][DK_HAT] = "x.x. x.x. x.x. x.x."; s.drum[5][DK_OHAT] = ".... ...o .... ...o";
+  s.drum[6][DK_KICK] = "x... ..x. x... ..x."; s.drum[6][DK_SNARE] = ".... x... .... x...";  // a part begins
+  s.drum[6][DK_HAT] = "..x. x.x. x.x. x.x."; s.drum[6][DK_CRASH] = "x... .... .... ....";
+  s.drum[7][DK_KICK] = "x... x... x.x. xxxx"; s.drum[7][DK_SNARE] = "rrrr rrrr RRRR RRRR";  // the roll that builds
+  s.darr = "ccch gaaaaaab gaaaaaab gddddddh eeeh gffffffh";
+  s.dly_mix = 0.16f; s.dly_fb = 0.25f;
 }
 
 // Calibration of the sounds of this file (see CalEntry in audio_int.h): name, hash, peak, skip.
