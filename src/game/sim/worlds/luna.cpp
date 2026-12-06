@@ -318,18 +318,22 @@ void flea_step(Game& g, Monster& m, int k, const FleaKind& fk) {
     --m.state_t;
     m.fly = m.pos.y + fk.rest + air_arc(g, m.windup, m.state_t);
     if (m.state_t > 0) return;
-    m.windup = 0;                                         // down: a moment still (over a hole: off again at once)
+    m.windup = 0;                                         // down: a moment still
     m.vx = m.vz = 0.0f;
     m.sq_v -= 1.5f;
-    m.state_t = perch_at(g, m.pos.x, m.pos.z) < 0.0f ? 0 : fk.rest_min + (int)(((unsigned)k * 7u + g.tick) % 7u);
-    return;
-  }
-  m.fly = m.pos.y + fk.rest;
-  move(g, m, 0.0f, 0.0f, 1.0f, false);
-  if (m.target >= 0) face_to(m, g.pl[m.target].pos, 5.0f);
-  if (m.state_t > 0) {
-    --m.state_t;
-    return;
+    if (perch_at(g, m.pos.x, m.pos.z) >= 0.0f) {
+      m.state_t = fk.rest_min + (int)(((unsigned)k * 7u + g.tick) % 7u);
+      return;
+    }
+    m.state_t = 0;                                        // over a hole it never stops: off again at once
+  } else {
+    m.fly = m.pos.y + fk.rest;
+    move(g, m, 0.0f, 0.0f, 1.0f, false);
+    if (m.target >= 0) face_to(m, g.pl[m.target].pos, 5.0f);
+    if (m.state_t > 0) {
+      --m.state_t;
+      return;
+    }
   }
   if (perch_at(g, m.pos.x, m.pos.z) >= 0.0f && try_pounce(g, m, pounce_of(m), fk.pounce_d)) return;
   // A hop towards its target (along the monsters' paths); near it, while it waits to pounce again,
