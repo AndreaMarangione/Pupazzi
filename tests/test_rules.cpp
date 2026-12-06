@@ -10,6 +10,8 @@
 // icons with one down and one out of lives, arena, maps menu, end of the arena.
 #include "game/sim/game_int.h"
 #include "game/sim/worlds/luna.h"
+#include "game/sim/worlds/marte.h"
+#include "game/sim/monsters_int.h"
 #include "game/view/view.h"
 #include "game/view/level_mesh.h"
 #include "game/sim/maps.h"
@@ -1021,9 +1023,13 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
     reg_check(d.elite_update != 0, "passo", k);
   }
   snprintf(buf, sizeof(buf), "%d mini-boss: nome, annuncio, sconfitta e passo%s", elites, g_reg_why);
-  EXPECT(g_reg_ok && elites == 6 && !monster_elite_ok(MO_ARCIERE) && !monster_elite_ok(MO_SPUTASASSI) && !monster_elite_ok(-1) &&
-             !monster_elite_ok(MO_NTYPES),
+  EXPECT(g_reg_ok && elites == 9 && !monster_elite_ok(MO_ARCIERE) && !monster_elite_ok(MO_SPUTASASSI) && !monster_elite_ok(MO_SPUTASABBIA) &&
+             !monster_elite_ok(-1) && !monster_elite_ok(MO_NTYPES),
          buf);
+  // (0.8) The damage a monster really takes (MonDef::hurt): only the rover's (stunned against a wall).
+  bool hurts = true;
+  for (int k = 0; k < MO_NTYPES; ++k) hurts &= (MONS[k].hurt != 0) == (k == MO_ROVER);
+  EXPECT(hurts, "il danno che un mostro prende davvero (MonDef::hurt): solo il rover ne ha uno suo");
 
   // Bosses: the word of the "boss:" line, name, planet, values and functions.
   g_reg_ok = true;
@@ -1036,7 +1042,8 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
   }
   snprintf(buf, sizeof(buf), "%d boss: parola delle mappe, nome, pianeta, valori, inizio e passo%s", (int)NBOSSES, g_reg_why);
   EXPECT(g_reg_ok && boss_by_word("gladiatore") == BOSS_GLADIATORE && boss_by_word("verme") == BOSS_VERME && boss_by_word("drago") == BOSS_NONE &&
-             BOSSES[BOSS_VERME].world == WORLD_LUNA && boss_r() == BOSSES[BOSS_GLADIATORE].r,
+             BOSSES[BOSS_VERME].world == WORLD_LUNA && boss_by_word("fobos_deimos") == BOSS_FOBOS_DEIMOS &&
+             BOSSES[BOSS_FOBOS_DEIMOS].world == WORLD_MARTE && boss_r() == BOSSES[BOSS_GLADIATORE].r,
          buf);
 
   // Map styles: word, planet, gates, the announcement of "abbatti"; the default ones.
@@ -1054,7 +1061,10 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
     reg_check(d.pit_dust < NPCOL && d.pit_sound > SND_NONE && d.pit_sound < NSOUNDS && d.pit_word && d.pit_word[0] && d.pit_fall &&
                   strstr(d.pit_fall, "%d"),
               "cenote o crepaccio", k);
-    reg_check(d.pit_water == (d.world == WORLD_TERRA), "acqua sul fondo: i cenote della Terra si', i crepacci della Luna no", k);
+    reg_check(d.pit_water == (d.world == WORLD_TERRA), "acqua sul fondo: i cenote della Terra si', i crepacci della Luna e i burroni di Marte no", k);
+    // (0.8) The sand storms: on the maps of Mars every 40 seconds for 8, none in the caldera nor on the other planets.
+    const bool storms = d.world == WORLD_MARTE && d.dflt != STYLE_DEF_ARENA;
+    reg_check(storms ? d.storm_every == 40 && d.storm_len == 8 : d.storm_every == 0 && d.storm_len == 0, "tempeste di sabbia", k);
   }
   for (int w = 0; w < NWORLDS; ++w)
     for (int arena = 0; arena < 2; ++arena) {
@@ -1065,7 +1075,9 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
            "piramidi e colosseo%s", (int)NSTYLES, g_reg_why);
   EXPECT(g_reg_ok && style_default(WORLD_TERRA, false) == STYLE_PIRAMIDI && style_default(WORLD_TERRA, true) == STYLE_COLOSSEO &&
              style_default(WORLD_LUNA, false) == STYLE_TRANQUILLITA && style_default(WORLD_LUNA, true) == STYLE_TANA &&
-             style_default(WORLD_MARTE, false) == STYLE_PIRAMIDI && style_by_word("tana") == STYLE_TANA && style_by_word("giungla") < 0,
+             style_default(WORLD_MARTE, false) == STYLE_DUNE && style_default(WORLD_MARTE, true) == STYLE_OLIMPO &&
+             style_default(WORLD_VENERE, false) == STYLE_PIRAMIDI && style_by_word("tana") == STYLE_TANA && style_by_word("polo") == STYLE_POLO &&
+             style_by_word("giungla") < 0,
          buf);
 
   // Planets: word, name, gravity, what is special there. The Earth's gravity is 22, the value of
@@ -1076,7 +1088,7 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
   for (int w = 0; w < NWORLDS; ++w) {
     reg_check(WORLDS[w].word && world_by_word(WORLDS[w].word) == w && WORLDS[w].name && WORLD_NAMES[w] == WORLDS[w].name, "nome", w);
     reg_check(WORLDS[w].gravity == (w == WORLD_LUNA ? 8.8f : 22.0f), "gravita' (la Luna 8.8, gli altri per ora quella della Terra)", w);
-    reg_check(WORLDS[w].hint && (WORLDS[w].hint[0] != 0) == (w == WORLD_LUNA), "la riga all'inizio delle mappe (solo la Luna)", w);
+    reg_check(WORLDS[w].hint && (WORLDS[w].hint[0] != 0) == (w == WORLD_LUNA || w == WORLD_MARTE), "la riga all'inizio delle mappe (la Luna e Marte)", w);
   }
   fresh(0, 1, "0");
   const float gt = grav(g);
@@ -1103,7 +1115,7 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
                   strstr(err, "(scorpione, scarabeo, guerriero)");
   const bool m3 = !level_parse(&lv, "stile: giungla\n", err, sizeof(err)) && strstr(err, "(piramidi, chichenitza, muraglia, colosseo)");
   const bool m4 = !level_parse(&lv, "boss: drago\n", err, sizeof(err)) && strstr(err, "(gladiatore)");
-  const bool m5 = !level_parse(&lv, "mondo: plutone\n", err, sizeof(err)) && strstr(err, "(terra, luna;");
+  const bool m5 = !level_parse(&lv, "mondo: plutone\n", err, sizeof(err)) && strstr(err, "(terra, luna, marte;");
   EXPECT(m1 && m2 && m3 && m4 && m5, "le mappe: per una parola sconosciuta l'elenco viene dal registro (mostri, mini-boss, stili...)");
 }
 
@@ -1402,6 +1414,390 @@ TEST_CASE("14g) (revisione 0.7) crepe MK_ROOT: su ogni pianeta fanno male col da
   snprintf(buf, sizeof(buf), "due crepe della stessa mossa sotto l'eroe e una di un'altra mossa: %d colpi (%.1f di danno: due da 10); in aria: %d colpi",
            h1 + h2, (double)(first + then), h3);
   EXPECT(h1 + h2 == 2 && first + then == 20.0f && h3 == 0 && air == 0.0f, buf);
+}
+
+// --- (0.8) the common mechanics of Mars (docs/pianeti/marte.md, point 3 of the contract) -------
+
+static int marte_map(int k) {     // the k-th map of Mars (3: the arena of Phobos and Deimos)
+  for (int i = 0; i < maps_count(); ++i)
+    if (maps_world(i) == WORLD_MARTE && k-- == 0) return i;
+  return -1;
+}
+
+// Hero i standing still at p, on the ground, nothing pushing them, no shield from the last hit.
+static void hold(int i, Vec3 p) {
+  Player& q = g.pl[i];
+  q.pos = v3(p.x, 0.0f, p.z);
+  q.vx = q.vz = q.kx = q.kz = q.vy = 0.0f;
+  q.grounded = true;
+  q.tramp_t = 0;
+  q.invuln = 0;
+}
+
+// The cells of the current zone within hw columns and hh rows of its middle made bare ground (for the
+// rules: the drawing stays the map as it was loaded), without things to pick up. Its middle.
+static Vec3 bare_middle(int hw, int hh) {
+  const ZoneDef& zd = g.L.zones[g.zone];
+  const int mx = (zd.x0 + zd.x1) / 2, mz = (zd.z0 + zd.z1) / 2;
+  for (int cz = mz - hh; cz <= mz + hh; ++cz)
+    for (int cx = mx - hw; cx <= mx + hw; ++cx) {
+      if (cx <= zd.x0 || cx >= zd.x1 || cz <= zd.z0 || cz >= zd.z1 || (g.L.zone[cz][cx] != g.zone && g.L.zone[cz][cx] >= 0)) continue;
+      g.L.cell[cz][cx] = C_FLOOR;
+      g.L.zone[cz][cx] = (int8_t)g.zone;
+      g.L.dyn_at[cz][cx] = -1;
+    }
+  for (int it = 0; it < g.L.nitems; ++it) {
+    const MapItem& mi = g.L.items[it];
+    if (abs(mi.cx - mx) <= hw && abs(mi.cz - mz) <= hh) g.item_on[it] = false;
+  }
+  return cell_center(&g.L, mx, mz);
+}
+
+// The cell under p made `type`.
+static void cell_at(Vec3 p, int type) {
+  int cx, cz;
+  if (level_cell(&g.L, p.x, p.z, &cx, &cz)) g.L.cell[cz][cx] = (uint8_t)type;
+}
+
+// The wind of a storm blowing towards yaw from the next step (its lee worked out then).
+static void wind_now(float yaw) {
+  g.storm = STORM_WARN;
+  g.storm_t = STORM_WARN_FRAMES - 1;
+  g.storm_yaw = yaw;
+  g.storm_next = 1 << 30;
+}
+
+// A monster of that kind at p, out of the ground, ready (the mini-boss of that kind with `elite`). Its index.
+static int monster_at(int type, Vec3 p, bool elite) {
+  int k = -1;
+  if (elite) {
+    k = miniboss_spawn(g, type);
+  } else if (monster_spawn(g, type, false, &p)) {
+    for (int j = 0; j < MAX_MONSTERS; ++j)
+      if (g.mo[j].alive && g.mo[j].type == type && !g.mo[j].elite && dist2d(g.mo[j].pos, p) < 0.01f) k = j;
+  }
+  if (k < 0) return -1;
+  Monster& m = g.mo[k];
+  m.pos = v3(p.x, 0.0f, p.z);
+  m.last_seen = m.way = m.pos;
+  m.rise = 0;
+  m.cd = m.el_cd = 100000;
+  m.el_swarm = 100000;
+  m.target = -1;
+  return k;
+}
+
+TEST_CASE("14h) (0.8) Marte: tempeste di sabbia (calendario, vento, riparo, vista), ragnatele, risucchio, colpo lungo una corsia, boss a due corpi") {
+  open_game(save_dir("marte"));
+  game_init(g);                 // (it reads the maps)
+  const int m1 = marte_map(0), mb = marte_map(3);
+  EXPECT(m1 >= 0 && mb >= 0 && maps_is_boss(mb) && marte_map(4) < 0, "le quattro mappe di Marte sono nella campagna");
+
+  // a) The calendar: the first storm after half the period (15-25 s), then one every 40 +- 5 s; 3 s of
+  // announcement and 8 of wind. Held at its start, the hero never ends in a ravine (which would start the
+  // zone and its calendar again).
+  game_init(g);
+  game_quick_start(g, m1, 1, "0");
+  const int first = g.storm_next;
+  const Vec3 home = g.pl[0].pos;
+  int warn_at[4] = { -1, -1, -1, -1 }, wind_at[4] = { -1, -1, -1, -1 }, calm_at[4] = { -1, -1, -1, -1 }, n = 0, prev = STORM_NONE;
+  bool msg_ok = true;
+  for (int f = 1; f <= 7800 && n < 4; ++f) {
+    hold(0, home);
+    g.pl[0].hp = g.pl[0].hp_max;
+    step();
+    quiet();
+    if (g.storm == STORM_WARN && prev != STORM_WARN) {
+      warn_at[n] = f;
+      msg_ok &= !strcmp(g.msg, "ARRIVA LA TEMPESTA!") && !strcmp(g.msg2, "il vento spinge: al riparo dietro i muri");
+    }
+    if (g.storm == STORM_WIND && prev != STORM_WIND) wind_at[n] = f;
+    if (g.storm == STORM_NONE && prev == STORM_WIND) calm_at[n++] = f;
+    prev = g.storm;
+  }
+  bool cal_ok = n >= 2 && first >= 900 && first <= 1500 && warn_at[0] == first && msg_ok;
+  for (int k = 0; k < n; ++k) cal_ok &= wind_at[k] - warn_at[k] == STORM_WARN_FRAMES && calm_at[k] - wind_at[k] == 8 * 60;
+  for (int k = 1; k < n; ++k) cal_ok &= warn_at[k] - warn_at[k - 1] >= 35 * 60 && warn_at[k] - warn_at[k - 1] <= 45 * 60;
+  snprintf(buf, sizeof(buf), "Dune Rosse: la prima tempesta dopo %d fotogrammi; annunci a %d, %d, %d, vento da %d, %d, %d a %d, %d, %d (\"%s\")", first,
+           warn_at[0], warn_at[1], warn_at[2], wind_at[0], wind_at[1], wind_at[2], calm_at[0], calm_at[1], calm_at[2], g_lastmsg);
+  EXPECT(cal_ok, buf);
+  // Where there are no storms nothing of it moves: the Earth, the Moon, the caldera of the arena.
+  bool none = true;
+  const int calm_maps[3] = { 0, luna_map(0), mb };
+  for (int k = 0; k < 3; ++k) {
+    fresh(calm_maps[k], 1, "0");
+    none &= g.L.storm_every == 0 && g.storm_next == 0;
+    for (int f = 0; f < 600; ++f) {
+      g.pl[0].hp = g.pl[0].hp_max;
+      step();
+      none &= g.storm == STORM_NONE && g.storm_next == 0 && g.storm_t == 0;
+    }
+  }
+  EXPECT(none, "sulla Terra, sulla Luna e nella caldera dell'arena niente tempeste: il loro stato resta a zero");
+
+  // b) The "tempesta:" line of the maps, and the style's when there is none.
+  {
+    static Level lv;
+    char err[300], text[1200];
+    const char* GRID = "    ######\n    #....#\n    #....#\n#####GG###\n#........#\n#........#\n#..,12,..#\n##########\n";
+    struct Line { const char* head; bool ok; int every, len; };
+    static const Line LINES[] = {
+      { "mondo: marte\ntempesta: 30 5\n", true, 30, 5 },
+      { "mondo: marte\ntempesta: no\n", true, 0, 0 },
+      { "mondo: marte\n", true, 40, 8 },
+      { "mondo: marte\nstile: olimpo\n", true, 0, 0 },
+      { "mondo: terra\n", true, 0, 0 },
+      { "mondo: terra\ntempesta: 60 10\n", true, 60, 10 },
+      { "mondo: marte\ntempesta: 10 5\n", false, 0, 0 },
+      { "mondo: marte\ntempesta: 30 25\n", false, 0, 0 },
+      { "mondo: marte\ntempesta: 20 10\n", false, 0, 0 },
+      { "mondo: marte\ntempesta: spesso\n", false, 0, 0 },
+    };
+    bool lines_ok = true;
+    char bad[400] = "";
+    for (const Line& c : LINES) {
+      snprintf(text, sizeof(text), "nome: prova\n%szona 1: ragni 1\nzona 2: ragni 1\n---\n%s", c.head, GRID);
+      const bool ok = level_parse(&lv, text, err, sizeof(err));
+      const bool right = c.ok ? ok && lv.storm_every == c.every && lv.storm_len == c.len : !ok && strstr(err, "tempesta");
+      if (!right && !bad[0]) snprintf(bad, sizeof(bad), " (sbagliata: %.60s-> %.300s)", c.head, ok ? "accettata" : err);
+      lines_ok &= right;
+    }
+    snprintf(buf, sizeof(buf), "la riga \"tempesta: OGNI DURATA\" o \"tempesta: no\"; senza, quella dello stile (dune 40 8, olimpo e Terra nessuna); "
+             "valori fuori misura rifiutati%s", bad);
+    EXPECT(lines_ok, buf);
+  }
+
+  // c) The wind pushes whoever walks at 1.5 m/s, through the normal movement: in the open the hero goes
+  // 1.5 m in a second; in the lee of a wall (up to 3 cells downwind of it) not at all; against a wall
+  // downwind it stops there, never inside; into a ravine it falls.
+  fresh(m1, 2, "01");
+  for (int f = 0; f < 400 && g.phase != PH_FIGHT; ++f) step();
+  quiet();
+  const Vec3 c = bare_middle(8, 6);
+  cell_at(c + v3(-4.0f, 0.0f, -2.0f), C_WALL);             // a wall: its lee towards +z (the wind blows towards +z)
+  cell_at(c + v3(4.0f, 0.0f, 2.0f), C_WALL);               // a wall downwind of a hero
+  cell_at(c + v3(0.0f, 0.0f, -4.0f), C_LOW);               // a low wall: no shelter
+  cell_at(c + v3(-1.0f, 0.0f, 4.0f), C_PIT);               // a ravine downwind of a hero
+  cell_at(c + v3(-1.0f, 0.0f, 5.0f), C_PIT);
+  wind_now(0.0f);
+  step();
+  const bool lee1 = storm_lee_at(g, c.x - 4.0f, c.z - 1.0f), lee3 = storm_lee_at(g, c.x - 4.0f, c.z + 1.0f), lee4 = storm_lee_at(g, c.x - 4.0f, c.z + 2.0f);
+  const bool lee_low = storm_lee_at(g, c.x, c.z - 3.0f), lee_up = storm_lee_at(g, c.x - 4.0f, c.z - 3.0f);
+  snprintf(buf, sizeof(buf), "il riparo, col vento verso sud: 1 e 3 caselle sottovento al muro si' (%d %d), 4 no (%d), sopravvento no (%d), dietro un muretto no (%d)",
+           lee1, lee3, lee4, lee_up, lee_low);
+  EXPECT(storm_on(g) && lee1 && lee3 && !lee4 && !lee_up && !lee_low, buf);
+  const Vec3 open_p = c + v3(2.0f, 0.0f, -2.0f), lee_p = c + v3(-4.0f, 0.0f, 0.0f), wall_p = c + v3(4.0f, 0.0f, 1.2f);
+  hold(0, open_p);
+  hold(1, lee_p);
+  for (int f = 0; f < 60; ++f) {
+    for (int i = 0; i < 2; ++i) g.pl[i].hp = g.pl[i].hp_max;
+    step();
+  }
+  const float went_open = g.pl[0].pos.z - open_p.z, went_lee = dist2d(g.pl[1].pos, lee_p);
+  hold(0, wall_p);
+  hold(1, c + v3(-1.0f, 0.0f, 3.0f));
+  g.msg[0] = 0;
+  bool inside = false, fell = false;
+  for (int f = 0; f < 90; ++f) {
+    g.pl[0].hp = g.pl[0].hp_max;
+    step();
+    inside |= !level_body_ok(&g.L, g.pl[0].pos.x, g.pl[0].pos.z, 0.0f, PL_R - 0.02f, PL_STEP, BODY_WALK);
+    fell |= strstr(g.msg, "BURRONE") != 0;
+  }
+  snprintf(buf, sizeof(buf), "il vento spinge chi sta fermo: all'aperto %.2f m in un secondo, al riparo %.2f m; contro un muro si ferma (dentro: %d, "
+           "a %.2f m dal centro della casella del muro); in un burrone ci cade (\"%s\")", (double)went_open, (double)went_lee, inside,
+           (double)(c.z + 2.0f - g.pl[0].pos.z), g.msg);
+  EXPECT(went_open > 1.4f && went_open < 1.6f && went_lee < 0.01f && !inside && g.pl[0].pos.z < c.z + 2.0f - 0.5f - PL_R + 0.05f && fell, buf);
+
+  // The monsters that walk are pushed too, the mini-bosses and those that fly are not (monsters that do not
+  // walk themselves, speed 0, with no hero in sight).
+  quiet();
+  const Vec3 far_heroes = c + v3(6.0f, 0.0f, -5.0f);
+  for (int i = 0; i < 2; ++i) hold(i, far_heroes + v3((float)i, 0.0f, 0.0f));
+  wind_now(0.0f);
+  step();
+  const Vec3 mp[3] = { c + v3(-6.0f, 0.0f, -4.0f), c + v3(-6.0f, 0.0f, 2.0f), c + v3(-2.0f, 0.0f, -2.0f) };
+  const int ks = monster_at(MO_RAGNO, mp[0], false), ke = monster_at(MO_RAGNO, mp[1], true), kf = monster_at(MO_DIAVOLETTO, mp[2], false);
+  float drift[3] = { -1.0f, -1.0f, -1.0f };
+  if (ks >= 0 && ke >= 0 && kf >= 0) {
+    g.mo[ks].speed = g.mo[ke].speed = g.mo[kf].speed = 0.0f;
+    for (int f = 0; f < 60; ++f) {
+      for (int i = 0; i < 2; ++i) hold(i, far_heroes + v3((float)i, 0.0f, 0.0f));
+      step();
+    }
+    drift[0] = g.mo[ks].pos.z - mp[0].z;
+    drift[1] = dist2d(g.mo[ke].pos, mp[1]);
+    drift[2] = dist2d(g.mo[kf].pos, mp[2]);
+  }
+  snprintf(buf, sizeof(buf), "il vento spinge un ragno di %.2f m in un secondo; il ragno gigante si sposta di %.2f m, il diavoletto (vola) di %.2f m",
+           (double)drift[0], (double)drift[1], (double)drift[2]);
+  EXPECT(drift[0] > 1.4f && drift[0] < 1.6f && drift[1] >= 0.0f && drift[1] < 0.05f && drift[2] >= 0.0f && drift[2] < 0.05f, buf);
+
+  // d) What is seen in the wind: the monsters see the heroes only within 7 m (beyond, no new target), and
+  // the heroes see the monsters likewise (monster_drawn: the view).
+  quiet();
+  hold(0, c);
+  hold(1, c + v3(0.5f, 0.0f, 0.0f));
+  const int kn = monster_at(MO_RAGNO, c + v3(5.0f, 0.0f, 0.0f), false), kfar = monster_at(MO_RAGNO, c + v3(-7.0f, 0.0f, -6.0f), false);
+  step();
+  const bool wind_near = kn >= 0 && g.mo[kn].target >= 0 && monster_drawn(g, g.mo[kn]);
+  const bool wind_far = kfar >= 0 && g.mo[kfar].target < 0 && !monster_drawn(g, g.mo[kfar]);
+  g.storm = STORM_NONE;
+  g.storm_t = 0;
+  step();
+  const bool calm_far = kfar >= 0 && g.mo[kfar].target >= 0 && monster_drawn(g, g.mo[kfar]);
+  snprintf(buf, sizeof(buf), "nel vento: un ragno a 5 m vede gli eroi ed e' visto (%d), uno a 9 m no (%d); con la calma quello a 9 m si' (%d)", wind_near, wind_far,
+           calm_far);
+  EXPECT(wind_near && wind_far && calm_far, buf);
+
+  // e) The hash: the storm, a cobweb, a pull are in it.
+  fresh(m1, 1, "0");
+  const uint64_t h0 = game_state_hash(g);
+  g.storm_next++;
+  const uint64_t h1 = game_state_hash(g);
+  g.storm_next--;
+  Marker* wm = web_new(g, g.pl[0].pos + v3(2.0f, 0.0f, 0.0f), 1.2f, 360);
+  const uint64_t h2 = game_state_hash(g);
+  if (wm) wm->alive = false;
+  g.pl[0].pull_x = 1.0f;
+  const uint64_t h3 = game_state_hash(g);
+  g.pl[0].pull_x = 0.0f;
+  const uint64_t h4 = game_state_hash(g);
+  EXPECT(h1 != h0 && h2 != h0 && h3 != h0 && h4 == h0, "nell'impronta della partita: la tempesta, le ragnatele e il risucchio");
+
+  // f) Cobwebs: whoever walks in one with the feet on the ground goes at half speed; the monsters do not
+  // feel them (a spider going to a hero who stands still, across a cobweb).
+  float walked[2] = { 0.0f, 0.0f }, mon_went[2] = { 0.0f, 0.0f };
+  for (int web = 0; web < 2; ++web) {
+    fresh(m1, 2, "01");
+    for (int f = 0; f < 400 && g.phase != PH_FIGHT; ++f) step();
+    quiet();
+    g.storm_next = 1 << 30;
+    const Vec3 cw = bare_middle(8, 6);
+    if (web) {
+      web_new(g, cw + v3(0.0f, 0.0f, -4.0f), 2.5f, 600);
+      web_new(g, cw + v3(-3.0f, 0.0f, 3.0f), 2.5f, 600);
+    }
+    hold(0, cw + v3(-1.5f, 0.0f, -4.0f));
+    hold(1, cw + v3(-1.0f, 0.0f, 3.0f));
+    const int km = monster_at(MO_RAGNO, cw + v3(-5.0f, 0.0f, 3.0f), false);
+    const Vec3 a = g.pl[0].pos, am = km >= 0 ? g.mo[km].pos : a;
+    g_pads[0].lx = 1.0f;
+    for (int f = 0; f < 30; ++f) {
+      for (int i = 0; i < 2; ++i) g.pl[i].hp = g.pl[i].hp_max;
+      hold(1, cw + v3(-1.0f, 0.0f, 3.0f));
+      step();
+    }
+    memset(g_pads, 0, sizeof(g_pads));
+    walked[web] = dist2d(g.pl[0].pos, a);
+    mon_went[web] = km >= 0 ? dist2d(g.mo[km].pos, am) : -1.0f;
+  }
+  snprintf(buf, sizeof(buf), "in mezzo secondo un eroe fa %.2f m, dentro una ragnatela %.2f m; un ragno %.2f m, attraverso una ragnatela %.2f m", (double)walked[0],
+           (double)walked[1], (double)mon_went[0], (double)mon_went[1]);
+  EXPECT(walked[0] > 1.0f && fabsf(walked[1] - 0.5f * walked[0]) < 0.1f * walked[0] && mon_went[0] > 0.5f && mon_went[1] == mon_went[0], buf);
+
+  // g) The pull towards a point (pull_players, every frame): whoever is on the ground within r goes there at
+  // that speed, never past it nor into a wall; whoever is farther stays.
+  fresh(m1, 3, "012");
+  for (int f = 0; f < 400 && g.phase != PH_FIGHT; ++f) step();
+  quiet();
+  g.storm_next = 1 << 30;
+  const Vec3 cp = bare_middle(8, 6);
+  cell_at(cp + v3(0.0f, 0.0f, 2.0f), C_WALL);
+  hold(0, cp + v3(3.0f, 0.0f, 0.0f));
+  hold(1, cp + v3(-5.0f, 0.0f, 0.0f));
+  hold(2, cp + v3(0.0f, 0.0f, 3.5f));
+  const Vec3 pp[3] = { g.pl[0].pos, g.pl[1].pos, g.pl[2].pos };
+  float at30 = 0.0f;
+  bool in_wall = false;
+  for (int f = 0; f < 120; ++f) {
+    pull_players(g, cp, 4.0f, 2.6f);
+    for (int i = 0; i < 3; ++i) g.pl[i].hp = g.pl[i].hp_max;
+    step();
+    if (f == 29) at30 = dist2d(g.pl[0].pos, pp[0]);
+    in_wall |= !level_body_ok(&g.L, g.pl[2].pos.x, g.pl[2].pos.z, 0.0f, PL_R - 0.02f, PL_STEP, BODY_WALK);
+  }
+  snprintf(buf, sizeof(buf), "risucchio a 2,6 m/s entro 4 m: chi sta a 3 m fa %.2f m in mezzo secondo e poi resta al centro (a %.2f m); chi sta a 5 m si "
+           "sposta di %.2f m; chi ha un muro in mezzo si ferma contro il muro (a %.2f m, dentro: %d)", (double)at30, (double)dist2d(g.pl[0].pos, cp),
+           (double)dist2d(g.pl[1].pos, pp[1]), (double)dist2d(g.pl[2].pos, cp), in_wall);
+  EXPECT(fabsf(at30 - 1.3f) < 0.06f && dist2d(g.pl[0].pos, cp) < 0.05f && dist2d(g.pl[1].pos, pp[1]) < 0.01f && dist2d(g.pl[2].pos, cp) > 2.0f && !in_wall,
+         buf);
+
+  // h) The blow along a lane (lane_blow): whoever stands in the rectangle is hit once and pushed along it;
+  // whoever is beside it, beyond its end or in the air is not.
+  fresh(m1, 4, "0123");
+  for (int f = 0; f < 400 && g.phase != PH_FIGHT; ++f) step();
+  quiet();
+  g.storm_next = 1 << 30;
+  const Vec3 cl = bare_middle(8, 6);
+  hold(0, cl + v3(3.0f, 0.0f, 0.3f));
+  hold(1, cl + v3(3.0f, 0.0f, 1.5f));
+  hold(2, cl + v3(3.0f, 0.0f, -0.3f));
+  g.pl[2].pos.y = 1.0f;
+  g.pl[2].grounded = false;
+  hold(3, cl + v3(7.0f, 0.0f, 0.0f));
+  float hp[4];
+  for (int i = 0; i < 4; ++i) hp[i] = g.pl[i].hp;
+  const int got = mon::lane_blow(g, cl, D_HALF_PI, 6.0f, 0.6f, 10.0f, 20.0f);
+  snprintf(buf, sizeof(buf), "colpo lungo una corsia di 6 m verso est: colpiti %d; dentro %.0f di danno, spinto a %.1f m/s lungo la corsia; di lato %.0f, "
+           "in aria %.0f, oltre la fine %.0f", got, (double)(hp[0] - g.pl[0].hp), (double)g.pl[0].kx, (double)(hp[1] - g.pl[1].hp),
+           (double)(hp[2] - g.pl[2].hp), (double)(hp[3] - g.pl[3].hp));
+  EXPECT(got == 1 && hp[0] - g.pl[0].hp == 10.0f && g.pl[0].kx > 15.0f && fabsf(g.pl[0].kz) < 0.01f && g.pl[1].hp == hp[1] && g.pl[2].hp == hp[2] &&
+             g.pl[3].hp == hp[3],
+         buf);
+
+  // j) The bots in the wind: they lean into it and keep away from the edge of a ravine (a ravine across the
+  // way, two cells downwind of a bot with nothing to do; eight seconds of wind).
+  fresh(m1, 2, "01");
+  for (int f = 0; f < 400 && g.phase != PH_FIGHT; ++f) step();
+  quiet();
+  const Vec3 cbz = bare_middle(8, 6);
+  for (int dx = -8; dx <= 8; ++dx) cell_at(cbz + v3((float)dx, 0.0f, 2.0f), C_PIT);
+  hold(0, cbz);
+  hold(1, cbz + v3(3.0f, 0.0f, -2.0f));
+  wind_now(0.0f);
+  const int lives0 = g.pl[0].lives + g.pl[1].lives;
+  float closest = 99.0f;
+  for (int f = 0; f < 8 * 60; ++f) {
+    Pad pads[MAX_PLAYERS];
+    memset(pads, 0, sizeof(pads));
+    game_bot_pads(g, pads, 2);
+    for (int i = 0; i < 2; ++i) g.pl[i].hp = g.pl[i].hp_max;
+    game_update(g, pads);
+    quiet();
+    for (int i = 0; i < 2; ++i) closest = fminf(closest, cbz.z + 1.5f - g.pl[i].pos.z);
+  }
+  snprintf(buf, sizeof(buf), "due giocatori automatici nel vento che soffia verso un burrone: vite %d -> %d, al piu' vicino a %.2f m dall'orlo", lives0,
+           g.pl[0].lives + g.pl[1].lives, (double)closest);
+  EXPECT(g.pl[0].lives + g.pl[1].lives == lives0 && g.pl[0].alive && g.pl[1].alive && closest > PL_R, buf);
+
+  // i) The boss with two bodies: Phobos down (the row's size), Deimos up in the sky; the change is a move
+  // of the boss: while they are in the air nothing hits them, then Deimos is down (smaller) with the
+  // shock wave where it falls, and the form is in the hash.
+  fresh(mb, 1, "0");
+  for (int f = 0; f < 400 && g.phase != PH_FIGHT; ++f) step();
+  g.pl[0].invuln = 1 << 20;
+  Boss& b = g.boss;
+  const bool start_ok = b.alive && b.type == BOSS_FOBOS_DEIMOS && b.form == marte::FORM_FOBOS && boss_r(g) == BOSSES[BOSS_FOBOS_DEIMOS].r &&
+                        boss_h(g) == BOSSES[BOSS_FOBOS_DEIMOS].h && b.sky.y > 8.0f;
+  const uint64_t hb0 = game_state_hash(g);
+  const bool forced = boss_force_act(g, marte::FD_SWITCH);
+  bool air_ok = true, wave = false;
+  int frames = 0;
+  for (; frames < 200 && b.act == marte::FD_SWITCH; ++frames) {
+    if (b.under) air_ok &= boss_hurt(g, 100.0f) == 0.0f;
+    step();
+    for (int i = 0; i < MAX_MARKERS; ++i) wave |= g.mk[i].alive && g.mk[i].kind == MK_WAVE;
+  }
+  const bool end_ok = b.form == marte::FORM_DEIMOS && boss_r(g) < 1.0f && boss_h(g) < BOSSES[BOSS_FOBOS_DEIMOS].h && !b.under && dist2d(b.pos, b.aim) < 0.01f;
+  const uint64_t hb_deimos = game_state_hash(g);
+  b.form = marte::FORM_FOBOS;
+  const uint64_t hb1 = game_state_hash(g);
+  b.form = marte::FORM_DEIMOS;
+  snprintf(buf, sizeof(buf), "Fobos e Deimos: all'inizio giu' Fobos (raggio %.1f), Deimos nel cielo a %.1f m (%d); il cambio (%d) dura %d fotogrammi, in aria "
+           "niente li colpisce (%d), poi giu' Deimos (raggio %.1f, %d) con l'onda d'urto (%d)", (double)BOSSES[BOSS_FOBOS_DEIMOS].r, (double)b.sky.y,
+           start_ok, forced, frames, air_ok, (double)boss_r(g), end_ok, wave);
+  EXPECT(start_ok && forced && frames > 30 && frames < 120 && air_ok && end_ok && wave && hb1 != hb_deimos && hb0 != hb_deimos, buf);
 }
 
 int main(int argc, char** argv) {

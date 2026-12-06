@@ -21,9 +21,9 @@ namespace {
 // it at SPIDER_LEAP_V m/s; a cobweb of SPIDER_WEB_R metres for 6 seconds where it lands.
 const float SPIDER_REACH = 3.0f, SPIDER_LEAP_V = 9.0f, SPIDER_WEB_R = 1.2f;
 const int SPIDER_REAR_T = 30, SPIDER_LAND_T = 30, WEB_FRAMES = 360;
-// Sand spitter: it comes out SAND_FAR metres from its target, marks a lane SAND_LEN long for SAND_AIM_T
-// frames, then the jet; it stays out SAND_OUT_T frames and dives back.
-const float SAND_FAR = 7.5f, SAND_LEN = 7.0f, SAND_HALF = 0.6f, SAND_KNOCK = 26.0f;
+// Sand spitter: it comes out SAND_FAR metres from its target, marks a lane up to SAND_LEN long (as far as
+// the first wall or rock) for SAND_AIM_T frames, then the jet; it stays out SAND_OUT_T frames and dives back.
+const float SAND_FAR = 7.0f, SAND_LEN = 9.0f, SAND_HALF = 0.6f, SAND_KNOCK = 26.0f;
 const int SAND_AIM_T = 36, SAND_OUT_T = 120, SAND_DIVE_T = 24, SAND_UNDER_MAX = 480;
 // Rover: its charge along a lane up to ROVER_LANE metres, ROVER_WIND frames marked first; against a wall
 // stunned for ROVER_STUN_T frames, taking ROVER_STUN_K times the damage.
@@ -40,6 +40,22 @@ float slow_of(const Monster& m) { return m.slow_t > 0 ? m.slow_k : 1.0f; }
 bool against_wall(Game& g, const Monster& m) {
   const Vec3 d = dir_yaw(m.el_yaw);
   return !fits(g, m.pos.x + d.x * 0.35f, m.pos.z + d.z * 0.35f, monster_r(m));
+}
+
+// Where a mini-boss of radius r leaping from `from` can come down near p: p itself, or the nearest spot
+// within 1.75 m where it fits (its circle still covers p), with a straight way there (line_ok). False if
+// there is none.
+bool leap_spot(Game& g, Vec3 from, Vec3 p, float r, Vec3* out) {
+  for (int ring = 0; ring <= 7; ++ring)
+    for (int k = 0; k < (ring ? 16 : 1); ++k) {
+      const float a = D_TWO_PI * (float)k / 16.0f, d = 0.25f * (float)ring;
+      const Vec3 q = v3(p.x + d_cos(a) * d, 0.0f, p.z + d_sin(a) * d);
+      if (fits(g, q.x, q.z, r) && line_ok(g, from, q, r)) {
+        *out = q;
+        return true;
+      }
+    }
+  return false;
 }
 
 // Red dust around p (a monster that dives, comes out, lands).
@@ -321,9 +337,11 @@ void dust_devil(Game& g, Monster& m, int k) {
   marker_new(g, MK_LOB, v3(m.pos.x, 0.0f, m.pos.z), PULL_R, LEAP_MARK_T / 2 + PULL_T);
 }
 
-// Placeholder: on foot after its target; from 3 to 8 m it marks the circle where it will land (on the
-// target, where it fits), leaps there (whoever is in the circle when it lands is hit) and lays three
-// cobwebs in a fan in front of it. At half health, once, three spiders.
+// Placeholder: on foot after its target; from 3 to 8 m (or after a second and a half near a target it cannot
+// touch, in a nook too narrow for it) it marks the circle where it will land (on the target, or as near as it
+// fits), leaps there (whoever is in the circle when it lands is hit) and lays three cobwebs in a fan in front
+// of it. At half health, once, three spiders. Walking, Monster::state_t counts the frames near its target
+// without touching it.
 void giant_spider(Game& g, Monster& m, int k) {
   const float r = monster_r(m), slow = elite_slow(m);
   elite_target(g, m, k);
@@ -368,13 +386,16 @@ void giant_spider(Game& g, Monster& m, int k) {
   if (d > r + PL_R) elite_steer(g, m, to, m.speed * slow, &dvx, &dvz);
   move(g, m, dvx, dvz, 0.2f, true);
   touch_damage(g, m, m.dmg * 0.5f, 4.0f, 48);
-  if (m.target < 0 || m.cd > 0 || d < 3.0f || d > 8.0f || !line_ok(g, m.pos, to, r)) return;
+  m.state_t = m.target >= 0 && d < 3.0f && d > r + PL_R + 0.12f ? m.state_t + 1 : 0;    // (0.12: touch_damage's reach)
+  Vec3 spot;
+  if (m.target < 0 || m.cd > 0 || d > 8.0f || (d < 3.0f && (m.state_t < 90 || m.state_t % 30 != 0)) || !leap_spot(g, m.pos, to, r, &spot)) return;
   m.el_act = EM_GREAT_LEAP;
   m.el_t = 0;
+  m.state_t = 0;
   m.way = m.pos;
-  m.cdx = to.x;
-  m.cdz = to.z;
-  marker_new(g, MK_LOB, v3(to.x, 0.0f, to.z), LEAP_R, LEAP_MARK_T + LEAP_AIR_T);
+  m.cdx = spot.x;
+  m.cdz = spot.z;
+  marker_new(g, MK_LOB, spot, LEAP_R, LEAP_MARK_T + LEAP_AIR_T);
   ev_sound(g, SND_SPIDER_HISS, m.pos);
 }
 

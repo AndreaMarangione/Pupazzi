@@ -179,7 +179,7 @@ void build_devil_elite(void) {         // PLACEHOLDER: golden horns and a golden
 void build_rover_elite(void) {         // PLACEHOLDER: dark armour plates on the sides, spikes on the bumper
   const uint32_t armour = 0x4A4E57;
   begin();
-  for (int s = -1; s <= 1; s += 2) bbox((float)s * 0.41f - 0.05f, 0.3f, -0.5f, (float)s * 0.41f + 0.05f, 0.62f, 0.5f, 0.03f, armour);
+  for (int s = -1; s <= 1; s += 2) bbox((float)s * 0.41f - 0.05f, 0.3f, -0.5f, (float)s * 0.41f + 0.05f, 0.62f, 0.5f, 0.0f, armour);
   for (int k = -1; k <= 1; ++k) cone(v3(0.2f * (float)k, 0.25f, 0.7f), v3(0, 0, 1), 0.05f, 0.16f, 0xD8DCE4, 4);
   end(&MA.trim_rover);
 }

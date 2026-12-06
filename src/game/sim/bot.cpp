@@ -274,7 +274,9 @@ void wind_lean(Game& g, const Player& p, float wx, float wz, float* mx, float* m
       }
   float ux = *mx + ax, uz = *mz + az;
   float ul = sqrtf(ux * ux + uz * uz);
-  const float run = pl_speed(p);
+  float run = pl_speed(p);
+  if (p.grounded && web_at(g, p.pos)) run *= 0.5f;    // in a cobweb, as player_update
+  if (run < 1e-3f) return;
   if (ul < 1e-3f) {                                   // standing still: just against the wind
     *mx = -wx / run;
     *mz = -wz / run;

@@ -211,15 +211,19 @@ TEST_CASE("1) mappe di serie e mappe sbagliate") {
     EXPECT(ok, buf);
   }
   // (0.7 review) A word that is not known: the message lists those of the planet of the map, even when
-  // its "mondo:" line comes after; a planet with none of its own yet (Marte: its maps take those of the
-  // Earth) lists those of every planet, never an empty list.
+  // its "mondo:" line comes after; a planet with none of its own yet (0.8: Venere; its maps take those of
+  // the Earth) lists those of every planet, never an empty list.
   {
     struct Words { const char* header; const char* want; const char* not_want; };
     static const Words CASES[] = {
-      { "mondo: marte\nstile: deserto\n", "tranquillita", "()" },
-      { "mondo: marte\nzona 1: draghi 2\n", "golem", "()" },
-      { "mondo: marte\nminiboss: drago\n", "talpa", "()" },
-      { "mondo: marte\nboss: drago\n", "verme", "()" },
+      { "mondo: venere\nstile: deserto\n", "tranquillita", "()" },
+      { "mondo: venere\nzona 1: draghi 2\n", "golem", "()" },
+      { "mondo: venere\nminiboss: drago\n", "talpa", "()" },
+      { "mondo: venere\nboss: drago\n", "verme", "()" },
+      { "mondo: marte\nstile: deserto\n", "dune", "piramidi" },
+      { "zona 1: draghi 2\nmondo: marte\n", "sputasabbia", "sputasassi" },
+      { "mondo: marte\nminiboss: drago\n", "diavoletto", "pulce" },
+      { "mondo: marte\nboss: drago\n", "fobos_deimos", "verme" },
       { "stile: tranquilita\nmondo: luna\n", "tranquillita", "piramidi" },
       { "zona 1: draghi 2\nmondo: luna\n", "sputasassi", "scorpione" },
       { "miniboss: drago\nmondo: luna\n", "golem", "guerriero" },
@@ -1051,6 +1055,156 @@ TEST_CASE("5) le mappe della Luna: a piedi, crepacci, tane, giganti, compiti, tr
     EXPECT(tris >= 18000 && tris <= 27000 && far_tris <= 20000 && mesh_overflow_count() == 0, buf);
   }
   EXPECT(moon == 4, "quattro mappe della Luna");
+}
+
+// The cells in the lee of a windbreak for a storm blowing towards the step (dx, dz) of the grid: the rule of
+// storm.cpp (up to STORM_LEE cells downwind of whatever stands at least 1 m high).
+static int lee_cells(const Level* L, int zone, int dx, int dz) {
+  int n = 0;
+  for (int cz = 0; cz < L->H; ++cz)
+    for (int cx = 0; cx < L->W; ++cx) {
+      if (L->zone[cz][cx] != zone || !ground_free(L, cx, cz)) continue;
+      bool lee = false;
+      for (int s = 1; s <= STORM_LEE && !lee; ++s) {
+        const int x = cx - dx * s, z = cz - dz * s;
+        lee = x >= 0 && z >= 0 && x < L->W && z < L->H && level_solid_top(L, x, z) >= CRATE_H - 0.01f;
+      }
+      n += lee;
+    }
+  return n;
+}
+
+TEST_CASE("6) le mappe di Marte: a piedi, burroni, giganti, compiti, tempeste e ripari, triangoli") {
+  char buf[600];
+  int mars = 0;
+  for (int i = 0; i < MAP_TEXT_COUNT; ++i) {
+    char err[200];
+    Level& L = g_lv;
+    if (!level_parse(&L, MAP_TEXTS[i].text, err, sizeof(err)) || L.world != WORLD_MARTE) continue;
+    mars++;
+    const char* id = MAP_TEXTS[i].id;
+    const bool arena = L.boss != BOSS_NONE;
+    // Dry: no water on Mars (the pits are ravines of red dust), no dens; storms on the three maps (every 40
+    // s for 8), none in the caldera of the arena.
+    int water = 0;
+    for (int cz = 0; cz < L.H; ++cz)
+      for (int cx = 0; cx < L.W; ++cx) water += L.cell[cz][cx] == C_WATER;
+    snprintf(buf, sizeof(buf), "%s: niente acqua (%d caselle) ne' tane (%d); tempeste ogni %d s per %d", id, water, L.ndens, L.storm_every, L.storm_len);
+    EXPECT(water == 0 && L.ndens == 0 && (arena ? L.storm_every == 0 : L.storm_every == 40 && L.storm_len == 8) && !map_style(L.style).pit_water, buf);
+    // Every zone at ground level: all its free ground in one piece reached from where the players come
+    // in, with the exit gate, the spawn points, the items and the capsule.
+    for (int z = 0; z < L.nzones; ++z) {
+      const ZoneDef& zd = L.zones[z];
+      int sx, sz;
+      level_cell(&L, zd.start[0].x, zd.start[0].z, &sx, &sz);
+      walk_from(&L, z, sx, sz);
+      int ground = 0, cut = 0, fx = -1, fz = -1;
+      for (int cz = 0; cz < L.H; ++cz)
+        for (int cx = 0; cx < L.W; ++cx) {
+          if (L.zone[cz][cx] != z || !ground_free(&L, cx, cz)) continue;
+          ground++;
+          if (g_walk[cz][cx] < 0) { if (!cut) { fx = cx; fz = cz; } cut++; }
+        }
+      bool gate = zd.exit_gate < 0;
+      if (zd.exit_gate >= 0) {
+        const Gate& gt = L.gates[zd.exit_gate];
+        for (int y = gt.z0; y <= gt.z1; ++y)
+          for (int x = gt.x0; x <= gt.x1; ++x) gate |= near_walked(&L, x, y);
+      }
+      int spawn_ok = 0;
+      for (int k = 0; k < zd.nspawn; ++k) spawn_ok += g_walk[zd.spawn[k][1]][zd.spawn[k][0]] >= 0;
+      int items_ok = 0, items = 0;
+      for (int it = 0; it < L.nitems; ++it) {
+        const MapItem& mi = L.items[it];
+        if (mi.zone != z) continue;
+        items++;
+        items_ok += g_walk[mi.cz][mi.cx] >= 0 || near_walked(&L, mi.cx, mi.cz) || (L.cell[mi.cz][mi.cx] == C_PLATFORM && plat_reached(&L, mi.cx, mi.cz));
+      }
+      // Shelter from the storms: for each of the eight directions of the wind, cells in the lee of a
+      // windbreak in the zone (at least 15: the heroes find one).
+      int least = 1 << 30;
+      static const int STEP[8][2] = { { 0, 1 }, { 1, 1 }, { 1, 0 }, { 1, -1 }, { 0, -1 }, { -1, -1 }, { -1, 0 }, { -1, 1 } };
+      for (int d = 0; d < 8; ++d) {
+        const int n = lee_cells(&L, z, STEP[d][0], STEP[d][1]);
+        least = n < least ? n : least;
+      }
+      snprintf(buf, sizeof(buf), "%s, zona %d: %d caselle a terra tutte raggiunte a piedi (staccate %d, la prima %d,%d), cancello d'uscita %s, "
+               "%d punti m raggiunti su %d, oggetti %d su %d; al riparo dal vento almeno %d caselle", id, z + 1, ground, cut, fx, fz, gate ? "si" : "NO",
+               spawn_ok, zd.nspawn, items_ok, items, least);
+      EXPECT(cut == 0 && gate && spawn_ok == zd.nspawn && zd.nspawn >= 5 && items_ok == items && (arena || zd.nwaves >= 2) && (arena || least >= 15), buf);
+    }
+    // Ravines: walking round each one never leaves its zone.
+    const int ng = groups_of(&L, C_PIT);
+    int round_ok = 0;
+    for (int gi = 0; gi < ng; ++gi) {
+      int rim[256][2], nr = 0, zone = -1;
+      for (int cz = 0; cz < L.H; ++cz)
+        for (int cx = 0; cx < L.W; ++cx) {
+          if (g_grp[cz][cx] != gi) continue;
+          zone = L.zone[cz][cx];
+          static const int D[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+          for (int d = 0; d < 4; ++d) {
+            const int x = cx + D[d][0], y = cz + D[d][1];
+            if (!ground_free(&L, x, y) || nr >= 256) continue;
+            bool dup = false;
+            for (int r = 0; r < nr; ++r) dup |= rim[r][0] == x && rim[r][1] == y;
+            if (!dup) { rim[nr][0] = x; rim[nr][1] = y; nr++; }
+          }
+        }
+      if (nr == 0) continue;
+      walk_from(&L, zone, rim[0][0], rim[0][1]);
+      bool all = true;
+      for (int r = 0; r < nr; ++r) all &= g_walk[rim[r][1]][rim[r][0]] >= 0;
+      round_ok += all;
+    }
+    snprintf(buf, sizeof(buf), "%s: %d burroni, %d si girano a piedi", id, ng, round_ok);
+    EXPECT(round_ok == ng && (arena || ng >= 3), buf);
+    // The giant of the last zone: the loader's check redone with 5 cm more of radius (room to spare).
+    if (L.miniboss >= 0 && !MONS[L.miniboss].flying) {
+      static uint8_t fit[LV_MAX_W * 2 * LV_MAX_H * 2];
+      static uint16_t queue[LV_MAX_W * 2 * LV_MAX_H * 2];
+      const int zone = L.nzones - 1;
+      const float r = level_miniboss_r(L.miniboss) + 0.05f;
+      level_fit_grid(&L, zone, r, FIT_EDGE, fit);
+      level_fit_part(&L, fit, -1, queue);
+      int bad = 0, cells = 0;
+      for (int cz = 0; cz < L.H; ++cz)
+        for (int cx = 0; cx < L.W; ++cx) {
+          if (L.zone[cz][cx] != zone || level_blocks(&L, cx, cz, 0.0f, LV_WALK_STEP, BODY_WALK | BODY_PIT)) continue;
+          cells++;
+          const Vec3 c = cell_center(&L, cx, cz);
+          bad += !level_fit_near(&L, fit, FIT_EDGE, c.x, c.z, MINIBOSS_REACH);
+        }
+      snprintf(buf, sizeof(buf), "%s: il mini-boss largo %.2f m (5 cm di raggio in piu') arriva vicino a %d caselle su %d dell'ultima zona", id,
+               (double)(2.0f * r), cells - bad, cells);
+      EXPECT(bad == 0 && cells > 400, buf);
+    }
+    // The tasks and the mini-bosses of the contract: the nests on Le Dune Rosse, the countdown in the Valles
+    // Marineris, the probe at the North Pole; the dust devil, the giant spider, the armoured rover.
+    if (!arena) {
+      static const int TASK[3] = { TASK_ABBATTI, TASK_RESISTI, TASK_SCORTA };
+      static const int MINI[3] = { MO_DIAVOLETTO, MO_RAGNO, MO_ROVER };
+      const int k = mars - 1;
+      snprintf(buf, sizeof(buf), "%s: compito della zona 2 %d, mini-boss %s", id, L.zones[1].task, L.miniboss >= 0 ? MONS[L.miniboss].word : "nessuno");
+      EXPECT(k < 3 && L.zones[1].task == TASK[k] && L.miniboss == MINI[k], buf);
+    } else {
+      snprintf(buf, sizeof(buf), "%s: l'arena di Fobos e Deimos (stile %d)", id, L.style);
+      EXPECT(L.boss == BOSS_FOBOS_DEIMOS && L.style == STYLE_OLIMPO, buf);
+    }
+    // Static geometry of the map in its style: within the budget (docs/LAVORARE.md; M3 brings it to
+    // 18.000-27.000 with the final styles).
+    LevelMeshes* lm = (LevelMeshes*)calloc(1, sizeof(LevelMeshes));
+    level_build_mesh(L, lm);
+    long tris = 0, far_tris = 0;
+    for (int c = 0; c < lm->nchunks; ++c) tris += lm->chunk[c].nt;
+    for (int c = 0; c < lm->nscenery; ++c) far_tris += lm->scenery[c].nt;
+    level_meshes_free(lm);
+    free(lm);
+    snprintf(buf, sizeof(buf), "%s: geometria fissa %ld triangoli (al piu' 27.000), paesaggio lontano %ld, vertici persi %d", id, tris, far_tris,
+             mesh_overflow_count());
+    EXPECT(tris <= 27000 && far_tris <= 20000 && mesh_overflow_count() == 0, buf);
+  }
+  EXPECT(mars == 4, "quattro mappe di Marte");
 }
 
 // --- hand-made test maps (PUPAZZI_MAPS directory: they replace terra1) -----------------------------

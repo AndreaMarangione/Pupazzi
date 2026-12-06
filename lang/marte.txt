@@ -3,7 +3,9 @@
 # lassu' le regole e docs/pianeti/suoni_testi.md); i testi comuni a tutti i pianeti restano in testi.txt.
 # SEGNAPOSTO del contratto di Marte (docs/pianeti/marte.md, fetta M4): M4 li rivede tutti.
 
-# Mappe di Marte: nomi nel menu delle mappe e messaggio grande all'inizio della mappa (T32).
+# Mappe di Marte: nomi nel menu delle mappe e messaggio grande all'inizio della mappa (T32). L'arena e'
+# la caldera in cima al Monte Olimpo; "La Caldera del Monte Olimpo" non sta nella riga di un'arena del
+# menu delle mappe (circa 215 pixel accanto alla targhetta BOSS): il nome e' quello del monte.
 @T32
 it Le Dune Rosse
 en The Red Dunes
@@ -32,13 +34,13 @@ ja 北極
 hi उत्तरी ध्रुव
 
 @T32
-it La Caldera del Monte Olimpo
-en The Caldera of Olympus Mons
-es La Caldera del Monte Olimpo
-pt A Caldeira do Monte Olimpo
-zh 奥林帕斯山火山口
-ja オリンポス山のカルデラ
-hi ओलंपस पर्वत का काल्डेरा
+it Il Monte Olimpo
+en Olympus Mons
+es El Monte Olimpo
+pt O Monte Olimpo
+zh 奥林帕斯山
+ja オリンポス山
+hi ओलंपस पर्वत
 
 # La riga piccola del messaggio grande all'inizio delle mappe di Marte (S15), al posto di
 # "pronti... via!" (non nell'arena del boss).
