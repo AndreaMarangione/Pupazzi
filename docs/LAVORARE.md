@@ -33,20 +33,25 @@ Da leggere prima di toccare il gioco, insieme a `docs/ARCHITETTURA.md` (com'è f
 ## Convenzioni
 
 - Commenti in inglese. Testi del gioco in italiano nel codice con `tr("...")` (o `N_("...")` nelle
-  tabelle) e tradotti in `lang/testi.txt` nelle 7 lingue; registro (`plat_log`) e messaggi delle
+  tabelle) e tradotti nelle 7 lingue in `lang/testi.txt` (quelli di un pianeta in `lang/<pianeta>.txt`); registro (`plat_log`) e messaggi delle
   prove in italiano, senza `tr`.
 - Dopo aver toccato i testi: `python3 tools/make_lang.py` (genera `src/engine/lang_data.h` e
   controlla che codice e tabella coincidano) e `python3 tools/make_font.py` (caratteri di cinese,
   giapponese e hindi; vuole `uharfbuzz`, `freetype-py` e i Noto Sans CJK del sistema). I testi nuovi
   devono stare nei loro riquadri in tutte le lingue: lo controllano le prove di impaginazione
   (`*_layout_ok`, `tests/test_lang.cpp`).
-- Suoni nuovi: in `src/engine/audio.cpp` (effetto, voce nella tabella dei livelli); `make test-audio`
+- Suoni nuovi: nel file del loro pianeta in `src/engine/sounds/` (`comune.cpp` quelli di tutto il gioco),
+  con la riga nella tabella `CAL` dello stesso file; `make test-audio`
   li misura e controlla la tabella.
 - Prove con doctest in `tests/` (`EXPECT(condizione, "cosa si controlla")`, testo in italiano); un
   programma nuovo va in `TESTS` e in `make test` nel Makefile. Ogni regola nuova ha la sua prova, e
   una prova deve fallire se la regola si rompe.
 - Stile: C++17, due spazi, righe entro 140 caratteri, tabelle allineate a mano; niente
   formattatore automatico. Si segue lo stile del file in cui si scrive.
+- Pianeti (dalla 0.7): ogni pianeta ha un file suo in `src/game/sim/worlds/` (regole di mostri,
+  mini-boss e boss), `src/game/view/worlds/` (creature e stili delle mappe), `src/engine/sounds/`
+  (effetti e musiche) e `lang/` (testi), più una riga per cosa nelle tabelle del registro. Come si
+  aggiunge: `docs/pianeti/` (`regole.md`, `creature.md`, `mappe.md`, `suoni_testi.md`).
 - Mappe: file di testo in `maps/`, regole in `maps/LEGGIMI.txt`; `tests/test_maps.cpp` controlla
   che siano chiuse e giocabili.
 

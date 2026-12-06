@@ -165,7 +165,7 @@ static void check_meas(const char* what, const Meas& m) {
 
 static void silence(int frames) { Buf b; render(b, frames); free(b.s); }
 
-// the calibration table in audio.cpp: each sound is recalibrated from scratch and compared
+// the calibration tables (CAL in every file of src/engine/sounds): each sound is recalibrated from scratch and compared
 TEST_CASE("1) taratura degli effetti") {
   const char* dir = g_dir;
   AudioStats st;
@@ -178,11 +178,11 @@ TEST_CASE("1) taratura degli effetti") {
   snprintf(path, sizeof(path), "%s/taratura.txt", dir);
   const char* rows = strchr(tab, '\n');   // the first line is the list of sounds to redo, then the table
   if (FILE* f = fopen(path, "w")) { fputs(rows ? rows + 1 : tab, f); fclose(f); }
-  printf("taratura completa: %.1f ms di CPU, %.1f s di suono; tabella CAL_TAB %s\n", c1 - c0, st.init_samples / (double)RATE,
-         diff == 0 ? "giusta" : "da rifare");
+  printf("taratura completa: %.1f ms di CPU, %.1f s di suono; tabelle CAL %s\n", c1 - c0, st.init_samples / (double)RATE,
+         diff == 0 ? "giuste" : "da rifare");
   const char* list = strchr(tab, ':') ? strchr(tab, ':') + 2 : tab;
   const int nlist = diff != 0 && rows && rows > list ? (int)(rows - list) : 0;
-  AUDIO_CHECK(diff == 0, "%d suoni cambiati dall'ultima taratura (%.*s): copiare %s in CAL_TAB di src/engine/audio.cpp", diff, nlist,
+  AUDIO_CHECK(diff == 0, "%d suoni cambiati dall'ultima taratura (%.*s): copiare da %s le tabelle CAL dei file di src/engine/sounds", diff, nlist,
               list, path);
   audio_set_volume(7, 8);
 }

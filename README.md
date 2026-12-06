@@ -374,7 +374,8 @@ personalizzate (come il loro formato). Nel menu dei comandi di RetroArch i tasti
 lingua scelta (in inglese per cinese, giapponese e hindi, che i caratteri di RetroArch di solito non
 hanno).
 
-Tutti i testi stanno in `lang/testi.txt`, un blocco per testo con l'italiano e le sei traduzioni:
+Tutti i testi stanno in `lang/`: `testi.txt` quelli di tutto il gioco, `terra.txt` (e così via) quelli di
+ogni pianeta; un blocco per testo con l'italiano e le sei traduzioni:
 per correggere una traduzione si cambia lì, poi `python3 tools/make_lang.py` (rigenera
 `src/engine/lang_data.h` e controlla che non manchi nulla e che i `%d` siano gli stessi) e, se ci sono
 caratteri cinesi, giapponesi o parole hindi nuove, `python3 tools/make_font.py` (vedi **Compilare**).
@@ -582,7 +583,9 @@ Le cartelle, i livelli e gli schemi usati (Model-View, Observer, State, Strategy
 | `src/game/sim/game.cpp` | la partita: campagna, giri, zone, ondate, cancelli, vite, stelle, impronta |
 | `src/game/sim/player.cpp` | eroi: movimento, mira, colpi, speciali, bombe, cadute e rientri, ingresso e uscita |
 | `src/game/sim/combat.cpp` | colpi, danni, esplosioni, bombe, talismani, casse e capsula, esploratore, bonus |
-| `src/game/sim/monsters.cpp` | mostri della Terra e Gladiatore gigante |
+| `src/game/sim/monsters.cpp` | quello che hanno in comune i mostri: comparsa, bersaglio, passi, percorsi, mini-boss, fuga |
+| `src/game/sim/registry.h`, `sim/worlds/registry.cpp` | il registro dei pianeti: tabelle di pianeti (gravità), stili delle mappe, mostri e boss |
+| `src/game/sim/worlds/terra.cpp` | mostri, mini-boss e Gladiatore della Terra (un file per pianeta) |
 | `src/game/sim/cards.cpp` | carte: proposte ed effetti (scudo, vita extra, bruciature, vapore) |
 | `src/game/sim/flow.cpp` | percorsi dei mostri attorno agli ostacoli |
 | `src/game/sim/level.cpp`, `maps.cpp` | mappe: lettura del testo, zone, collisioni, elenco delle mappe |
@@ -590,13 +593,15 @@ Le cartelle, i livelli e gli schemi usati (Model-View, Observer, State, Strategy
 | `src/game/screens/` | le schermate, una per file (titolo, salvataggi, tastiera per il nome, lingua, gioco in rete, modalità, mappe, eroi, fine mappa), la pausa e la scelta delle carte; `screens.cpp` ha la tabella delle schermate |
 | `src/game/view/view.cpp`, `camera.cpp` | la vista di questa console: telecamera, da dove vengono i suoni, musica |
 | `src/game/view/game_draw.cpp` | animazioni, oggetti da disegnare, HUD con le tessere dei giocatori |
-| `src/game/view/models.cpp` | modelli in stile cartone con il contorno scuro |
-| `src/game/view/level_mesh.cpp` | geometria delle mappe: terreno morbido, stili della Terra, paesaggio attorno |
+| `src/game/view/models.cpp` | modelli in stile cartone con il contorno scuro: eroi, colpi, oggetti, segni a terra |
+| `src/game/view/level_mesh.cpp` | geometria comune delle mappe: terreno morbido, bordi, acqua, cancelli, paesaggio attorno |
+| `src/game/view/worlds/` | l'aspetto di ogni pianeta: tabelle (`looks.cpp` creature e colpi, `styles.cpp` stili delle mappe); `terra.cpp` mostri e Gladiatore della Terra, `terra_styles.cpp` i suoi quattro stili |
 | `src/engine/glr.cpp`, `swr.cpp` | renderer OpenGL ES 2 con antialias (console) e software (riserva e prove) |
 | `src/engine/hud.cpp`, `font_hud.h` | testi (latino, cinese, giapponese, hindi), disegni (cuori, facce degli eroi, stelle) e forme (pannelli con gli angoli tagliati, aloni, sfumature) sopra l'immagine, uguali nei due renderer; caratteri generati da `tools/make_font.py` in `font_hud_data.h` |
 | `src/engine/ui.cpp` | stile dell'interfaccia (Orbita, colori Tramonto): pannelli, voce scelta, titoli, tasti, piede dei menu, margine per i televisori |
-| `src/engine/lang.cpp`, `lang/testi.txt` | lingue: i testi in 7 lingue (`src/engine/lang_data.h`, generato da `tools/make_lang.py`) |
-| `src/engine/audio.cpp` | sonoro: sintetizzatore, effetti, musiche, mixer con limitatore |
+| `src/engine/lang.cpp`, `lang/` | lingue: i testi in 7 lingue, comuni in `testi.txt` e di ogni pianeta nel suo file (`src/engine/lang_data.h`, generato da `tools/make_lang.py`) |
+| `src/engine/audio.cpp` | sonoro: sintetizzatore, sequenziatore delle musiche, mixer con limitatore |
+| `src/engine/sounds/` | effetti e musiche: `comune.cpp` di tutto il gioco, `terra.cpp` della Terra (un file per pianeta) |
 | `src/engine/mesh.cpp`, `vmath.h`, `dmath.h` | mesh, matematica, trigonometria uguale su ogni processore |
 | `src/net/net.cpp` | gioco in rete: ricerca delle partite, sala d'attesa, comandi di tutti a ogni fotogramma, controllo dell'impronta |
 | `maps/` | le mappe di serie (incorporate nel core da `tools/embed_maps.sh`) |

@@ -167,6 +167,27 @@ bit su x86, ARM a 32 e a 64 bit, con ogni compilatore:
   `hero_playable()` è l'unica regola dello sblocco.
 - Prove nuove: `test_tasks`, `test_levels`, `test_menus`.
 
+## Dalla 0.7: il registro dei pianeti
+
+Ogni pianeta porta mostri, mini-boss, boss, stili delle mappe, suoni, musiche e testi suoi. Il codice
+comune non sceglie mai in base al tipo: legge una riga di tabella, e le funzioni di quella riga stanno
+nel file del pianeta. Così più lavori sullo stesso pianeta, o su pianeti diversi, non toccano gli
+stessi file.
+
+- Regole: `sim/registry.h` con le tabelle in `sim/worlds/registry.cpp` (`WORLDS` pianeti e gravità,
+  `MAP_STYLES` stili delle mappe, `MONS` mostri e loro mini-boss, `BOSSES` boss); i mostri, i mini-boss
+  e il Gladiatore della Terra in `sim/worlds/terra.cpp`, con gli aiuti comuni di `sim/monsters_int.h`
+  (namespace `mon`). `grav(g)` è la gravità del pianeta della mappa.
+- Vista: `view/draw_int.h` e le tabelle di `view/worlds/looks.cpp` (`MONSTER_LOOKS`, `BOSS_LOOKS`,
+  `SHOT_LOOKS`: costruzione delle mesh, pose, barre); `view/level_look.h` e la tabella degli stili di
+  `view/worlds/styles.cpp` (colori, parametri e funzioni di uno stile: alberi, rocce, muri, cancelli,
+  paesaggio...). La Terra: `view/worlds/terra.cpp` e `terra_styles.cpp`.
+- Sonoro: il motore in `engine/audio.cpp`, gli effetti e le musiche in `engine/sounds/` (`comune.cpp`
+  e un file per pianeta, ognuno con la sua tabella di taratura `CAL`).
+- Testi: `lang/testi.txt` e un file per pianeta (`lang/terra.txt`); `make_lang.py` e `make_font.py`
+  leggono tutti i `lang/*.txt`. L'atlante dei caratteri cresce a passi di 64 righe (al massimo 4096).
+- Come si aggiunge un pianeta: `docs/pianeti/`.
+
 ## Stile del codice
 
 - Commenti in inglese; testi del gioco, registro e messaggi delle prove in italiano (i testi del

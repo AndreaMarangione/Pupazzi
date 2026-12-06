@@ -18,6 +18,7 @@ const BossLook BOSS_LOOKS[] = {
   { build_gladiator, draw_gladiator, 72,          2 },   // BOSS_GLADIATORE
 };
 const int NBOSS_LOOKS = (int)(sizeof(BOSS_LOOKS) / sizeof(BOSS_LOOKS[0]));
+static_assert(sizeof(BOSS_LOOKS) / sizeof(BOSS_LOOKS[0]) == NBOSSES, "a row for every BOSS_* id of game/sim/level.h");
 
 const ShotLook SHOT_LOOKS[] = {
   // build          draw          shadow
