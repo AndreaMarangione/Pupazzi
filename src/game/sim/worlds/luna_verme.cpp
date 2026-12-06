@@ -20,8 +20,8 @@
 //  - at 2/3 and at 1/3 of its health, as soon as the move in progress is over: the card choice (as with
 //    the gladiator), then it roars (WA_ROAR: hits take a quarter) and calls the fleas out of the dens; it
 //    gets faster (shorter windups, a faster mound, more stones, two attacks at every den).
-// One thing that hurts at a time: the stones of a volley land before the hunt reaches anybody, and
-// after an eruption or a slam it does not attack until it has gone under the ground again.
+// One thing that hurts at a time: a volley is over when its stones have landed; after a slam it lies
+// still and pulls back before anything else, after an eruption it stays out without attacking.
 //
 // Its state is the generic one of Boss (game_int.h), used so:
 //   den        the den it is in, came out of last or is going to (-1: the map has none);
@@ -164,7 +164,9 @@ void dust_ring(Game& g, Vec3 c, int n, float r, float size) {
 
 // One step under the ground towards `to` at speed m/s, on the paths of whoever walks (around walls,
 // rocks, crevasses and dens, as Monster::under): straight when nothing is in the way of the mound,
-// otherwise along the field of the big walkers built for its size. True when it is within `near`.
+// otherwise along the field of the big walkers built for its size. Just dived into a den, it first
+// leaves it straight towards `to` along its tunnel (where only walls, rocks and trees stop it). True
+// when it is within `near`.
 bool burrow(Game& g, Vec3 to, float speed, float near) {
   Boss& b = g.boss;
   if (++g.session.boss_free_t >= 30) {             // broken crates: more room to pass
@@ -176,7 +178,12 @@ bool burrow(Game& g, Vec3 to, float speed, float near) {
   }
   const float d = dist2d(to, b.pos);
   if (d <= near) return true;
-  if (--b.repath <= 0 || (!b.direct && dist2d(b.pos, b.way) < 0.3f)) {
+  const bool tunnel = !level_body_ok(&g.L, b.pos.x, b.pos.z, 0.0f, MOUND_R, PL_STEP, BODY_WALK | BODY_PIT);
+  const int body = tunnel ? BODY_FLY : BODY_WALK | BODY_PIT;
+  if (tunnel) {
+    b.direct = true;
+    b.repath = 0;
+  } else if (--b.repath <= 0 || (!b.direct && dist2d(b.pos, b.way) < 0.3f)) {
     b.repath = 8;
     const float k = d > near ? (d - near) / d : 0.0f;
     b.direct = line_ok(g, b.pos, v3(b.pos.x + (to.x - b.pos.x) * k, 0.0f, b.pos.z + (to.z - b.pos.z) * k), MOUND_R);
@@ -193,8 +200,8 @@ bool burrow(Game& g, Vec3 to, float speed, float near) {
   if (wl > 1e-3f) {
     const float step = fminf(speed * DT, wl);
     float nx = b.pos.x + wx / wl * step, nz = b.pos.z + wz / wl * step;
-    level_push_out(&g.L, &nx, &nz, 0.0f, MOUND_R, PL_STEP, BODY_WALK | BODY_PIT);
-    level_body_guard(&g.L, b.pos.x, b.pos.z, &nx, &nz, 0.0f, MOUND_R, PL_STEP, BODY_WALK | BODY_PIT);
+    level_push_out(&g.L, &nx, &nz, 0.0f, MOUND_R, PL_STEP, body);
+    level_body_guard(&g.L, b.pos.x, b.pos.z, &nx, &nz, 0.0f, MOUND_R, PL_STEP, body);
     const float moved = sqrtf((nx - b.pos.x) * (nx - b.pos.x) + (nz - b.pos.z) * (nz - b.pos.z));
     if (moved > 1e-3f) b.face = yaw_of(nx - b.pos.x, nz - b.pos.z);
     b.pos.x = nx;
@@ -245,7 +252,7 @@ void rise_begin(Game& g) {
   b.pos = den_pos(g, b.den);
   act_begin(g, WA_RISE);
   b.wind = wind_of(g, RISE_T);
-  marker_new(g, MK_LOB, v3(b.pos.x, 0.0f, b.pos.z), worm_r() + RISE_RING, b.wind);
+  marker_new(g, MK_LOB, v3(b.pos.x, 0.0f, b.pos.z), worm_r() + RISE_RING, b.wind + 1);   // (+1: still there when it hits)
   ev_sound(g, SND_WORM_RUMBLE, b.pos);
 }
 
@@ -293,6 +300,15 @@ void volley_begin(Game& g) {
   b.end_t = 0;
 }
 
+// Its stones still in the air.
+int stones_flying(const Game& g) {
+  int n = 0;
+  for (int i = 0; i < MAX_SHOTS; ++i) n += g.sh[i].alive && g.sh[i].kind == SK_STONE && g.sh[i].owner == -2;
+  return n;
+}
+
+// The volley: the stones one after the other; it is over when the last one has landed (the next move,
+// a slam or a hunt, never comes while stones are in the air).
 void volley_update(Game& g) {
   Boss& b = g.boss;
   if (has_target(g)) face_toward(g, g.pl[b.target].pos, 4.0f);
@@ -303,7 +319,7 @@ void volley_update(Game& g) {
     b.shots--;
     b.end_t = b.act_t;
   }
-  if (b.shots == 0 && b.act_t >= b.end_t + VOLLEY_REST) out_next(g);
+  if (b.shots == 0 && b.act_t >= b.end_t + VOLLEY_REST && stones_flying(g) == 0) out_next(g);
 }
 
 // The slam's lane from the den towards hero j: free for its body (it passes over what a flyer passes
@@ -360,7 +376,7 @@ void slam_hit(Game& g) {
     const float vx = p.pos.x - c.x, vz = p.pos.z - c.z, along = vx * d.x + vz * d.z, lat = vx * d.z - vz * d.x;
     if (along < 0.0f || along > b.lane + worm_r() + PL_R || fabsf(lat) > SLAM_HW + PL_R) continue;
     const Vec3 n = lat >= 0.0f ? v3(d.z, 0.0f, -d.x) : v3(-d.z, 0.0f, d.x);
-    hurt_player(g, j, SLAM_DMG * diff_dmg(g), p.pos - n - d * 0.3f, 14.0f);
+    hurt_player(g, j, SLAM_DMG * diff_dmg(g), p.pos - n - d * 0.3f, 20.0f);
   }
   for (float s = den_rad(g, b.den) + 0.4f; s < b.lane + 0.6f; s += 1.1f) {
     const Vec3 at = c + d * s;
@@ -444,7 +460,7 @@ void erupt_begin(Game& g) {
   level_push_out(&g.L, &b.aim.x, &b.aim.z, 0.0f, worm_r(), PL_STEP, BODY_WALK | BODY_PIT);
   act_begin(g, WA_ERUPT);
   b.wind = ERUPT_WARN;
-  marker_new(g, MK_LOB, b.aim, ERUPT_R, ERUPT_WARN);
+  marker_new(g, MK_LOB, b.aim, ERUPT_R, ERUPT_WARN + 1);
   ev_sound(g, SND_WORM_RUMBLE, b.aim);
 }
 
