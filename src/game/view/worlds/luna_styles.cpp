@@ -340,13 +340,14 @@ void luna_deco(MeshBuilder* mb, const Style& S, Vec3 at, uint32_t h, int ccell) 
 // Where the monsters come out: a burrow, a dark hole with the regolith heaved around it.
 void burrow(MeshBuilder* mb, const Style& S, Vec3 c) {
   const uint32_t h = hash2((int)(c.x * 4.0f), (int)(c.z * 4.0f), 77);
+  const float k = far_side(S) ? 0.16f : -0.16f;      // in the dark the heaved ring is lighter than the ground
   unlit(mb, true);
   mb_disc(mb, c + v3(0, 0.03f, 0), 0.3f, 9, 0x100F16);
   unlit(mb, false);
-  mb_ring(mb, c + v3(0, 0.028f, 0), 0.3f, 0.5f, 9, lighten(S.floor, -0.16f));
-  for (int k = 0; k < 4; ++k) {
-    const float a = D_HALF_PI * (float)k + hf((int)h, k, 3);
-    pebble(mb, c + v3(0.52f * d_cos(a), 0, 0.52f * d_sin(a)), 1.0f, lighten(S.floor, -0.22f));
+  mb_ring(mb, c + v3(0, 0.028f, 0), 0.3f, 0.5f, 9, lighten(S.floor, k));
+  for (int j = 0; j < 4; ++j) {
+    const float a = D_HALF_PI * (float)j + hf((int)h, j, 3);
+    pebble(mb, c + v3(0.52f * d_cos(a), 0, 0.52f * d_sin(a)), 1.0f, lighten(S.floor, 1.4f * k));
   }
 }
 
@@ -737,8 +738,61 @@ void lato_far(const Style& S) {
   moon_far(S, 0.22f, 3.0f, 1, false);
   map_craters(S, 0.2f);
 }
+// The wall of the great crater around the worm's basin: terraces of rock that rise going out from the
+// arena's wall (an ellipse that holds all of it), with boulders fallen on them; low to the south, where
+// the crater is broken and the menus look out at the sky.
+void crater_terraces(const Style& S) {
+  const Level* L = B.L;
+  int x0 = L->W, x1 = -1, z0 = L->H, z1 = -1;
+  for (int cz = 0; cz < L->H; ++cz)
+    for (int cx = 0; cx < L->W; ++cx)
+      if (L->cell[cz][cx] == C_WALL && B.blk_at[cz][cx] < 0) {
+        x0 = cx < x0 ? cx : x0; x1 = cx > x1 ? cx : x1;
+        z0 = cz < z0 ? cz : z0; z1 = cz > z1 ? cz : z1;
+      }
+  if (x1 < 0) return;
+  const Vec3 a = ccenter(x0, z0), b = ccenter(x1, z1);
+  const float ecx = 0.5f * (a.x + b.x), ecz = 0.5f * (a.z + b.z);
+  float A = 0.5f * (b.x - a.x) + 0.5f, Bz = 0.5f * (b.z - a.z) + 0.5f, k2 = 1.0f;
+  for (int cz = z0; cz <= z1; ++cz)
+    for (int cx = x0; cx <= x1; ++cx) {
+      if (L->cell[cz][cx] != C_WALL) continue;
+      const Vec3 c = ccenter(cx, cz);
+      for (int q = 0; q < 4; ++q) {
+        const float u = (c.x + ((q & 1) ? 0.5f : -0.5f) - ecx) / A, w = (c.z + ((q & 2) ? 0.5f : -0.5f) - ecz) / Bz;
+        k2 = fmaxf(k2, u * u + w * w);
+      }
+    }
+  const float k = sqrtf(k2);
+  A *= k;
+  Bz *= k;
+  const int N = 44, T = 4;
+  const float depth = 1.7f, rise = 0.6f, base = WALL_H + 0.05f;
+  for (int i = 0; i < N; ++i) {
+    const float t0 = D_TWO_PI * (float)i / (float)N, t1 = D_TWO_PI * (float)(i + 1) / (float)N, tm = 0.5f * (t0 + t1);
+    const float c0 = d_cos(t0), s0 = d_sin(t0), c1 = d_cos(t1), s1 = d_sin(t1);
+    const float south = fmaxf(0.0f, d_sin(tm)), lift = 1.0f - 0.8f * south * south;   // +z is south
+    auto P = [&](float extra, float c, float sn, float y) { return v3(ecx + (A + extra) * c, y, ecz + (Bz + extra) * sn); };
+    MeshBuilder* mb = scene_mb(ecx + (A + 3.0f) * d_cos(tm), ecz + (Bz + 3.0f) * d_sin(tm));
+    const Vec3 inward = v3(-(c0 + c1), 0, -(s0 + s1) * A / Bz);
+    for (int t = 0; t < T; ++t) {
+      const float r0 = 0.2f + depth * (float)t, r1 = r0 + depth, y = base * lift + rise * lift * (float)t, yt = y + rise * lift;
+      const uint32_t riser = (t & 1) ? S.wall : S.wall_band, tread = lighten(S.out, (t & 1) ? -0.03f : 0.02f);
+      quad_f(mb, P(r0, c0, s0, y - 0.6f), P(r0, c1, s1, y - 0.6f), P(r0, c1, s1, yt), P(r0, c0, s0, yt), inward + v3(0, 0.15f, 0), riser);
+      quad_f(mb, P(r0, c0, s0, yt), P(r0, c1, s1, yt), P(r1, c1, s1, yt), P(r1, c0, s0, yt), v3(0, 1, 0), tread);
+    }
+    const uint32_t h = hash2(i, 7, 861);
+    if (h % 3u == 0u) {
+      const int t = (int)((h >> 4) % (uint32_t)T);
+      const float r = 0.2f + depth * ((float)t + 0.5f), y = base * lift + rise * lift * (float)(t + 1);
+      moon_rock(mb, S, P(r, d_cos(tm), d_sin(tm), y), 0.6f + 0.5f * hf(i, 7, 862), h, false, S.rock);
+    }
+  }
+}
+
 void tana_far(const Style& S) {
-  moon_far(S, 0.3f, 3.5f, 0, true);
+  crater_terraces(S);
+  moon_far(S, 0.12f, 3.5f, 0, true);
   map_craters(S, 0.25f);
 }
 

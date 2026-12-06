@@ -52,8 +52,9 @@ const MapStyleDef MAP_STYLES[NSTYLES] = {
     { N_("SCORTATE IL CARRO!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
     { N_("IL CARRO È ARRIVATO!"), N_("ora i mostri rimasti") },
     true, PC_EARTH, SND_SPLASH, N_("SPLASH!"), N_("G%d È CADUTO NEL CENOTE!") },
-  // The Moon (0.7). PLACEHOLDER rows (slice L3, see docs/pianeti/luna.md): L3 may change the gates,
-  // the dust and the words; the texts are in lang/luna.txt.
+  // The Moon (0.7): the airlock doors of the old base between two pylons (the hinge as on the Earth:
+  // the pylons end where the passage begins), regolith dust (basalt on the far side), the alien
+  // antennas, the rover, the dry crevasses. The texts are in lang/luna.txt.
   { "tranquillita", WORLD_LUNA, STYLE_DEF_MAP,   0.18f, PC_REGOLITH,
     { N_("ABBATTETE LE ANTENNE!"), N_("le antenne aliene chiamano i mostri") },
     { N_("SCORTATE IL ROVER!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
