@@ -444,12 +444,17 @@ void burst(Game& g, Vec3 p, int n, int col, float speed) {
 }
 
 // key identifies the target: a number that appeared recently on the same target is updated
-// instead of adding another one on top (sign: '-', '+' or 0 for no sign).
+// instead of adding another one on top (sign: '-', '+' or 0 for no sign). A number shown stays within
+// FLOAT_MAX: in the game it never gets near it, but the tests defeat monsters with absurd damage, over
+// and over on the same target, and the sum must not overflow.
+static const int FLOAT_MAX = 999999;
+static int float_clamp(long long v) { return (int)(v > FLOAT_MAX ? FLOAT_MAX : (v < -FLOAT_MAX ? -FLOAT_MAX : v)); }
 void add_float(Game& g, Vec3 p, uint32_t rgb, int key, int value, char sign) {
   int slot = -1, oldest = 1 << 30;
+  value = float_clamp(value);
   for (int i = 0; i < MAX_FLOATS; ++i) {
     FloatText& f = g.ft[i];
-    if (f.alive && f.key == key && f.life > 30 && f.rgb == rgb) { slot = i; value += f.value; break; }
+    if (f.alive && f.key == key && f.life > 30 && f.rgb == rgb) { slot = i; value = float_clamp((long long)value + f.value); break; }
   }
   if (slot < 0)
     for (int i = 0; i < MAX_FLOATS; ++i) {
