@@ -158,7 +158,8 @@ const MonDef MONS[MO_NTYPES] = {
 const BossDef BOSSES[NBOSSES] = {
   { "gladiatore", "gladiatore gigante", WORLD_TERRA, 1.25f, 4.5f, 4200.0f,
     terra::gladiator_start, terra::gladiator_update, terra::gladiator_force_act, terra::gladiator_hurt, terra::gladiator_on_lane },
-  // PLACEHOLDER row (slice L2, see docs/pianeti/luna.md): L2 sets the final values.
+  // The worm of the craters (0.7, worlds/luna_verme.cpp): out of the ground two thirds of the time, with
+  // less health than the gladiator; the bots beat it in about as long (1 to 3 minutes, tests/test_luna_boss).
   { "verme", "verme dei crateri", WORLD_LUNA, 1.3f, 4.2f, 3800.0f,
     luna::worm_start, luna::worm_update, luna::worm_force_act, luna::worm_hurt, luna::worm_on_lane },
 };
