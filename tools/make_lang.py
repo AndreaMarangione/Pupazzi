@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
-# Game texts in the 7 languages: reads lang/testi.txt, checks it and generates src/engine/lang_data.h.
+# Game texts in the 7 languages: reads lang/*.txt, checks them and generates src/engine/lang_data.h.
 #   python3 tools/make_lang.py              checks and writes src/engine/lang_data.h
 #   python3 tools/make_lang.py --controlla  only the checks (make test): exits with 1 on an error
 #   python3 tools/make_lang.py --elenco     the texts the code passes to tr() or marks with N_()
 #
-# lang/testi.txt: one block per text, separated by blank lines; lines starting with # are
+# The texts are in lang/testi.txt (those of the whole game) and in one file per planet (lang/terra.txt,
+# lang/luna.txt...: map names, monsters, bosses, the messages of its maps), read in this order:
+# testi.txt first, then the others in name order. The checks are on all of them together (a key in two
+# files is a duplicate) and the messages name the file. The order does not change lang_data.h.
+#
+# lang/*.txt: one block per text, separated by blank lines; lines starting with # are
 # comments. In the block one line per language, "xx text", in the order it en es pt zh ja hi: the
 # it line is the key, that is the Italian text written exactly as in the code. Before the languages
 # an optional line with the big faces the text is drawn in (@T25 @T32 @T38 @T44 @B22): for
@@ -22,24 +27,47 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LANGS = ["it", "en", "es", "pt", "zh", "ja", "hi"]
 FACES = {"@T25", "@T32", "@T38", "@T44", "@B22"}
-TABLE = os.path.join(ROOT, "lang", "testi.txt")
+LANG_DIR = os.path.join(ROOT, "lang")
+MAIN = "testi.txt"
 OUT = os.path.join(ROOT, "src", "engine", "lang_data.h")
 
 
 class Text:
     def __init__(self, line):
-        self.line = line
+        self.line = line          # "lang/terra.txt:12", for the messages
         self.faces = set()
         self.t = {}
 
 
-def parse(path=TABLE):
-    """Blocks of lang/testi.txt: list of Text, and errors (line, message)."""
+def table_files():
+    """The text files: lang/testi.txt first, then the others in name order."""
+    names = sorted(os.path.basename(p) for p in glob.glob(os.path.join(LANG_DIR, "*.txt")))
+    return [os.path.join(LANG_DIR, n) for n in ([MAIN] if MAIN in names else []) + [n for n in names if n != MAIN]]
+
+
+def parse(paths=None):
+    """Blocks of every lang/*.txt: list of Text, and errors (where, message), where "lang/x.txt:N" or None."""
     texts, errors = [], []
+    for path in paths if paths is not None else table_files():
+        parse_file(path, texts, errors)
+    seen = {}
+    for t in texts:
+        k = t.t.get("it")
+        if k is None:
+            continue
+        if k in seen:
+            errors.append((t.line, "chiave doppia %r (anche in %s)" % (k, seen[k])))
+        seen[k] = t.line
+    return texts, errors
+
+
+def parse_file(path, texts, errors):
+    rel = os.path.relpath(path, ROOT)
     cur = None
     with open(path, encoding="utf-8") as f:
         lines = f.read().split("\n")
     for n, raw in enumerate(lines, 1):
+        where = "%s:%d" % (rel, n)
         line = raw.rstrip("\r")
         if line.startswith("#"):
             continue
@@ -49,44 +77,38 @@ def parse(path=TABLE):
                 cur = None
             continue
         if cur is None:
-            cur = Text(n)
+            cur = Text(where)
         if line.startswith("@"):
             if cur.t:
-                errors.append((n, "le facce (@...) vanno prima delle lingue"))
+                errors.append((where, "le facce (@...) vanno prima delle lingue"))
             for w in line.split():
                 if w not in FACES:
-                    errors.append((n, "faccia sconosciuta %s (si usano %s)" % (w, " ".join(sorted(FACES)))))
+                    errors.append((where, "faccia sconosciuta %s (si usano %s)" % (w, " ".join(sorted(FACES)))))
                 cur.faces.add(w)
             continue
         m = re.match(r"^([a-z]{2}) (.*)$", line)
         if not m or m.group(1) not in LANGS:
-            errors.append((n, "riga non valida (serve \"xx testo\", xx tra %s): %r" % (" ".join(LANGS), line[:60])))
+            errors.append((where, "riga non valida (serve \"xx testo\", xx tra %s): %r" % (" ".join(LANGS), line[:60])))
             continue
         lang, text = m.group(1), m.group(2)
         if lang in cur.t:
-            errors.append((n, "lingua %s due volte nello stesso blocco" % lang))
+            errors.append((where, "lingua %s due volte nello stesso blocco" % lang))
         if not cur.t and lang != "it":
-            errors.append((n, "il blocco deve cominciare con la riga it"))
+            errors.append((where, "il blocco deve cominciare con la riga it"))
         if text != text.strip():
-            errors.append((n, "spazi all'inizio o alla fine: %r" % text))
+            errors.append((where, "spazi all'inizio o alla fine: %r" % text))
         if not text:
-            errors.append((n, "testo vuoto"))
+            errors.append((where, "testo vuoto"))
         cur.t[lang] = text
     if cur is not None:
         texts.append(cur)
-    for t in texts:
+    first = len(texts)
+    while first > 0 and texts[first - 1].line.startswith(rel + ":"):
+        first -= 1
+    for t in texts[first:]:
         missing = [l for l in LANGS if l not in t.t]
         if missing:
             errors.append((t.line, "mancano le lingue %s (%r)" % (" ".join(missing), t.t.get("it", "")[:50])))
-    seen = {}
-    for t in texts:
-        k = t.t.get("it")
-        if k is None:
-            continue
-        if k in seen:
-            errors.append((t.line, "chiave doppia %r (anche a riga %d)" % (k, seen[k])))
-        seen[k] = t.line
-    return texts, errors
 
 
 # --- printf formats ------------------------------------------------------------------------------
@@ -215,7 +237,7 @@ def map_names(errors=None):
             if m:
                 where = "%s:%d" % (os.path.relpath(path, ROOT), n)
                 if errors is not None and len(m.group(1).encode("utf-8")) > NAME_MAX:
-                    errors.append((0, "nome di mappa troppo lungo %r (%s): al massimo %d byte" % (m.group(1), where, NAME_MAX)))
+                    errors.append((None, "nome di mappa troppo lungo %r (%s): al massimo %d byte" % (m.group(1), where, NAME_MAX)))
                 out[m.group(1)] = where
     return out
 
@@ -245,12 +267,12 @@ def check(texts, errors):
     keys = code_keys()
     for k, where in sorted(keys.items()):
         if k and k not in by_key:
-            errors.append((0, "manca nella tabella %r (%s)" % (k, ", ".join(where[:3]))))
+            errors.append((None, "nessun file di lang/ ha il testo %r (%s)" % (k, ", ".join(where[:3]))))
     names = map_names(errors)
     for k, where in names.items():
         if k not in by_key:
-            errors.append((0, "manca nella tabella il nome di mappa %r (%s)" % (k, where)))
-    unused = [k for k in by_key if k not in keys and k not in names]
+            errors.append((None, "nessun file di lang/ ha il nome di mappa %r (%s)" % (k, where)))
+    unused = [(k, t.line) for k, t in by_key.items() if k not in keys and k not in names]
     return unused
 
 
@@ -284,7 +306,7 @@ BIG = ["@B22", "@T25", "@T32", "@T38", "@T44"]       # bits of the big faces in 
 
 def generate(texts):
     rows = sorted(((fnv(t.t["it"]), t) for t in texts), key=lambda r: (r[0], r[1].t["it"]))
-    o = ["// Generated by tools/make_lang.py from lang/testi.txt: do not edit by hand.",
+    o = ["// Generated by tools/make_lang.py from lang/*.txt: do not edit by hand.",
          "#pragma once",
          "#include <stdint.h>",
          "#define LANG_NTEXTS %d" % len(rows),
@@ -315,6 +337,14 @@ def write(texts, path=OUT):
     return len(texts)
 
 
+def files_summary(texts):
+    count = {}
+    for t in texts:
+        f = os.path.basename(t.line.split(":")[0])
+        count[f] = count.get(f, 0) + 1
+    return ", ".join("%s %d" % (f, n) for f, n in count.items())
+
+
 def main():
     args = sys.argv[1:]
     if args == ["--elenco"]:
@@ -323,22 +353,22 @@ def main():
         return 0
     texts, errors = parse()
     unused = check(texts, errors)
-    for line, msg in errors:
-        sys.stderr.write("lang/testi.txt:%s: %s\n" % (line, msg) if line else "make_lang: %s\n" % msg)
+    for where, msg in errors:
+        sys.stderr.write("%s: %s\n" % (where, msg) if where else "make_lang: %s\n" % msg)
     if errors:
         sys.stderr.write("make_lang: %d errori\n" % len(errors))
         return 1
     if unused:
-        sys.stderr.write("make_lang: nella tabella ma non nel codice: %s\n" % ", ".join(repr(k) for k in unused[:20]))
+        sys.stderr.write("make_lang: nei file di lang/ ma non nel codice: %s\n" % ", ".join("%r (%s)" % (k, w) for k, w in unused[:20]))
     if args == ["--controlla"]:
         old = open(OUT, encoding="utf-8").read() if os.path.exists(OUT) else None
         if old != generate(texts):
             sys.stderr.write("make_lang: src/engine/lang_data.h non e' aggiornato: python3 tools/make_lang.py\n")
             return 1
-        print("make_lang: %d testi in %d lingue, tutto a posto" % (len(texts), len(LANGS)))
+        print("make_lang: %d testi in %d lingue (%s), tutto a posto" % (len(texts), len(LANGS), files_summary(texts)))
         return 0
     n = write(texts)
-    sys.stderr.write("make_lang: %d testi in %d lingue -> %s\n" % (n, len(LANGS), os.path.relpath(OUT, ROOT)))
+    sys.stderr.write("make_lang: %d testi in %d lingue (%s) -> %s\n" % (n, len(LANGS), files_summary(texts), os.path.relpath(OUT, ROOT)))
     return 0
 
 

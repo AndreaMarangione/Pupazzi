@@ -3,6 +3,10 @@
 # che ci siano tutti i testi del codice, con gli stessi %d e %s); tools/make_font.py prende i
 # caratteri che servono per cinese, giapponese e hindi.
 #
+# Qui i testi comuni a tutto il gioco; quelli di un pianeta (nomi delle sue mappe, del boss e dei
+# mini-boss, messaggi propri delle sue mappe) nel suo file, lang/terra.txt, lang/luna.txt..., con le
+# stesse regole: i due programmi leggono tutti i lang/*.txt (questo per primo) come un'unica tabella.
+#
 # Un blocco per testo, separati da una riga vuota. La riga "it" e' la chiave: il testo italiano
 # scritto uguale nel codice (tr("..."), N_("...")). Le righe @T25 @T32 @T38 @T44 @B22 dicono in
 # quali facce grandi si disegna il testo (titoli, messaggi grandi, nomi grandi): le facce grandi
@@ -600,42 +604,7 @@ zh 海王星
 ja 海王星
 hi नेपच्यून
 
-# mappe della Terra (anche come messaggio grande all'inizio della mappa)
-@T32
-it Le Piramidi
-en The Pyramids
-es Las Pirámides
-pt As Pirâmides
-zh 金字塔
-ja ピラミッド
-hi पिरामिड
-
-@T32
-it La Grande Muraglia
-en The Great Wall
-es La Gran Muralla
-pt A Grande Muralha
-zh 长城
-ja 万里の長城
-hi महान दीवार
-
-@T32
-it Chichén Itzá
-en Chichén Itzá
-es Chichén Itzá
-pt Chichén Itzá
-zh 奇琴伊察
-ja チチェン・イッツァ
-hi चिचेन इत्ज़ा
-
-@T32
-it Il Colosseo
-en The Colosseum
-es El Coliseo
-pt O Coliseu
-zh 罗马斗兽场
-ja コロッセオ
-hi कोलोसियम
+# (i nomi delle mappe sono nel file del loro pianeta: lang/terra.txt...)
 
 # giro del pianeta: etichetta (B13 nelle mappe, B11 in partita)
 it GIRO %d
@@ -2224,23 +2193,6 @@ ja このマップのスターが1つ増えた
 hi इस मैप के लिए एक और स्टार
 
 @T32
-it GLADIATORE SCONFITTO!
-en GLADIATOR DEFEATED!
-es ¡GLADIADOR DERROTADO!
-pt GLADIADOR DERROTADO!
-zh 角斗士被击败！
-ja 剣闘士を倒した！
-hi ग्लैडिएटर हार गया!
-
-it il Colosseo è libero
-en the Colosseum is free
-es el Coliseo es libre
-pt o Coliseu está livre
-zh 斗兽场解放了
-ja コロッセオに平和がもどった
-hi कोलोसियम आज़ाद है
-
-@T32
 it SI ARRABBIA!
 en HE'S GETTING ANGRY!
 es ¡SE ENFADA!
@@ -2258,24 +2210,7 @@ zh 他暴怒了！
 ja 激怒した！
 hi वह आग-बबूला है!
 
-it il gladiatore va più veloce
-en the gladiator gets faster
-es el gladiador va más rápido
-pt o gladiador fica mais rápido
-zh 角斗士变快了
-ja 剣闘士のスピードが上がった
-hi ग्लैडिएटर और तेज़ हो गया
-
 # un giocatore a terra o senza vite (con piu' giocatori)
-@T32
-it G%d È CADUTO NEL CENOTE!
-en P%d FELL INTO THE CENOTE!
-es ¡J%d CAYÓ AL CENOTE!
-pt J%d CAIU NO CENOTE!
-zh P%d掉进了天坑！
-ja %dPが泉に落ちた！
-hi P%d कुएँ में गिर गया!
-
 @T32
 it G%d SENZA VITE!
 en P%d IS OUT OF LIVES!
@@ -3001,16 +2936,7 @@ hi चार्ज!
 # I testi di questa parte vanno qui sotto, prima della sezione dopo.
 
 # Annuncio del compito quando comincia la zona: messaggio grande (T32, al massimo 600 pixel) e riga
-# sotto (S15, 600 pixel). "Abbattete" i bersagli: obelischi nelle Piramidi, totem negli altri stili.
-@T32
-it ABBATTETE GLI OBELISCHI!
-en DESTROY THE OBELISKS!
-es ¡DERRIBA LOS OBELISCOS!
-pt DERRUBA OS OBELISCOS!
-zh 摧毁方尖碑！
-ja オベリスクを壊せ！
-hi ओबेलिस्क गिरा दो!
-
+# sotto (S15, 600 pixel). "Abbattete" i bersagli: totem (gli obelischi delle Piramidi in lang/terra.txt).
 @T32
 it ABBATTETE I TOTEM!
 en DESTROY THE TOTEMS!
@@ -3091,14 +3017,6 @@ hi अब बचे हुए राक्षस
 
 # Riga del compito in alto, a destra dei riquadri dei giocatori (B13; con quattro giocatori restano
 # 402 pixel per la scritta, le barre e l'avviso del carro in S13)
-it OBELISCHI %d/%d
-en OBELISKS %d/%d
-es OBELISCOS %d/%d
-pt OBELISCOS %d/%d
-zh 方尖碑 %d/%d
-ja オベリスク %d/%d
-hi ओबेलिस्क %d/%d
-
 it TOTEM %d/%d
 en TOTEMS %d/%d
 es TÓTEMS %d/%d
@@ -3167,35 +3085,8 @@ zh 援军！
 ja えんぐん！
 hi और राक्षस!
 
-# Mini-boss a fine mappa: annuncio (T32) con la riga sotto (S15), nome accanto alla barra della vita
-# in alto (B13), sconfitta (T32)
-@T32
-it ARRIVA LO SCORPIONE REALE!
-en ROYAL SCORPION INCOMING!
-es ¡LLEGA EL ESCORPIÓN REAL!
-pt CHEGA O ESCORPIÃO REAL!
-zh 蝎王来了！
-ja サソリの王が来る！
-hi बिच्छू राजा आ रहा है!
-
-@T32
-it ARRIVA IL GENERALE!
-en THE GENERAL IS COMING!
-es ¡LLEGA EL GENERAL!
-pt CHEGA O GENERAL!
-zh 将军来了！
-ja 将軍が来る！
-hi सेनापति आ रहा है!
-
-@T32
-it ARRIVA LO SCARABEO D'ORO!
-en GOLDEN SCARAB INCOMING!
-es ¡LLEGA EL ESCARABAJO DE ORO!
-pt VEM O ESCARAVELHO DE OURO!
-zh 黄金圣甲虫来了！
-ja 黄金のスカラベが来る！
-hi सुनहरा भृंग आ रहा है!
-
+# Mini-boss a fine mappa: la riga sotto l'annuncio (S15); annuncio, nome e sconfitta di ogni mini-boss
+# sono nel file del suo pianeta (lang/terra.txt...)
 it battetelo per finire la mappa
 en beat it to finish the map
 es derrótalo para terminar el mapa
@@ -3203,58 +3094,6 @@ pt derrota-o para acabar o mapa
 zh 打败它才能完成地图
 ja 倒せばマップクリアだ
 hi मैप पूरा करने के लिए इसे हराओ
-
-it SCORPIONE REALE
-en ROYAL SCORPION
-es ESCORPIÓN REAL
-pt ESCORPIÃO REAL
-zh 蝎王
-ja サソリの王
-hi बिच्छू राजा
-
-it GENERALE DI TERRACOTTA
-en TERRACOTTA GENERAL
-es GENERAL DE TERRACOTA
-pt GENERAL DE TERRACOTA
-zh 兵马俑将军
-ja 兵馬俑の将軍
-hi टेराकोटा सेनापति
-
-it SCARABEO D'ORO
-en GOLDEN SCARAB
-es ESCARABAJO DE ORO
-pt ESCARAVELHO DE OURO
-zh 黄金圣甲虫
-ja 黄金のスカラベ
-hi सुनहरा भृंग
-
-@T32
-it SCORPIONE REALE SCONFITTO!
-en ROYAL SCORPION DEFEATED!
-es ¡ESCORPIÓN REAL DERROTADO!
-pt ESCORPIÃO REAL DERROTADO!
-zh 蝎王被击败！
-ja サソリの王を倒した！
-hi बिच्छू राजा हार गया!
-
-@T32
-it GENERALE SCONFITTO!
-en GENERAL DEFEATED!
-es ¡GENERAL DERROTADO!
-pt GENERAL DERROTADO!
-zh 将军被击败！
-ja 将軍を倒した！
-hi सेनापति हार गया!
-
-@T32
-it SCARABEO D'ORO SCONFITTO!
-en GOLDEN SCARAB DEFEATED!
-es ¡ESCARABAJO DE ORO VENCIDO!
-pt ESCARAVELHO DE OURO BATIDO!
-zh 黄金圣甲虫被击败！
-ja 黄金のスカラベを倒した！
-hi सुनहरा भृंग हार गया!
-
 
 
 # === 0.6: livelli degli eroi, carte di livello, bonus dai mostri ================================

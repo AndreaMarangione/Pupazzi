@@ -15,7 +15,8 @@
 # never used. The title faces also have the glow: the game computes it at startup by blurring the
 # glyph (see hud.cpp), here there is only its slot in the atlas.
 #
-# Since 0.5.3 also the other scripts, only with the glyphs of the texts in lang/testi.txt:
+# Since 0.5.3 also the other scripts, only with the glyphs of the texts in lang/*.txt (testi.txt and
+# the files of the planets, read by make_lang.py):
 #  - Simplified Chinese and Japanese: Noto Sans CJK SC and JP, Medium and Bold (SIL OFL 1.1; from
 #    the system: package fonts-noto-cjk, or the folder in PUPAZZI_NOTO_CJK), one glyph per code
 #    point;
@@ -26,14 +27,14 @@
 #    generated) is drawn letter by letter, without shaping it.
 # Each Latin face has its own script faces (HUD_FACE_SF): for the small texts a little bigger than
 # the Latin one (Chinese and Japanese at 14 pixels, Hindi at 15), in the big faces (@T32...) only
-# the glyphs of the texts marked that way in lang/testi.txt.
+# the glyphs of the texts marked that way in lang/*.txt.
 #
 # Drawings: hearts, X, the faces of the 4 heroes in 3 layers, stars, small arrows, the Earth and the
 # planets, the network, the arrows towards teammates and the crate power-ups (0.5.4), at every size
 # needed; the game colors them by drawing them one on top of the other.
 #
 # In the generated file: for each glyph and drawing the position in the atlas (2048 wide, as tall
-# as needed, packed here), the size, the offset from the pen on the baseline, the advance in
+# as needed rounded up to ATLAS_STEP rows, at most ATLAS_MAX_H, packed here), the size, the offset from the pen on the baseline, the advance in
 # sixteenths of a pixel and the pixels as 4-bit alpha (two per byte); for each face the kerning
 # pairs (from a quarter of a pixel up).
 import os
@@ -53,6 +54,13 @@ NOTO_DIR = os.environ.get("PUPAZZI_NOTO_CJK", "/usr/share/fonts/opentype/noto")
 CJK_FONT = {"M": NOTO_DIR + "/NotoSansCJK-Medium.ttc", "B": NOTO_DIR + "/NotoSansCJK-Bold.ttc"}
 CJK_INDEX = {"SC": 2, "JP": 0}     # faces inside the .ttc files: 0 JP, 1 KR, 2 SC, 3 TC, 4 HK
 ATLAS_W = 2048
+# Height: the rows used rounded up to a multiple of ATLAS_STEP (the atlas grows a little at a time, not
+# doubling: the GPU renderer uploads it as a texture that is not a power of two, which OpenGL ES 2 allows
+# with CLAMP_TO_EDGE and without mipmaps, see glr.cpp), at most ATLAS_MAX_H (the texture size every GPU
+# of OpenGL ES 2 takes is 2048, the console's Mali-G31 takes 8192; the memory is W x H bytes in the
+# core, and as much again in the GPU).
+ATLAS_STEP = 64
+ATLAS_MAX_H = 4096
 GLOW_PAD = 12          # glow margin: 3 box-blur passes of width 9 (radius 4)
 SS = 16                # drawings are made 16 times bigger and then scaled down
 
@@ -789,7 +797,9 @@ def gather():
     needed; and the problems: characters that no face can draw."""
     texts, errors = make_lang.parse()
     if errors:
-        sys.exit("make_font: lang/testi.txt ha errori (python3 tools/make_lang.py)")
+        for where, msg in errors:
+            sys.stderr.write("%s: %s\n" % (where, msg) if where else "make_font: %s\n" % msg)
+        sys.exit("make_font: i testi di lang/*.txt hanno errori (python3 tools/make_lang.py)")
     for t in texts:                   # the %d become digits (the %s are other texts of the table)
         for l in t.t:
             t.t[l] = make_lang.CONV.sub(lambda m: "%" if m.group(6) == "%" else ("" if m.group(6) == "s" else "0"), t.t[l])
@@ -948,10 +958,39 @@ def pack(items):
         x += w + 1
         shelf = max(shelf, h)
     used = y + shelf + 2
-    h = 512
-    while h < used:
-        h *= 2
+    h = (used + ATLAS_STEP - 1) // ATLAS_STEP * ATLAS_STEP
+    if h > ATLAS_MAX_H:
+        sys.exit("make_font: l'atlante dei caratteri servirebbe alto %d righe, oltre il massimo di %d (ATLAS_MAX_H): "
+                 "togliere caratteri o facce, oppure alzare il massimo dopo aver controllato memoria e texture "
+                 "massima della GPU (glr.cpp)" % (used, ATLAS_MAX_H))
     return pos, used, h
+
+
+# Kinds of item in the atlas, for the statistics: name and the refs kinds / scripts that belong to it.
+def category(ref, sfaces):
+    kind, a, _b = ref
+    if kind == "g":
+        return "facce latine"
+    if kind in ("w", "sw"):
+        return "aloni"
+    if kind == "sg":
+        return {"SC": "cinese", "JP": "giapponese", "DEVA": "hindi (pezzi delle parole)"}[sfaces[a]["script"]]
+    return "disegni"
+
+
+def usage(items, refs, sfaces, used_h, atlas_h):
+    """How the rows of the atlas are used, by category: rows = area (with the 1-pixel gaps) / width,
+    so they add up to a bit less than the rows used (the ends of the shelves stay empty)."""
+    area, count = {}, {}
+    for it, r in zip(items, refs):
+        c = category(r, sfaces)
+        area[c] = area.get(c, 0) + (it[1] + 1) * (it[2] + 1)
+        count[c] = count.get(c, 0) + 1
+    order = ["facce latine", "cinese", "giapponese", "hindi (pezzi delle parole)", "disegni", "aloni"]
+    rows = ["%s %d (%.0f righe)" % (c, count[c], area[c] / ATLAS_W) for c in order if c in area]
+    total = sum(area.values()) / ATLAS_W
+    return ("make_font: atlante %d x %d, righe usate %d (%.0f di pixel, il resto e' fine scaffale): %s\n"
+            % (ATLAS_W, atlas_h, used_h, total, ", ".join(rows)))
 
 
 def nibbles(img):
@@ -1042,6 +1081,11 @@ def build():
         refs.append(("i", ii, 0))
     items.append(("s", 8, 8))
     refs.append(("s", 0, 0))
+    if items[-1] == ("s", 8, 8) and os.environ.get("PUPAZZI_ATLANTE_PIU"):
+        # Test only: a taller atlas (PUPAZZI_ATLANTE_PIU=rows), to try heights that are not a power of two.
+        extra = int(os.environ["PUPAZZI_ATLANTE_PIU"])
+        items.append(("x", ATLAS_W - 2, extra - 1))
+        refs.append(("x", 0, 0))
     pos, used_h, atlas_h = pack(items)
     return faces, sfaces, icons, refs, items, pos, used_h, atlas_h
 
@@ -1227,6 +1271,7 @@ def main_header():
     sys.stderr.write("make_font: %d caratteri e disegni (%d di cinese, giapponese e hindi), %d parole hindi, %d coppie, "
                      "%d byte di pixel, atlante alto %d su %d\n" % (len(glyph_rows), nsg, len(word_rows), len(kern_rows), len(data),
                                                                     used_h, atlas_h))
+    sys.stderr.write(usage(items, refs, sfaces, used_h, atlas_h))
 
 
 def preview(path):
