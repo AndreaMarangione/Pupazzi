@@ -13,6 +13,7 @@
 #include "game/view/models.h"       // CART_WHEEL_*: where the drawing puts the rover's wheels
 #include "engine/audio.h"
 #include "engine/lang.h"
+#include <string.h>
 
 namespace mapstyle {
 extern const Style LOOK_TRANQUILLITA, LOOK_CRATERI, LOOK_LATO_NASCOSTO, LOOK_TANA;
@@ -206,6 +207,15 @@ void instrument(MeshBuilder* mb, const Style& S, Vec3 at, uint32_t h) {
   place(mb, p, at, (float)((h >> 6) % 100u) * 0.01f - 0.5f, 1.0f);
 }
 
+// The light a crystal throws on the dark ground around it: a pool a little lighter and colder than the
+// floor (unlit), a brighter ring close to it.
+void light_pool(MeshBuilder* mb, const Style& S, Vec3 at, float r) {
+  unlit(mb, true);
+  mb_disc(mb, at + v3(0, 0.008f, 0), r, 10, mix(S.floor, GLOW_TEAL, 0.16f));
+  mb_disc(mb, at + v3(0, 0.011f, 0), r * 0.62f, 9, mix(S.floor, GLOW_TEAL, 0.27f));
+  unlit(mb, false);
+}
+
 // Crystal cluster on a dark rock: three to five shards of light leaning out of it.
 void crystal_cluster(MeshBuilder* mb, const Style& S, Vec3 at, float s, uint32_t h) {
   moon_rock(mb, S, at, 0.85f * s, h, true, S.rock);
@@ -224,6 +234,7 @@ void crystal_cluster(MeshBuilder* mb, const Style& S, Vec3 at, float s, uint32_t
 void luna_rock(MeshBuilder* mb, const Style& S, int cx, int cz, Vec3 c, uint32_t h) {
   const Vec3 at = c + v3(0.1f * hs(cx, cz, 41), 0, 0.1f * hs(cx, cz, 42));
   if (far_side(S)) {
+    light_pool(mb, S, c, 1.35f);
     crystal_cluster(mb, S, at, 1.0f + 0.15f * hs(cx, cz, 43), h);
     return;
   }
@@ -240,6 +251,7 @@ void luna_rock(MeshBuilder* mb, const Style& S, int cx, int cz, Vec3 c, uint32_t
 // 't': a pinnacle of rock; on the far side a spire of crystal (tall, it lights the way).
 void luna_spire(MeshBuilder* mb, const Style& S, Vec3 at, float s, uint32_t h, bool detailed) {
   if (far_side(S)) {
+    if (detailed) light_pool(mb, S, at, 1.7f);
     moon_rock(mb, S, at, 0.95f * s, h, detailed, S.rock_dark);
     shard(mb, at + v3(0, 0.15f, 0), normalize(v3(0.08f * hs((int)h, 1, 3), 1.0f, 0.08f * hs((int)h, 2, 3))), 2.7f * s, 0.2f * s, GLOW_CYAN, GLOW_TEAL);
     shard(mb, at + v3(0.22f * s, 0.1f, 0.1f * s), normalize(v3(0.5f, 1.0f, 0.2f)), 1.3f * s, 0.12f * s, GLOW_VIOLET, 0x9A6FE0);
@@ -258,15 +270,15 @@ void luna_spire(MeshBuilder* mb, const Style& S, Vec3 at, float s, uint32_t h, b
 
 // --- low walls, blocks, decorations -----------------------------------------------------------------
 
-// '=': a ridge of regolith with stones on it (on the far side with small crystals); the mounds of the
-// cells next to each other merge into a ridge, or into the rim of a crater.
+// '=': a ridge of regolith with stones on it (on the far side with small crystals). The mound of a cell
+// reaches into those of the cells next to it (also on the diagonal): they merge into a ridge, or into
+// the rim of a crater; the dark foot shows its edge.
 void luna_low_wall(MeshBuilder* mb, const Style& S, int cx, int cz, Vec3 c, uint32_t h) {
   const LowWall lw = low_wall_shape(cx, cz, c, 0.2f);
-  const float ex = (lw.w || lw.e) ? 0.62f : 0.5f, ez = (lw.n || lw.s) ? 0.62f : 0.5f;
-  const float ox = (lw.e ? 0.12f : 0.0f) - (lw.w ? 0.12f : 0.0f), oz = (lw.s ? 0.12f : 0.0f) - (lw.n ? 0.12f : 0.0f);
-  const Part p = part(mb);
-  dome(mb, c + v3(ox, -0.05f, oz), ex, LOW_H + 0.04f, ez, 8, 2, S.low);
-  outline(mb, p, 0.03f, S.outline);
+  const float ex = (lw.w || lw.e) ? 0.78f : 0.6f, ez = (lw.n || lw.s) ? 0.78f : 0.6f;
+  const float ox = (lw.e && !lw.w ? 0.12f : 0.0f) - (lw.w && !lw.e ? 0.12f : 0.0f), oz = (lw.s && !lw.n ? 0.12f : 0.0f) - (lw.n && !lw.s ? 0.12f : 0.0f);
+  dome(mb, c + v3(ox, -0.06f, oz), ex + 0.08f, 0.2f, ez + 0.08f, 8, 1, lighten(S.low, -0.16f));
+  dome(mb, c + v3(ox, -0.05f, oz), ex, LOW_H + 0.05f, ez, 8, 2, S.low);
   if (far_side(S)) {
     if (h % 3u == 0u) shard(mb, c + v3(0.1f * hs(cx, cz, 5), 0.35f, 0.1f * hs(cx, cz, 6)), normalize(v3(0.3f * hs(cx, cz, 7), 1.0f, 0.2f)), 0.55f, 0.07f,
                             GLOW_CYAN, GLOW_TEAL);
@@ -414,6 +426,7 @@ void telescope(MeshBuilder* mb, const Style& S, const BlockRect& r) {
 // A great crystal of the far side on a smaller block: a crown of shards around a tall one.
 void giant_crystal(MeshBuilder* mb, const Style& S, const BlockRect& r) {
   const uint32_t h = hash2(r.bx, r.bz, 5);
+  light_pool(mb, S, r.mid, 0.5f * (r.x1 - r.x0) + 1.3f);
   moon_rock(mb, S, r.mid, 1.6f, h, true, S.rock_dark);
   shard(mb, r.mid + v3(0, 0.3f, 0), normalize(v3(0.1f, 1.0f, 0.05f)), 3.1f, 0.3f, GLOW_CYAN, GLOW_TEAL);
   for (int k = 0; k < 5; ++k) {
@@ -480,10 +493,9 @@ void luna_pit(Profile* p, const Style& S, float yh) {
   const float yb = PIT_WATER_Y + 0.08f;
   pf_pt(p, 2.7f, yb);
   pf_seg(p, 0.66f, yb, 0x07070C, true);
-  pf_seg(p, 0.46f, -1.75f, 0x101018, true);
-  pf_seg(p, 0.24f, -0.98f, lighten(S.wall_dark, -0.45f), true);
-  pf_seg(p, 0.1f, -0.42f, lighten(S.wall_dark, -0.15f));
-  pf_seg(p, 0.03f, -0.08f, S.wall);
+  pf_seg(p, 0.44f, -1.6f, 0x101018, true);
+  pf_seg(p, 0.16f, -0.62f, lighten(S.wall_dark, -0.42f), true);
+  pf_seg(p, 0.03f, -0.08f, lighten(S.wall_dark, 0.1f));
   pf_seg(p, 0.0f, yh, S.pave);
   pf_hull(p, 0.03f, S.outline, 0.0f, -0.25f, yh);
 }
@@ -492,10 +504,10 @@ void luna_pit(Profile* p, const Style& S, float yh) {
 void luna_wall_dressing(MeshBuilder* mb, const Style& S, Vec3 p0, Vec3 p1, Vec3 n, Vec3 u, float len, bool inner) {
   const Vec3 mid = (p0 + p1) * 0.5f;
   if (outside_kind(key_world(mid.x + n.x * 0.6f, mid.z + n.z * 0.6f))) return;   // the side towards the landscape
-  for (float t = 0.9f; t < len - 0.5f; t += 2.6f) {
+  for (float t = 0.9f; t < len - 0.5f; t += 3.1f) {
     const Vec3 c = p0 + u * t + n * 0.24f;
     const uint32_t h = hash2((int)(c.x * 3.0f), (int)(c.z * 3.0f), 151);
-    if ((h & 3u) == 0u) continue;
+    if ((h & 3u) < 2u) continue;
     moon_rock(mb, S, c, 0.3f + 0.12f * hf((int)h, 1, 2), h, false, S.wall_dark);
   }
 }
@@ -553,7 +565,7 @@ void sky_south(const Style& S, bool earth) {
   if (!earth) return;
   // The Earth, to the right of the title (looking south the right is west): a disc of ocean with the
   // continents and the clouds, the night side darker, the thin halo of its air.
-  const Vec3 ec = v3(st.x - 34.0f, 6.6f, z - 0.4f);
+  const Vec3 ec = v3(st.x - 34.0f, 5.7f, z - 0.4f);
   if (!far_seen(ec.x, z, 6.0f)) return;
   MeshBuilder* mb = scene_mb(ec.x, z);
   unlit(mb, true);
@@ -603,7 +615,7 @@ void moon_far(const Style& S, float crater_p, float crater_big, int crystals, bo
       const bool strip = in_ring(x, z, 0.0f);
       if (!strip && (d > 60.0f || !far_seen(x, z, 1.5f * r))) continue;
       const float rr = strip ? r : r * 1.8f;
-      crater_rim(scene_mb(x, z), x, z, rr, 0.12f + 0.06f * rr, ground, strip ? 10 : 12);
+      crater_rim(scene_mb(x, z), x, z, rr, 0.12f + 0.06f * rr, ground, strip ? 8 : 12);
     }
   // swells and boulders
   for (int gz = -16; gz <= 16; ++gz)
@@ -641,24 +653,92 @@ void map_craters(const Style& S, float p) {
         const int t = level_type_at(L, c.x + r * (float)(k % 3 - 1), c.z + r * (float)(k / 3 - 1));
         ok = t == C_FLOOR;
       }
-      if (ok) crater_decal(scene_mb(c.x, c.z), c, r, S.floor, 14);
+      if (ok) crater_decal(scene_mb(c.x, c.z), c, r, S.floor, 10);
+    }
+  // and on the ledges (the platforms 'P'), a few small ones
+  for (int cz = 0; cz < L->H; ++cz)
+    for (int cx = 0; cx < L->W; ++cx) {
+      if (L->cell[cz][cx] != C_PLATFORM || hf(cx, cz, 825) > 0.22f) continue;
+      bool mid = true;                         // only in the middle of a ledge (not on its edge)
+      for (int k = 0; k < 9 && mid; ++k) mid = cell_or_void(L, cx + k % 3 - 1, cz + k / 3 - 1) == C_PLATFORM;
+      if (!mid) continue;
+      const Vec3 c = cell_center(L, cx, cz) + v3(0.25f * hs(cx, cz, 826), PLAT_H, 0.25f * hs(cx, cz, 827));
+      crater_decal(scene_mb(c.x, c.z), c, 0.32f + 0.15f * hf(cx, cz, 828), S.plat_top, 8);
+    }
+}
+
+// The deep craters (Crateri): around every group of pits that is round enough, the raised rim of
+// bright ejecta, round even where the cells make steps.
+void pit_rims(const Style& S) {
+  const Level* L = B.L;
+  static uint8_t seen[LV_MAX_H][LV_MAX_W];
+  static int16_t q[LV_MAX_W * LV_MAX_H][2];
+  memset(seen, 0, sizeof(seen));
+  for (int cz = 0; cz < L->H; ++cz)
+    for (int cx = 0; cx < L->W; ++cx) {
+      if (L->cell[cz][cx] != C_PIT || seen[cz][cx]) continue;
+      int qn = 0, qh = 0, x0 = cx, x1 = cx, z0 = cz, z1 = cz;
+      float sx = 0.0f, sz = 0.0f;
+      seen[cz][cx] = 1;
+      q[qn][0] = (int16_t)cx;
+      q[qn][1] = (int16_t)cz;
+      qn++;
+      while (qh < qn) {
+        const int x = q[qh][0], z = q[qh][1];
+        qh++;
+        const Vec3 c = cell_center(L, x, z);
+        sx += c.x;
+        sz += c.z;
+        x0 = x < x0 ? x : x0; x1 = x > x1 ? x : x1;
+        z0 = z < z0 ? z : z0; z1 = z > z1 ? z : z1;
+        static const int D[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+        for (int d = 0; d < 4; ++d) {
+          const int nx = x + D[d][0], nz = z + D[d][1];
+          if (cell_or_void(L, nx, nz) != C_PIT || seen[nz][nx]) continue;
+          seen[nz][nx] = 1;
+          q[qn][0] = (int16_t)nx;
+          q[qn][1] = (int16_t)nz;
+          qn++;
+        }
+      }
+      const int w = x1 - x0 + 1, hh = z1 - z0 + 1;
+      if (qn < 5 || w > 2 * hh || hh > 2 * w || (float)qn < 0.55f * (float)(w * hh)) continue;   // a crevasse, not a crater
+      const Vec3 c = v3(sx / (float)qn, 0.0f, sz / (float)qn);
+      float r = 0.0f;
+      for (int k = 0; k < qn; ++k) {
+        const Vec3 p = cell_center(L, q[k][0], q[k][1]);
+        r = fmaxf(r, sqrtf((p.x - c.x) * (p.x - c.x) + (p.z - c.z) * (p.z - c.z)) + 0.45f);
+      }
+      MeshBuilder* mb = scene_mb(c.x, c.z);
+      const int seg = 18;
+      for (int k = 0; k < seg; ++k) {
+        const float a0 = D_TWO_PI * (float)k / (float)seg, a1 = D_TWO_PI * (float)(k + 1) / (float)seg;
+        const float c0 = d_cos(a0), s0 = d_sin(a0), c1 = d_cos(a1), s1 = d_sin(a1);
+        const float ri = r + 0.12f, rt = r + 0.42f, ro = r + 1.05f, ht = 0.2f + 0.04f * hs(k, cx, 829);
+        const Vec3 i0 = v3(c.x + ri * c0, 0.01f, c.z + ri * s0), i1 = v3(c.x + ri * c1, 0.01f, c.z + ri * s1);
+        const Vec3 t0 = v3(c.x + rt * c0, ht, c.z + rt * s0), t1 = v3(c.x + rt * c1, ht, c.z + rt * s1);
+        const Vec3 o0 = v3(c.x + ro * c0, 0.0f, c.z + ro * s0), o1 = v3(c.x + ro * c1, 0.0f, c.z + ro * s1);
+        quad_f(mb, i0, i1, t1, t0, v3(-(c0 + c1), 1.3f, -(s0 + s1)), lighten(S.pave, -0.05f));
+        quad_f(mb, t0, t1, o1, o0, v3(c0 + c1, 1.6f, s0 + s1), lighten(S.pave, 0.04f));
+      }
     }
 }
 
 void tranquillita_far(const Style& S) {
-  moon_far(S, 0.34f, 3.2f, 0, true);
+  moon_far(S, 0.26f, 3.2f, 0, true);
   map_craters(S, 0.3f);
 }
 void crateri_far(const Style& S) {
-  moon_far(S, 0.62f, 4.5f, 0, true);
-  map_craters(S, 0.45f);
+  moon_far(S, 0.36f, 4.5f, 0, true);
+  map_craters(S, 0.32f);
+  pit_rims(S);
 }
 void lato_far(const Style& S) {
-  moon_far(S, 0.3f, 3.0f, 1, false);
+  moon_far(S, 0.22f, 3.0f, 1, false);
   map_craters(S, 0.2f);
 }
 void tana_far(const Style& S) {
-  moon_far(S, 0.45f, 3.5f, 0, true);
+  moon_far(S, 0.3f, 3.5f, 0, true);
   map_craters(S, 0.25f);
 }
 
@@ -776,32 +856,32 @@ void spring_pad(MeshBuilder* mb, const Style& S) {
 // Alien antenna (target of "abbatti"): three bent legs of dark violet metal, the mast, a ring-shaped
 // dish turned to the sky and the orb at the top; the signs that pulse are the rings on the mast, the
 // orb and the lights at the feet.
-const float AN_TOP = 2.12f;
+const float AN_TOP = 2.15f;
 void antenna_target(MeshBuilder* mb, const Style& S, int d) {
-  const uint32_t metal = S.target_stone, metal2 = lighten(metal, 0.16f), dark = lighten(metal, -0.35f);
+  const uint32_t metal = S.target_stone, metal2 = lighten(metal, 0.22f), dark = lighten(metal, -0.35f);
   if (d == DM_TARGET) {
     const Part p = part(mb);
+    mb_cylinder(mb, v3(0, 0, 0), 0.34f, 0.26f, 0.22f, 6, dark);           // the pod it grows out of
     for (int k = 0; k < 3; ++k) {
       const float a = D_TWO_PI * (float)k / 3.0f + 0.52f;
       const Vec3 u = v3(d_cos(a), 0, d_sin(a));
-      pipe(mb, u * 0.4f, u * 0.34f + v3(0, 0.5f, 0), 0.06f, 0.05f, 5, dark);
-      pipe(mb, u * 0.34f + v3(0, 0.5f, 0), v3(0, 0.95f, 0), 0.05f, 0.05f, 5, dark);
-      mb_cylinder(mb, u * 0.4f, 0.1f, 0.07f, 0.06f, 6, metal2);
+      pipe(mb, u * 0.43f, u * 0.36f + v3(0, 0.55f, 0), 0.08f, 0.065f, 5, metal);
+      pipe(mb, u * 0.36f + v3(0, 0.55f, 0), v3(0, 1.0f, 0), 0.065f, 0.06f, 5, metal);
     }
-    pipe(mb, v3(0, 0.55f, 0), v3(0, AN_TOP, 0), 0.1f, 0.055f, 6, metal);
+    pipe(mb, v3(0, 0.2f, 0), v3(0, AN_TOP, 0), 0.15f, 0.08f, 6, metal);
     const Part q = part(mb);
-    dish_bowl(mb, 0.46f, 0.14f, 8, metal2, dark);
-    place_xf(mb, q, xf_mul(xf_translate(v3(0, 1.55f, 0)), xf_rot_x(-0.35f)));
-    outline(mb, p, 0.04f, TARGET_INK);
+    dish_bowl(mb, 0.56f, 0.18f, 8, metal2, dark);
+    place_xf(mb, q, xf_mul(xf_translate(v3(0, 1.62f, 0)), xf_rot_x(-0.4f)));
+    outline(mb, p, 0.045f, TARGET_INK);
     return;
   }
   const uint32_t col = TARGET_GLOW[d - DM_TARGET_GLOW0];
   unlit(mb, true);
-  for (int k = 0; k < 3; ++k) mb_cylinder(mb, v3(0, 0.8f + 0.3f * (float)k, 0), 0.105f - 0.01f * (float)k, 0.1f - 0.01f * (float)k, 0.07f, 8, col);
-  mb_ellipsoid(mb, v3(0, AN_TOP + 0.1f, 0), v3(0.14f, 0.14f, 0.14f), 7, 4, col);
+  for (int k = 0; k < 3; ++k) mb_cylinder(mb, v3(0, 0.62f + 0.32f * (float)k, 0), 0.16f - 0.015f * (float)k, 0.15f - 0.015f * (float)k, 0.09f, 8, col);
+  mb_ellipsoid(mb, v3(0, AN_TOP + 0.12f, 0), v3(0.17f, 0.17f, 0.17f), 7, 4, col);
   for (int k = 0; k < 3; ++k) {
     const float a = D_TWO_PI * (float)k / 3.0f + 0.52f;
-    mb_ellipsoid(mb, v3(0.4f * d_cos(a), 0.09f, 0.4f * d_sin(a)), v3(0.05f, 0.04f, 0.05f), 5, 2, col);
+    mb_ellipsoid(mb, v3(0.43f * d_cos(a), 0.1f, 0.43f * d_sin(a)), v3(0.07f, 0.05f, 0.07f), 5, 2, col);
   }
   unlit(mb, false);
 }
@@ -959,18 +1039,18 @@ const Style LOOK_LATO_NASCOSTO = {
   { MUS_LATO_NASCOSTO, 2.6f, N_("ANTENNE %d/%d"), N_("ROVER") },
   // Il lato nascosto: blue-grey basalt in the dark, still light enough for whoever moves on it; the
   // lips of the crevasses with a cold tint, the crystals and the plants shine.
-  0x676A7C, 0x575A6B, 0x4E5162, 0x5A5D6E, 0x1C1E2A, 0x12131C, 0x5E6173, 0x555869, 0x8A95B8, 0.06f, 0.06f,
-  0xE4F0F0, 0x45475A,
-  0x4E5162, 0x5E6174, 0x383A48, 0x464958, 0x3C3E4C, 0x6E7286, 0x2C2E39, 0.32f,
-  0x505366, 0x6A6E82, 0x767A90, 0.26f,
-  0x4A4D5E, 0x3A3C4A, 0x5E6174, 0x55586A, 0x22232C,
-  0x585B6C, 0x414352, 0x1E1F27,
-  0x4E5163, 0x626578,
-  0x46495A, 0x5A5D70,
+  0x56596B, 0x4B4E5F, 0x444757, 0x4C4F60, 0x1C1E2A, 0x12131C, 0x4D5061, 0x464959, 0x7D89AF, 0.06f, 0.06f,
+  0xE4F0F0, 0x3A3C4C,
+  0x45485A, 0x54576A, 0x313340, 0x3E4152, 0x353746, 0x63677B, 0x26272F, 0.32f,
+  0x474A5C, 0x5E6276, 0x6A6E84, 0.26f,
+  0x45485A, 0x353746, 0x54576A, 0x4B4E60, 0x1E1F27,
+  0x4E5162, 0x3A3C4A, 0x1A1B22,
+  0x46495A, 0x585B6E,
+  0x3E4152, 0x505366,
   0xE8E8E4, 0xE47A2C, 0x3C6EC8,
   0xCFD4DC, 0x4A4F5A, 0x8B919C,
-  0x17171D,
-  6.0f, 4, false, false, false, 0.1f, 0x5A5D6E, 0x575A6B, false,
+  0x141419,
+  6.0f, 4, false, false, false, 0.1f, 0x4F5265, 0x4B4E5F, false,
   0.0f, 0, 0x3D4A68, 0x4E5E82, 0x161B28, 0x8AFBEF, 0xE47A2C, 0xF0F2F5, 0x4A3F5E, 0x6E5A92, 0x3E3450,
   LUNA_HOOKS, lato_piece,
   luna_wall, luna_plat, luna_pit, luna_wall_dressing, luna_pit_dressing, lato_far,
