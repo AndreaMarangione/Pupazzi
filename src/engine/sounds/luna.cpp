@@ -199,10 +199,82 @@ static void song_placeholder(SongSrc& s, const char* name, float bpm, int key, i
 }
 
 static void song_tranquillita(SongSrc& s) {
-  song_placeholder(s, "tranquillita", 88.0f, 9, M_DOR, 0.8f,
-                   "Am7 | Am7 | Dm7 | Am7 | Fmaj7 | G | Am7 | Em7 | Am7 |",
-                   "r:16 | E5:4 G5:4 A5:8 | F5:4 E5:4 D5:8 | C5:4 D5:4 E5:8 | A4:4 C5:4 F5:8 | G5:4 F5:4 D5:8 |"
-                   "E5:4 D5:4 C5:4 B4:4 | B4:8 G4:8 | A4:8 C5:4 E5:4 |");
+  // D major with the lydian shimmer of E over D (the G sharp), 104 BPM in half time: the grey plain, the old
+  // probe, the Earth in the sky. Intro: the bell calls over the pad and the glass, timpani rolling in. A: the
+  // theme on the "theremin" (the ocarina gliding between the notes, as in the old films of the first landings):
+  // two short notes that leap and a long one, answered by a long note that comes down. A' (the bell, a music box
+  // in thirds), B (the Earth rising: the line climbs a sixth higher, A over G, the glass in sixteenths, handclaps
+  // on the backbeat), break (only the bell and the stars), A'' (theremin with the bell an octave above, ending on
+  // the turnaround to A). 40 bars, loop from bar 5.
+  src_defaults(s);
+  s.name = "tranquillita"; s.bpm = 104.0f; s.swing = 0.5f; s.loop = 4; s.key = 2; s.mode = M_MAJ; s.gain = 0.8f;
+  s.chords =
+    "Dmaj7 | E/D | Dmaj7 | E/D |"
+    "D | E/D | Bm7 | Gmaj7 | D/F# | Em7 | Gmaj7 A | D |"
+    "D | E/D | Bm7 | Gmaj7 | D/F# | Em7 | Gmaj7 A | D |"
+    "Gmaj7 | A/G | F#m7 | Bm7 | Em7 | F#m7 | Gmaj7 | Asus4 A |"
+    "Dmaj7 | E/D | Dmaj7 | E/D |"
+    "D | E/D | Bm7 | Gmaj7 | D/F# | Em7 | Em7 F#m7 | Gmaj7 A |";
+  s.lead =
+    // intro: the bell
+    "r:4 A4:4 D5:4 F#5:4 | G#5:8 F#5:4 E5:4 | r:4 A4:4 D5:4 A5:4 | G#5:6 F#5:2 E5:4 r:4 |"
+    // A: the theremin
+    "A4:2 D5:2 /A5:8 G5:2 F#5:2 | _G#5:8 F#5:4 E5:4 | D5:2 F#5:2 /B5:8 A5:2 F#5:2 | B5:6 A5:2 F#5:8 |"
+    "A4:2 D5:2 /A5:8 G5:2 F#5:2 | G5:8 E5:4 B4:4 | D5:4 B4:2 D5:2 E5:6 C#5:2 | D5:12 r:4 |"
+    // A': the bell
+    "A4:2 D5:2 A5:6 B5:2 A5:2 F#5:2 | G#5:6 A5:2 G#5:2 F#5:2 E5:4 | D5:2 F#5:2 B5:6 C#6:2 B5:2 A5:2 |"
+    "B5:4 F#5:2 A5:2 D5:8 |"
+    "A4:2 D5:2 A5:6 B5:2 A5:2 F#5:2 | G5:4 B5:4 E6:4 D6:4 | B5:4 A5:2 G5:2 A5:6 E5:2 | D5:10 r:2 B4:2 C#5:2 |"
+    // B: the Earth rising
+    "D5:4 F#5:4 B5:8 | /C#6:6 B5:2 A5:8 | A5:6 E5:2 C#5:8 | D5:4 F#5:4 A5:4 F#5:4 |"
+    "G5:4 B5:4 /D6:8 | C#6:6 B5:2 A5:4 F#5:4 | B5:6 A5:2 G5:4 F#5:4 | E5:6 D5:2 C#5:4 E5:4 |"
+    // break: the bell alone
+    "r:16 | r:8 B4:2 E5:2 G#5:4 | A5:8 F#5:4 C#5:4 | B4:8 G#4:4 r:4 |"
+    // A'': the theremin and the bell, to the turnaround
+    "A4:2 D5:2 /A5:8 G5:2 F#5:2 | _G#5:8 F#5:4 E5:4 | D5:2 F#5:2 /B5:8 A5:2 F#5:2 | B5:6 A5:2 F#5:8 |"
+    "A4:2 D5:2 /A5:8 G5:2 F#5:2 | G5:8 E5:4 B4:4 | B4:4 E5:4 F#5:4 A5:4 | B5:6 A5:2 E5:4 C#5:4 |";
+  s.tc[T_LEAD] = tcfg(I_OCARINA, 0.42f, 0.0f, 0.3f, 0.92f, 0);
+  s.tc[T_LEAD].glide = 0.1f;
+  s.tl2 = tcfg(I_BELL, 0.4f, 0.1f, 0.3f, 0.95f, 0);
+  s.larr = "xxxx ........ xxxxxxxx ........ xxxx ........";
+  s.tc[T_HARM] = tcfg(I_BELL, 0.2f, -0.3f, 0.3f, 0.95f, 0);
+  s.harm = ".... ........ tttttttt tttttttt .... OOOOOOO.";
+  s.tc[T_BASS] = tcfg(I_BASS_SOFT, 0.34f, 0.0f, 0.0f, 0.9f, 38);
+  s.pat[0][0] = "1-----.. 5-----..";      // half time
+  s.pat[0][1] = "1------- 1-------";      // two chords in the bar
+  s.pat[0][2] = "1---------------";
+  s.pat[0][3] = "1-----1- 5---8---";      // B: it moves more
+  s.arr[0] = "..cc aaaaaaba aaaaaaba dddddddb cccc aaaaaabb";
+  s.tc[T_PAD] = tcfg(I_WARM, 0.15f, -0.2f, 0.25f, 1.0f, 55);
+  s.pat[2][0] = "x---------------";
+  s.arr[2] = "aaaa aaaaaaaa aaaaaaaa aaaaaaaa aaaa aaaaaaaa";
+  s.tc[T_ARP] = tcfg(I_GLASS, 0.16f, 0.35f, 0.4f, 0.9f, 67);
+  s.pat[3][0] = "0-1-2-3-4-3-2-1-";
+  s.pat[3][1] = "0123 4321 0123 4321";    // sixteenths: the sky full of stars
+  s.pat[3][2] = "0---1---2---3---";
+  s.arr[3] = "cccc aaaaaaaa aaaaaaaa bbbbbbbb cccc bbbbbbbb";
+  // kick, wooden rim, hi-hat, open hi-hat, finger cymbals (the stars), timpani (D, A, G), handclaps
+  const int dk[ND] = { I_KICK, I_BOMBO_RIM, I_HAT, I_OHAT, I_ZILLS, I_TIMPANI, I_CLAP };
+  const float dv[ND] = { 0.38f, 0.3f, 0.11f, 0.09f, 0.15f, 0.34f, 0.2f };
+  const float dp[ND] = { 0.0f, -0.1f, 0.3f, 0.3f, -0.3f, 0.0f, 0.15f };
+  memcpy(s.dk, dk, sizeof(dk)); memcpy(s.dvol, dv, sizeof(dv)); memcpy(s.dpan, dp, sizeof(dp));
+  s.choke = true;
+  s.tom[0] = 1.189f; s.tom[1] = 0.891f; s.tom[2] = 0.794f;
+  s.drum[0][DK_KICK] = "x... .... ..x. ...."; s.drum[0][DK_SNARE] = ".... .... x... ...."; s.drum[0][DK_HAT] = "o.o. o.o. o.o. o.o.";
+  s.drum[1][DK_KICK] = "x... .... ..x. ..x."; s.drum[1][DK_SNARE] = ".... .... x... x.x."; s.drum[1][DK_HAT] = "o.o. o.o. o.o. ....";
+  s.drum[1][DK_TOM] = ".... .... .... 1.2.";
+  s.drum[2][DK_CRASH] = "x... .... x... ....";                                          // intro
+  s.drum[3][DK_CRASH] = "x... .... .... ...."; s.drum[3][DK_TOM] = ".... .... a.a. aaaa";
+  s.drum[4][DK_KICK] = "x... ..x. ..x. ...."; s.drum[4][DK_SNARE] = ".... x... .... x..."; // B
+  s.drum[4][DK_HAT] = "o.o. o.o. o.o. o.o."; s.drum[4][DK_CLAP] = ".... x... .... x...";
+  s.drum[5][DK_CRASH] = "x... .... .... ...."; s.drum[5][DK_SNARE] = ".... .... x... ....";  // break
+  s.drum[5][DK_HAT] = ".... ..o. .... ..o.";
+  s.drum[6][DK_KICK] = "x... .... ..x. ...."; s.drum[6][DK_SNARE] = ".... .... x... ....";  // A''
+  s.drum[6][DK_CLAP] = ".... .... x... ...."; s.drum[6][DK_HAT] = "o.o. o.o. o.o. o.o."; s.drum[6][DK_OHAT] = ".... ...o .... ....";
+  s.drum[7][DK_KICK] = "x... .... x.x. x..."; s.drum[7][DK_CRASH] = "x... .... .... ....";  // fill into the next part
+  s.drum[7][DK_TOM] = "1... 2... 1.2. 1212";
+  s.darr = "cccd aaaaaaab aaaaaaab eeeeeeeh fffh gggggggd";
+  s.dly_mix = 0.3f; s.dly_fb = 0.38f;
 }
 
 static void song_crateri(SongSrc& s) {
