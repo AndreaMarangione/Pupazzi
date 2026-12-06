@@ -18,3 +18,11 @@ struct LevelMeshes {
 // Builds the geometry of map L in out (freeing first what was there).
 void level_build_mesh(const Level& L, LevelMeshes* out);
 void level_meshes_free(LevelMeshes* m);
+
+// (0.7) What the rest of the view reads from a map style (the styles: level_look.h, worlds/*_look.cpp).
+struct StyleInfo {
+  int music;               // MusicId played on the maps of the style
+  float target_mark_top;   // height of the glow over a target of the task "abbatti" (game_draw.cpp)
+  const char* targets_text;   // HUD line of those targets, "... %d/%d", untranslated (N_): pass it to tr()
+};
+const StyleInfo& level_style_info(int style);   // out of range: the first style

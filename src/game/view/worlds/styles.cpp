@@ -1,0 +1,24 @@
+// (0.7) The table of the map styles: one row per STYLE_* id (game/sim/level.h), in the same order.
+// Each planet writes its styles in its own file (worlds/<planet>_styles.cpp, see level_look.h and
+// docs/pianeti/mappe.md); a new style is an id in level.h, a declaration and a row here.
+#include "game/view/level_look.h"
+
+namespace mapstyle {
+
+extern const Style LOOK_PIRAMIDI, LOOK_CHICHENITZA, LOOK_MURAGLIA, LOOK_COLOSSEO;   // worlds/terra_styles.cpp
+
+namespace {
+
+const Style* const STYLES[] = {
+  &LOOK_PIRAMIDI,      // STYLE_PIRAMIDI
+  &LOOK_CHICHENITZA,   // STYLE_CHICHENITZA
+  &LOOK_MURAGLIA,      // STYLE_MURAGLIA
+  &LOOK_COLOSSEO,      // STYLE_COLOSSEO
+};
+static_assert(sizeof(STYLES) / sizeof(STYLES[0]) == NSTYLES, "a row for every STYLE_* id of game/sim/level.h");
+
+}  // namespace
+
+const Style& style_of(int s) { return *STYLES[s >= 0 && s < NSTYLES ? s : 0]; }
+
+}  // namespace mapstyle

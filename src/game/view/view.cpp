@@ -64,9 +64,7 @@ void view_step(View& v, const Game& g) {
   // Music: the title tune in the menus, the map's in play, the fanfare at the end of a map (then
   // silence on the statistics); lower in the pause and during the cards.
   int want = MUS_TITLE;
-  static const int STYLE_MUSIC[NSTYLES] = { MUS_PIRAMIDI, MUS_CHICHENITZA, MUS_MURAGLIA, MUS_COLOSSEO };
-  if (g.screen == SC_PLAY)
-    want = g.phase == PH_MAP_DONE ? MUS_VICTORY : STYLE_MUSIC[g.L.style >= 0 && g.L.style < NSTYLES ? g.L.style : 0];
+  if (g.screen == SC_PLAY) want = g.phase == PH_MAP_DONE ? MUS_VICTORY : level_style_info(g.L.style).music;
   else if (g.screen == SC_STATS) want = MUS_VICTORY;
   audio_music(want);
   audio_duck(g.screen == SC_PLAY && (g.paused || g.cards_open));
