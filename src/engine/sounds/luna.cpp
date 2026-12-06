@@ -3,100 +3,170 @@
 // Tranquillita', Crateri, Lato nascosto) and of the worm's den. The ids are in audio.h (block of the
 // Moon), the instruments in audio_int.h.
 //
-// PLACEHOLDER (slice L4, see docs/pianeti/luna.md): every sound and every tune here is a simple
-// stand-in, so that the game has something to play. L4 replaces them all, with the same ids and the
-// same names, and writes the CAL table again (make test-audio prints it).
+// PLACEHOLDER (slice L4, see docs/pianeti/luna.md): the four tunes are still simple stand-ins, so that the
+// game has something to play; L4 replaces them with the same ids and the same names.
 #include "engine/audio_int.h"
 #include <string.h>
 
+// The Moon has no air: its creatures are heard through the ground more than through the air. The impacts
+// are dull and round (low-passed, little crackle and hiss, the body between 200 and 500 Hz where the little
+// speaker plays, the weight below), the critters light and springy. The frequent ones (hop, digging, rumble)
+// are short or soft and stay away from the band of the heroes' hits; the boss and the falls are loud.
 static void define_sounds(SDef* S) {
-  // PLACEHOLDER: flea hop, a light rising "boing" with a tick of the legs
-  defsnd(S[SND_FLEA_HOP], "pulce_salto", -18.0f, PR_LOW, 3, 0.08f, 0.05f);
-  lay(W_SINE).env(0.001f, 0.0f, 0.07f, 2).hz(520.0f, 1100.0f, 0.06f, P_OUT).gain(0.7f);
-  lay(W_NOISE).env(0.001f, 0.0f, 0.012f, 2).bp(3000.0f, 3000.0f, 2.0f).gain(0.4f);
+  // flea hop: a tiny spring going up ("boing", the coil wobbling as it lets go) and the tick of six little legs
+  // leaving the ground. Short and quiet: a swarm hops all the time (the jitter makes every flea a bit different)
+  defsnd(S[SND_FLEA_HOP], "pulce_salto", -19.0f, PR_LOW, 3, 0.1f, 0.05f);
+  lay(W_TRI).env(0.002f, 0.012f, 0.06f, 2).hz(560.0f, 1250.0f, 0.06f, P_OUT).vib(32.0f, 1.4f).opt(LF_VIBENV).gain(0.8f);
+  lay(W_SINE).env(0.002f, 0.008f, 0.05f, 2).hz(1120.0f, 2500.0f, 0.05f, P_OUT).vib(32.0f, 1.4f).opt(LF_VIBENV).gain(0.12f);
+  lay(W_NOISE).env(0.001f, 0.0f, 0.007f, 2).bp(3300.0f, 3300.0f, 2.0f).gain(0.45f);
 
-  // PLACEHOLDER: flea pounce, a quick whoosh and a chitter
+  // flea pounce (at a hero, from up to 2.5 m): it crouches (the spring squeezed), springs off with a whoosh
+  // that goes up and bites where it lands (a dry chitter of the mandibles). The whole jump in a quarter of a
+  // second: it says "pounce" whether it plays at the take-off or at the landing
   defsnd(S[SND_FLEA_POUNCE], "pulce_balzo", -13.0f, PR_MID, 2, 0.05f, 0.08f);
-  lay(W_NOISE).env(0.03f, 0.0f, 0.08f, 2).bp(900.0f, 2800.0f, 1.5f, 0.1f).gain(1.0f);
-  lay(W_PULSE).at(0.05f).width(0.15f).hz(40.0f).env(0.002f, 0.06f, 0.04f, 2).bp(2600.0f, 2600.0f, 3.0f).gain(0.9f);
+  lay(W_TRI).env(0.003f, 0.015f, 0.03f, 2).hz(880.0f, 560.0f, 0.04f, P_OUT).gain(0.35f);
+  lay(W_TRI).at(0.035f).env(0.004f, 0.03f, 0.09f, 2).hz(430.0f, 1550.0f, 0.11f, P_IN).vib(26.0f, 1.1f).opt(LF_VIBENV).gain(0.8f);
+  lay(W_NOISE).at(0.035f).env(0.06f, 0.0f, 0.05f, 2).bp(900.0f, 3000.0f, 1.6f, 0.11f).gain(0.5f);
+  lay(W_PULSE).at(0.15f).width(0.1f).hz(58.0f, 46.0f).env(0.002f, 0.07f, 0.03f, 2).bp(2600.0f, 2600.0f, 3.0f).gain(1.2f);
+  lay(W_NOISE).at(0.15f).env(0.001f, 0.0f, 0.018f, 2).bp(1700.0f, 1700.0f, 2.0f).gain(0.5f);
 
-  // PLACEHOLDER: mole digging, gravel crunching under the regolith
-  defsnd(S[SND_MOLE_DIG], "talpa_scava", -18.0f, PR_LOW, 2, 0.06f, 0.1f);
-  lay(W_GRAIN).hz(300.0f, 700.0f).grain(60.0f, 0.03f).env(0.02f, 0.12f, 0.1f, 2).gain(0.6f);
-  lay(W_NOISE).env(0.02f, 0.1f, 0.1f, 2).lp(900.0f, 500.0f).gain(0.5f);
+  // mole digging under the regolith: the mound of dust that runs. A soft, low rumble that swells and fades,
+  // made to join the next one (it repeats every 0.75 s while the mole moves), and the paws scraping the gravel
+  // four times, quick as a dog digging
+  defsnd(S[SND_MOLE_DIG], "talpa_scava", -19.0f, PR_LOW, 2, 0.06f, 0.1f);
+  lay(W_NOISE).env(0.18f, 0.22f, 0.38f, 2).lp(460.0f, 350.0f, 1.1f).gain(1.0f);
+  lay(W_NOISE).env(0.18f, 0.22f, 0.38f, 2).lp(200.0f, 170.0f, 0.8f).gain(0.6f);
+  for (int k = 0; k < 4; ++k)
+    lay(W_CRACK).at(0.04f + 0.18f * (float)k).hz(320.0f, 140.0f).env(0.006f, 0.025f, 0.06f, 2).bp(900.0f, 650.0f, 2.0f)
+        .gain(k == 0 || k == 3 ? 0.7f : 0.9f);
 
-  // PLACEHOLDER: mole coming out, a burst of earth and a squeak
+  // the mole springs out under a hero: the crust breaks (a round thud with the crackle of the crust), the dirt
+  // bursts up and its pebbles rain down, and the mole squeaks "yip!" as it pops out
   defsnd(S[SND_MOLE_OUT], "talpa_esce", -11.0f, PR_HIGH, 2, 0.04f, 0.1f);
-  lay(W_NOISE).env(0.002f, 0.02f, 0.18f, 2).lp(2500.0f, 500.0f, 0.8f, 0.18f).gain(1.2f);
-  lay(W_SINE).env(0.002f, 0.01f, 0.15f, 2).hz(260.0f, 90.0f, 0.1f, P_OUT).gain(0.7f);
-  lay(W_SAW).at(0.08f).env(0.01f, 0.05f, 0.08f, 2).hz(900.0f, 1300.0f, 0.1f).bp(1400.0f, 1400.0f, 2.0f).gain(0.4f);
+  lay(W_SINE).env(0.002f, 0.02f, 0.2f, 2).hz(185.0f, 65.0f, 0.12f, P_OUT).gain(0.6f);
+  lay(W_SINE).env(0.002f, 0.0f, 0.11f, 2).hz(430.0f, 230.0f, 0.06f, P_OUT).gain(0.7f);
+  lay(W_NOISE).env(0.002f, 0.03f, 0.22f, 2).lp(3000.0f, 420.0f, 0.8f, 0.22f).ccurve(P_OUT).gain(1.1f);
+  lay(W_CRACK).hz(260.0f, 90.0f).env(0.004f, 0.03f, 0.18f, 2).bp(1400.0f, 850.0f, 1.2f).gain(1.3f);
+  lay(W_CRACK).at(0.1f).hz(45.0f, 12.0f).env(0.01f, 0.15f, 0.3f, 2).bp(1700.0f, 1300.0f, 1.4f).gain(1.0f);
+  lay(W_TRI).at(0.07f).env(0.006f, 0.02f, 0.03f, 2).hz(980.0f, 1560.0f, 0.04f, P_OUT).gain(0.3f);
+  lay(W_TRI).at(0.12f).env(0.002f, 0.01f, 0.07f, 2).hz(1560.0f, 1150.0f, 0.07f, P_IN).vib(16.0f, 0.5f).gain(0.3f);
 
-  // PLACEHOLDER: the spitter spits a stone, a hollow "ptoo"
+  // the spitter spits a stone: the cheeks pop ("ptoo": a hollow cork pop that drops), a puff of breath and the
+  // stone going off. Short and round: it spits three in a row (the worm's volleys use it too, up to seven)
   defsnd(S[SND_SPIT], "sputo", -12.0f, PR_MID, 3, 0.05f, 0.06f);
-  lay(W_FM).env(0.002f, 0.0f, 0.1f, 2).hz(180.0f, 120.0f, 0.08f, P_OUT).fm(1.0f, 3.0f, 0.5f).gain(0.6f);
-  lay(W_NOISE).env(0.001f, 0.0f, 0.05f, 2).bp(1200.0f, 700.0f, 1.2f).gain(0.8f);
+  lay(W_NOISE).env(0.001f, 0.0f, 0.01f, 2).bp(1500.0f, 1500.0f, 1.5f).gain(0.8f);
+  lay(W_SINE).at(0.004f).env(0.002f, 0.012f, 0.085f, 2).hz(540.0f, 200.0f, 0.06f, P_OUT).gain(0.85f);
+  lay(W_FM).at(0.004f).env(0.002f, 0.0f, 0.07f, 2).hz(310.0f, 170.0f, 0.05f, P_OUT).fm(1.0f, 1.8f, 0.3f).gain(0.35f);
+  lay(W_NOISE).at(0.012f).env(0.012f, 0.02f, 0.08f, 2).bp(650.0f, 1900.0f, 1.3f, 0.1f).gain(0.45f);
 
-  // PLACEHOLDER: a stone lands, a dull thud and a crack
+  // a stone lands (the spitter's, the worm's, the ancient golem's boulder): heavy but dull, felt more than heard
+  // (no air: no crack, all low-passed), and the regolith puffing up softly around it
   defsnd(S[SND_STONE_LAND], "sasso_a_terra", -13.0f, PR_MID, 3, 0.06f, 0.05f);
-  lay(W_SINE).env(0.002f, 0.01f, 0.14f, 2).hz(240.0f, 70.0f, 0.1f, P_OUT).gain(0.8f);
-  lay(W_CRACK).hz(300.0f, 120.0f).env(0.003f, 0.03f, 0.12f, 2).bp(1200.0f, 800.0f, 1.2f).gain(1.6f);
-  lay(W_SNOISE).hz(4000.0f).env(0.002f, 0.01f, 0.1f, 2).lp(2000.0f, 500.0f, 0.8f, 0.1f).gain(0.6f);
+  lay(W_SINE).env(0.002f, 0.015f, 0.2f, 2).hz(150.0f, 55.0f, 0.12f, P_OUT).gain(0.6f);
+  lay(W_SINE).env(0.002f, 0.005f, 0.14f, 2).hz(340.0f, 200.0f, 0.07f, P_OUT).gain(0.8f);
+  lay(W_NOISE).env(0.002f, 0.01f, 0.12f, 2).bp(320.0f, 260.0f, 1.0f).gain(0.9f);
+  lay(W_NOISE).env(0.002f, 0.01f, 0.15f, 2).lp(1300.0f, 280.0f, 0.8f, 0.14f).gain(1.0f);
+  lay(W_SNOISE).at(0.02f).hz(1600.0f, 800.0f).env(0.04f, 0.04f, 0.3f, 2).lp(900.0f, 400.0f).gain(0.3f);
 
-  // PLACEHOLDER: the golem stomps, a heavy low thud
+  // the golem stomps: a foot of rock on the regolith, very heavy (the body in the band of the little speaker,
+  // the weight below), the ground crunching and the stones of its leg knocking together
   defsnd(S[SND_GOLEM_STOMP], "golem_pestone", -10.0f, PR_HIGH, 2, 0.03f, 0.1f);
-  lay(W_SINE).env(0.002f, 0.02f, 0.3f, 2).hz(130.0f, 45.0f, 0.15f, P_OUT).gain(0.8f);
-  lay(W_SINE).env(0.002f, 0.01f, 0.12f, 2).hz(360.0f, 180.0f, 0.08f, P_OUT).gain(0.6f);
-  lay(W_NOISE).env(0.002f, 0.02f, 0.2f, 2).lp(1500.0f, 300.0f, 0.8f, 0.2f).gain(1.0f);
+  lay(W_SINE).env(0.002f, 0.03f, 0.38f, 2).hz(105.0f, 40.0f, 0.2f, P_OUT).gain(0.7f);
+  lay(W_SINE).env(0.002f, 0.01f, 0.2f, 2).hz(300.0f, 150.0f, 0.12f, P_OUT).gain(0.9f);
+  lay(W_NOISE).env(0.002f, 0.03f, 0.2f, 2).bp(330.0f, 250.0f, 1.0f).gain(1.0f);
+  lay(W_NOISE).env(0.002f, 0.02f, 0.22f, 2).lp(1700.0f, 240.0f, 0.8f, 0.2f).gain(1.1f);
+  lay(W_CRACK).hz(200.0f, 55.0f).env(0.005f, 0.06f, 0.26f, 2).bp(850.0f, 550.0f, 1.0f).gain(1.5f);
+  lay(W_FM).at(0.012f).env(0.001f, 0.0f, 0.07f, 3).hz(610.0f).fm(1.41f, 2.2f, 0.3f).gain(0.22f);
+  lay(W_FM).at(0.07f).env(0.001f, 0.0f, 0.06f, 3).hz(530.0f).fm(1.41f, 2.2f, 0.3f).gain(0.16f);
 
-  // PLACEHOLDER: the shock wave running over the ground, a rolling rumble
+  // ...and the shock wave it raises, a ring that runs out on the ground for 1.25 s: a deep "vwoom" rolling away
+  // (its tone and the band of the rumble sink as it goes, the regolith grains thrown up behind the front)
   defsnd(S[SND_SHOCKWAVE], "onda_urto", -11.0f, PR_HIGH, 2, 0.03f, 0.15f);
-  lay(W_NOISE).env(0.05f, 0.2f, 0.4f, 2).bp(500.0f, 250.0f, 0.9f, 0.6f).gain(1.4f);
-  lay(W_GRAIN).hz(150.0f, 400.0f).grain(70.0f, 0.04f).env(0.05f, 0.2f, 0.4f, 2).gain(0.5f);
+  lay(W_SINE).at(0.03f).env(0.06f, 0.1f, 0.95f, 2).hz(92.0f, 58.0f, 1.0f, P_OUT).gain(0.45f);
+  lay(W_TRI).at(0.03f).env(0.06f, 0.1f, 0.85f, 2).hz(250.0f, 150.0f, 1.0f, P_OUT).vib(7.0f, 0.5f).gain(0.45f);
+  lay(W_NOISE).at(0.02f).env(0.08f, 0.15f, 0.95f, 2).bp(800.0f, 260.0f, 1.2f, 1.1f).ccurve(P_OUT).gain(1.4f);
+  lay(W_GRAIN).at(0.05f).hz(160.0f, 480.0f).grain(50.0f, 0.04f).env(0.1f, 0.3f, 0.7f, 2).gain(0.35f);
 
-  // PLACEHOLDER: the ancient golem throws a boulder, a grunt and a whoosh
+  // the ancient golem throws a boulder at whoever is far: the stone grinding as it lifts it, a deep grunt and
+  // the boulder going off with a heavy whoosh (it lands later with SND_STONE_LAND)
   defsnd(S[SND_BOULDER], "masso", -11.0f, PR_HIGH, 2, 0.03f, 0.15f);
-  lay(W_SAW).env(0.05f, 0.1f, 0.15f, 2).hz(85.0f, 70.0f).bp(600.0f, 600.0f, 2.0f).gain(1.2f);
-  lay(W_NOISE).at(0.15f).env(0.08f, 0.0f, 0.2f, 2).bp(600.0f, 2000.0f, 1.4f, 0.25f).gain(1.0f);
+  lay(W_CRACK).hz(140.0f, 240.0f).env(0.05f, 0.12f, 0.1f, 2).bp(800.0f, 1050.0f, 1.3f).gain(1.5f);
+  lay(W_SAW).at(0.05f).env(0.04f, 0.12f, 0.15f, 2).hz(78.0f, 66.0f).bp(470.0f, 470.0f, 2.0f).vib(8.0f, 0.6f).gain(1.1f);
+  lay(W_SAW).at(0.05f).env(0.04f, 0.12f, 0.15f, 2).hz(78.0f, 66.0f).bp(820.0f, 820.0f, 3.0f).vib(8.0f, 0.6f).gain(0.5f);
+  lay(W_NOISE).at(0.2f).env(0.1f, 0.04f, 0.3f, 2).bp(320.0f, 1300.0f, 1.6f, 0.2f).ccurve(P_IN).gain(1.0f);
+  lay(W_SINE).at(0.2f).env(0.1f, 0.04f, 0.3f, 2).hz(125.0f, 88.0f).gain(0.3f);
+  lay(W_NOISE).at(0.38f).env(0.02f, 0.0f, 0.25f, 2).bp(1300.0f, 480.0f, 1.6f, 0.25f).gain(0.55f);
 
-  // PLACEHOLDER: the worm moving under the ground, a deep rumble
-  defsnd(S[SND_WORM_RUMBLE], "verme_brontolio", -14.0f, PR_MID, 1, 0.04f, 0.2f);
-  lay(W_NOISE).env(0.1f, 0.3f, 0.3f, 2).lp(400.0f, 300.0f, 1.0f).gain(1.6f);
-  lay(W_SINE).env(0.1f, 0.3f, 0.3f, 2).hz(70.0f, 60.0f).vib(9.0f, 1.0f).gain(0.6f);
+  // the worm moving under the ground (it repeats every 0.67 s while it burrows, and as a den trembles before it
+  // comes out): a deep rumble that swells and fades like the rings of its body pushing the rock, made to join the
+  // next one, its groan and the rocks rolling away
+  defsnd(S[SND_WORM_RUMBLE], "verme_brontolio", -15.0f, PR_MID, 2, 0.04f, 0.2f);
+  lay(W_SNOISE).hz(150.0f, 110.0f).env(0.2f, 0.3f, 0.45f, 2).gain(0.5f);
+  lay(W_NOISE).env(0.2f, 0.3f, 0.45f, 2).bp(450.0f, 330.0f, 0.8f).gain(1.0f);
+  lay(W_SAW).env(0.25f, 0.25f, 0.45f, 2).hz(56.0f, 50.0f).lp(380.0f, 380.0f, 1.5f).vib(4.0f, 1.0f).gain(0.45f);
+  lay(W_GRAIN).hz(180.0f, 520.0f).grain(28.0f, 0.05f).env(0.2f, 0.3f, 0.4f, 2).gain(0.35f);
+  lay(W_CRACK).hz(22.0f).env(0.2f, 0.3f, 0.4f, 2).bp(650.0f, 650.0f, 1.0f).gain(0.55f);
 
-  // PLACEHOLDER: the worm bursting out of the ground
+  // the worm bursts out of the ground (from a den, or erupting under a hero): the ground explodes (a deep boom,
+  // the crust cracking, the regolith thrown up that rains down) and the worm groans and hisses as it rises
   defsnd(S[SND_WORM_OUT], "verme_esce", -8.0f, PR_TOP, 1, 0.02f, 0.2f);
   S[SND_WORM_OUT].duck = 0.85f;
-  lay(W_NOISE).env(0.005f, 0.05f, 0.5f, 2).lp(3000.0f, 400.0f, 0.8f, 0.5f).gain(1.4f);
-  lay(W_SINE).env(0.005f, 0.05f, 0.4f, 2).hz(160.0f, 50.0f, 0.3f, P_OUT).gain(0.8f);
-  lay(W_CRACK).hz(260.0f, 80.0f).env(0.01f, 0.1f, 0.4f, 2).bp(1200.0f, 700.0f, 1.0f).gain(1.6f);
+  lay(W_SINE).env(0.003f, 0.04f, 0.5f, 2).hz(118.0f, 38.0f, 0.3f, P_OUT).gain(0.9f);
+  lay(W_SINE).env(0.003f, 0.02f, 0.22f, 2).hz(330.0f, 170.0f, 0.12f, P_OUT).gain(0.6f);
+  lay(W_NOISE).env(0.003f, 0.06f, 0.5f, 2).lp(3200.0f, 340.0f, 0.8f, 0.5f).ccurve(P_OUT).gain(1.4f);
+  lay(W_CRACK).hz(280.0f, 70.0f).env(0.005f, 0.08f, 0.42f, 2).bp(1250.0f, 700.0f, 1.0f).gain(1.7f);
+  lay(W_CRACK).at(0.18f).hz(50.0f, 15.0f).env(0.02f, 0.3f, 0.45f, 2).bp(1500.0f, 1100.0f, 1.3f).gain(1.2f);
+  lay(W_SAW).at(0.12f).env(0.1f, 0.2f, 0.35f, 2).hz(105.0f, 140.0f, 0.3f, P_OUT).bp(600.0f, 880.0f, 2.0f).vib(9.0f, 0.8f).gain(0.6f);
+  lay(W_NOISE).at(0.14f).env(0.15f, 0.12f, 0.3f, 2).bp(2300.0f, 1900.0f, 2.5f).gain(0.22f);
 
-  // PLACEHOLDER: the worm diving back under the ground, a falling hiss of earth
+  // the worm dives back: its body sliding down into the hole (a whoosh that falls, the groan going down), the
+  // earth pouring after it and a muffled thud far down as it disappears
   defsnd(S[SND_WORM_DIVE], "verme_si_tuffa", -10.0f, PR_HIGH, 1, 0.02f, 0.2f);
-  lay(W_NOISE).env(0.05f, 0.1f, 0.4f, 2).bp(2000.0f, 300.0f, 1.2f, 0.5f).ccurve(P_OUT).gain(1.4f);
-  lay(W_SINE).at(0.2f).env(0.005f, 0.02f, 0.25f, 2).hz(140.0f, 50.0f, 0.15f, P_OUT).gain(0.7f);
+  lay(W_NOISE).env(0.08f, 0.1f, 0.35f, 2).bp(1600.0f, 280.0f, 1.3f, 0.5f).ccurve(P_OUT).gain(1.3f);
+  lay(W_SAW).env(0.08f, 0.15f, 0.25f, 2).hz(140.0f, 80.0f, 0.45f, P_IN).bp(520.0f, 300.0f, 2.0f).gain(0.6f);
+  lay(W_CRACK).at(0.1f).hz(70.0f, 25.0f).env(0.05f, 0.25f, 0.3f, 2).bp(1200.0f, 900.0f, 1.2f).gain(1.0f);
+  lay(W_SNOISE).at(0.1f).hz(900.0f, 400.0f).env(0.1f, 0.2f, 0.3f, 2).gain(0.3f);
+  lay(W_SINE).at(0.42f).env(0.004f, 0.02f, 0.25f, 2).hz(130.0f, 50.0f, 0.15f, P_OUT).gain(0.7f);
+  lay(W_NOISE).at(0.42f).env(0.003f, 0.02f, 0.15f, 2).lp(900.0f, 250.0f).gain(0.6f);
 
-  // PLACEHOLDER: the worm roars
-  defsnd(S[SND_WORM_ROAR], "verme_ruggito", -8.0f, PR_TOP, 1, 0.02f, 0.3f);
+  // the worm roars (at 2/3 and 1/3 of its health, and when it is beaten): a huge throat, more gurgle than voice
+  // ("grooaar": the vowel opens from o to a and the pitch rises a little), the growl an octave below rattling,
+  // the ground trembling, and a hiss at the end. Big but not scary: a cartoon monster
+  defsnd(S[SND_WORM_ROAR], "verme_ruggito", -7.0f, PR_TOP, 1, 0.02f, 0.3f);
   S[SND_WORM_ROAR].duck = 0.75f;
-  lay(W_SAW).env(0.1f, 0.5f, 0.5f, 2).hz(70.0f, 55.0f, 1.0f).bp(500.0f, 500.0f, 2.5f).vib(5.0f, 0.8f).gain(1.5f);
-  lay(W_SAW).env(0.1f, 0.5f, 0.5f, 2).hz(70.0f, 55.0f, 1.0f).bp(900.0f, 900.0f, 3.5f).vib(5.0f, 0.8f).gain(0.7f);
-  lay(W_NOISE).env(0.1f, 0.5f, 0.5f, 2).bp(700.0f, 700.0f, 0.8f).gain(0.5f);
+  lay(W_SAW).env(0.12f, 0.6f, 0.55f, 2).hz(62.0f, 74.0f, 0.5f, P_OUT).bp(380.0f, 720.0f, 2.5f, 0.6f).vib(6.0f, 0.7f).gain(1.5f);
+  lay(W_SAW).env(0.12f, 0.6f, 0.55f, 2).hz(62.0f, 74.0f, 0.5f, P_OUT).bp(800.0f, 1150.0f, 3.5f, 0.6f).vib(6.0f, 0.7f).gain(0.7f);
+  lay(W_PULSE).width(0.2f).env(0.12f, 0.6f, 0.55f, 2).hz(31.0f, 37.0f, 0.5f, P_OUT).lp(600.0f, 600.0f, 1.0f).gain(0.3f);
+  lay(W_NOISE).env(0.15f, 0.6f, 0.5f, 2).bp(600.0f, 600.0f, 0.9f).gain(0.5f);
+  lay(W_GRAIN).at(0.1f).hz(150.0f, 450.0f).grain(35.0f, 0.06f).env(0.2f, 0.6f, 0.5f, 2).gain(0.3f);
+  lay(W_SNOISE).at(0.9f).hz(3000.0f).env(0.1f, 0.15f, 0.4f, 2).bp(2200.0f, 1600.0f, 1.5f).gain(0.3f);
 
-  // PLACEHOLDER: the worm's body slams on the ground
+  // the worm slams its body down along the lane: the head hits first (a big thud, the ground cracking) and the
+  // rings follow one after the other, quicker and quicker and lighter, with the dust thrown up
   defsnd(S[SND_WORM_SLAM], "verme_schianto", -8.0f, PR_TOP, 1, 0.02f, 0.2f);
   S[SND_WORM_SLAM].duck = 0.85f;
-  lay(W_SINE).env(0.002f, 0.02f, 0.4f, 2).hz(120.0f, 40.0f, 0.2f, P_OUT).gain(0.9f);
-  lay(W_NOISE).env(0.002f, 0.02f, 0.3f, 2).lp(2500.0f, 400.0f, 0.8f, 0.3f).gain(1.3f);
-  lay(W_CRACK).at(0.02f).hz(240.0f, 70.0f).env(0.01f, 0.08f, 0.4f, 2).bp(1100.0f, 800.0f, 1.0f).gain(1.6f);
+  lay(W_SINE).env(0.002f, 0.03f, 0.45f, 2).hz(110.0f, 38.0f, 0.25f, P_OUT).gain(0.65f);
+  lay(W_NOISE).env(0.002f, 0.03f, 0.3f, 2).lp(2600.0f, 340.0f, 0.8f, 0.3f).gain(1.3f);
+  lay(W_CRACK).hz(250.0f, 70.0f).env(0.005f, 0.08f, 0.4f, 2).bp(1150.0f, 700.0f, 1.0f).gain(1.6f);
+  {
+    const float t[4] = { 0.14f, 0.25f, 0.33f, 0.39f }, g[4] = { 0.9f, 0.75f, 0.6f, 0.45f };
+    for (int k = 0; k < 4; ++k)
+      lay(W_NOISE).at(t[k]).env(0.002f, 0.01f, 0.08f, 2).lp(520.0f, 300.0f, 1.2f).gain(2.2f * g[k]);
+  }
+  lay(W_SINE).at(0.14f).env(0.01f, 0.25f, 0.2f, 2).hz(230.0f, 170.0f).gain(0.3f);
+  lay(W_CRACK).at(0.1f).hz(45.0f, 15.0f).env(0.02f, 0.35f, 0.35f, 2).bp(1400.0f, 1000.0f, 1.3f).gain(1.0f);
 
-  // PLACEHOLDER: the fall into a deep crevasse of the Moon (a life is lost): the whistle of the fall
-  // and, far below, a dull thud (no water: the Moon's version of the cenote)
-  defsnd(S[SND_CREVASSE], "crepaccio", -10.0f, PR_TOP, 2, 0.02f, 0.3f);
+  // the fall into a deep crevasse of the Moon (a life is lost, or a monster pushed in): the edge crumbling, then
+  // the cartoon whistle of the fall going down and down, fainter and fainter into the dark, with its echo off the
+  // walls, until silence (no water at the bottom, and no air to carry the thud: the Moon's SND_SPLASH)
+  defsnd(S[SND_CREVASSE], "crepaccio", -15.0f, PR_TOP, 2, 0.02f, 0.3f);
   S[SND_CREVASSE].duck = 0.8f;
-  lay(W_NOISE).env(0.25f, 0.15f, 0.3f, 2).bp(1600.0f, 420.0f, 1.6f, 0.7f).ccurve(P_IN).gain(2.0f);
-  lay(W_SINE).env(0.2f, 0.1f, 0.4f, 2).hz(1250.0f, 380.0f, 0.7f, P_IN).gain(0.35f);
-  lay(W_SINE).at(0.8f).env(0.002f, 0.02f, 0.3f, 2).hz(220.0f, 70.0f, 0.15f, P_OUT).gain(0.8f);
-  lay(W_NOISE).at(0.8f).env(0.003f, 0.02f, 0.3f, 2).lp(1200.0f, 300.0f, 0.8f, 0.3f).gain(0.8f);
+  lay(W_CRACK).hz(170.0f, 70.0f).env(0.003f, 0.05f, 0.2f, 2).bp(1300.0f, 850.0f, 1.2f).gain(1.2f);
+  lay(W_CRACK).at(0.03f).hz(40.0f, 10.0f).env(0.01f, 0.2f, 0.35f, 2).bp(1600.0f, 1100.0f, 1.4f).gain(1.0f);
+  lay(W_SINE).at(0.08f).env(0.04f, 0.2f, 1.0f, 2).hz(1450.0f, 220.0f, 1.25f, P_IN).vib(5.5f, 0.3f, 0.1f).gain(0.6f);
+  lay(W_TRI).at(0.08f).env(0.04f, 0.2f, 1.0f, 2).hz(1450.0f, 220.0f, 1.25f, P_IN).vib(5.5f, 0.3f, 0.1f).gain(0.12f);
+  lay(W_SINE).at(0.24f).env(0.06f, 0.2f, 0.95f, 2).hz(1450.0f, 220.0f, 1.25f, P_IN).vib(5.5f, 0.3f, 0.1f).gain(0.22f);
+  lay(W_NOISE).at(0.05f).env(0.2f, 0.25f, 0.6f, 2).bp(1400.0f, 380.0f, 2.0f, 1.0f).ccurve(P_IN).gain(0.35f);
 }
 
 // --- the tunes ---------------------------------------------------------------------------------------
@@ -157,23 +227,22 @@ static void song_tana(SongSrc& s) {
 }
 
 // Calibration of the sounds of this file (see CalEntry in audio_int.h): name, hash, peak, skip.
-// PLACEHOLDER: L4 writes it again with its own sounds (make test-audio prints the table).
 static const CalEntry CAL[] = {
-  { "pulce_salto",         0xCC5A43DFu, 0.7638134f,   0 },
-  { "pulce_balzo",         0xD92D8C0Cu, 0.531304f,    0 },
-  { "talpa_scava",         0xED6D1CCCu, 0.6947875f,   0 },
-  { "talpa_esce",          0xBF45A88Cu, 1.198149f,    0 },
-  { "sputo",               0x85F65253u, 0.8213627f,   0 },
-  { "sasso_a_terra",       0xB7278FBFu, 1.324159f,    0 },
-  { "golem_pestone",       0x7BD65168u, 1.569424f,    0 },
-  { "onda_urto",           0x9609505Au, 0.8394764f,   0 },
-  { "masso",               0xC3D69E54u, 0.8279066f,   0 },
-  { "verme_brontolio",     0x742625FAu, 0.9963017f,   0 },
-  { "verme_esce",          0xFF861DC3u, 1.618368f,    0 },
-  { "verme_si_tuffa",      0x93FF25EAu, 0.9663405f,   0 },
-  { "verme_ruggito",       0x501DDD7Du, 1.289716f,    0 },
-  { "verme_schianto",      0x1ED84281u, 1.556546f,    0 },
-  { "crepaccio",           0x64C3D0F1u, 1.127297f,    0 },
+  { "pulce_salto",         0xBD2C6405u, 0.9023539f,   0 },
+  { "pulce_balzo",         0x1C83EB92u, 0.8690834f,   0 },
+  { "talpa_scava",         0x83C785E5u, 0.3433807f,   0 },
+  { "talpa_esce",          0x0F9EB066u, 1.595522f,    0 },
+  { "sputo",               0x7A1E90A6u, 1.091291f,    0 },
+  { "sasso_a_terra",       0x6D15F047u, 1.570329f,    0 },
+  { "golem_pestone",       0x8EC1F9C3u, 1.743649f,    0 },
+  { "onda_urto",           0xB62D654Du, 1.33197f,     0 },
+  { "masso",               0x9F29B626u, 1.075524f,    0 },
+  { "verme_brontolio",     0xC6624749u, 1.365193f,    0 },
+  { "verme_esce",          0x33654716u, 2.231789f,    0 },
+  { "verme_si_tuffa",      0x5B07BA7Fu, 0.9806048f,   0 },
+  { "verme_ruggito",       0x604FCC03u, 1.590497f,    0 },
+  { "verme_schianto",      0x01780C02u, 1.444671f,    0 },
+  { "crepaccio",           0x0EBA1D2Eu, 0.8985452f,   0 },
 };
 
 void sounds_luna(SoundFile& f) {
