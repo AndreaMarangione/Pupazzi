@@ -4,6 +4,7 @@
 #include "game/sim/game_int.h"
 #include "game/view/view.h"
 #include "game/view/draw_int.h"
+#include "game/view/level_mesh.h"
 #include "game/sim/maps.h"
 #include "platform/plat.h"
 #include "platform/sysinfo.h"
@@ -482,7 +483,7 @@ void push_world(const View& v, const Game& g) {
         const float ph = (float)g.ui_tick * (calling ? 0.35f : 0.07f) + (float)(hh % 64u) * 0.1f, pu = d_sin(ph);
         push(&v.lm.dyn[DM_TARGET_GLOW0 + (pu > 0.35f ? 2 : (pu > -0.35f ? 1 : 0))], xf);
         if (on) {
-          const float top = g.L.style == STYLE_PIRAMIDI ? 2.55f : 2.5f, fl = 1.5f + 0.4f * pu + (calling ? 0.8f : 0.0f);
+          const float top = level_style_info(g.L.style).target_mark_top, fl = 1.5f + 0.4f * pu + (calling ? 0.8f : 0.0f);
           push(&M.glow[PC_MOON], scaled(at(c.x, top, c.z, (float)g.ui_tick * 0.2f), fl, fl * 1.25f, fl));
           push(&M.task_mark, scaled(at(c.x, 3.05f + 0.12f * d_sin((float)g.ui_tick * 0.09f), c.z, (float)g.ui_tick * 0.05f), 1.0f, 1.0f, 1.0f));
           const float r = 0.82f + 0.05f * pu;
@@ -1047,7 +1048,7 @@ void top_line(const Game& g, Hud* h, float x) {
 const float TASK_CY = HY + 40.0f, TASK_BAR_W = 110.0f, TASK_PIP = 14.0f, TASK_BOSS_BAR = 110.0f;
 const uint32_t TASK_COL = 0xFFB03A, TASK_WARM = 0xFF6A4A, TASK_GLOW = 0xC552F2;
 
-const char* task_targets_text(const Game& g) { return g.L.style == STYLE_PIRAMIDI ? tr("OBELISCHI %d/%d") : tr("TOTEM %d/%d"); }
+const char* task_targets_text(const Game& g) { return tr(level_style_info(g.L.style).targets_text); }
 const char* cart_hint(int why) { return why == CART_BLOCKED ? tr("mostri addosso") : (why == CART_ALONE ? tr("nessuno vicino") : ""); }
 
 void task_bar(Hud* h, float x, float cy, float w, float k, uint32_t rgb) {
