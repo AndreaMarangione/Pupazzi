@@ -16,13 +16,17 @@ Dal PC: ./deploy.sh mappa terra1.txt  (la copia sulla console)
 
 Le mappe della Terra, nell'ordine:  terra1.txt Le Piramidi, terra2.txt La Grande Muraglia,
                                     terra3.txt Chichen Itza, terra_boss.txt Il Colosseo (arena del boss)
+Le mappe della Luna, nell'ordine:   luna1.txt Mare della Tranquillita', luna2.txt I Crateri,
+                                    luna3.txt Il Lato Nascosto, luna_boss.txt La Tana del Verme (arena)
 
 INTESTAZIONE
   nome: Le Piramidi            nome mostrato nei menu (i nomi delle mappe di serie sono tradotti
                                nelle altre lingue; un nome nuovo resta com'e' in tutte)
-  mondo: terra                 il pianeta (per ora c'e' solo la terra)
+  mondo: terra                 il pianeta: terra o luna
   stile: piramidi              aspetto della mappa: piramidi, chichenitza, muraglia, colosseo
-                               (senza questa riga: colosseo per le arene, piramidi per le altre)
+                               (Terra); tranquillita, crateri, lato_nascosto, tana (Luna)
+                               (senza questa riga: colosseo per le arene, piramidi per le altre;
+                               sulla Luna tana e tranquillita)
   zona 1: scorpioni 3, scarabei 4 | scorpioni 4
                                mostri della zona 1: le ondate sono separate da |
                                mostri: scorpione (o scorpioni), arciere (o arcieri: quelli di
@@ -31,8 +35,10 @@ INTESTAZIONE
                                da 1 a 30 per gruppo, al massimo 4 gruppi per ondata e 4 ondate
                                (valgono ancora i nomi di prima: sciacallo per lo scorpione, lama
                                per l'arciere)
+                               sulla Luna: pulce (o pulci), talpa (o talpe), sputasassi, golem
                                il numero cresce da solo con i giocatori e con i giri
-  boss: gladiatore             solo per l'arena del boss (serve la casella B)
+  boss: gladiatore             solo per l'arena del boss (serve la casella B): gladiatore sulla
+                               Terra, verme sulla Luna (esce dalle tane V)
   compito 2: abbatti           il compito della zona 2 (uno per zona, al massimo): finche' non e'
   compito 2: resisti 60        fatto la zona non si libera e il cancello resta chiuso
   compito 2: scorta              abbatti    distruggere tutti i bersagli K della zona (obelischi
@@ -45,7 +51,9 @@ INTESTAZIONE
                                             arrivano man mano che il carro avanza
                                senza questa riga la zona e' come sempre: sconfiggere tutti i mostri
   miniboss: scorpione          il mini-boss della mappa: scorpione (lo Scorpione Reale), guerriero
-                               (il Generale di Terracotta) o scarabeo (lo Scarabeo d'Oro). Arriva
+                               (il Generale di Terracotta) o scarabeo (lo Scarabeo d'Oro); sulla
+                               Luna pulce (la Pulce Regina), talpa (la Talpa Gigante) o golem (il
+                               Golem Antico). Arriva
                                nell'ultima zona quando e' finita, da un punto m lontano dai
                                giocatori; la mappa e' completata quando cade. Non per le arene.
   # commento                 le righe che cominciano con # nell'intestazione si ignorano
@@ -62,7 +70,11 @@ CARATTERI DELLA GRIGLIA
   ~   acqua: non si attraversa, nemmeno saltando; i colpi passano (gli scarabei ci volano sopra)
   O   cenote: ci si cade dentro e si perde una vita (saltandoci sopra no: e' l'atterraggio che
       conta); i mostri che camminano non ci entrano da soli, ma una spinta (bombe, colpi forti)
-      ce li butta dentro; i colpi e gli scarabei ci passano sopra
+      ce li butta dentro; i colpi e gli scarabei ci passano sopra. Sulla Luna e' un crepaccio
+      (senz'acqua): stesse regole, le pulci ci passano sopra
+  V   tana del verme (arena della Luna): come l'acqua per chi cammina, da 1 a 12 caselle vicine
+      fanno una tana, al massimo 8 tane; come il cenote, ad almeno 3 caselle da cancelli e
+      partenze e non accanto alla capsula p
   T   trampolino (un tamburo): lancia lontano nella direzione in cui si va
   P   piattaforma rialzata      Q   piattaforma con un talismano sopra
   G   cancello tra due zone (dentro un muro, meglio largo 3-4 caselle)

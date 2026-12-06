@@ -30,10 +30,13 @@ Il Makefile compila da solo ogni `src/game/sim/worlds/*.cpp`. Esempio completo: 
    piena di zeri: la prova 14e di `test_rules` se ne accorge):
    - `WORLDS[w]`: la gravità in m/s² (la Terra 22; finché un pianeta non ha la sua, quella della
      Terra). Il gioco usa `grav(g)`, la gravità del pianeta della mappa: salti, colpi a parabola,
-     bombe, scintille.
+     bombe, scintille. (0.7) `hint`: cosa c'è di speciale sul pianeta, la riga piccola all'inizio delle
+     sue mappe al posto di "pronti... via!" (`""`: niente).
    - `MAP_STYLES`: la parola della riga `stile:`, il pianeta, `STYLE_DEF_MAP` per lo stile delle mappe
      senza riga `stile:` e `STYLE_DEF_ARENA` per quello dell'arena, i cancelli (cardine, polvere),
-     l'annuncio del compito "abbatti" (cosa sono i bersagli in quello stile).
+     l'annuncio del compito "abbatti" (cosa sono i bersagli in quello stile); (0.7) la scorta del
+     compito "scorta" (annuncio e arrivo: il carro, il rover) e i buchi `O` (con l'acqua come i cenote
+     o asciutti come i crepacci: polvere, suono, parola che sale, messaggio grande).
    - `MONS`: parole delle mappe (singolare, plurale, al massimo due vecchie), pianeta, vita,
      velocità, danno, raggio, altezza, se vola; quando cade: esperienza (un decimo della vita),
      probabilità di un bonus, colore dei pezzi, scossa; spinta dei colpi; cadenza nelle ondate; prima
@@ -66,6 +69,11 @@ Il Makefile compila da solo ogni `src/game/sim/worlds/*.cpp`. Esempio completo: 
 - Fuori da `mon` (`game_int.h`): `monster_spawn`, `monster_r`, `monster_h`, `monster_center`,
   `hurt_player`, `shot_new`, `marker_new`, `burst`, `puff`, `add_shake`, `ev_sound`, `grav`,
   `diff_hp`, `diff_dmg`, `diff_speed`, `count_monsters`, `show_msg`.
+- (0.7, la Luna) `Monster::under` e `Boss::under` (sotto terra: niente lo colpisce, non urta, non
+  fa male toccando), `wave_new` (onda d'urto `MK_WAVE`: fa male a chi è a terra quando passa),
+  `player_launch` (l'eroe lanciato in aria), `lob_time` (i tiri a parabola salgono uguali su ogni
+  pianeta), le tane `V` (`Level::dens`, `level_den_at`, `level_hole_at`). Dettagli in
+  `docs/pianeti/luna.md`.
 
 Un colpo nuovo: un `SK_*` in `game_int.h` e la sua riga in `SHOTS` (`combat.cpp`): spinta, colore e
 come si muove (dritto, a parabola, freccia, razzo; oppure una funzione nuova).
@@ -85,8 +93,9 @@ come si muove (dritto, a parabola, freccia, razzo; oppure una funzione nuova).
   il nome del pianeta, solo quando è diverso da zero (così la Terra resta con la stessa impronta).
 - **Giocatori automatici**: non sanno di che tipo è un mostro, leggono le righe (`threat`,
   `bot_keep`) e i segni a terra: `MK_LOB` (dove cade un colpo), `MK_SWEEP` (fendente), `MK_LANE`
-  (corsia di una carica), `MK_ROOT` (crepa). Una mossa che fa male va segnata a terra con uno di
-  questi, prima di colpire, o i giocatori automatici non la schivano.
+  (corsia di una carica), `MK_ROOT` (crepa), `MK_WAVE` (onda d'urto: la saltano). Una mossa che fa
+  male va segnata a terra con uno di questi, prima di colpire, o i giocatori automatici non la
+  schivano.
 - **Testi**: con `N_()` nelle righe e tradotti in `lang/testi.txt` (`tools/make_lang.py`); il
   registro (`plat_log`) in italiano senza `tr`.
 

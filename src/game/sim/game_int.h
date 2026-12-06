@@ -113,6 +113,10 @@ enum ShotKind {
   SK_LAVA,         // Zolfo, special: lobbed lava bubble
   SK_ARROW,         // terracotta archer: slow lobbed arrow
   SK_JAVELIN,      // giant gladiator: lobbed javelin
+  // (0.7) The Moon: lobbed stone of the spitters, of the worm, of the ancient golem (its boulder).
+  // Shot::r is the radius of its red circle: whoever is in it when it lands is hurt; the stone is
+  // drawn as big as 0.3 r (a boulder: a bigger r).
+  SK_STONE,
   NSHOTKINDS
 };
 struct Shot;
@@ -212,6 +216,11 @@ struct Monster {
   float strafe, phase, slow_k, sq, sq_v;
   float cdx, cdz;             // scorpion: direction of the charge; archer: where it aims (x, z)
   uint8_t hitmask;            // players already hit in this charge or swipe; archer: bit 0, the next shot is a burst
+  // (0.7) Under the ground (the Moon's moles): no shot, rocket, explosion, bomb, special, burn or card
+  // reaches it, the rockets and the bots do not aim at it, it bumps into nobody and hurts nobody by
+  // touching (touch_damage); it moves on the walkers' paths (it does not pass under the pits). Its
+  // own moves (lane_run) still hit.
+  uint8_t under;
   Vec3 last_seen;
   int burn_t;                 // combo cards: keeps burning for this many frames
   int8_t burn_by;             // ...set alight by this player
@@ -275,6 +284,13 @@ struct Boss {
   // and vanishes in the dust).
   float phase, amp;
   int dead_t;
+  // (0.7) Bosses that go under the ground (the Moon's worm): under it, out of reach as a monster with
+  // Monster::under (shots, bombs and specials pass, nobody bumps into it, bots and rockets leave it
+  // alone); the den it is in or going to (Level::dens); stones still to come in a volley; the point
+  // of the attack being prepared (an eruption, the end of a slam). Cleared by boss_start.
+  bool under;
+  int den, shots;
+  Vec3 aim;
 };
 
 struct Shot {
@@ -317,7 +333,11 @@ struct Particle {
 // Ground marks: where a lobbed shot lands, where a boss attack is about to spring up, explosions...
 // Gladiator (0.5.1): MK_SWEEP the slash sector (centre pos, radius r, direction yaw), MK_LANE the
 // charge lane (from pos towards yaw, len long, half width r); they fill up until fire_at.
-enum { MK_LOB = 0, MK_ROOT, MK_RING, MK_BLAST, MK_SWEEP, MK_LANE };
+// (0.7) MK_WAVE: a shock wave (the Moon's golems): a ring that runs out on the ground from pos to the
+// radius r in `life` frames; whoever is on the ground when its front passes under them takes dmg,
+// once per wave (hitmask), and is pushed away from pos; jumping over it, it passes below. Made with
+// wave_new; the bots jump over it.
+enum { MK_LOB = 0, MK_ROOT, MK_RING, MK_BLAST, MK_SWEEP, MK_LANE, MK_WAVE };
 struct Marker {
   bool alive;
   uint8_t kind;
@@ -330,7 +350,11 @@ struct Marker {
   bool crash;                 // charge: the lane ends against an obstacle (it crashes there)
   float yaw, len;             // cracks, slash, charge: direction; charge: length (m); slash (0.6): half of its span if not
                               // the gladiator's (radians; 0: BOSS_SWEEP_HALF)
+  float dmg;                  // (0.7) shock wave: the damage it carries
+  uint8_t hitmask;            // ...and the players it has already hit
 };
+// (0.7) Shock wave: where its front is now (metres from the centre).
+static inline float wave_front(const Marker& m) { return m.life > 0 ? m.r * (float)m.t / (float)m.life : m.r; }
 // Half of the span of a slash mark.
 static inline float marker_sweep_half(const Marker& m) { return m.len > 0.0f ? m.len : BOSS_SWEEP_HALF; }
 
@@ -634,6 +658,11 @@ static inline void ev_camera(const Game& g, int how) {
 
 // Gravity of the planet of the map in play, in m/s^2 (0.7): the Earth's 22, as GRAVITY was until 0.6.
 static inline float grav(const Game& g) { return WORLDS[g.L.world >= 0 && g.L.world < NWORLDS ? g.L.world : 0].gravity; }
+// (0.7) Lobbed shots rise as high on every planet: a lob that on the Earth flies for T seconds flies
+// for this long on the planet of the map (longer where gravity is lower: on the Moon 1.58 times). On
+// the Earth the factor is exactly 1 (the game stays the same). Every lob is launched with it: mon::lob
+// for monsters and bosses, the heroes' lobs in player.cpp.
+static inline float lob_time(const Game& g, float T) { return T * sqrtf(WORLDS[WORLD_TERRA].gravity / grav(g)); }
 
 static inline uint64_t card_bit(int c) { return 1ull << c; }
 static inline bool has_card(const Player& p, int c) { return ((p.cards >> c) & 1u) != 0u; }
@@ -777,7 +806,15 @@ void player_update(Game& g, int i, const Pad& pad);
 void place_players(Game& g, int z);
 Vec3 player_chest(const Player& p);
 bool player_visible_from(Game& g, int i, Vec3 from);
-void hurt_player(Game& g, int i, float dmg, Vec3 from, float knock);
+// The hit of dmg from `from`, pushing away with knock. True if it landed (not invulnerable, not
+// INVINCIBILE, not stopped by SCUDO, not in Mochi's leap): only then does a hit throw them up
+// (player_launch).
+bool hurt_player(Game& g, int i, float dmg, Vec3 from, float knock);
+// (0.7) Hero i thrown into the air (a monster springing out under them, an eruption): up to `height`
+// metres above where they are, on every planet (the push depends on the gravity), carried along
+// (vx, vz) m/s without control while in the air, like by a trampoline. Nothing if they are already in
+// the air.
+void player_launch(Game& g, int i, float height, float vx, float vz);
 void heal_player(Game& g, int i, float amount);
 void push_player(Game& g, int i, float vx, float vz, int frames);
 // --- combat.cpp ---
@@ -803,6 +840,8 @@ void explorer_update(Game& g);   // the explorer calls for help; then, once resc
 void explorer_rescue(Game& g, Vec3 c); // capsule opened: the explorer's star
 void add_shake(Game& g, float a);
 Marker* marker_new(Game& g, int kind, Vec3 pos, float r, int life);
+// (0.7) A shock wave (MK_WAVE) from c (on the ground) out to radius r in `frames` frames, carrying dmg.
+Marker* wave_new(Game& g, Vec3 c, float r, int frames, float dmg);
 void effects_update(Game& g);
 // --- monsters.cpp ---
 bool monster_spawn(Game& g, int type, bool summoned, const Vec3* where);
@@ -846,8 +885,9 @@ const int MB_WARN_FRAMES = 90, MB_DONE_FRAMES = 100;   // announcement; from its
 const float MB_SPAWN_MIN = 3.0f;                       // (0.6) the mini-boss never appears nearer than this to a hero
 // Big messages of the tasks, each with its small line ("": none): N_, translated when shown. Those
 // that change with the planet are in its rows of the registry (0.7): the targets of "abbatti"
-// (MapStyleDef::targets_come), the arrival and the defeat of a mini-boss (MonDef::elite_come, elite_won).
-enum { TM_HOLD = 0, TM_ESCORT, TM_ALL_DOWN, TM_CART, TM_COUNT };
+// (MapStyleDef::targets_come), the escort of "scorta" and its arrival (MapStyleDef::escort_come,
+// escort_done), the arrival and the defeat of a mini-boss (MonDef::elite_come, elite_won).
+enum { TM_HOLD = 0, TM_ALL_DOWN, TM_COUNT };
 extern const char* const TASK_MSG[TM_COUNT][2];
 void tasks_reset(Game& g);                       // new map (or the map from the start): no task done, no mini-boss called
 void task_zone_start(Game& g);                   // a zone starts (begin_zone): its task from scratch

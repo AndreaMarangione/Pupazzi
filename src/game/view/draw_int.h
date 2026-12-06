@@ -180,4 +180,22 @@ void draw_arrow(const Game& g, const Shot& s);
 void build_javelin(void);
 void draw_javelin(const Game& g, const Shot& s);
 
+// --- Luna (0.7): worlds/luna.cpp (monsters, slice L1), worlds/luna_verme.cpp (the worm, slice L2),
+// worlds/luna_sasso.cpp (the lobbed stone SK_STONE, common) ---------------------------------------
+void build_flea(void);
+void build_flea_elite(void);
+void draw_flea(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_mole(void);
+void build_mole_elite(void);
+void draw_mole(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_spitter(void);
+void draw_spitter(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_golem(void);
+void build_golem_elite(void);
+void draw_golem(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_worm(void);
+void draw_worm(const Game& g, const Boss& b, uint8_t flash, uint8_t dim);
+void build_stone(void);
+void draw_stone(const Game& g, const Shot& s);
+
 }  // namespace look

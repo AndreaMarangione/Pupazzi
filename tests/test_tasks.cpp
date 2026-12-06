@@ -412,9 +412,11 @@ TEST_CASE("1) mappe: compiti e mini-boss scritti male, e quelli giusti") {
     snprintf(buf, sizeof(buf), "accettata: la rientranza profonda una casella sola (%s)", ok ? "ok" : err);
     EXPECT(ok, buf);
   }
-  // The maps of the Earth: the task of zone 2 and the mini-boss of each.
-  static const int TASK[3] = { TASK_ABBATTI, TASK_RESISTI, TASK_SCORTA }, MINI[3] = { MO_SCORPIONE, MO_GUERRIERO, MO_SCARABEO };
-  for (int m = 0; m < MAP_TEXT_COUNT; ++m) {
+  // The maps of the planets: the task of zone 2 and the mini-boss of each (0.7: the Moon's like the
+  // Earth's, map by map: abbatti, resisti, scorta).
+  static const int TASK[3] = { TASK_ABBATTI, TASK_RESISTI, TASK_SCORTA };
+  static const int MINI[2][3] = { { MO_SCORPIONE, MO_GUERRIERO, MO_SCARABEO }, { MO_PULCE, MO_TALPA, MO_GOLEM } };
+  for (int m = 0, pos = 0, world = -1; m < MAP_TEXT_COUNT; ++m) {
     const bool ok = level_parse(&g_lv, MAP_TEXTS[m].text, err, sizeof(err));
     if (!ok || g_lv.boss != BOSS_NONE) {
       snprintf(buf, sizeof(buf), "%s: arena del boss, senza compiti e senza mini-boss (%s)", MAP_TEXTS[m].id, ok ? "ok" : err);
@@ -430,9 +432,13 @@ TEST_CASE("1) mappe: compiti e mini-boss scritti male, e quelli giusti") {
       EXPECT(cells > 400 && worst <= MINIBOSS_REACH + 0.001f, buf);
     }
     const ZoneDef& zd = g_lv.zones[1];
+    if (g_lv.world != world) pos = 0;           // the maps of a planet are in a row, in their order
+    world = g_lv.world;
+    const int k = pos++;
     snprintf(buf, sizeof(buf), "%s: compito %d nella zona 2 (bersagli %d, secondi %d, tracciato %d caselle), mini-boss %s", MAP_TEXTS[m].id,
              zd.task, zd.ntargets, zd.task_secs, zd.ntrack - 1, g_lv.miniboss >= 0 ? MONS[g_lv.miniboss].name : "nessuno");
-    EXPECT(m < 3 && zd.task == TASK[m] && g_lv.miniboss == MINI[m] && g_lv.zones[0].task == TASK_NONE && g_lv.zones[2].task == TASK_NONE &&
+    EXPECT(world >= WORLD_TERRA && world <= WORLD_LUNA && k < 3 && zd.task == TASK[k] && g_lv.miniboss == MINI[world][k] &&
+               g_lv.zones[0].task == TASK_NONE && g_lv.zones[2].task == TASK_NONE &&
                (zd.task != TASK_ABBATTI || zd.ntargets == 3) && (zd.task != TASK_RESISTI || zd.task_secs == 60) &&
                (zd.task != TASK_SCORTA || (zd.ntrack - 1 >= 20 && zd.ntrack - 1 <= 30)),
            buf);
@@ -1573,14 +1579,23 @@ TEST_CASE("13) la stessa partita due volte: compiti e mini-boss fotogramma per f
 }
 
 // (0.7) The big messages that come from the rows of the registry (the targets of "abbatti" of every
-// style, the arrival and the defeat of every mini-boss), measured as task_layout_ok measures those of
-// TASK_MSG: each line within the 600 pixels of the band in the middle.
+// style, its escort of "scorta" and its arrival, the fall into its pits; the arrival and the defeat of
+// every mini-boss), measured as task_layout_ok measures those of TASK_MSG: each line within the 600
+// pixels of the band in the middle.
 static bool registry_msgs_ok(char* why, int n) {
-  const char* msg[NSTYLES + 2 * MO_NTYPES][2];
+  const char* msg[4 * NSTYLES + 2 * MO_NTYPES][2];
   int nm = 0;
+  char fall[NSTYLES][160];
   for (int k = 0; k < NSTYLES; ++k) {
     msg[nm][0] = MAP_STYLES[k].targets_come[0];
     msg[nm++][1] = MAP_STYLES[k].targets_come[1];
+    msg[nm][0] = MAP_STYLES[k].escort_come[0];
+    msg[nm++][1] = MAP_STYLES[k].escort_come[1];
+    msg[nm][0] = MAP_STYLES[k].escort_done[0];
+    msg[nm++][1] = MAP_STYLES[k].escort_done[1];
+    snprintf(fall[k], sizeof(fall[k]), tr(MAP_STYLES[k].pit_fall), 4);   // "G4 È CADUTO NEL ..."
+    msg[nm][0] = fall[k];
+    msg[nm++][1] = "";
   }
   for (int k = 0; k < MO_NTYPES; ++k) {
     if (!monster_elite_ok(k)) continue;

@@ -9,7 +9,9 @@
 // With --immagini it also writes the HUD screens (PPM at 640x480, software renderer): player
 // icons with one down and one out of lives, arena, maps menu, end of the arena.
 #include "game/sim/game_int.h"
+#include "game/sim/worlds/luna.h"
 #include "game/view/view.h"
+#include "game/view/level_mesh.h"
 #include "game/sim/maps.h"
 #include "platform/plat.h"
 #include "game/save.h"
@@ -480,7 +482,8 @@ TEST_CASE("10) giri: dopo il boss con almeno 10 stelle si apre il giro dopo") {
   step(120);
   shot("fine_arena_giro_aperto");
   press(0, PAD_A);
-  EXPECT(g.screen == SC_CHARS && g.map_sel == world_first_map(WORLD_TERRA), "A: si torna alla prima mappa della Terra");
+  // (0.7) The Moon has its maps: the journey goes on there (until 0.6 back to the Earth's first map).
+  EXPECT(g.screen == SC_CHARS && g.map_sel == world_first_map(WORLD_LUNA), "A: si va avanti, alla prima mappa della Luna");
   // Difficulty: the next map starts at round 2.
   fresh(0, 1, "0");
   Vec3 at = g.L.zones[0].start[0] + v3(0, 0, -5.0f);
@@ -1018,7 +1021,9 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
     reg_check(d.elite_update != 0, "passo", k);
   }
   snprintf(buf, sizeof(buf), "%d mini-boss: nome, annuncio, sconfitta e passo%s", elites, g_reg_why);
-  EXPECT(g_reg_ok && elites == 3 && !monster_elite_ok(MO_ARCIERE) && !monster_elite_ok(-1) && !monster_elite_ok(MO_NTYPES), buf);
+  EXPECT(g_reg_ok && elites == 6 && !monster_elite_ok(MO_ARCIERE) && !monster_elite_ok(MO_SPUTASASSI) && !monster_elite_ok(-1) &&
+             !monster_elite_ok(MO_NTYPES),
+         buf);
 
   // Bosses: the word of the "boss:" line, name, planet, values and functions.
   g_reg_ok = true;
@@ -1030,8 +1035,8 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
     reg_check(d.start && d.update, "inizio e passo", k);
   }
   snprintf(buf, sizeof(buf), "%d boss: parola delle mappe, nome, pianeta, valori, inizio e passo%s", (int)NBOSSES, g_reg_why);
-  EXPECT(g_reg_ok && boss_by_word("gladiatore") == BOSS_GLADIATORE && boss_by_word("drago") == BOSS_NONE &&
-             boss_r() == BOSSES[BOSS_GLADIATORE].r,
+  EXPECT(g_reg_ok && boss_by_word("gladiatore") == BOSS_GLADIATORE && boss_by_word("verme") == BOSS_VERME && boss_by_word("drago") == BOSS_NONE &&
+             BOSSES[BOSS_VERME].world == WORLD_LUNA && boss_r() == BOSSES[BOSS_GLADIATORE].r,
          buf);
 
   // Map styles: word, planet, gates, the announcement of "abbatti"; the default ones.
@@ -1042,6 +1047,14 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
     reg_check(d.word && style_by_word(d.word) == k && d.world < NWORLDS && d.dflt <= STYLE_DEF_ARENA, "parola, pianeta", k);
     reg_check(d.gate_hinge > 0.0f && d.gate_hinge < 0.5f && d.gate_dust < NPCOL, "cancelli", k);
     reg_check(d.targets_come[0] && d.targets_come[0][0] && d.targets_come[1] && d.targets_come[1][0], "annuncio di \"abbatti\"", k);
+    // (0.7) The escort of "scorta" and the pits of the style.
+    reg_check(d.escort_come[0] && d.escort_come[0][0] && d.escort_come[1] && d.escort_come[1][0] && d.escort_done[0] && d.escort_done[0][0] &&
+                  d.escort_done[1],
+              "annuncio e arrivo di \"scorta\"", k);
+    reg_check(d.pit_dust < NPCOL && d.pit_sound > SND_NONE && d.pit_sound < NSOUNDS && d.pit_word && d.pit_word[0] && d.pit_fall &&
+                  strstr(d.pit_fall, "%d"),
+              "cenote o crepaccio", k);
+    reg_check(d.pit_water == (d.world == WORLD_TERRA), "acqua sul fondo: i cenote della Terra si', i crepacci della Luna no", k);
   }
   for (int w = 0; w < NWORLDS; ++w)
     for (int arena = 0; arena < 2; ++arena) {
@@ -1051,16 +1064,19 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
   snprintf(buf, sizeof(buf), "%d stili: parola delle mappe, pianeta, cancelli, annuncio dei bersagli; senza la riga \"stile:\" "
            "piramidi e colosseo%s", (int)NSTYLES, g_reg_why);
   EXPECT(g_reg_ok && style_default(WORLD_TERRA, false) == STYLE_PIRAMIDI && style_default(WORLD_TERRA, true) == STYLE_COLOSSEO &&
-             style_default(WORLD_LUNA, false) == STYLE_PIRAMIDI && style_by_word("giungla") < 0,
+             style_default(WORLD_LUNA, false) == STYLE_TRANQUILLITA && style_default(WORLD_LUNA, true) == STYLE_TANA &&
+             style_default(WORLD_MARTE, false) == STYLE_PIRAMIDI && style_by_word("tana") == STYLE_TANA && style_by_word("giungla") < 0,
          buf);
 
-  // Planets: word, name, gravity. The Earth's is 22, the value of GRAVITY until 0.6; for now the
-  // others too (each gets its own when it arrives). The game takes the one of the map's planet.
+  // Planets: word, name, gravity, what is special there. The Earth's gravity is 22, the value of
+  // GRAVITY until 0.6; the Moon's 8.8 (0.7); for now the others are the Earth's (each gets its own when
+  // it arrives). The game takes the one of the map's planet.
   g_reg_ok = true;
   g_reg_why[0] = 0;
   for (int w = 0; w < NWORLDS; ++w) {
     reg_check(WORLDS[w].word && world_by_word(WORLDS[w].word) == w && WORLDS[w].name && WORLD_NAMES[w] == WORLDS[w].name, "nome", w);
-    reg_check(WORLDS[w].gravity == 22.0f, "gravita' (per ora quella della Terra)", w);
+    reg_check(WORLDS[w].gravity == (w == WORLD_LUNA ? 8.8f : 22.0f), "gravita' (la Luna 8.8, gli altri per ora quella della Terra)", w);
+    reg_check(WORLDS[w].hint && (WORLDS[w].hint[0] != 0) == (w == WORLD_LUNA), "la riga all'inizio delle mappe (solo la Luna)", w);
   }
   fresh(0, 1, "0");
   const float gt = grav(g);
@@ -1087,8 +1103,229 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
                   strstr(err, "(scorpione, scarabeo, guerriero)");
   const bool m3 = !level_parse(&lv, "stile: giungla\n", err, sizeof(err)) && strstr(err, "(piramidi, chichenitza, muraglia, colosseo)");
   const bool m4 = !level_parse(&lv, "boss: drago\n", err, sizeof(err)) && strstr(err, "(gladiatore)");
-  const bool m5 = !level_parse(&lv, "mondo: plutone\n", err, sizeof(err)) && strstr(err, "(terra;");
+  const bool m5 = !level_parse(&lv, "mondo: plutone\n", err, sizeof(err)) && strstr(err, "(terra, luna;");
   EXPECT(m1 && m2 && m3 && m4 && m5, "le mappe: per una parola sconosciuta l'elenco viene dal registro (mostri, mini-boss, stili...)");
+}
+
+// --- (0.7) the common mechanics of the Moon (docs/pianeti/luna.md, point 3 of the contract) -------
+
+static int luna_map(int k) {      // the k-th map of the Moon (3: the worm's arena)
+  for (int i = 0; i < maps_count(); ++i)
+    if (maps_world(i) == WORLD_LUNA && k-- == 0) return i;
+  return -1;
+}
+
+// A jump from the ground holding R2: the highest the feet go and how many frames in the air.
+static void jump_of(int map, float* top, int* air) {
+  fresh(map, 1, "0");
+  g.pl[0].invuln = 100000;
+  for (int k = 0; k < 30; ++k) step();
+  Player& p = g.pl[0];
+  const float y0 = p.pos.y;
+  *top = 0.0f;
+  *air = 0;
+  memset(g_pads, 0, sizeof(g_pads));
+  g_pads[0].btn = 1u << PAD_R2;
+  for (int f = 0; f < 400; ++f) {
+    step();
+    if (!p.grounded) (*air)++;
+    *top = fmaxf(*top, p.pos.y - y0);
+    if (f > 5 && p.grounded) break;
+  }
+  memset(g_pads, 0, sizeof(g_pads));
+}
+
+TEST_CASE("14f) (0.7) Luna: gravita', sotto terra, onde d'urto, tane, crepacci, riga d'inizio, scorta") {
+  open_game(save_dir("luna"));
+  game_init(g);                 // (it reads the maps)
+  const int l1 = luna_map(0), lb = luna_map(3);
+  EXPECT(l1 >= 0 && lb >= 0 && maps_is_boss(lb), "le mappe della Luna sono nella campagna");
+
+  // a) Gravity: on the Earth the lobs are as before (factor exactly 1), on the Moon they fly longer
+  // so that they rise as high; the jump goes 2.5 times as high and lasts 2.5 times as long (2.9 m, 1.6 s).
+  fresh(0, 1, "0");
+  const float lt = lob_time(g, 1.0f);
+  fresh(l1, 1, "0");
+  const float ll = lob_time(g, 1.0f), gl = grav(g);
+  float top_t, top_l;
+  int air_t, air_l;
+  jump_of(0, &top_t, &air_t);
+  jump_of(l1, &top_l, &air_l);
+  snprintf(buf, sizeof(buf), "gravita' %.1f sulla Luna; tiri a parabola: Terra x%.3f, Luna x%.3f; salto: Terra %.2f m per %d fotogrammi, "
+           "Luna %.2f m per %d (2,5 volte piu' alto e piu' lungo)", (double)gl, (double)lt, (double)ll, (double)top_t, air_t, (double)top_l, air_l);
+  EXPECT(gl == 8.8f && lt == 1.0f && fabsf(ll - sqrtf(22.0f / 8.8f)) < 1e-5f && top_l > 2.2f * top_t && top_l < 2.8f * top_t &&
+             air_l > (int)(2.2f * (float)air_t) && air_l < (int)(2.8f * (float)air_t),
+         buf);
+
+  // b) Under the ground (Monster::under): no hit, explosion or bomb reaches it, it bumps into nobody
+  // and hurts nobody by touching.
+  fresh(l1, 1, "0");
+  Player& p = g.pl[0];
+  p.invuln = 0;
+  const Vec3 at = p.pos + v3(0.0f, 0.0f, -4.5f);
+  const bool spawned = monster_spawn(g, MO_TALPA, false, &at);
+  int k = -1;
+  for (int j = 0; j < MAX_MONSTERS; ++j)
+    if (g.mo[j].alive && g.mo[j].type == MO_TALPA) k = j;
+  bool under_ok = spawned && k >= 0;
+  if (under_ok) {
+    Monster& m = g.mo[k];
+    m.rise = 0;
+    m.under = 1;
+    m.state = luna::MOLE_UNDER;
+    m.cd = 0;
+    const float hp = m.hp;
+    damage_monster(g, k, 50.0f, 0, v3(0, 0, 1), 2.0f, true);
+    explode(g, m.pos, 2.0f, 80.0f, 0, 4.0f, true);
+    step();
+    const float php = p.hp;
+    const Vec3 here = p.pos;
+    m.pos = p.pos;                    // right on the hero
+    step();
+    under_ok = m.alive && m.hp == hp && p.hp == php && dist2d(p.pos, here) < 0.05f;
+  }
+  EXPECT(under_ok, "talpa sotto terra: colpi ed esplosioni non la toccano, non spinge e non fa male passando sotto un eroe");
+
+  // c) Shock wave (MK_WAVE): whoever is on the ground when its front passes takes it once; whoever is
+  // in the air when it passes does not.
+  fresh(l1, 2, "01");
+  for (int i = 0; i < 2; ++i) g.pl[i].invuln = 0;
+  const Vec3 c = g.pl[0].pos + v3(0.0f, 0.0f, -2.0f);
+  g.pl[1].pos = c + v3(2.0f, 0.0f, 0.0f);
+  const float h0 = g.pl[0].hp, h1 = g.pl[1].hp;
+  wave_new(g, v3(c.x, 0.0f, c.z), 4.0f, 60, 15.0f);
+  int hits0 = 0, hits1 = 0;
+  float prev0 = h0, prev1 = h1;
+  for (int f = 0; f < 70; ++f) {
+    // player 2 jumps when the front is near
+    const Marker* w = 0;
+    for (int i = 0; i < MAX_MARKERS; ++i)
+      if (g.mk[i].alive && g.mk[i].kind == MK_WAVE) w = &g.mk[i];
+    memset(g_pads, 0, sizeof(g_pads));
+    if (w && fabsf(wave_front(*w) - dist2d(g.pl[1].pos, w->pos)) < 1.6f) g_pads[1].btn = 1u << PAD_R2;
+    step();
+    hits0 += g.pl[0].hp < prev0;
+    hits1 += g.pl[1].hp < prev1;
+    prev0 = g.pl[0].hp;
+    prev1 = g.pl[1].hp;
+  }
+  memset(g_pads, 0, sizeof(g_pads));
+  snprintf(buf, sizeof(buf), "onda d'urto: a terra colpito %d volta (vita %.0f -> %.0f), saltando colpito %d volte", hits0, (double)h0,
+           (double)g.pl[0].hp, hits1);
+  EXPECT(hits0 == 1 && g.pl[0].hp < h0 && hits1 == 0, buf);
+  // The bots jump over it: a wave towards a hero driven by the computer, nothing else around.
+  fresh(l1, 1, "0");
+  g.pl[0].invuln = 0;
+  const Vec3 cb = g.pl[0].pos + v3(0.0f, 0.0f, -3.0f);
+  const float hb = g.pl[0].hp;
+  wave_new(g, v3(cb.x, 0.0f, cb.z), 6.0f, 90, 15.0f);
+  bool air_at_front = false, passed = false;
+  for (int f = 0; f < 100; ++f) {
+    Pad pads[MAX_PLAYERS];
+    memset(pads, 0, sizeof(pads));
+    game_bot_pad(g, 0, &pads[0]);
+    game_update(g, pads);
+    for (int i = 0; i < MAX_MARKERS; ++i) {
+      const Marker& w = g.mk[i];
+      if (!w.alive || w.kind != MK_WAVE) continue;
+      const float d = dist2d(g.pl[0].pos, w.pos), fr = wave_front(w);
+      if (fabsf(fr - d) < 0.2f) air_at_front |= !g.pl[0].grounded;
+      passed |= fr > d + 1.0f;
+    }
+  }
+  snprintf(buf, sizeof(buf), "il giocatore automatico salta l'onda: in aria quando passa il fronte %d, passata %d, vita %.0f -> %.0f",
+           air_at_front, passed, (double)hb, (double)g.pl[0].hp);
+  EXPECT(air_at_front && passed && g.pl[0].hp == hb, buf);
+
+  // d) Dens 'V': groups of V cells, like the water for the collisions; the map loader checks them.
+  static Level lv;
+  char err[240];
+  const char* HEAD = "nome: prova\nmondo: luna\nboss: verme\n---\n";
+  const char* ARENA =
+      "##########\n"
+      "#........#\n"
+      "#.VV..V..#\n"
+      "#.VV.....#\n"
+      "#....B...#\n"
+      "#........#\n"
+      "#........#\n"
+      "#...12...#\n"
+      "#...34...#\n"
+      "##########\n";
+  static char text[2000];
+  snprintf(text, sizeof(text), "%s%s", HEAD, ARENA);
+  const bool d1 = level_parse(&lv, text, err, sizeof(err)) && lv.ndens == 2 && lv.dens[0].n == 4 && lv.dens[1].n == 1 &&
+                  level_den_at(&lv, lv.dens[0].c.x, lv.dens[0].c.z) == 0 && level_den_at(&lv, lv.dens[1].c.x, lv.dens[1].c.z) == 1 &&
+                  level_blocks(&lv, 2, 2, 0.0f, PL_STEP, BODY_WALK) && !level_blocks(&lv, 2, 2, 0.0f, PL_STEP, BODY_FLY) &&
+                  level_hole_at(&lv, lv.dens[0].c.x, lv.dens[0].c.z);
+  snprintf(text, sizeof(text), "%s%s", HEAD,
+           "##########\n#........#\n#........#\n#........#\n#....B...#\n#........#\n#...V....#\n#...12...#\n#...34...#\n##########\n");
+  const bool d2 = !level_parse(&lv, text, err, sizeof(err)) && strstr(err, "tana V vicino alla partenza");
+  snprintf(text, sizeof(text), "%s%s", HEAD,
+           "##########\n#.VVVVV..#\n#.VVVVV..#\n#.VVV....#\n#....B...#\n#........#\n#........#\n#...12...#\n#...34...#\n##########\n");
+  const bool d3 = !level_parse(&lv, text, err, sizeof(err)) && strstr(err, "tana V troppo grande");
+  snprintf(text, sizeof(text), "%s%s", HEAD,
+           "############\n#V.V.V.V.V.#\n#..........#\n#V.V.V.V...#\n#....B.....#\n#..........#\n#..........#\n#...12.....#\n#...34.....#\n############\n");
+  const bool d4 = !level_parse(&lv, text, err, sizeof(err)) && strstr(err, "troppe tane V");
+  snprintf(buf, sizeof(buf), "tane V: due gruppi (4 e 1 casella), come l'acqua per chi cammina e non per chi vola; vicino alla partenza, "
+           "troppo grandi, troppe: rifiutate (%d %d %d %d)", d1, d2, d3, d4);
+  EXPECT(d1 && d2 && d3 && d4, buf);
+  fresh(lb, 1, "0");
+  EXPECT(g.L.ndens == 6 && g.L.style == STYLE_TANA, "l'arena del verme: sei tane, stile tana");
+
+  // e) The pits 'O' of the Moon are crevasses: no water, their message and sound (two players: alone
+  // the zone starts again without it).
+  fresh(l1, 2, "01");
+  int pcx = -1, pcz = -1;
+  const ZoneDef& z1 = g.L.zones[g.zone];
+  for (int cz = 0; cz < g.L.H && pcx < 0; ++cz)
+    for (int cx = 0; cx < g.L.W && pcx < 0; ++cx)
+      if (g.L.cell[cz][cx] == C_PIT) { pcx = cx; pcz = cz; }
+  (void)z1;
+  bool fell = false;
+  if (pcx >= 0) {
+    // the pit's zone: walk there with the zones before cleared, then onto the pit
+    while (g.zone < g.L.zone[pcz][pcx] && enter_next()) {}
+    Player& q = g.pl[0];
+    q.invuln = 0;
+    q.pos = cell_center(&g.L, pcx, pcz);
+    q.grounded = true;
+    q.vy = 0.0f;
+    for (int f = 0; f < 10 && !fell; ++f) {
+      step();
+      fell = strstr(g.msg, "CREPACCIO") != 0;
+    }
+  }
+  snprintf(buf, sizeof(buf), "crepaccio della Luna (casella %d,%d): \"%s\"", pcx, pcz, g.msg);
+  EXPECT(pcx >= 0 && fell && !map_style(STYLE_TRANQUILLITA).pit_water && map_style(STYLE_TRANQUILLITA).pit_sound == SND_CREVASSE &&
+             map_style(STYLE_PIRAMIDI).pit_water && map_style(STYLE_PIRAMIDI).pit_sound == SND_SPLASH,
+         buf);
+
+  // f) The small line of the big message at the start: what is special on the planet (not in the arena).
+  fresh(l1, 1, "0");
+  game_init(g);
+  game_quick_start(g, l1, 1, "0");
+  step(2);
+  const bool f1 = !strcmp(g.msg2, "gravità bassa: i salti vanno più in alto");
+  game_init(g);
+  game_quick_start(g, lb, 1, "0");
+  step(2);
+  const bool f2 = !strcmp(g.msg2, "arena del boss");
+  game_init(g);
+  game_quick_start(g, 0, 1, "0");
+  step(2);
+  const bool f3 = !strcmp(g.msg2, "pronti... via!");
+  EXPECT(f1 && f2 && f3, "all'inizio: sulla Luna \"gravità bassa...\", nell'arena del verme \"arena del boss\", sulla Terra \"pronti... via!\"");
+
+  // g) The escort of "scorta" as it is in the style: the cart on the Earth, the rover on the Moon
+  // (announcement, arrival, the label of the task line); the targets of "abbatti" are antennas.
+  const bool g1 = !strcmp(map_style(STYLE_PIRAMIDI).escort_come[0], "SCORTATE IL CARRO!") &&
+                  !strcmp(map_style(STYLE_LATO_NASCOSTO).escort_come[0], "SCORTATE IL ROVER!") &&
+                  !strcmp(map_style(STYLE_CRATERI).escort_done[0], "IL ROVER È ARRIVATO!") &&
+                  !strcmp(level_style_info(STYLE_MURAGLIA).escort_text, "CARRO") && !strcmp(level_style_info(STYLE_TRANQUILLITA).escort_text, "ROVER") &&
+                  !strcmp(map_style(STYLE_TRANQUILLITA).targets_come[0], "ABBATTETE LE ANTENNE!") &&
+                  !strcmp(level_style_info(STYLE_TRANQUILLITA).targets_text, "ANTENNE %d/%d");
+  EXPECT(g1, "scorta e bersagli dello stile: il carro sulla Terra, il rover e le antenne sulla Luna");
 }
 
 int main(int argc, char** argv) {

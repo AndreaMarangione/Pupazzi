@@ -145,7 +145,7 @@ void update_straight(Game& g, Shot& s, int) {
     const Vec3 dir = normalize(v3(s.vel.x, 0.0f, s.vel.z));
     for (int k = 0; k < MAX_MONSTERS; ++k) {
       Monster& m = g.mo[k];
-      if (!m.alive || m.rise > 0 || ((s.hit >> k) & 1u)) continue;
+      if (!m.alive || m.rise > 0 || m.under || ((s.hit >> k) & 1u)) continue;     // (0.7) under the ground: the shot passes over
       if (dist2d(s.pos, m.pos) > monster_r(m) + s.r) continue;
       const bool fl = MONS[m.type].flying;
       // (0.6) a flying mini-boss is bigger: so is the height at which the shots find it
@@ -174,7 +174,7 @@ void update_straight(Game& g, Shot& s, int) {
       s.alive = false;
       return;
     }
-    if (g.boss.alive && !s.hit_boss && dist2d(s.pos, g.boss.pos) < boss_r(g) + s.r && s.pos.y < boss_h(g)) {
+    if (g.boss.alive && !g.boss.under && !s.hit_boss && dist2d(s.pos, g.boss.pos) < boss_r(g) + s.r && s.pos.y < boss_h(g)) {
       damage_boss(g, s.dmg, s.owner, !s.special);
       card_shot_blast(g, s, s.pos, -1);
       if (s.kind == SK_FLAME) s.hit_boss = true;
@@ -219,15 +219,16 @@ bool rocket_target(Game& g, Vec3 p, Vec3* out) {
 void update_crow(Game& g, Shot& s, int idx) {
   if (s.life > 10) {
     bool ok = false;
-    if (s.target >= 0) ok = g.mo[s.target].alive && g.mo[s.target].rise == 0;
-    else if (s.target == -2) ok = g.boss.alive;
+    // (0.7) Who is under the ground is no target: the rocket looks for another one.
+    if (s.target >= 0) ok = g.mo[s.target].alive && g.mo[s.target].rise == 0 && !g.mo[s.target].under;
+    else if (s.target == -2) ok = g.boss.alive && !g.boss.under;
     if (!ok) {
       int best = -1;
       float bd = 16.0f;
       for (int pass = 0; pass < 2 && best < 0; ++pass)
         for (int k = 0; k < MAX_MONSTERS; ++k) {
           const Monster& m = g.mo[k];
-          if (!m.alive || m.rise > 0) continue;
+          if (!m.alive || m.rise > 0 || m.under) continue;
           bool taken = false;
           if (pass == 0)
             for (int o = 0; o < MAX_SHOTS; ++o)
@@ -237,7 +238,7 @@ void update_crow(Game& g, Shot& s, int idx) {
           if (d < bd) { bd = d; best = k; }
         }
       if (best >= 0) s.target = best;
-      else s.target = g.boss.alive ? -2 : -1;
+      else s.target = g.boss.alive && !g.boss.under ? -2 : -1;
     }
     // (0.6) Nobody to chase: the nearest standing target of the zone's task, if there is one.
     Vec3 tgt = v3(0, 0, 0);
@@ -256,14 +257,14 @@ void update_crow(Game& g, Shot& s, int idx) {
   if ((s.life & 3) == 0) puff(g, s.pos, PK_PUFF, PC_WHITE, v3(0, 0.3f, 0), 0.5f, 18);   // rocket smoke trail
   for (int k = 0; k < MAX_MONSTERS; ++k) {
     Monster& m = g.mo[k];
-    if (!m.alive || m.rise > 0) continue;
+    if (!m.alive || m.rise > 0 || m.under) continue;
     if (dist2d(s.pos, m.pos) > monster_r(m) + 0.35f) continue;
     damage_monster(g, k, s.dmg, s.owner, dir_yaw(s.yaw), 2.0f, false);
     burst(g, s.pos, 8, PC_FIRE, 3.0f);
     s.alive = false;
     return;
   }
-  if (g.boss.alive && dist2d(s.pos, g.boss.pos) < boss_r(g) + 0.3f) {
+  if (g.boss.alive && !g.boss.under && dist2d(s.pos, g.boss.pos) < boss_r(g) + 0.3f) {
     damage_boss(g, s.dmg, s.owner, false);
     burst(g, s.pos, 8, PC_FIRE, 3.0f);
     s.alive = false;
@@ -294,7 +295,7 @@ void update_lob(Game& g, Shot& s, int) {
   float top = 0.0f;
   if (level_cell(&g.L, s.pos.x, s.pos.z, &cx, &cz)) top = fmaxf(0.0f, level_solid_top(&g.L, cx, cz));
   bool hit = s.pos.y <= top;
-  if (!hit && s.kind == SK_LAVA && g.boss.alive && dist2d(s.pos, g.boss.pos) < boss_r(g) && s.pos.y < boss_h(g)) hit = true;
+  if (!hit && s.kind == SK_LAVA && g.boss.alive && !g.boss.under && dist2d(s.pos, g.boss.pos) < boss_r(g) && s.pos.y < boss_h(g)) hit = true;
   if (!hit) {
     if ((s.life & 1) == 0) puff(g, s.pos, s.kind == SK_LAVA ? PK_FLAME : PK_PUFF, s.kind == SK_LAVA ? PC_FIRE : PC_WHITE, v3(0, 0, 0), s.kind == SK_LAVA ? 0.5f : 0.35f, 12);
     return;
@@ -358,6 +359,42 @@ void update_arrow(Game& g, Shot& s, int) {
   s.life = -ARROW_STUCK;
 }
 
+// (0.7) Lobbed stones of the Moon (spitters, the worm, the ancient golem's boulder): they fly like the
+// javelins, with a trail of dust. Where they land they hurt whoever is in their red circle (radius
+// s.r) and burst into pebbles and dust, the bigger the more they shake; into a pit or a den they fall
+// without hurting anybody.
+void update_stone(Game& g, Shot& s, int) {
+  s.vel.y -= grav(g) * DT;
+  s.pos = s.pos + s.vel * DT;
+  int cx, cz;
+  float top = 0.0f;
+  if (level_cell(&g.L, s.pos.x, s.pos.z, &cx, &cz)) top = fmaxf(0.0f, level_solid_top(&g.L, cx, cz));
+  if (s.pos.y > top) {
+    if ((s.life & 3) == 0) puff(g, s.pos, PK_PUFF, PC_REGOLITH, v3(0, 0, 0), 0.25f + 0.15f * s.r, 14);
+    return;
+  }
+  s.alive = false;
+  const Vec3 p = v3(s.pos.x, top, s.pos.z);
+  if (level_hole_at(&g.L, p.x, p.z)) {          // down a crevasse or a den
+    puff(g, p + v3(0, 0.2f, 0), PK_PUFF, PC_REGOLITH, v3(0, 1.2f, 0), 0.8f, 20);
+    return;
+  }
+  for (int j = 0; j < MAX_PLAYERS; ++j) {
+    const Player& q = g.pl[j];
+    if (!q.active || !q.alive) continue;
+    if (dist2d(q.pos, p) > s.r + PL_R || q.pos.y > p.y + 1.2f) continue;
+    hurt_player(g, j, s.dmg, p, 3.0f + 1.5f * s.r);
+  }
+  burst(g, p + v3(0, 0.2f, 0), 4 + (int)(4.0f * s.r), PC_BASALT, 2.5f + s.r);
+  for (int k = 0; k < 4; ++k) {
+    const float a = D_TWO_PI * (float)k / 4.0f + 0.4f;
+    puff(g, p + v3(0, 0.2f, 0), PK_PUFF, PC_REGOLITH, v3(d_cos(a) * 1.5f * s.r, 0.8f, d_sin(a) * 1.5f * s.r), 0.7f + 0.3f * s.r, 26);
+  }
+  marker_new(g, MK_BLAST, p, s.r, 12);
+  add_shake(g, 0.04f * s.r);
+  ev_sound(g, SND_STONE_LAND, p);
+}
+
 }  // namespace
 
 // The kinds of shot, in the order of ShotKind: push on the monster hit, colour of the sparks, how
@@ -371,6 +408,7 @@ const ShotDef SHOTS[NSHOTKINDS] = {
   { 0.0f,  PC_FIRE,   update_lob },         // SK_LAVA
   { 0.0f,  PC_WOOD,   update_arrow },       // SK_ARROW
   { 0.0f,  PC_BRONZE, update_lob },         // SK_JAVELIN
+  { 0.0f,  PC_BASALT, update_stone },       // SK_STONE (0.7, the Moon)
 };
 
 // --- effects --------------------------------------------------------------------
@@ -522,6 +560,32 @@ Marker* marker_new(Game& g, int kind, Vec3 pos, float r, int life) {
   return 0;
 }
 
+Marker* wave_new(Game& g, Vec3 c, float r, int frames, float dmg) {
+  Marker* m = marker_new(g, MK_WAVE, v3(c.x, c.y, c.z), r, frames > 1 ? frames : 1);
+  if (m) m->dmg = dmg;
+  return m;
+}
+
+namespace {
+
+// (0.7) Shock waves: whoever is on the ground (feet within WAVE_TOP of the wave's level) while the
+// front passes under them takes the wave's damage, once, and is pushed away from its centre. The front
+// is a band WAVE_BAND wide on each side of wave_front, plus the hero's radius.
+const float WAVE_TOP = 0.3f, WAVE_BAND = 0.15f, WAVE_KNOCK = 6.0f;
+
+void wave_step(Game& g, Marker& m) {
+  const float front = wave_front(m);
+  for (int j = 0; j < MAX_PLAYERS; ++j) {
+    const Player& p = g.pl[j];
+    if (!p.active || !p.alive || ((m.hitmask >> j) & 1u) || !p.grounded || p.pos.y > m.pos.y + WAVE_TOP) continue;
+    if (fabsf(dist2d(p.pos, m.pos) - front) > PL_R + WAVE_BAND) continue;
+    m.hitmask |= (uint8_t)(1u << j);
+    hurt_player(g, j, m.dmg, m.pos, WAVE_KNOCK);
+  }
+}
+
+}  // namespace
+
 void effects_update(Game& g) {
   for (int i = 0; i < MAX_PARTICLES; ++i) {
     Particle& q = g.pa[i];
@@ -555,6 +619,7 @@ void effects_update(Game& g) {
   }
   for (int i = 0; i < MAX_MARKERS; ++i) {
     Marker& m = g.mk[i];
+    if (m.alive && m.kind == MK_WAVE && g.screen == SC_PLAY) wave_step(g, m);     // (0.7) shock waves
     if (m.alive && ++m.t >= m.life) m.alive = false;
   }
   if (g.msg_t > 0) g.msg_t--;
@@ -586,6 +651,7 @@ static float fury(Game& g, float dmg, int owner) {
 void damage_monster(Game& g, int k, float dmg, int owner, Vec3 dir, float knock, bool charges) {
   Monster& m = g.mo[k];
   if (!m.alive || m.flee > 0) return;        // (0.6) whoever is running away is nobody's kill
+  if (m.under) return;                       // (0.7) under the ground nothing reaches it
   // (0.6) Everyone down, the zone is about to start again with the mini-boss at full health: like
   // the boss, it takes nothing more (a fire that still burns, a bomb in flight would defeat it now,
   // with its experience and its power-up, and then it would be back).
@@ -621,6 +687,7 @@ void damage_monster(Game& g, int k, float dmg, int owner, Vec3 dir, float knock,
 void damage_boss(Game& g, float dmg, int owner, bool charges) {
   Boss& b = g.boss;
   if (!b.alive || g.phase == PH_WIPE) return;   // everyone down: restarting, shots in flight don't count
+  if (b.under) return;                          // (0.7) under the ground nothing reaches it
   dmg = fury(g, dmg, owner);
   dmg = boss_hurt(g, dmg);           // what it really takes now (the gladiator: little while roaring, more when stunned)
   b.hp -= dmg;
@@ -644,7 +711,7 @@ void damage_boss(Game& g, float dmg, int owner, bool charges) {
 void explode(Game& g, Vec3 p, float radius, float dmg, int owner, float knock, bool big, int elem) {
   for (int k = 0; k < MAX_MONSTERS; ++k) {
     Monster& m = g.mo[k];
-    if (!m.alive || m.rise > 0) continue;
+    if (!m.alive || m.rise > 0 || m.under) continue;
     const float d = dist2d(m.pos, p) - monster_r(m);
     if (d > radius) continue;
     const float f = 1.0f - 0.5f * clampf(d / radius, 0.0f, 1.0f);
@@ -653,7 +720,7 @@ void explode(Game& g, Vec3 p, float radius, float dmg, int owner, float knock, b
     damage_monster(g, k, dmg * f, owner, dir, knock * f, false);
     if (elem != EL_NONE && m.alive) card_elem_hit(g, k, owner, elem);   // VAPORE
   }
-  if (g.boss.alive && dist2d(g.boss.pos, p) - boss_r(g) < radius) damage_boss(g, dmg * (big ? 0.7f : 1.0f), owner, false);
+  if (g.boss.alive && !g.boss.under && dist2d(g.boss.pos, p) - boss_r(g) < radius) damage_boss(g, dmg * (big ? 0.7f : 1.0f), owner, false);
   if (big)
     for (int j = 0; j < MAX_PLAYERS; ++j) {
       const Player& q = g.pl[j];

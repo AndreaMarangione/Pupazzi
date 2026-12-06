@@ -34,6 +34,15 @@ enum SoundId {
   // (a light tick while the bars fill)
   SND_LEVEL_UP, SND_XP,                                                                                           // comune
   // --- from 0.7: one block per planet, in the order of the planets (sounds/luna.cpp, ...) ---
+  // 0.7, the Moon (sounds/luna.cpp). Flea: the hop (often, light) and the pounce at a hero; mole: digging
+  // under the regolith (it repeats while the mound moves) and coming out under a hero; spitter: the spit
+  // of a stone; any stone (SK_STONE) that lands; golem: the stomp and its shock wave (MK_WAVE); the
+  // ancient golem throwing a boulder. The crater worm: rumble under the ground (it repeats while it
+  // moves), coming out, diving back, roar, the slam of its body on the ground. The fall into a deep
+  // crevasse of the Moon (a life is lost: the Moon's version of SND_SPLASH)
+  SND_FLEA_HOP, SND_FLEA_POUNCE, SND_MOLE_DIG, SND_MOLE_OUT, SND_SPIT, SND_STONE_LAND,                           // luna
+  SND_GOLEM_STOMP, SND_SHOCKWAVE, SND_BOULDER,                                                                    // luna
+  SND_WORM_RUMBLE, SND_WORM_OUT, SND_WORM_DIVE, SND_WORM_ROAR, SND_WORM_SLAM, SND_CREVASSE,                       // luna
   NSOUNDS
 };
 // Tunes: title and menus, one for each map of the Earth (map style), the Colosseo boss, the victory.
@@ -44,6 +53,7 @@ enum MusicId {
   MUS_PIRAMIDI, MUS_CHICHENITZA, MUS_MURAGLIA, MUS_COLOSSEO,   // terra
   MUS_VICTORY,
   // --- from 0.7: one block per planet (its three maps and its boss arena) ---
+  MUS_TRANQUILLITA, MUS_CRATERI, MUS_LATO_NASCOSTO, MUS_TANA,   // luna (0.7)
   NMUSIC
 };
 void audio_init(int rate);                       // once at startup (48000)

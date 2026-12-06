@@ -348,11 +348,11 @@ void draw_monster(const Game& g, const Monster& m, int k) {
   }
   const float sy = (1.0f + m.sq) * es, sxz = (1.0f - 0.5f * m.sq) * es;
   MONSTER_LOOKS[m.type].draw(g, m, k, flash, rise, sy, sxz);
-  if (m.slow_t > 0 && m.rise == 0) {
+  if (m.slow_t > 0 && m.rise == 0 && !m.under) {
     const float r = monster_r(m) * 1.6f;
     push(&M.snow_ring, xf_mul(at(m.pos.x, MONS[m.type].flying ? 0.02f : 0.04f, m.pos.z, (float)g.tick * 0.1f), xf_scale(r, 1.0f, r)));
   }
-  if (m.burn_t > 0 && m.rise == 0) {
+  if (m.burn_t > 0 && m.rise == 0 && !m.under) {
     // Combo cards: whoever is burning has a small flame flickering on the head (besides the sparks).
     const float fl = 1.0f + 0.25f * d_sin((float)g.ui_tick * 0.9f + (float)k * 1.7f);
     const float top = MONS[m.type].flying ? m.fly + 0.3f : monster_draw_top(m) - 0.15f;
@@ -515,11 +515,15 @@ void push_world(const View& v, const Game& g) {
     const bool moving = on && g.phase == PH_FIGHT && g.cart_why == CART_MOVES;
     const float yaw = yaw_of(dir.x, dir.z), jolt = moving ? 0.012f * d_sin(s * 9.0f) : 0.0f;
     const Xform root = at(c.x, jolt, c.z, yaw);
-    push(&M.cart, root);
+    // (0.7) The escort of the map's style (the rover...) when it has its own meshes, else the cart.
+    const bool own = v.lm.escort[ESC_BODY].nt > 0;
+    push(own ? &v.lm.escort[ESC_BODY] : &M.cart, root);
     for (int w = 0; w < 4; ++w)
-      push(&M.cart_wheel, xf_mul(root, xf_mul(xf_translate(v3((w & 1) ? CART_WHEEL_X : -CART_WHEEL_X, CART_WHEEL_Y, (w & 2) ? CART_WHEEL_Z : -CART_WHEEL_Z)),
-                                              xf_rot_x(s / CART_WHEEL_R))));
-    push(&M.idol, xf_mul(root, xf_mul(xf_translate(v3(0.0f, CART_IDOL_Y, 0.0f)), xf_rot_z(moving ? 0.04f * d_sin(s * 6.0f) : 0.0f))));
+      push(own ? &v.lm.escort[ESC_WHEEL] : &M.cart_wheel,
+           xf_mul(root, xf_mul(xf_translate(v3((w & 1) ? CART_WHEEL_X : -CART_WHEEL_X, CART_WHEEL_Y, (w & 2) ? CART_WHEEL_Z : -CART_WHEEL_Z)),
+                               xf_rot_x(s / CART_WHEEL_R))));
+    push(own ? &v.lm.escort[ESC_LOAD] : &M.idol,
+         xf_mul(root, xf_mul(xf_translate(v3(0.0f, CART_IDOL_Y, 0.0f)), xf_rot_z(moving ? 0.04f * d_sin(s * 6.0f) : 0.0f))));
     push(shadow(g, 2), xf_mul(xf_translate(v3(c.x, 0.0f, c.z)), xf_scale(1.25f, 1.0f, 1.25f)));
     if (on) {
       push(&M.task_mark, at(c.x, 1.75f + 0.1f * d_sin((float)g.ui_tick * 0.09f), c.z, (float)g.ui_tick * 0.05f));
@@ -704,6 +708,22 @@ void push_markers(const Game& g) {
         const float step = 2.2f, run = fmodf((float)m.t * (m.t < m.fire_at ? 0.04f : 0.12f), 1.0f) * step;
         for (float z = 1.6f + run; z < m.len - 0.6f; z += step) push(&M.mark_chevron, xf_mul(base, xf_mul(xf_translate(v3(0, 0, z)), xf_scale(m.r, 1.0f, 1.0f))));
         if (m.crash) push(&M.mark_impact, xf_mul(base, xf_translate(v3(0, 0, m.len))));
+        break;
+      }
+      case MK_WAVE: {
+        // (0.7) Shock wave: the thin ring where it ends and its front, a raised band of bright pieces
+        // around the circle as wide as the stretch where it hurts (game/sim/combat.cpp), running out.
+        push(&M.mark_wave_edge, ground_at(m.pos, m.r));
+        const float front = wave_front(m);
+        if (front < 0.05f) break;
+        int n = (int)(front * 6.0f);
+        n = n < 8 ? 8 : (n > 48 ? 48 : n);
+        const float len = D_TWO_PI * front / (float)n * 1.08f;
+        for (int k = 0; k < n; ++k) {
+          const float a = D_TWO_PI * (float)k / (float)n, ca = d_cos(a), sa = d_sin(a);
+          const Vec3 p = v3(m.pos.x + ca * front, m.pos.y, m.pos.z + sa * front);
+          push(&M.mark_wave, scaled(at(p, yaw_of(ca, sa)), len, 1.0f - 0.4f * f, 0.7f));
+        }
         break;
       }
       case MK_BLAST: {
@@ -1107,8 +1127,9 @@ void task_line(const Game& g, Hud* h, float x) {
       break;
     }
     case TASK_SCORTA: {
-      // "CARRO", the bar of its way (with a notch where the next waves come) and why it stands still.
-      const char* label = tr("CARRO");
+      // "CARRO" (the escort of the style: "ROVER"...), the bar of its way (with a notch where the next
+      // waves come) and why it stands still.
+      const char* label = tr(level_style_info(g.L.style).escort_text);
       stext(h, x, cy, HF_B13, TASK_COL, label, 1.5f);
       const float bx = x + hud_text_w(HF_B13, label, 1.5f) + 12.0f, len = level_track_len(&g.L, g.zone);
       const bool stuck = g.phase == PH_FIGHT && g.cart_why != CART_MOVES;
@@ -1253,7 +1274,7 @@ void build_play_hud(const Game& g, Hud* h, const Camera& cam) {
   // Above the monsters that were hit: how much health is left.
   for (int k = 0; k < MAX_MONSTERS; ++k) {
     const Monster& m = g.mo[k];
-    if (!m.alive || m.rise > 0 || m.shown <= 0 || !monster_drawn(g, m) || m.elite) continue;   // (0.6) the mini-boss has its bar at the top
+    if (!m.alive || m.rise > 0 || m.shown <= 0 || !monster_drawn(g, m) || m.elite || m.under) continue;   // (0.6) the mini-boss has its bar at the top; (0.7) none under the ground
     float sx, sy;
     const float top = MONS[m.type].flying ? m.fly + 0.45f : monster_draw_top(m) + 0.1f;
     if (!to_px(cam, v3(m.pos.x, top, m.pos.z), &sx, &sy)) continue;
@@ -1351,19 +1372,22 @@ bool task_layout_ok(Game& g, char* why, int n) {
     snprintf(why, (size_t)n, "%s \"%s\": %.0f pixel su %.0f", what, text, (double)w, (double)max);
     return false;
   };
-  for (int style = 0; style < 2; ++style) {
-    snprintf(buf, sizeof(buf), style ? tr("TOTEM %d/%d") : tr("OBELISCHI %d/%d"), LV_MAX_TARGETS, LV_MAX_TARGETS);
+  // (0.7) The targets and the escort of every map style.
+  for (int style = 0; style < NSTYLES; ++style) {
+    snprintf(buf, sizeof(buf), tr(level_style_info(style).targets_text), LV_MAX_TARGETS, LV_MAX_TARGETS);
     const float w = hud_text_w(HF_B13, buf, 1.5f) + 10.0f + TASK_PIP * (float)LV_MAX_TARGETS;
     if (w > room) return bad("riga del compito", buf, w, room);
   }
   snprintf(buf, sizeof(buf), tr("RESISTETE %d:%d%d"), 3, 0, 0);
   float w = hud_text_w(HF_B13, buf, 1.5f) + 12.0f + TASK_BAR_W + 2.0f;
   if (w > room) return bad("riga del compito", buf, w, room);
-  for (int why_k = CART_ALONE; why_k <= CART_BLOCKED; ++why_k) {
-    snprintf(buf, sizeof(buf), "%s + %s", tr("CARRO"), cart_hint(why_k));
-    w = hud_text_w(HF_B13, tr("CARRO"), 1.5f) + 12.0f + TASK_BAR_W + 12.0f + hud_text_w(HF_S13, cart_hint(why_k), 0.5f);
-    if (w > room) return bad("riga del compito", buf, w, room);
-  }
+  for (int style = 0; style < NSTYLES; ++style)
+    for (int why_k = CART_ALONE; why_k <= CART_BLOCKED; ++why_k) {
+      const char* label = tr(level_style_info(style).escort_text);
+      snprintf(buf, sizeof(buf), "%s + %s", label, cart_hint(why_k));
+      w = hud_text_w(HF_B13, label, 1.5f) + 12.0f + TASK_BAR_W + 12.0f + hud_text_w(HF_S13, cart_hint(why_k), 0.5f);
+      if (w > room) return bad("riga del compito", buf, w, room);
+    }
   for (int t = 0; t < MO_NTYPES; ++t) {
     if (!MINIBOSS_NAME[t]) continue;
     w = hud_text_w(HF_B13, tr(MINIBOSS_NAME[t]), 1.5f) + 12.0f + TASK_BOSS_BAR;

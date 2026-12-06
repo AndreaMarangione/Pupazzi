@@ -11,11 +11,17 @@ const MonsterLook MONSTER_LOOKS[] = {   // (one row less or more than MO_NTYPES:
   { build_archer,   0,                    draw_archer,    1.7f,  24.0f, 1,      0 },   // MO_ARCIERE
   { build_scarab,   build_scarab_elite,   draw_scarab,    0.6f,  24.0f, 0,      0 },   // MO_SCARABEO (golden scarab)
   { build_warrior,  build_warrior_elite,  draw_warrior,   2.15f, 40.0f, 2,      2 },   // MO_GUERRIERO (terracotta general)
+  // The Moon (0.7). PLACEHOLDER rows (slice L1): L1 sets its own values.
+  { build_flea,     build_flea_elite,     draw_flea,      0.6f,  20.0f, 0,      0 },   // MO_PULCE (queen flea)
+  { build_mole,     build_mole_elite,     draw_mole,      0.85f, 24.0f, 1,      1 },   // MO_TALPA (giant mole)
+  { build_spitter,  0,                    draw_spitter,   1.0f,  24.0f, 1,      0 },   // MO_SPUTASASSI
+  { build_golem,    build_golem_elite,    draw_golem,     2.1f,  40.0f, 2,      2 },   // MO_GOLEM (ancient golem)
 };
 
 const BossLook BOSS_LOOKS[] = {
   // build          draw             dead_frames  bar_notches
   { build_gladiator, draw_gladiator, 72,          2 },   // BOSS_GLADIATORE
+  { build_worm,      draw_worm,      72,          2 },   // BOSS_VERME (0.7, PLACEHOLDER row of slice L2)
 };
 const int NBOSS_LOOKS = (int)(sizeof(BOSS_LOOKS) / sizeof(BOSS_LOOKS[0]));
 static_assert(sizeof(BOSS_LOOKS) / sizeof(BOSS_LOOKS[0]) == NBOSSES, "a row for every BOSS_* id of game/sim/level.h");
@@ -30,6 +36,7 @@ const ShotLook SHOT_LOOKS[] = {
   { 0,              draw_lava,    0.6f },   // SK_LAVA     (Zolfo)
   { build_arrow,    draw_arrow,   0.0f },   // SK_ARROW    (terracotta archer: its shadow is in draw_arrow)
   { build_javelin,  draw_javelin, 0.6f },   // SK_JAVELIN  (Gladiator)
+  { build_stone,    draw_stone,   0.0f },   // SK_STONE    (0.7, the Moon: its shadow is in draw_stone)
 };
 
 }  // namespace look

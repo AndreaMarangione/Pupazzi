@@ -481,7 +481,8 @@ void begin_map(Game& g, bool again) {
   cards_offer(g);     // before the first wave; the map's message is shown after the cards
 }
 
-// Big message at the start of the map (name and "pronti... via!", or "si ricomincia").
+// Big message at the start of the map (name and "pronti... via!", or "si ricomincia"). (0.7) On the
+// maps of a planet with something special (WorldDef::hint) that line in place of "pronti... via!".
 static void map_start_msg(Game& g, bool again, bool log) {
   char big[160], sub[224];
   const int w = maps_world(g.map_idx);
@@ -494,7 +495,8 @@ static void map_start_msg(Game& g, bool again, bool log) {
                WORLD_NAMES[w >= 0 && w < NWORLDS ? w : 0], g.loop + 1);
   } else {
     hud_upper(big, tr(g.L.name), sizeof(big));
-    const char* what = g.L.boss != BOSS_NONE ? tr("arena del boss") : tr("pronti... via!");
+    const char* hint = WORLDS[g.L.world >= 0 && g.L.world < NWORLDS ? g.L.world : 0].hint;
+    const char* what = g.L.boss != BOSS_NONE ? tr("arena del boss") : (hint && hint[0] ? tr(hint) : tr("pronti... via!"));
     if (g.loop > 0) snprintf(sub, sizeof(sub), tr("%s - giro %d, mostri più forti"), what, g.loop + 1);
     else snprintf(sub, sizeof(sub), "%s", what);
     if (log) plat_log("=== mappa %d: %s (%s, giro %d) ===", g.map_idx + 1, g.L.name, WORLD_NAMES[w >= 0 && w < NWORLDS ? w : 0], g.loop + 1);
@@ -1039,6 +1041,25 @@ uint64_t game_state_hash(Game& g) {
         const uint32_t ch2[2] = { (uint32_t)i, cards_hi };
         mix(ch2, sizeof(ch2));
       }
+    }
+
+  // --- 0.7: the Moon. Only what is not zero: on the Earth (nothing under the ground, no shock wave)
+  // the hash is the one of 0.6. ---
+  for (int k = 0; k < MAX_MONSTERS; ++k)
+    if (g.mo[k].alive && g.mo[k].under) {
+      const int mu[2] = { k, (int)g.mo[k].under };
+      mix(mu, sizeof(mu));
+    }
+  if (g.boss.alive && (g.boss.under || g.boss.den != 0 || g.boss.shots != 0)) {
+    const int bu[3] = { (int)g.boss.under, g.boss.den, g.boss.shots };
+    mix(bu, sizeof(bu));
+    mix(&g.boss.aim, sizeof(Vec3));
+  }
+  for (int i = 0; i < MAX_MARKERS; ++i)
+    if (g.mk[i].alive && g.mk[i].kind == MK_WAVE) {
+      const int wi[3] = { i, g.mk[i].t, (int)g.mk[i].hitmask };
+      mix(wi, sizeof(wi));
+      mix(&g.mk[i].pos, sizeof(Vec3));
     }
 
   // The explorer of the capsule.

@@ -278,6 +278,16 @@ struct Style {
   // Target of the task "abbatti": d is DM_TARGET or one of DM_TARGET_GLOW0..2 (the signs, unlit, in
   // TARGET_GLOW[d - DM_TARGET_GLOW0]); DM_RUBBLE stays common.
   void (*target)(MeshBuilder* mb, const Style& S, int d);
+  // (0.7) A den 'V' (Level::dens, the worm's arena): centre c on the ground, radius r (the circle as big
+  // as its cells), how many cells. It goes into the chunk of the map that holds its centre. [a dark hole
+  // with a rim of broken ground]
+  void (*den)(MeshBuilder* mb, const Style& S, Vec3 c, float r, int cells);
+  // (0.7) The escort of the task "scorta" (LevelMeshes::escort), piece by piece: ESC_BODY (origin on the
+  // ground at its centre, front +Z), ESC_WHEEL (centre at the origin, axle along X: the drawing puts
+  // four at +-CART_WHEEL_X, CART_WHEEL_Y, +-CART_WHEEL_Z of models.h and turns them with the way covered
+  // over CART_WHEEL_R), ESC_LOAD (origin at its base, put at CART_IDOL_Y on the body). [the Earth's
+  // wooden cart with the golden idol, models.cpp]
+  void (*escort)(MeshBuilder* mb, const Style& S, int piece);
 };
 
 // The style with id s (STYLE_*, worlds/styles.cpp); out of range the first one.

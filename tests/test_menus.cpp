@@ -1,8 +1,9 @@
 // Menu tests (0.6): the nine planets in SCEGLI LA MAPPA and the heroes still to unlock in CHI GIOCA?.
-// The game without a frontend (like test_rules), with the campaign maps plus a second planet made
-// of copies of them with "mondo: luna" (build/gen/maps_menus_data.cpp, see the Makefile): Terra is
-// open, Luna has maps but stays closed until the boss of Terra is beaten, the other seven planets
-// are not in the game yet. Planet navigation, what can be confirmed and what cannot, the heroes
+// The game without a frontend (like test_rules), with the campaign maps (the Earth and, from 0.7, the
+// Moon) plus a third planet made of copies of the Earth's with "mondo: marte" (build/gen/
+// maps_menus_data.cpp, see the Makefile): Terra is open, Luna has maps but stays closed until the
+// boss of Terra is beaten, Marte until the boss of Luna is, the other six planets are not in the
+// game yet. Planet navigation, what can be confirmed and what cannot, the heroes
 // that never reach a game while closed (menus, forced states, bots, quick start, LAN start), the
 // unlock rule, the layout of the two screens in the 7 languages, the same run twice.
 //   make build/native/test_menus && ./build/native/test_menus [--immagini DIR] [--lingua xx]
@@ -75,6 +76,11 @@ static void new_game(const char* name) {
 static int luna(int k) {      // the k-th map of the Moon
   for (int i = 0; i < maps_count(); ++i)
     if (maps_world(i) == WORLD_LUNA && k-- == 0) return i;
+  return -1;
+}
+static int marte(int k) {     // the k-th map of the fake Mars (copies of the Earth's)
+  for (int i = 0; i < maps_count(); ++i)
+    if (maps_world(i) == WORLD_MARTE && k-- == 0) return i;
   return -1;
 }
 static int terra(int k) {
@@ -181,16 +187,17 @@ static bool beat_terra_boss(void) {
   return g.phase == PH_MAP_DONE;
 }
 
-TEST_CASE("1) le mappe di prova: la Terra e la Luna hanno mappe, gli altri pianeti no") {
+TEST_CASE("1) le mappe di prova: la Terra, la Luna e Marte hanno mappe, gli altri pianeti no") {
   new_game("uno");
-  snprintf(buf, sizeof(buf), "%d mappe: Terra %d, Luna %d", maps_count(), world_maps(WORLD_TERRA), world_maps(WORLD_LUNA));
-  EXPECT(maps_count() == 8 && world_maps(WORLD_TERRA) == 4 && world_maps(WORLD_LUNA) == 4, buf);
+  snprintf(buf, sizeof(buf), "%d mappe: Terra %d, Luna %d, Marte %d", maps_count(), world_maps(WORLD_TERRA), world_maps(WORLD_LUNA),
+           world_maps(WORLD_MARTE));
+  EXPECT(maps_count() == 12 && world_maps(WORLD_TERRA) == 4 && world_maps(WORLD_LUNA) == 4 && world_maps(WORLD_MARTE) == 4, buf);
   bool none = true;
-  for (int w = WORLD_MARTE; w < NWORLDS; ++w) none &= world_maps(w) == 0 && planet_state(w) == PLANET_SOON;
-  EXPECT(none, "da Marte a Nettuno: nessuna mappa, IN ARRIVO");
-  EXPECT(planet_state(WORLD_TERRA) == PLANET_OPEN && planet_state(WORLD_LUNA) == PLANET_CLOSED && planet_state(-1) == PLANET_SOON &&
-             planet_state(NWORLDS) == PLANET_SOON,
-         "partita nuova: la Terra aperta, la Luna chiusa; fuori dai limiti come un pianeta che non c'e'");
+  for (int w = WORLD_VENERE; w < NWORLDS; ++w) none &= world_maps(w) == 0 && planet_state(w) == PLANET_SOON;
+  EXPECT(none, "da Venere a Nettuno: nessuna mappa, IN ARRIVO");
+  EXPECT(planet_state(WORLD_TERRA) == PLANET_OPEN && planet_state(WORLD_LUNA) == PLANET_CLOSED && planet_state(WORLD_MARTE) == PLANET_CLOSED &&
+             planet_state(-1) == PLANET_SOON && planet_state(NWORLDS) == PLANET_SOON,
+         "partita nuova: la Terra aperta, la Luna e Marte chiusi; fuori dai limiti come un pianeta che non c'e'");
 }
 
 TEST_CASE("2) la schermata si apre sul pianeta della mappa sotto il cursore") {
@@ -230,7 +237,8 @@ TEST_CASE("3) destra e sinistra lungo il viaggio: ai due capi il cursore si ferm
     press(0, PAD_RIGHT);
     ok &= g.planet_sel == w;
     moves++;
-    ok &= g.map_sel == luna(0);       // the Moon has maps: the cursor on its first one; the planets after it have none: it stays there
+    // The Moon and Mars have maps: the cursor on their first one; the planets after them have none: it stays there.
+    ok &= g.map_sel == (w == WORLD_LUNA ? luna(0) : marte(0));
   }
   snprintf(buf, sizeof(buf), "otto volte destra: Luna, Marte... fino a Nettuno (pianeta %d), un suono a passo (%d)", g.planet_sel, g_snd[0]);
   EXPECT(ok && g.planet_sel == WORLD_NETTUNO && g_snd[0] == moves, buf);
@@ -238,7 +246,7 @@ TEST_CASE("3) destra e sinistra lungo il viaggio: ai due capi il cursore si ferm
   EXPECT(g.planet_sel == WORLD_NETTUNO && g_snd[0] == moves, "destra da Nettuno: resta Nettuno");
   // The preview behind the menu follows the planets that have maps.
   step(15);
-  EXPECT(g.map_shown == luna(0) && g.level_ok, "l'anteprima dietro il menu e' la mappa sotto il cursore (la prima della Luna)");
+  EXPECT(g.map_shown == marte(0) && g.level_ok, "l'anteprima dietro il menu e' la mappa sotto il cursore (la prima di Marte)");
   // L1 and R1 like left and right, for any player.
   press(2, PAD_L);
   press(3, PAD_L);
@@ -279,24 +287,25 @@ TEST_CASE("4) su e giu' scelgono la mappa dentro il pianeta") {
   step(15);
   EXPECT(g.map_shown == luna(1), "l'anteprima segue la mappa");
   press(0, PAD_RIGHT);
+  press(0, PAD_RIGHT);
   memset(g_snd, 0, sizeof(g_snd));
   const int before = g.map_sel;
   press(0, PAD_UP);
   press(0, PAD_DOWN);
   press(0, PAD_DOWN);
-  EXPECT(g.planet_sel == WORLD_MARTE && g.map_sel == before && g_snd[0] == 0, "Marte (senza mappe): su e giu' non fanno nulla");
+  EXPECT(g.planet_sel == WORLD_VENERE && g.map_sel == before && g_snd[0] == 0, "Venere (senza mappe): su e giu' non fanno nulla");
 }
 
 TEST_CASE("5) un pianeta senza mappe non si conferma; uno chiuso dice quale boss battere") {
   new_game("cinque");
   open_maps(terra(0));
-  for (int k = 0; k < 2; ++k) press(0, PAD_RIGHT);
+  for (int k = 0; k < 3; ++k) press(0, PAD_RIGHT);
   memset(g_snd, 0, sizeof(g_snd));
   g.session.info_t = 0;
   press(0, PAD_A);
-  snprintf(buf, sizeof(buf), "Marte, A: si resta li', il suono del no e l'avviso (\"%s\")", g.session.info);
-  EXPECT(g.screen == SC_MAPS && g.planet_sel == WORLD_MARTE && g_snd[2] == 1 && g_snd[1] == 0 && g.session.info_t > 0 &&
-             !strcmp(g.session.info, "MARTE arriva con una delle prossime versioni"),
+  snprintf(buf, sizeof(buf), "Venere, A: si resta li', il suono del no e l'avviso (\"%s\")", g.session.info);
+  EXPECT(g.screen == SC_MAPS && g.planet_sel == WORLD_VENERE && g_snd[2] == 1 && g_snd[1] == 0 && g.session.info_t > 0 &&
+             !strcmp(g.session.info, "VENERE arriva con una delle prossime versioni"),
          buf);
   g.session.info_t = 0;
   memset(g_pads, 0, sizeof(g_pads));
@@ -305,12 +314,12 @@ TEST_CASE("5) un pianeta senza mappe non si conferma; uno chiuso dice quale boss
   step();
   EXPECT(g.screen == SC_MAPS && g.session.info_t > 0, "anche con START (di un altro giocatore): non si entra");
   bool none = true;
-  for (int w = WORLD_MARTE; w < NWORLDS; ++w) {
+  for (int w = WORLD_VENERE; w < NWORLDS; ++w) {
     g.planet_sel = w;
     press(0, PAD_A);
     none &= g.screen == SC_MAPS && !g.pl[0].active;
   }
-  EXPECT(none, "nessuno dei sette pianeti senza mappe si conferma");
+  EXPECT(none, "nessuno dei sei pianeti senza mappe si conferma");
   // The closed planet: its maps under the cursor, A gives the notice.
   open_maps(terra(0));
   press(0, PAD_RIGHT);
@@ -325,6 +334,14 @@ TEST_CASE("5) un pianeta senza mappe non si conferma; uno chiuso dice quale boss
   }
   snprintf(buf, sizeof(buf), "Luna chiusa: nessuna delle sue mappe si gioca, A dice \"%s\"", g.session.info);
   EXPECT(closed, buf);
+  // (0.7) Mars, after the Moon: closed until the Moon's boss is beaten.
+  open_maps(terra(0));
+  press(0, PAD_RIGHT);
+  press(0, PAD_RIGHT);
+  g.session.info_t = 0;
+  press(0, PAD_A);
+  snprintf(buf, sizeof(buf), "Marte chiusa: A dice \"%s\"", g.session.info);
+  EXPECT(g.screen == SC_MAPS && g.planet_sel == WORLD_MARTE && !strcmp(g.session.info, "si apre battendo il boss di LUNA"), buf);
   // Terra as before: a closed map says to finish the one before, the open one goes on.
   open_maps(terra(1));
   g.session.info_t = 0;
@@ -347,7 +364,7 @@ TEST_CASE("6) il secondo pianeta: chiuso finche' non si batte il boss di quello 
   const bool done = beat_terra_boss();
   snprintf(buf, sizeof(buf), "boss della Terra battuto (%d): mappe.luna=%d, la Luna e' aperta", (int)done, save_data()->maps_open[WORLD_LUNA]);
   EXPECT(done && save_data()->maps_open[WORLD_LUNA] == 1 && planet_state(WORLD_LUNA) == PLANET_OPEN && map_unlocked(luna(0)) && !map_unlocked(luna(1)), buf);
-  EXPECT(planet_state(WORLD_MARTE) == PLANET_SOON, "Marte resta IN ARRIVO");
+  EXPECT(planet_state(WORLD_MARTE) == PLANET_CLOSED, "Marte resta chiuso (si apre battendo il boss della Luna)");
   // After the end-of-map screen the game goes on to the Moon, and the map menu opens there.
   step(400);
   press(0, PAD_A);

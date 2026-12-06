@@ -14,7 +14,7 @@ const int RISE_FRAMES = 36;
 const float SPAWN_MIN_DIST = 4.5f;
 
 void boss_push_monster(Game& g, Monster& m) {
-  if (!g.boss.alive) return;
+  if (!g.boss.alive || g.boss.under || m.under) return;     // (0.7) under the ground nobody bumps into anybody
   const float r = monster_r(m) + boss_r(g);
   const float dx = m.pos.x - g.boss.pos.x, dz = m.pos.z - g.boss.pos.z, d = sqrtf(dx * dx + dz * dz);
   if (d >= r) return;
@@ -107,7 +107,7 @@ Vec3 goal_of(Game& g, const Monster& m) {
 }
 
 void touch_damage(Game& g, Monster& m, float dmg, float knock, int cd) {
-  if (m.cd > 0) return;
+  if (m.cd > 0 || m.under) return;
   for (int j = 0; j < MAX_PLAYERS; ++j) {
     const Player& p = g.pl[j];
     if (!p.active || !p.alive || p.pos.y > (MONS[m.type].flying ? m.fly + 0.5f : 0.8f)) continue;
@@ -120,6 +120,7 @@ void touch_damage(Game& g, Monster& m, float dmg, float knock, int cd) {
 }
 
 Shot* lob(Game& g, int kind, int owner, Vec3 from, Vec3 dest, float T, float dmg, float r, float mark_r) {
+  T = lob_time(g, T);                                       // (0.7) as high on every planet: longer where gravity is lower
   dest.y = level_ground(&g.L, dest.x, dest.z, 9.0f, 0.0f);
   const Vec3 vel = v3((dest.x - from.x) / T, (dest.y - from.y + 0.5f * grav(g) * T * T) / T, (dest.z - from.z) / T);
   Shot* s = shot_new(g, kind, owner, from, vel);
@@ -138,16 +139,19 @@ using namespace mon;
 namespace {
 
 // Walking monster thrown into the cenote by a push: splashes and defeated; the kill goes to whoever
-// pushed it (push_by), if known.
+// pushed it (push_by), if known. (0.7) Into a dry pit (a crevasse of the Moon) it raises dust instead:
+// the style says which (MapStyleDef::pit_*).
 void monster_fall(Game& g, int k) {
   Monster& m = g.mo[k];
+  const MapStyleDef& st = map_style(g.L.style);
   for (int j = 0; j < 8; ++j) {
     const float a = D_TWO_PI * (float)j / 8.0f;
-    puff(g, m.pos + v3(0.0f, -0.6f, 0.0f), PK_PUFF, PC_WHITE, v3(d_cos(a) * 1.4f, 3.0f, d_sin(a) * 1.4f), 0.6f, 24);
+    if (st.pit_water) puff(g, m.pos + v3(0.0f, -0.6f, 0.0f), PK_PUFF, PC_WHITE, v3(d_cos(a) * 1.4f, 3.0f, d_sin(a) * 1.4f), 0.6f, 24);
+    else puff(g, m.pos + v3(0.0f, -0.3f, 0.0f), PK_PUFF, st.pit_dust, v3(d_cos(a) * 1.0f, 2.0f, d_sin(a) * 1.0f), 0.8f, 30);
   }
-  add_float_text(g, v3(m.pos.x, 1.4f, m.pos.z), 0xBFEFFF, N_("SPLASH!"));
-  ev_sound(g, SND_SPLASH, m.pos);
-  plat_log("mostro %d (%s) caduto nel cenote", k, MONS[m.type].name);
+  add_float_text(g, v3(m.pos.x, 1.4f, m.pos.z), 0xBFEFFF, st.pit_word);
+  ev_sound(g, st.pit_sound, m.pos);
+  plat_log("mostro %d (%s) caduto nel %s", k, MONS[m.type].name, st.pit_water ? "cenote" : "crepaccio");
   m.hp = 0.0f;
   damage_monster(g, k, 0.0f, m.push_by - 1, v3(0, 0, 0), 0.0f, false);
 }
@@ -178,13 +182,14 @@ void flee_step(Game& g, Monster& m) {
   move(g, m, dvx, dvz, 0.25f, true);
 }
 
-// Monsters that don't overlap each other and don't walk into the players.
+// Monsters that don't overlap each other and don't walk into the players. (0.7) Those under the ground
+// (Monster::under) bump into nobody.
 void separate(Game& g) {
   Vec3 was[MAX_MONSTERS];
   for (int a = 0; a < MAX_MONSTERS; ++a) was[a] = g.mo[a].pos;
   for (int a = 0; a < MAX_MONSTERS; ++a) {
     Monster& ma = g.mo[a];
-    if (!ma.alive || ma.rise > 0) continue;
+    if (!ma.alive || ma.rise > 0 || ma.under) continue;
     const bool fa = MONS[ma.type].flying;
     if (!fa && level_pit_at(&g.L, ma.pos.x, ma.pos.z)) {   // thrown into the cenote by a push
       monster_fall(g, a);
@@ -192,7 +197,7 @@ void separate(Game& g) {
     }
     for (int b = a + 1; b < MAX_MONSTERS; ++b) {
       Monster& mb = g.mo[b];
-      if (!mb.alive || mb.rise > 0 || MONS[mb.type].flying != fa) continue;
+      if (!mb.alive || mb.rise > 0 || mb.under || MONS[mb.type].flying != fa) continue;
       const float dx = mb.pos.x - ma.pos.x, dz = mb.pos.z - ma.pos.z, d2 = dx * dx + dz * dz;
       const float mind = monster_r(ma) + monster_r(mb);
       if (d2 >= mind * mind || d2 < 1e-8f) continue;
@@ -351,7 +356,7 @@ void monsters_update(Game& g) {
       continue;
     }
     if (m.rise > 0) { m.rise--; continue; }
-    if (m.burn_t > 0) {                 // combo cards: burning (it may also die here)
+    if (m.burn_t > 0 && !m.under) {     // combo cards: burning (it may also die here); (0.7) under the ground it waits
       card_burn_tick(g, k);
       if (!m.alive) continue;
     }
@@ -647,7 +652,8 @@ void boss_sweep_away(Game& g, int col) {
     }
   for (int i = 0; i < MAX_MARKERS; ++i) {
     Marker& m = g.mk[i];
-    if (m.alive && (m.kind == MK_LOB || m.kind == MK_SWEEP || m.kind == MK_LANE || (m.kind == MK_ROOT && !m.done))) m.alive = false;
+    if (m.alive && (m.kind == MK_LOB || m.kind == MK_SWEEP || m.kind == MK_LANE || m.kind == MK_WAVE || (m.kind == MK_ROOT && !m.done)))
+      m.alive = false;
   }
 }
 
@@ -985,7 +991,7 @@ static const BossDef& boss_def(const Game& g) { return BOSSES[g.boss.type >= 0 &
 float boss_r(const Game& g) { return boss_def(g).r; }
 float boss_h(const Game& g) { return boss_def(g).h; }
 float boss_hurt(const Game& g, float dmg) { return boss_def(g).hurt ? boss_def(g).hurt(g, dmg) : dmg; }
-bool boss_on_lane(const Game& g) { return g.boss.alive && boss_def(g).on_lane && boss_def(g).on_lane(g); }
+bool boss_on_lane(const Game& g) { return g.boss.alive && !g.boss.under && boss_def(g).on_lane && boss_def(g).on_lane(g); }
 bool boss_force_act(Game& g, int act) { return g.boss.alive && boss_def(g).force_act && boss_def(g).force_act(g, act); }
 
 void boss_start(Game& g) {

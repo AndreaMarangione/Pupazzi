@@ -27,11 +27,13 @@ int body_of(const Monster& m);                  // BODY_* for the collisions (wa
 float move(Game& g, Monster& m, float dvx, float dvz, float accel, bool face);
 void face_to(Monster& m, Vec3 p, float rate);   // turns towards p, at most rate radians per second
 void face_yaw(Monster& m, float yaw, float rate);
-// Whoever it touches takes dmg and is pushed back; then cd frames of pause (nothing while Monster::cd runs).
+// Whoever it touches takes dmg and is pushed back; then cd frames of pause (nothing while Monster::cd
+// runs, nor while the monster is under the ground).
 void touch_damage(Game& g, Monster& m, float dmg, float knock, int cd);
 // A lobbed shot of that kind (SK_*, owner -1 monsters, -2 boss) from `from`, landing at dest
-// (its height: the ground there) after T seconds with the gravity of the planet, with the red
-// circle of radius mark_r where it lands. NULL if there is no room for another shot.
+// (its height: the ground there), with the red circle of radius mark_r where it lands. T: its flight
+// time on the Earth; on the other planets it flies for lob_time(g, T), so that it rises as high
+// (game_int.h). NULL if there is no room for another shot.
 Shot* lob(Game& g, int kind, int owner, Vec3 from, Vec3 dest, float T, float dmg, float r, float mark_r);
 
 // --- big walkers: the grid where a boss or a mini-boss on foot fits, and its paths ----------------

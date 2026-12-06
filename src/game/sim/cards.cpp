@@ -289,7 +289,7 @@ void card_shot_blast(Game& g, const Shot& s, Vec3 at, int skip) {
   const float dmg = s.dmg * BLAST_SHOT_K;
   for (int j = 0; j < MAX_MONSTERS; ++j) {
     Monster& o = g.mo[j];
-    if (j == skip || !o.alive || o.rise > 0 || dist2d(o.pos, at) - monster_r(o) > BLAST_SHOT_R) continue;
+    if (j == skip || !o.alive || o.rise > 0 || o.under || dist2d(o.pos, at) - monster_r(o) > BLAST_SHOT_R) continue;   // (0.7) not under the ground
     Vec3 dir = v3(o.pos.x - at.x, 0.0f, o.pos.z - at.z);
     dir = length(dir) > 1e-3f ? normalize(dir) : v3(0, 0, 0);
     damage_monster(g, j, dmg, s.owner, dir, 0.6f, false);      // like the burns, it does not charge the special
@@ -303,7 +303,7 @@ void card_shot_blast(Game& g, const Shot& s, Vec3 at, int skip) {
 
 void card_elem_hit(Game& g, int k, int owner, int elem) {
   Monster& m = g.mo[k];
-  if (!m.alive || m.rise > 0 || m.vapor_t > 0) return;
+  if (!m.alive || m.rise > 0 || m.under || m.vapor_t > 0) return;
   if (elem == EL_FIRE ? m.slow_t <= 0 : (elem != EL_SNOW || m.burn_t <= 0)) return;
   const int by = vapor_owner(g, owner);
   if (by < 0) return;
@@ -313,7 +313,7 @@ void card_elem_hit(Game& g, int k, int owner, int elem) {
   int hit = 0;
   for (int j = 0; j < MAX_MONSTERS; ++j) {
     Monster& o = g.mo[j];
-    if (!o.alive || o.rise > 0 || dist2d(o.pos, at) - monster_r(o) > VAPOR_R) continue;
+    if (!o.alive || o.rise > 0 || o.under || dist2d(o.pos, at) - monster_r(o) > VAPOR_R) continue;
     Vec3 dir = v3(o.pos.x - at.x, 0.0f, o.pos.z - at.z);
     dir = length(dir) > 1e-3f ? normalize(dir) : v3(0, 0, 0);
     damage_monster(g, j, pl_dmg(g, g.pl[by], VAPOR_DMG), by, dir, 2.0f, false);

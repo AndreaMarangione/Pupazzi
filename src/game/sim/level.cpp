@@ -87,8 +87,8 @@ bool parse_waves(ZoneDef* z, char* s, int world, int line, char* err, int errlen
 bool passable_for_zones(uint8_t c) { return c != C_VOID && c != C_WALL && c != C_TREE && c != C_ROCK && c != C_GATE; }
 bool walkable_floor(uint8_t c) { return c == C_FLOOR || c == C_PATH; }
 // Cells one can stand on and move on from on foot (jumping onto blocks, platforms and low walls):
-// all those of the zones except the water and the cenote.
-bool standable(uint8_t c) { return passable_for_zones(c) && c != C_WATER && c != C_PIT && c != C_TARGET; }
+// all those of the zones except the water, the cenote and (0.7) the dens.
+bool standable(uint8_t c) { return passable_for_zones(c) && c != C_WATER && c != C_PIT && c != C_TARGET && c != C_DEN; }
 // Always free on the ground (nothing to climb over, nothing to break).
 bool free_ground(uint8_t c) { return c == C_FLOOR || c == C_PATH || c == C_BUSH || c == C_GRASS || c == C_TRAMP; }
 
@@ -100,11 +100,11 @@ inline int cell_at(const Level* L, int cx, int cz) {
 }
 inline int zone_of(const Level* L, int cx, int cz) { return cx < 0 || cz < 0 || cx >= L->W || cz >= L->H ? -1 : L->zone[cz][cx]; }
 
-// Does the cenote come within d cells (in all directions, diagonals included)?
+// Does the cenote (or, 0.7, a den) come within d cells (in all directions, diagonals included)?
 bool pit_within(const Level* L, int cx, int cz, int d) {
   for (int z = cz - d; z <= cz + d; ++z)
     for (int x = cx - d; x <= cx + d; ++x)
-      if (cell_at(L, x, z) == C_PIT) return true;
+      if (cell_at(L, x, z) == C_PIT || cell_at(L, x, z) == C_DEN) return true;
   return false;
 }
 
@@ -112,8 +112,8 @@ bool pit_within(const Level* L, int cx, int cz, int d) {
 // the border and the outside (spaces) are closed off by walls; two zones touch only through a
 // gate, diagonally too; in every zone every place can be reached on foot (water and the cenote
 // cannot be crossed) and so can the exit gate; the low walls have a free side (whoever lands on
-// them gets off); the cenote stays away from gates and starts and does not touch the capsule;
-// the capsule can be approached on the ground.
+// them gets off); the cenote (and, 0.7, the dens 'V') stays away from gates and starts and does
+// not touch the capsule; the capsule can be approached on the ground.
 bool check_leaks(const Level* L, const char (*grid)[LV_MAX_W + 1], const int* grid_line, const int* start1, char* err, int errlen) {
   const int W = L->W, H = L->H;
   // Trees and boulders are fine in groves too (3x3 and more): the grove just has to touch a
@@ -199,7 +199,8 @@ bool check_leaks(const Level* L, const char (*grid)[LV_MAX_W + 1], const int* gr
           return false;
         }
       }
-      if (c == C_PIT) {
+      if (c == C_PIT || c == C_DEN) {
+        const bool den = c == C_DEN;
         bool gate = false, start = false;
         for (int y = cz - 2; y <= cz + 2; ++y)
           for (int x = cx - 2; x <= cx + 2; ++x) {
@@ -207,14 +208,17 @@ bool check_leaks(const Level* L, const char (*grid)[LV_MAX_W + 1], const int* gr
             if (x >= 0 && y >= 0 && x < W && y < H && x < (int)strlen(grid[y]) && grid[y][x] >= '1' && grid[y][x] <= '4') start = true;
           }
         if (gate || start) {
-          fail(err, errlen, gate ? "riga %d, colonna %d: cenote O troppo vicino a un G" : "riga %d, colonna %d: cenote O vicino alla partenza", grid_line[cz],
-               cx + 1);
+          if (den) fail(err, errlen, gate ? "riga %d, colonna %d: tana V troppo vicina a un G" : "riga %d, colonna %d: tana V vicino alla partenza",
+                        grid_line[cz], cx + 1);
+          else fail(err, errlen, gate ? "riga %d, colonna %d: cenote O troppo vicino a un G" : "riga %d, colonna %d: cenote O vicino alla partenza",
+                    grid_line[cz], cx + 1);
           return false;
         }
         for (int y = cz - 1; y <= cz + 1; ++y)
           for (int x = cx - 1; x <= cx + 1; ++x)
             if (x >= 0 && y >= 0 && x < W && y < H && L->dyn_at[y][x] >= 0 && L->dyn_at[y][x] == L->capsule_dyn) {
-              fail(err, errlen, "riga %d, colonna %d: cenote O accanto alla capsula p", grid_line[cz], cx + 1);
+              fail(err, errlen, den ? "riga %d, colonna %d: tana V accanto alla capsula p" : "riga %d, colonna %d: cenote O accanto alla capsula p",
+                   grid_line[cz], cx + 1);
               return false;
             }
       }
@@ -472,6 +476,55 @@ bool check_miniboss(Level* L, const int* grid_line, char* err, int errlen) {
   return true;
 }
 
+// (0.7) The dens 'V' (the worm's arena on the Moon): every group of V cells that touch by a side is a
+// den, of 1 to LV_MAX_DEN_CELLS cells, at most LV_MAX_DENS of them, in the order of their first cell
+// (row by row from the north-west); its centre (the average of its cells' centres) and the radius of
+// the circle as big as its cells.
+bool find_dens(Level* L, const int* grid_line, char* err, int errlen) {
+  static uint8_t seen[LV_MAX_H][LV_MAX_W];
+  static int16_t q[LV_MAX_W * LV_MAX_H][2];
+  memset(seen, 0, sizeof(seen));
+  L->ndens = 0;
+  for (int cz = 0; cz < L->H; ++cz)
+    for (int cx = 0; cx < L->W; ++cx) {
+      if (L->cell[cz][cx] != C_DEN || seen[cz][cx]) continue;
+      if (L->ndens >= LV_MAX_DENS) {
+        fail(err, errlen, "riga %d, colonna %d: troppe tane V (al massimo %d)", grid_line[cz], cx + 1, LV_MAX_DENS);
+        return false;
+      }
+      int qn = 0, qh = 0;
+      seen[cz][cx] = 1;
+      q[qn][0] = (int16_t)cx;
+      q[qn][1] = (int16_t)cz;
+      qn++;
+      float sx = 0.0f, sz = 0.0f;
+      while (qh < qn) {
+        const int x = q[qh][0], z = q[qh][1];
+        qh++;
+        const Vec3 c = cell_center(L, x, z);
+        sx += c.x;
+        sz += c.z;
+        for (int d = 0; d < 4; ++d) {
+          const int nx = x + D4[d][0], nz = z + D4[d][1];
+          if (cell_at(L, nx, nz) != C_DEN || seen[nz][nx]) continue;
+          seen[nz][nx] = 1;
+          q[qn][0] = (int16_t)nx;
+          q[qn][1] = (int16_t)nz;
+          qn++;
+        }
+      }
+      if (qn > LV_MAX_DEN_CELLS) {
+        fail(err, errlen, "riga %d, colonna %d: tana V troppo grande (%d caselle, al massimo %d)", grid_line[cz], cx + 1, qn, LV_MAX_DEN_CELLS);
+        return false;
+      }
+      Den& dn = L->dens[L->ndens++];
+      dn.c = v3(sx / (float)qn, 0.0f, sz / (float)qn);
+      dn.r = sqrtf((float)qn / D_PI);
+      dn.n = qn;
+    }
+  return true;
+}
+
 // Fills zone z starting from the cells in the queue (4 neighbours, does not cross walls and gates).
 int flood_zone(Level* L, int z, int16_t (*queue)[2], int qn) {
   int head = 0, n = 0;
@@ -700,6 +753,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         case 'P': case 'Q': t = C_PLATFORM; break;
         case 'G': t = C_GATE; break;
         case 'K': t = C_TARGET; break;                 // (0.6) target of the task "abbatti"
+        case 'V': t = C_DEN; break;                    // (0.7) den of the worm
         case 'k': case ':': t = C_PATH; break;         // (0.6) the cart's start and its track: paved ground
         case '+': case 'b': case 'm': case 'B': t = C_FLOOR; break;
         case '1': case '2': case '3': case '4': t = C_PATH; break;     // starts: a patch of ground
@@ -960,6 +1014,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
   }
   if (!check_leaks(L, grid, grid_line, start_c[0], err, errlen)) return false;
   if (!check_tasks(L, grid, grid_line, err, errlen)) return false;
+  if (!find_dens(L, grid_line, err, errlen)) return false;
 
   // --- items, spawns ---
   // Two passes: first talismans, bombs and monster spawns, then the power-ups in the 'x' crates
@@ -1181,7 +1236,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
             if (!level_cell(L, q.x, q.z, &cx, &cz)) { hit = true; break; }
             const uint8_t c = L->cell[cz][cx];
             if (c == C_GATE) hit = L->gate_at[cz][cx] != gi;
-            else hit = !free_ground(c) && c != C_WATER && c != C_PIT;
+            else hit = !free_ground(c) && c != C_WATER && c != C_PIT && c != C_DEN;
           }
         if (hit) {
           gt.stop[side] = (float)(k - 1) / 30.0f;
@@ -1363,7 +1418,7 @@ float level_walk_top(const Level* L, int cx, int cz) {
   switch (L->cell[cz][cx]) {
     // Water cannot be crossed even by jumping (0.5.1: before, it reached 0.5 m and whoever jumped
     // ended up in it, and from there the pushes made them come out on the other side of walls).
-    case C_VOID: case C_WALL: case C_TREE: case C_ROCK: case C_WATER: return BLOCK_ALL;
+    case C_VOID: case C_WALL: case C_TREE: case C_ROCK: case C_WATER: case C_DEN: return BLOCK_ALL;   // (0.7) the dens like the water
     case C_GATE: return gate_closed(L, cx, cz) ? BLOCK_ALL : 0.0f;
     case C_LOW: return LOW_H;
     case C_CRATE: return CRATE_H;
@@ -1378,7 +1433,7 @@ float level_walk_top(const Level* L, int cx, int cz) {
 float level_stand_top(const Level* L, int cx, int cz) {
   if (cx < 0 || cz < 0 || cx >= L->W || cz >= L->H) return BLOCK_ALL;
   const uint8_t c = L->cell[cz][cx];
-  if (c == C_WATER || c == C_LOW) return 0.0f;
+  if (c == C_WATER || c == C_LOW || c == C_DEN) return 0.0f;
   return level_walk_top(L, cx, cz);
 }
 
@@ -1433,7 +1488,7 @@ bool level_blocks(const Level* L, int cx, int cz, float feet, float step, int bo
   const bool in = cx >= 0 && cz >= 0 && cx < L->W && cz < L->H;
   const int c = in ? (int)L->cell[cz][cx] : (int)C_VOID;
   if (body & BODY_FLY) {
-    if (c == C_WATER || c == C_PIT) return false;   // flyers go over the water and over the cenote
+    if (c == C_WATER || c == C_PIT || c == C_DEN) return false;   // flyers go over the water, the cenote and (0.7) the dens
     return level_walk_top(L, cx, cz) >= FLY_H;
   }
   if (c == C_PIT) return (body & BODY_PIT) != 0;
@@ -1520,6 +1575,19 @@ bool level_body_guard(const Level* L, float ox, float oz, float* x, float* z, fl
 bool level_pit_at(const Level* L, float x, float z) {
   int cx, cz;
   return level_cell(L, x, z, &cx, &cz) && L->cell[cz][cx] == C_PIT;
+}
+
+int level_den_at(const Level* L, float x, float z) {
+  int cx, cz;
+  if (!level_cell(L, x, z, &cx, &cz) || L->cell[cz][cx] != C_DEN) return -1;
+  // The den whose centre is nearest (the dens are small and apart: it is the one of this cell).
+  int best = -1;
+  float bd = 1e30f;
+  for (int d = 0; d < L->ndens; ++d) {
+    const float dx = L->dens[d].c.x - x, dz = L->dens[d].c.z - z, dd = dx * dx + dz * dz;
+    if (dd < bd) { bd = dd; best = d; }
+  }
+  return best;
 }
 
 bool level_pit_near(const Level* L, float x, float z, float r) {

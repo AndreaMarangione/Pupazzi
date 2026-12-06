@@ -34,6 +34,8 @@
 #define LV_CHUNK 8              // the static geometry is split into blocks of 8x8 cells
 #define LV_MAX_CHUNKS ((LV_MAX_W + 2 * LV_MARGIN_X + LV_CHUNK - 1) / LV_CHUNK * ((LV_MAX_H + LV_MARGIN_N + LV_MARGIN_S + LV_CHUNK - 1) / LV_CHUNK))
 #define LV_MAX_SCENERY 96       // pieces of the distant scenery: ground beyond the border and 24 m tiles (pyramids, hills...)
+#define LV_MAX_DENS 8           // (0.7) dens 'V' of a map (the worm's arena on the Moon)...
+#define LV_MAX_DEN_CELLS 12     // ...each of 1 to this many cells
 
 // Cells of the grid. What they look like depends on the map's style (level_mesh.cpp):
 // for example the wall is sandstone in Piramidi and grey bricks in Muraglia.
@@ -55,6 +57,8 @@ enum CellType {
   C_GATE,       // 'G'  gate between two zones
   C_PIT,        // 'O'  cenote: deep pit; whoever ends up over it while on the ground falls in (0.5.1)
   C_TARGET,     // 'K'  (0.6) target of the task "abbatti" (cursed obelisk, totem): solid while it stands, then rubble
+  C_DEN,        // 'V'  (0.7) den of the worm of the craters (Level::dens): like the water for whoever walks or jumps
+                //      (it cannot be crossed nor stood on), shots and flyers pass over it
   C_NTYPES
 };
 // Dynamic objects (they get squashed, break, bounce): their meshes are in the map's style, built
@@ -72,7 +76,10 @@ enum { WORLD_TERRA = 0, WORLD_LUNA, WORLD_MARTE, WORLD_VENERE, WORLD_MERCURIO, W
 // Map style ("stile:" line of the file): colours, walls, objects, scenery and music. The order
 // stays that of 0.5 (game.cpp picks the music by index): Chichen Itza (0.5.1) took the place of
 // Machu Picchu. What the rules know of each style is its row in MAP_STYLES (game/sim/registry.h).
-enum { STYLE_PIRAMIDI = 0, STYLE_CHICHENITZA, STYLE_MURAGLIA, STYLE_COLOSSEO, NSTYLES };
+// A new planet adds its styles at the end (0.7: the Moon's four, "stile: tranquillita"...).
+enum { STYLE_PIRAMIDI = 0, STYLE_CHICHENITZA, STYLE_MURAGLIA, STYLE_COLOSSEO,
+       STYLE_TRANQUILLITA, STYLE_CRATERI, STYLE_LATO_NASCOSTO, STYLE_TANA,      // 0.7, the Moon
+       NSTYLES };
 // Map items: talisman (heals), bomb to pick up, power-up hidden in an 'x' crate (0.5.4: which one
 // is decided when the crate breaks, see PW_* in game_int.h).
 enum { IT_TALISMAN = 0, IT_BOMB = 1, IT_POWER = 2 };
@@ -82,8 +89,12 @@ enum { IT_TALISMAN = 0, IT_BOMB = 1, IT_POWER = 2 };
 // functions of each are its row in MONS or in BOSSES (game/sim/registry.h): the map loader reads
 // from there the body radius of each kind and which ones fly (the maps with a mini-boss are checked
 // for its size: 0.6, level_fits and the functions after it).
-enum { MO_SCORPIONE = 0, MO_ARCIERE, MO_SCARABEO, MO_GUERRIERO, MO_NTYPES };
-enum { BOSS_NONE = -1, BOSS_GLADIATORE = 0, NBOSSES };
+enum { MO_SCORPIONE = 0, MO_ARCIERE, MO_SCARABEO, MO_GUERRIERO,
+       MO_PULCE, MO_TALPA, MO_SPUTASASSI, MO_GOLEM,                              // 0.7, the Moon
+       MO_NTYPES };
+enum { BOSS_NONE = -1, BOSS_GLADIATORE = 0,
+       BOSS_VERME,                                                               // 0.7, the Moon: the worm of the craters
+       NBOSSES };
 // The step whoever walks climbs without jumping (PL_STEP in the game).
 constexpr float LV_WALK_STEP = 0.36f;
 // Zone tasks (0.6, "compito N:" line of the file): destroy the targets 'K' the monsters come from;
@@ -155,6 +166,10 @@ struct MapItem {
 };
 // hp: breakable crates and (0.6) targets of the tasks (C_TARGET); capsule 1: the explorer's capsule 'p'
 struct DynCell { uint8_t type, zone, capsule; int16_t cx, cz; float hp; };
+// (0.7) A den 'V' of the worm (the Moon's arena): a group of V cells that touch by a side (1 to
+// LV_MAX_DEN_CELLS). Its centre on the ground (the average of the cells' centres), the radius of the
+// circle as big as its cells (sqrt(cells / pi)), how many cells.
+struct Den { Vec3 c; float r; int n; };
 static inline float dyn_hp_max(const DynCell& d) { return d.type == C_TARGET ? TARGET_HP : (d.capsule ? CAPSULE_HP : CRATE_HP); }
 
 struct Level {
@@ -177,6 +192,8 @@ struct Level {
   DynCell dyn[LV_MAX_DYN];
   int16_t capsule_dyn;                 // capsule with the explorer: index in dyn[], -1 if the map has none
   Vec3 boss_pos;
+  int ndens;                           // (0.7) dens 'V', in the order of the grid (the first cell from the north-west)
+  Den dens[LV_MAX_DENS];
 };
 
 // Reads a map from the text. false (with the reason in err) if the text is not valid.
@@ -226,6 +243,10 @@ bool level_body_guard(const Level* L, float ox, float oz, float* x, float* z, fl
 bool level_pit_at(const Level* L, float x, float z);
 // Does a cell of the cenote come within r of the point (x, z)?
 bool level_pit_near(const Level* L, float x, float z, float r);
+// (0.7) The den 'V' whose cells contain the point (x, z): its index in Level::dens, -1 if none.
+int level_den_at(const Level* L, float x, float z);
+// (0.7) A hole in the ground under (x, z): a pit 'O' or a den 'V' (what lands there falls in).
+static inline bool level_hole_at(const Level* L, float x, float z) { return level_pit_at(L, x, z) || level_den_at(L, x, z) >= 0; }
 // First obstacle for a straight shot from a to b: true if there is one, with the fraction of the
 // path and the cell.
 bool level_trace(const Level* L, Vec3 a, Vec3 b, float* t, int* hcx, int* hcz);

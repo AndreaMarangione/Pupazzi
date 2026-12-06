@@ -66,7 +66,7 @@ bool spot_ok(Game& g, Vec3 c, int zone, float feet) {
   const float top = level_stand_top(&g.L, cx, cz);
   if (top > feet + PL_STEP + 0.01f) return false;
   if (!level_body_ok(&g.L, c.x, c.z, top, PL_R, PL_STEP, BODY_WALK)) return false;
-  if (g.boss.alive && dist2d(c, g.boss.pos) < boss_r(g) + PL_R + 0.2f) return false;
+  if (g.boss.alive && !g.boss.under && dist2d(c, g.boss.pos) < boss_r(g) + PL_R + 0.2f) return false;
   return true;
 }
 
@@ -148,7 +148,7 @@ void span_clamp(Game& g, int i, float* nx, float* nz) {
 }
 
 void boss_push(Game& g, float* x, float* z, float r) {
-  if (!g.boss.alive) return;
+  if (!g.boss.alive || g.boss.under) return;      // (0.7) under the ground nobody bumps into it
   const float dx = *x - g.boss.pos.x, dz = *z - g.boss.pos.z, d = sqrtf(dx * dx + dz * dz), min = boss_r(g) + r;
   if (d >= min) return;
   if (d < 1e-4f) { *z += min; return; }
@@ -307,7 +307,7 @@ void special(Game& g, int i, float yaw) {
         const float a = yaw + 0.2f * (float)k, d = dist * (1.0f - 0.08f * fabsf((float)k));
         Vec3 dest = p.pos + dir_yaw(a) * d;
         dest.y = level_ground(&g.L, dest.x, dest.z, 9.0f, 0.0f);
-        const float T = 0.62f + 0.05f * fabsf((float)k);
+        const float T = lob_time(g, 0.62f + 0.05f * fabsf((float)k));     // (0.7) as high on every planet
         const Vec3 vel = v3((dest.x - start.x) / T, (dest.y - start.y + 0.5f * grav(g) * T * T) / T, (dest.z - start.z) / T);
         Shot* s = shot_new(g, SK_LAVA, i, start, vel);
         if (!s) break;
@@ -371,7 +371,7 @@ void update_blizzard(Game& g, int i) {
   if (p.blizzard_t % 6 == 0) {
     for (int k = 0; k < MAX_MONSTERS; ++k) {
       Monster& m = g.mo[k];
-      if (!m.alive || m.rise > 0 || dist2d(m.pos, p.pos) > R + monster_r(m)) continue;
+      if (!m.alive || m.rise > 0 || m.under || dist2d(m.pos, p.pos) > R + monster_r(m)) continue;
       damage_monster(g, k, dmg, i, v3(0, 0, 0), 0.0f, false);
       if (m.alive) {
         m.slow_t = 20;
@@ -379,7 +379,7 @@ void update_blizzard(Game& g, int i) {
         card_elem_hit(g, k, i, EL_SNOW);       // VAPORE on burning monsters
       }
     }
-    if (g.boss.alive && dist2d(g.boss.pos, p.pos) < R + boss_r(g)) damage_boss(g, dmg, i, false);
+    if (g.boss.alive && !g.boss.under && dist2d(g.boss.pos, p.pos) < R + boss_r(g)) damage_boss(g, dmg, i, false);
     const ZoneDef& zd = g.L.zones[g.zone];       // (0.6) and the targets of the zone's task
     for (int k = 0; k < zd.ntargets; ++k) {
       const DynCell& dc = g.L.dyn[zd.target[k]];
@@ -501,14 +501,14 @@ void heal_player(Game& g, int i, float amount) {
 
 static void player_down(Game& g, int i, bool pit);
 
-void hurt_player(Game& g, int i, float dmg, Vec3 from, float knock) {
+bool hurt_player(Game& g, int i, float dmg, Vec3 from, float knock) {
   Player& p = g.pl[i];
-  if (!p.active || !p.alive || p.invuln > 0 || p.leap_n > 0) return;
+  if (!p.active || !p.alive || p.invuln > 0 || p.leap_n > 0) return false;
   if (p.pw_t[PW_INVINCIBLE] > 0) {     // INVINCIBILE (crate power-up): the hit bounces off, no damage nor knockback
     if (((g.tick + (unsigned)i) & 7u) == 0u) burst(g, player_chest(p), 5, PC_GOLD, 2.5f);   // sparks, not on every hit
-    return;
+    return false;
   }
-  if (card_shield_hit(g, i)) return;      // SCUDO: this hit is stopped completely
+  if (card_shield_hit(g, i)) return false;   // SCUDO: this hit is stopped completely
   p.hp -= dmg;
   p.hurt = 10;
   p.reveal = 60;
@@ -522,24 +522,42 @@ void hurt_player(Game& g, int i, float dmg, Vec3 from, float knock) {
   add_float(g, v3(p.pos.x + 0.5f, p.pos.y + PL_H + 1.4f, p.pos.z), 0xFF5A4A, 100 + i, (int)(dmg + 0.5f), '-');
   if (p.hp > 0.0f) {
     ev_sound(g, SND_HURT, p.pos);
-    return;
+    return true;
   }
   player_down(g, i, false);
+  return true;
+}
+
+void player_launch(Game& g, int i, float height, float vx, float vz) {
+  Player& p = g.pl[i];
+  if (!p.active || !p.alive || p.leap_n > 0 || !p.grounded || height <= 0.0f) return;
+  // As the trampoline: no jump cut while launched (tramp_t > 0), carried along (tvx, tvz) until
+  // landing (then tramp_t goes negative for a while, as after a trampoline).
+  p.vy = sqrtf(2.0f * grav(g) * height);
+  p.grounded = false;
+  p.tvx = vx;
+  p.tvz = vz;
+  p.tramp_t = 1;
+  p.sq_v += 4.0f;
 }
 
 // Fell into the cenote (0.5.1): water splashes and then the same as going down (lives, respawn
 // next to a teammate, everyone down, messages), even if they were invulnerable or had the SCUDO.
-// While down they sink slowly (player_update) and disappear under the water of the pit.
+// While down they sink slowly (player_update) and disappear under the water of the pit. (0.7) Into a
+// dry pit (a crevasse of the Moon) dust instead of water, the style's sound, word and message
+// (MapStyleDef::pit_*).
 static void player_fall(Game& g, int i) {
   Player& p = g.pl[i];
+  const MapStyleDef& st = map_style(g.L.style);
   for (int k = 0; k < 10; ++k) {
     const float a = D_TWO_PI * (float)k / 10.0f;
-    puff(g, p.pos + v3(0.0f, -0.6f, 0.0f), PK_PUFF, PC_WHITE, v3(d_cos(a) * 1.6f, 3.2f + 0.3f * (float)(k & 1), d_sin(a) * 1.6f), 0.7f, 26);
+    if (st.pit_water) puff(g, p.pos + v3(0.0f, -0.6f, 0.0f), PK_PUFF, PC_WHITE, v3(d_cos(a) * 1.6f, 3.2f + 0.3f * (float)(k & 1), d_sin(a) * 1.6f), 0.7f, 26);
+    else puff(g, p.pos + v3(0.0f, -0.3f, 0.0f), PK_PUFF, st.pit_dust, v3(d_cos(a) * 1.2f, 2.2f + 0.3f * (float)(k & 1), d_sin(a) * 1.2f), 0.9f, 32);
   }
-  burst(g, p.pos + v3(0.0f, -0.4f, 0.0f), 8, PC_SNOW, 3.0f);
-  add_float_text(g, v3(p.pos.x, 1.6f, p.pos.z), 0xBFEFFF, N_("SPLASH!"));
-  ev_sound(g, SND_SPLASH, p.pos);   // the plop in the water comes after 0.75 s (no SND_DOWN on top)
-  plat_log("giocatore %d caduto nel cenote", i + 1);
+  burst(g, p.pos + v3(0.0f, -0.4f, 0.0f), 8, st.pit_water ? (int)PC_SNOW : (int)PC_BASALT, 3.0f);
+  add_float_text(g, v3(p.pos.x, 1.6f, p.pos.z), 0xBFEFFF, st.pit_word);
+  ev_sound(g, st.pit_sound, p.pos);   // the cenote: the plop in the water comes after 0.75 s (no SND_DOWN on top)
+  plat_log("giocatore %d caduto nel %s", i + 1, st.pit_water ? "cenote" : "crepaccio");
   p.hp = 0.0f;
   p.kx = p.kz = p.vx = p.vz = 0.0f;
   player_down(g, i, true);
@@ -568,11 +586,11 @@ static void player_down(Game& g, int i, bool pit) {
   if (count_active(g) < 2) return;       // alone: zone replayed or map restarted (game.cpp)
   char big[160], small[224];
   if (p.out) {
-    snprintf(big, sizeof(big), pit ? tr("G%d È CADUTO NEL CENOTE!") : tr("G%d SENZA VITE!"), i + 1);
+    snprintf(big, sizeof(big), pit ? tr(map_style(g.L.style).pit_fall) : tr("G%d SENZA VITE!"), i + 1);
     snprintf(small, sizeof(small), "%s", pit ? tr("senza vite: resta fuori fino alla fine") : tr("resta fuori fino alla fine della mappa"));
     plat_log("giocatore %d senza vite: resta fuori fino alla fine della mappa (o finche' non ricomincia)", i + 1);
   } else {
-    snprintf(big, sizeof(big), pit ? tr("G%d È CADUTO NEL CENOTE!") : tr("G%d A TERRA!"), i + 1);
+    snprintf(big, sizeof(big), pit ? tr(map_style(g.L.style).pit_fall) : tr("G%d A TERRA!"), i + 1);
     if (p.lives == 1) snprintf(small, sizeof(small), "%s", tr("resta 1 vita: rientra tra 5 secondi"));
     else snprintf(small, sizeof(small), tr("restano %d vite: rientra tra 5 secondi"), p.lives);
   }

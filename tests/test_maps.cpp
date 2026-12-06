@@ -112,7 +112,7 @@ static bool static_ok(const Level* L, char* why, int n) {
         const int nx = x + D[d][0], nz = z + D[d][1];
         if (cell_zone(L, nx, nz) != k || seen[nz][nx]) continue;
         const int c = L->cell[nz][nx];
-        if (c == C_WATER || c == C_PIT) continue;
+        if (c == C_WATER || c == C_PIT || c == C_DEN) continue;     // (0.7) the dens 'V' like the water
         seen[nz][nx] = 1;
         q[qn][0] = (int16_t)nx;
         q[qn][1] = (int16_t)nz;
@@ -122,7 +122,7 @@ static bool static_ok(const Level* L, char* why, int n) {
     for (int cz = 0; cz < L->H; ++cz)
       for (int cx = 0; cx < L->W; ++cx) {
         const int c = L->cell[cz][cx];
-        if (L->zone[cz][cx] == k && c != C_WATER && c != C_PIT && !seen[cz][cx]) {
+        if (L->zone[cz][cx] == k && c != C_WATER && c != C_PIT && c != C_DEN && !seen[cz][cx]) {
           snprintf(why, n, "zona %d: casella %d,%d non si raggiunge a piedi", k + 1, cx, cz);
           return false;
         }
@@ -259,7 +259,7 @@ struct Fuzz {
 // Is the cell a "hard" obstacle for someone walking (whatever the height of the feet)?
 static bool hard_block(const Level* L, int cx, int cz) {
   const int c = cell_type(L, cx, cz);
-  if (c == C_VOID || c == C_WALL || c == C_TREE || c == C_ROCK || c == C_WATER) return true;
+  if (c == C_VOID || c == C_WALL || c == C_TREE || c == C_ROCK || c == C_WATER || c == C_DEN) return true;   // (0.7) the dens 'V' like the water
   if (c == C_GATE) {
     const int gi = L->gate_at[cz][cx];
     return gi < 0 || L->gates[gi].open <= 0.0f;     // fully closed (while it moves, the pushes resolve it)

@@ -47,7 +47,8 @@ enum { BOT_MONSTER = 0, BOT_ELITE, BOT_BOSS, BOT_TARGET };
 
 // Target: the nearest monster (or the boss), with the distance. rad: how much bigger than its kind
 // it is (0.6: the mini-bosses; 0 for the others). keep: under this distance the bots back off from
-// it (MonDef::bot_keep; 0: only at the distance that suits their weapon).
+// it (MonDef::bot_keep; 0: only at the distance that suits their weapon). (0.7) Not those under the
+// ground (Monster::under, Boss::under): nothing reaches them.
 bool nearest_target(Game& g, const Player& p, Vec3* where, float* dist, int* what, float* rad, float* keep) {
   float bd = 1e30f;
   bool found = false;
@@ -55,7 +56,7 @@ bool nearest_target(Game& g, const Player& p, Vec3* where, float* dist, int* wha
   *keep = 0.0f;
   for (int k = 0; k < MAX_MONSTERS; ++k) {
     const Monster& m = g.mo[k];
-    if (!m.alive || m.rise > 0 || m.flee > 0) continue;
+    if (!m.alive || m.rise > 0 || m.flee > 0 || m.under) continue;
     const float d = dist2d(m.pos, p.pos);
     if (d < bd) {
       bd = d;
@@ -66,7 +67,7 @@ bool nearest_target(Game& g, const Player& p, Vec3* where, float* dist, int* wha
       found = true;
     }
   }
-  if (g.boss.alive) {
+  if (g.boss.alive && !g.boss.under) {
     const float d = dist2d(g.boss.pos, p.pos) - boss_r(g);
     if (d < bd) { bd = d; *where = g.boss.pos + v3(0, 1.5f, 0); *what = BOT_BOSS; *keep = 0.0f; found = true; }
   }
@@ -74,12 +75,26 @@ bool nearest_target(Game& g, const Player& p, Vec3* where, float* dist, int* wha
   return found;
 }
 
+// (0.7) Is the front of a shock wave that has not hit hero i yet coming under them within the next
+// WAVE_LEAD frames (seen with the bots' delay, like the other marks)?
+const int WAVE_LEAD = 9;
+bool wave_coming(Game& g, const Player& p, int i) {
+  for (int k = 0; k < MAX_MARKERS; ++k) {
+    const Marker& m = g.mk[k];
+    if (!m.alive || m.kind != MK_WAVE || m.t < g.session.bot_lag || ((m.hitmask >> i) & 1u)) continue;
+    const float front = wave_front(m), speed = m.r / (float)(m.life > 0 ? m.life : 1), d = dist2d(p.pos, m.pos);
+    if (d + PL_R < front || d - PL_R > m.r) continue;              // already passed, or it ends before them
+    if (d - PL_R - front <= speed * (float)WAVE_LEAD) return true;
+  }
+  return false;
+}
+
 int monsters_near(Game& g, Vec3 p, float r) {
   int n = 0;
   for (int k = 0; k < MAX_MONSTERS; ++k)
-    if (g.mo[k].alive && g.mo[k].rise == 0 && g.mo[k].flee == 0 && dist2d(g.mo[k].pos, p) < r)
+    if (g.mo[k].alive && g.mo[k].rise == 0 && g.mo[k].flee == 0 && !g.mo[k].under && dist2d(g.mo[k].pos, p) < r)
       n += g.mo[k].elite ? 3 : MONS[g.mo[k].type].threat;      // a big one counts for two (MonDef::threat)
-  if (g.boss.alive && dist2d(g.boss.pos, p) < r + boss_r(g)) n += 3;
+  if (g.boss.alive && !g.boss.under && dist2d(g.boss.pos, p) < r + boss_r(g)) n += 3;
   return n;
 }
 
@@ -316,7 +331,7 @@ void bot_one(Game& g, int i, Pad& pad) {
     } else if (nearest_item(g, p, IT_POWER, 7.0f, &it) && (!have || td > 3.5f)) {   // crate power-ups (0.5.4)
       goal = it;
       have_goal = true;
-    } else if (g.boss.alive && dist2d(g.boss.pos, p.pos) < 16.0f) {
+    } else if (g.boss.alive && !g.boss.under && dist2d(g.boss.pos, p.pos) < 16.0f) {
       boss_orbit(g, p, b, i, range, &mx, &mz);   // gladiator: circle around him shooting (monsters get hit anyway)
     } else if (task == TASK_SCORTA && (!have || td > 5.0f || dcart > 3.0f)) {
       goal = cart;
@@ -439,6 +454,9 @@ void bot_one(Game& g, int i, Pad& pad) {
       if (sl > 1e-4f) { mx = sx / sl; mz = sz / sl; }
     }
     if (jumpy && p.grounded && b.jump_t == 0) b.jump_t = 14;
+    // (0.7) A shock wave (MK_WAVE) about to pass under them: a jump, a few frames before its front
+    // arrives (it hurts only who is on the ground).
+    if (p.grounded && b.jump_t == 0 && wave_coming(g, p, i)) b.jump_t = 14;
     if (b.jump_t > 0) {
       b.jump_t--;
       if (b.jump_t > 0) pad.btn |= 1u << PAD_R2;

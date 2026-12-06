@@ -253,10 +253,12 @@ TEST_CASE("2) esperienza della squadra: mostri (non quelli chiamati), boss, mapp
   open_game(save_dir("due"));
   fresh(0, 1, "0");
   const Vec3 at = g.pl[0].pos + v3(0, 0, -4.0f);
-  static const int WANT[MO_NTYPES] = { 7, 5, 2, 28 };
+  // The Earth's four monsters (MO_SCORPIONE..MO_GUERRIERO; those of the other planets have their own tests).
+  const int NT = MO_GUERRIERO + 1;
+  static const int WANT[NT] = { 7, 5, 2, 28 };
   bool ok = g.xp_run == 0;
   int total = 0;
-  for (int type = 0; type < MO_NTYPES; ++type) {
+  for (int type = 0; type < NT; ++type) {
     const int before = g.xp_run;
     const int k = monster_at(type, at);
     defeat(k);
@@ -265,8 +267,8 @@ TEST_CASE("2) esperienza della squadra: mostri (non quelli chiamati), boss, mapp
   }
   snprintf(buf, sizeof(buf), "scorpione, arciere, scarabeo e guerriero sconfitti: %d punti nel contatore del tentativo", g.xp_run);
   EXPECT(ok && g.xp_run == total, buf);
-  for (int type = 0; type < MO_NTYPES; ++type) defeat(monster_at(type, at, true));
-  EXPECT(g.xp_run == total && g.kills == 2 * MO_NTYPES, "i mostri chiamati da un boss (summoned) non danno esperienza");
+  for (int type = 0; type < NT; ++type) defeat(monster_at(type, at, true));
+  EXPECT(g.xp_run == total && g.kills == 2 * NT, "i mostri chiamati da un boss (summoned) non danno esperienza");
   // A monster only hurt gives nothing; the experience does not depend on the round of the planet.
   const int k = monster_at(MO_GUERRIERO, at);
   damage_monster(g, k, 10.0f, 0, v3(0, 0, 0), 0.0f, false);
@@ -1160,9 +1162,11 @@ static int drops_of(int type, Vec3 pos, int n, bool summoned, int* kinds, uint64
 
 TEST_CASE("14) bonus dai mostri: quanto spesso, quali, sempre uguali con lo stesso numero di partenza") {
   open_game(save_dir("quattordici"));
-  static const float WANT[MO_NTYPES] = { 5.0f, 5.0f, 2.0f, 12.0f };
-  static const float TOL[MO_NTYPES] = { 1.2f, 1.2f, 0.8f, 1.8f };
-  static const char* const NAMES[MO_NTYPES] = { "scorpione", "arciere", "scarabeo", "guerriero" };
+  // The Earth's four monsters (MO_SCORPIONE..MO_GUERRIERO).
+  const int NT = MO_GUERRIERO + 1;
+  static const float WANT[NT] = { 5.0f, 5.0f, 2.0f, 12.0f };
+  static const float TOL[NT] = { 1.2f, 1.2f, 0.8f, 1.8f };
+  static const char* const NAMES[NT] = { "scorpione", "arciere", "scarabeo", "guerriero" };
   const int N = 4000;
   uint64_t trace[3] = { 0, 0, 0 };
   int got[3][MO_NTYPES], kinds[NPOWERS] = { 0, 0, 0, 0 };
@@ -1171,12 +1175,12 @@ TEST_CASE("14) bonus dai mostri: quanto spesso, quali, sempre uguali con lo stes
     g.rng = run == 2 ? 0xC0FFEE11u : 0x12345678u;
     const Vec3 at = g.pl[0].pos + v3(0, 0, -4.0f);
     trace[run] = 1469598103934665603ull;
-    for (int type = 0; type < MO_NTYPES; ++type) got[run][type] = drops_of(type, at, N, false, run == 0 ? kinds : NULL, &trace[run]);
+    for (int type = 0; type < NT; ++type) got[run][type] = drops_of(type, at, N, false, run == 0 ? kinds : NULL, &trace[run]);
   }
   bool ok = MONS[MO_SCORPIONE].drop_pct == 5 && MONS[MO_ARCIERE].drop_pct == 5 && MONS[MO_SCARABEO].drop_pct == 2 &&
             MONS[MO_GUERRIERO].drop_pct == 12;
   int total = 0;
-  for (int type = 0; type < MO_NTYPES; ++type) {
+  for (int type = 0; type < NT; ++type) {
     const float pct = 100.0f * (float)got[0][type] / (float)N;
     ok &= fabsf(pct - WANT[type]) <= TOL[type];
     total += got[0][type];
@@ -1191,7 +1195,7 @@ TEST_CASE("14) bonus dai mostri: quanto spesso, quali, sempre uguali con lo stes
              fabsf(share[PW_INVINCIBLE] - 20.0f) < 5.0f,
          buf);
   bool same = trace[0] == trace[1], other = trace[0] != trace[2];
-  for (int type = 0; type < MO_NTYPES; ++type) same &= got[0][type] == got[1][type];
+  for (int type = 0; type < NT; ++type) same &= got[0][type] == got[1][type];
   EXPECT(same && other, "stesso numero di partenza: gli stessi bonus dagli stessi mostri; un altro numero: altri");
   // The monsters called in by a boss leave nothing (and draw no number).
   fresh(0, 1, "0");

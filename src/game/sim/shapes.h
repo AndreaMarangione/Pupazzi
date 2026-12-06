@@ -11,10 +11,13 @@ extern const uint32_t PW_RGB[4];       // power-up colors: light blue (VELOCITA'
 
 // Particle colors (0..3 = player colors). Since 0.5: spit (greenish white), scorpion armor (amber,
 // since 0.5.1), clay of the warriors and of the archers, scarab, wool (cream white), sand, stone,
-// bronze, moon crystals, shotgun energy, sulfur.
+// bronze, moon crystals, shotgun energy, sulfur. Since 0.7, the Moon: regolith (the pale grey dust of
+// the ground), basalt (dark grey rock: stones, golems), chitin (the violet of fleas and worm), alien
+// glow (antennas, the crystals of the hidden side).
 enum { PC_WHITE = 4, PC_GOLD, PC_GREEN, PC_GREY, PC_WOOD, PC_STRAW, PC_SNOW, PC_FIRE, PC_DARK, PC_LEAF,
        PC_RED, PC_EARTH, PC_SPIT, PC_SCORPION, PC_CLAY, PC_SCARAB,
-       PC_WOOL, PC_SAND, PC_STONE, PC_BRONZE, PC_MOON, PC_ENERGY, PC_SULFUR, NPCOL };
+       PC_WOOL, PC_SAND, PC_STONE, PC_BRONZE, PC_MOON, PC_ENERGY, PC_SULFUR,
+       PC_REGOLITH, PC_BASALT, PC_CHITIN, PC_ALIEN, NPCOL };
 
 // Terracotta archer. Where the arrow starts from (coordinates of the kneeling archer: the center
 // of the nocked arrow at full draw, next to the bow hand).

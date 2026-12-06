@@ -27,15 +27,24 @@ menu_ja|700|PUPAZZI_LINGUA=ja|$MENU,0:ly=-1@480-690
 intera_m1|11000|PUPAZZI_BOT=2 PUPAZZI_GIOCATORI=2 PUPAZZI_MAPPA=1||livelli
 intera_m2|12500|PUPAZZI_BOT=2 PUPAZZI_GIOCATORI=2 PUPAZZI_MAPPA=2||livelli
 intera_m3|10500|PUPAZZI_BOT=4 PUPAZZI_GIOCATORI=4 PUPAZZI_MAPPA=3||livelli
+luna_bot2|3000|PUPAZZI_BOT=2 PUPAZZI_GIOCATORI=2 PUPAZZI_MAPPA=5||luna
+luna_boss4|2500|PUPAZZI_BOT=4 PUPAZZI_GIOCATORI=4 PUPAZZI_MAPPA=8||luna
 SCN
 }
 # The "intera" ones (0.6) play a whole map: the task of zone 2, the mini-boss, the end of the map
 # with the experience, and they start from a save with heroes of different levels (5th field).
+# The "luna" ones (0.7): the first map of the Moon and the worm's arena (maps 5 and 8), from a save
+# where the gladiator has been beaten and the Moon is open.
 
 # Saves a scenario starts from: salva_NAME DIR writes them before the run.
 salva_livelli() {   # Astro level 4, Mochi 6, Marzio 3, Zolfo 10: level cards and multipliers in play
   printf '# Pupazzi: impostazioni.\nversione=1\nsalvataggi=1\n' > "$1/pupazzi.sav"
   printf '# Pupazzi: partita.\nversione=1\nnome=LIVELLI\nmappe.terra=4\ngiro.terra=1\nesperienza.astro=1000\nesperienza.mochi=2100\nesperienza.marzio=600\nesperienza.zolfo=5400\n' > "$1/partita1.sav"
+}
+
+salva_luna() {      # the Earth done (its boss beaten), the Moon open with all its maps
+  printf '# Pupazzi: impostazioni.\nversione=1\nsalvataggi=1\n' > "$1/pupazzi.sav"
+  printf '# Pupazzi: partita.\nversione=1\nnome=LUNA\nmappe.terra=4\nmappe.luna=4\ngiro.terra=1\n' > "$1/partita1.sav"
 }
 
 # gira DIR "RUNNER" CORE FRAMES "ENV" "IN" [host options...]: one run with a clean environment (with

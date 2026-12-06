@@ -20,6 +20,9 @@ struct WorldDef {
   const char* word;        // "mondo:" line of the map files
   const char* name;        // in capitals, for the menus and the log (N_)
   float gravity;           // m/s^2: jumps, lobbed shots, bombs, particles (grav() in game_int.h)
+  // (0.7) What is special on the planet, in a few words (N_; "": nothing): the small line of the big
+  // message at the start of its maps (not of the arena), in place of "pronti... via!".
+  const char* hint;
 };
 extern const WorldDef WORLDS[NWORLDS];
 int world_by_word(const char* s);          // WORLD_* of that word, -1 if there is none
@@ -43,10 +46,25 @@ struct MapStyleDef {
   // The task "abbatti" is announced naming its targets as they are in this style (cursed obelisks,
   // totems...): big line and small line (N_).
   const char* targets_come[2];
+  // (0.7) The escort of the task "scorta" as it is in this style (the cart, the rover): its
+  // announcement and the message when it arrives (with monsters still around), big line and small
+  // line (N_). Its label in the HUD and its look are the view's (StyleInfo, Style::escort).
+  const char* escort_come[2];
+  const char* escort_done[2];
+  // (0.7) The pits 'O' of this style: the cenote has water at the bottom (whoever falls in splashes),
+  // a crevasse is dry (dust of colour pit_dust, PC_*). The sound (SoundId), the word that rises
+  // where one falls in and the big line of the message (with "%d", the player: N_).
+  bool pit_water;
+  uint8_t pit_dust;
+  int pit_sound;
+  const char* pit_word;
+  const char* pit_fall;
 };
 extern const MapStyleDef MAP_STYLES[NSTYLES];
 int style_by_word(const char* s);          // STYLE_* of that word, -1 if there is none
 int style_default(int world, bool arena);  // without a "stile:" line (a planet with no styles yet: those of the Earth)
+// The row of style s (STYLE_*; out of range the first one).
+static inline const MapStyleDef& map_style(int s) { return MAP_STYLES[s >= 0 && s < NSTYLES ? s : 0]; }
 
 // --- monsters ---------------------------------------------------------------------------------
 
@@ -100,6 +118,8 @@ struct BossDef {
   float r, h;              // body: radius, and up to which height the shots find it
   float hp;                // health alone in round 1 (times 0.5 + 0.5 per player, times the round)
   // It enters its arena: g.boss is cleared and already has type, alive and health (boss_start).
+  // (0.7) While Boss::under is set it is under the ground: shots, bombs and specials pass, nobody
+  // bumps into it, the bots and the rockets leave it alone (as with Monster::under).
   void (*start)(Game& g);
   void (*update)(Game& g);                          // every step of the game in its map, also after its defeat
   bool (*force_act)(Game& g, int act);              // tests: it starts that action of its own at once (false: it cannot)

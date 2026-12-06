@@ -53,7 +53,9 @@ void announce(Game& g) {
       say_text(g, style_of(g).targets_come[0], style_of(g).targets_come[1], TASK_RGB, TASK_MSG_FRAMES);
       break;
     case TASK_RESISTI: say(g, TM_HOLD, TASK_RGB, TASK_MSG_FRAMES, zd.task_secs); break;
-    case TASK_SCORTA: say(g, TM_ESCORT, TASK_RGB, TASK_MSG_FRAMES); break;
+    case TASK_SCORTA:                      // (0.7) the cart, the rover: as it is in this style
+      say_text(g, style_of(g).escort_come[0], style_of(g).escort_come[1], TASK_RGB, TASK_MSG_FRAMES);
+      break;
     default: return;
   }
   ev_sound_ui(g, SND_TASK);
@@ -132,7 +134,7 @@ void countdown_over(Game& g) {
   for (int i = 0; i < MAX_SHOTS; ++i)
     if (g.sh[i].alive && g.sh[i].owner < 0) g.sh[i].alive = false;
   for (int i = 0; i < MAX_MARKERS; ++i)
-    if (g.mk[i].alive && g.mk[i].kind == MK_LOB) g.mk[i].alive = false;
+    if (g.mk[i].alive && (g.mk[i].kind == MK_LOB || g.mk[i].kind == MK_WAVE)) g.mk[i].alive = false;
   plat_log("mappa %d, zona %d: tempo finito, scappano %d mostri (fotogramma %u)", g.map_idx + 1, g.zone + 1, n, g.tick);
 }
 
@@ -163,7 +165,7 @@ void cart_update(Game& g) {
   Vec3 c = level_track_point(&g.L, g.zone, g.cart_s, &dir);
   bool hero = false, blocked = false;
   for (int i = 0; i < MAX_PLAYERS; ++i) hero |= g.pl[i].active && g.pl[i].alive && dist2d(g.pl[i].pos, c) <= CART_HERO_R;
-  for (int k = 0; k < MAX_MONSTERS; ++k) blocked |= g.mo[k].alive && dist2d(g.mo[k].pos, c) <= CART_BLOCK_R;
+  for (int k = 0; k < MAX_MONSTERS; ++k) blocked |= g.mo[k].alive && !g.mo[k].under && dist2d(g.mo[k].pos, c) <= CART_BLOCK_R;   // (0.7) not those under the ground
   g.cart_why = blocked ? CART_BLOCKED : (hero ? CART_MOVES : CART_ALONE);
   if (g.cart_why == CART_MOVES) {
     g.cart_s += CART_SPEED * DT;
@@ -177,7 +179,7 @@ void cart_update(Game& g) {
       burst(g, c + v3(0.0f, 1.2f, 0.0f), 16, PC_GOLD, 4.0f);
       add_float_text(g, v3(c.x, 2.2f, c.z), 0xFFE14D, N_("ARRIVATO!"));
       ev_sound(g, SND_CART_ARRIVED, c);
-      if (count_monsters(g) > 0) say(g, TM_CART, 0x7CF29A, 120);
+      if (count_monsters(g) > 0) say_text(g, style_of(g).escort_done[0], style_of(g).escort_done[1], 0x7CF29A, 120);
       plat_log("mappa %d, zona %d: il carro e' arrivato (fotogramma %u)", g.map_idx + 1, g.zone + 1, g.tick);
     }
     c = level_track_point(&g.L, g.zone, g.cart_s, &dir);
@@ -197,9 +199,7 @@ void miniboss_announce(Game& g) {
 
 const char* const TASK_MSG[TM_COUNT][2] = {
   { N_("RESISTETE!"), N_("tenete duro per %d secondi") },
-  { N_("SCORTATE IL CARRO!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
   { N_("TUTTI ABBATTUTI!"), N_("ora i mostri rimasti") },
-  { N_("IL CARRO È ARRIVATO!"), N_("ora i mostri rimasti") },
 };
 
 void tasks_reset(Game& g) {
@@ -391,7 +391,7 @@ void task_miniboss_down(Game& g, int k, int owner) {
     }
   for (int i = 0; i < MAX_MARKERS; ++i) {
     Marker& mk = g.mk[i];
-    if (mk.alive && (mk.kind == MK_LOB || mk.kind == MK_SWEEP || mk.kind == MK_LANE)) mk.alive = false;
+    if (mk.alive && (mk.kind == MK_LOB || mk.kind == MK_SWEEP || mk.kind == MK_LANE || mk.kind == MK_WAVE)) mk.alive = false;
   }
   const Vec3 c = monster_center(m);
   burst(g, c, 30, PC_GOLD, 6.5f);

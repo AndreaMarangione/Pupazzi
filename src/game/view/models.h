@@ -51,6 +51,10 @@ struct Models {
   Mesh ring[4], ring_big[4];
   Mesh aim_dash[4], aim_ring[4];
   Mesh mark_lob, mark_fill, mark_crack, mark_crack_glow, rock_spikes, mark_rise, mark_blast;
+  // (0.7) Shock wave (MK_WAVE): one piece of its front (1 long along X, the tangent; 1 wide along Z, across
+  // the front; raised a little, bright and unlit: the drawing puts the pieces around the circle) and the
+  // thin ring where it ends (radius 1: it is scaled).
+  Mesh mark_wave, mark_wave_edge;
   // Gladiator's marks (0.5.1). Sweep sector: radius 1, towards +Z (edge, fill, flash of the hit).
   // Charge lane towards +Z: fill 2 wide and 1 long and arrows to be scaled, edges 1 long (only the
   // length is scaled), end 2 wide, impact mark where he crashes.

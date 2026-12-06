@@ -12,7 +12,9 @@ Models M;
 const uint32_t PARTICLE_RGB[NPCOL] = { 0xE8463C, 0x3C82E8, 0x3FC04A, 0xF2C230, 0xFFFFFF, 0xFFD23C, 0x4CD964, 0x9A9EA4,
                                        0xB57A45, 0xF0D060, 0xEAF6FF, 0xFF7A1F, 0x2A2630, 0x5DBF4F, 0xE04040, 0x8A6A4A,
                                        0xD5EFA2, 0xE8892A, 0xC67C4E, 0x22B8A0, 0xF7EED9, 0xE6C68A, 0xA89A88, 0xD9A040,
-                                       0xD9CBFF, 0x6FEAFF, 0xFFF07A };
+                                       0xD9CBFF, 0x6FEAFF, 0xFFF07A,
+                                       // (0.7) the Moon: regolith dust, basalt, the fleas' chitin, alien green
+                                       0xC9C3B6, 0x5E6270, 0xC08AC8, 0x9AF5D8 };
 
 uint32_t rgb_mix(uint32_t a, uint32_t b, float t) {
   uint32_t o = 0;
@@ -925,6 +927,15 @@ void build_items(void) {
   M.mark_fill = flat_disc(1.0f, 20, 0xC8402A, 0.03f);
   M.mark_rise = flat_ring(0.25f, 0.55f, 12, 0x6A4A2E, 0.025f);
   M.mark_blast = flat_ring(0.9f, 1.0f, 24, 0xFFE07A, 0.05f);
+  // (0.7) Shock wave: orange band with a yellow core, readable on the grey ground of the Moon.
+  begin();
+  unlit(true);
+  bbox(-0.5f, 0.0f, -0.5f, 0.5f, 0.05f, 0.5f, 0.0f, 0xFF7A2A);
+  bbox(-0.5f, 0.05f, -0.22f, 0.5f, 0.08f, 0.22f, 0.0f, 0xFFE66A);
+  unlit(false);
+  skip_outline();
+  M.mark_wave = end();
+  M.mark_wave_edge = flat_ring(0.96f, 1.0f, 40, 0xFF9A3A, 0.03f);
   build_boss_marks();
   // Crack in the ground along Z (the marks of the sword blow are 0.8 m apart: the pieces touch and
   // make a single crack), with the glowing line inside; then the pointed stones.
@@ -1382,6 +1393,7 @@ void models_free(void) {
   Mesh* rest[] = { &M.bullet, &M.rocket, &M.rocket_fire, &M.shard, &M.frost, &M.frost_mist, &M.lava, &M.talisman, &M.talisman_glow,
                    &M.bomb, &M.bomb_spark,
                    &M.mark_lob, &M.mark_fill, &M.mark_crack, &M.mark_crack_glow, &M.rock_spikes, &M.mark_rise, &M.mark_blast,
+                   &M.mark_wave, &M.mark_wave_edge,
                    &M.mark_sector, &M.mark_sector_fill, &M.mark_sector_hit, &M.mark_swoosh, &M.mark_lane_fill, &M.mark_lane_edge,
                    &M.mark_lane_end, &M.mark_chevron, &M.mark_impact,
                    &M.blast, &M.muzzle, &M.alert, &M.snow_ring, &M.stars, &M.smoke,

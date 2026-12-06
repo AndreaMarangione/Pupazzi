@@ -125,12 +125,12 @@ int drops_count(const Game& g) {
 
 void drops_clear(Game& g) { memset(g.drop, 0, sizeof(g.drop)); }
 
-// A power-up can lie only where a hero can walk: not on water, not over a cenote, not inside an obstacle.
+// A power-up can lie only where a hero can walk: not on water, not over a cenote or a den, not inside an obstacle.
 static bool drop_spot_ok(Game& g, Vec3 pos) {
   int cx, cz;
   if (!level_cell(&g.L, pos.x, pos.z, &cx, &cz)) return false;
   const int c = g.L.cell[cz][cx];
-  if (c == C_VOID || c == C_WATER || c == C_PIT) return false;
+  if (c == C_VOID || c == C_WATER || c == C_PIT || c == C_DEN) return false;
   return !level_blocks(&g.L, cx, cz, 0.0f, PL_STEP, BODY_WALK);
 }
 

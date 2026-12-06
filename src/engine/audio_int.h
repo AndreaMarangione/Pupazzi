@@ -152,3 +152,4 @@ struct SoundFile {
 // The content files, called in this order by audio_init (SOUND_FILES in audio.cpp).
 void sounds_comune(SoundFile& f);     // heroes, shots, objects, interface, tasks; instruments; title and victory
 void sounds_terra(SoundFile& f);      // the Earth: monsters, mini-bosses, the Gladiator, its four tunes
+void sounds_luna(SoundFile& f);       // (0.7) the Moon: monsters, mini-bosses, the crater worm, crevasses, its four tunes

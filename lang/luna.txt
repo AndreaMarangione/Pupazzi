@@ -1,0 +1,241 @@
+# Testi della Luna (0.7): nomi delle mappe, dei mini-boss e del verme, messaggi propri delle sue
+# mappe (antenne aliene, rover, crepacci, gravita' bassa). Stesse regole di lang/testi.txt (vedi lassu'
+# le regole e docs/pianeti/suoni_testi.md); i testi comuni a tutti i pianeti restano in testi.txt.
+# Li completa la fetta L4 (docs/pianeti/luna.md): qui ci sono gia' tutti, nelle 7 lingue.
+
+# Mappe della Luna: nomi nel menu delle mappe e messaggio grande all'inizio della mappa (T32).
+@T32
+it Mare della Tranquillità
+en Sea of Tranquility
+es Mar de la Tranquilidad
+pt Mar da Tranquilidade
+zh 静海
+ja 静かの海
+hi शांति सागर
+
+@T32
+it I Crateri
+en The Craters
+es Los Cráteres
+pt As Crateras
+zh 环形山
+ja クレーター
+hi क्रेटर
+
+@T32
+it Il Lato Nascosto
+en The Far Side
+es La Cara Oculta
+pt A Face Oculta
+zh 月球背面
+ja 月の裏側
+hi चाँद का छिपा हिस्सा
+
+@T32
+it La Tana del Verme
+en The Worm's Lair
+es La Guarida del Gusano
+pt O Covil do Verme
+zh 巨虫巢穴
+ja ワームの巣
+hi कीड़े की माँद
+
+# La riga piccola del messaggio grande all'inizio delle mappe della Luna (S15), al posto di
+# "pronti... via!" (non nell'arena del boss).
+it gravità bassa: i salti vanno più in alto
+en low gravity: jumps go higher
+es gravedad baja: los saltos llegan más alto
+pt gravidade baixa: os saltos vão mais alto
+zh 低重力：跳得更高
+ja 低重力：ジャンプがより高くなる
+hi कम गुरुत्व: छलांग और ऊँची जाती है
+
+# Il boss della Luna, il verme dei crateri: sconfitto (T32, con la riga sotto in S15) e la riga sotto
+# i messaggi generici quando cambia fase (SI ARRABBIA!, È FURIOSO! in testi.txt). Come il gladiatore.
+@T32
+it VERME SCONFITTO!
+en WORM DEFEATED!
+es ¡GUSANO DERROTADO!
+pt VERME DERROTADO!
+zh 巨虫被击败！
+ja ワームを倒した！
+hi कीड़ा हार गया!
+
+it la Luna è di nuovo tranquilla
+en the Moon is quiet again
+es la Luna vuelve a estar tranquila
+pt a Lua está de novo tranquila
+zh 月球又恢复了平静
+ja 月に静けさがもどった
+hi चाँद फिर से शांत है
+
+it il verme va più veloce
+en the worm gets faster
+es el gusano va más rápido
+pt o verme fica mais rápido
+zh 巨虫变快了
+ja ワームのスピードが上がった
+hi कीड़ा और तेज़ हो गया
+
+# Caduta in un crepaccio della Luna (T32, come "G%d È CADUTO NEL CENOTE!" in terra.txt) e la scritta
+# che vola dove si cade (B13, come SPLASH!).
+@T32
+it G%d È CADUTO NEL CREPACCIO!
+en P%d FELL INTO THE CREVASSE!
+es ¡J%d CAYÓ EN LA GRIETA!
+pt J%d CAIU NA FENDA!
+zh P%d掉进了裂缝！
+ja %dPがクレバスに落ちた！
+hi P%d दरार में गिर गया!
+
+it GIÙ!
+en DOWN!
+es ¡ABAJO!
+pt LÁ VAI!
+zh 掉下去了！
+ja 落ちた！
+hi नीचे!
+
+# Compito "abbattete" sulla Luna: le antenne aliene (annuncio T32 con la riga sotto in S15; riga del
+# compito in alto, B13).
+@T32
+it ABBATTETE LE ANTENNE!
+en TAKE DOWN THE ANTENNAS!
+es ¡DERRIBA LAS ANTENAS!
+pt DERRUBA AS ANTENAS!
+zh 摧毁天线！
+ja アンテナを壊せ！
+hi एंटेना गिरा दो!
+
+it le antenne aliene chiamano i mostri
+en the alien antennas call the monsters
+es las antenas alienígenas llaman a los monstruos
+pt as antenas alienígenas chamam os monstros
+zh 外星天线会召唤怪物
+ja 宇宙人のアンテナがモンスターを呼ぶ
+hi एलियन एंटेना राक्षसों को बुलाते हैं
+
+it ANTENNE %d/%d
+en ANTENNAS %d/%d
+es ANTENAS %d/%d
+pt ANTENAS %d/%d
+zh 天线 %d/%d
+ja アンテナ %d/%d
+hi एंटेना %d/%d
+
+# Compito "scorta" sulla Luna: il rover (annuncio e arrivo T32, le righe sotto sono in testi.txt;
+# nome nella riga del compito in alto, B13).
+@T32
+it SCORTATE IL ROVER!
+en ESCORT THE ROVER!
+es ¡ESCOLTA EL RÓVER!
+pt ESCOLTA O ROVER!
+zh 护送月球车！
+ja ローバーを守れ！
+hi रोवर की रक्षा करो!
+
+@T32
+it IL ROVER È ARRIVATO!
+en THE ROVER HAS ARRIVED!
+es ¡EL RÓVER HA LLEGADO!
+pt O ROVER CHEGOU!
+zh 月球车到达了！
+ja ローバーがついた！
+hi रोवर पहुँच गया!
+
+it ROVER
+en ROVER
+es RÓVER
+pt ROVER
+zh 月球车
+ja ローバー
+hi रोवर
+
+# Mini-boss della Luna a fine mappa: annuncio (T32, la riga sotto in S15: "battetela" per la pulce e
+# la talpa, "battetelo" per il golem in testi.txt), nome accanto alla barra della vita in alto (B13),
+# sconfitta (T32).
+@T32
+it ARRIVA LA PULCE REGINA!
+en QUEEN FLEA INCOMING!
+es ¡LLEGA LA PULGA REINA!
+pt CHEGA A PULGA RAINHA!
+zh 跳蚤女王来了！
+ja 女王ノミが来る！
+hi रानी पिस्सू आ रही है!
+
+@T32
+it ARRIVA LA TALPA GIGANTE!
+en GIANT MOLE INCOMING!
+es ¡LLEGA EL TOPO GIGANTE!
+pt CHEGA A TOUPEIRA GIGANTE!
+zh 巨型鼹鼠来了！
+ja 巨大モグラが来る！
+hi विशाल छछूंदर आ रहा है!
+
+@T32
+it ARRIVA IL GOLEM ANTICO!
+en THE ANCIENT GOLEM IS COMING!
+es ¡LLEGA EL GÓLEM ANTIGUO!
+pt CHEGA O GOLEM ANTIGO!
+zh 远古魔像来了！
+ja 古代ゴーレムが来る！
+hi प्राचीन गोलेम आ रहा है!
+
+it battetela per finire la mappa
+en beat it to finish the map
+es derrótala para terminar el mapa
+pt derrota-a para acabar o mapa
+zh 打败它才能完成地图
+ja 倒せばマップクリアだ
+hi मैप पूरा करने के लिए इसे हराओ
+
+it PULCE REGINA
+en QUEEN FLEA
+es PULGA REINA
+pt PULGA RAINHA
+zh 跳蚤女王
+ja 女王ノミ
+hi रानी पिस्सू
+
+it TALPA GIGANTE
+en GIANT MOLE
+es TOPO GIGANTE
+pt TOUPEIRA GIGANTE
+zh 巨型鼹鼠
+ja 巨大モグラ
+hi विशाल छछूंदर
+
+it GOLEM ANTICO
+en ANCIENT GOLEM
+es GÓLEM ANTIGUO
+pt GOLEM ANTIGO
+zh 远古魔像
+ja 古代ゴーレム
+hi प्राचीन गोलेम
+
+@T32
+it PULCE REGINA SCONFITTA!
+en QUEEN FLEA DEFEATED!
+es ¡PULGA REINA DERROTADA!
+pt PULGA RAINHA DERROTADA!
+zh 跳蚤女王被击败！
+ja 女王ノミを倒した！
+hi रानी पिस्सू हार गई!
+
+@T32
+it TALPA GIGANTE SCONFITTA!
+en GIANT MOLE DEFEATED!
+es ¡TOPO GIGANTE DERROTADO!
+pt TOUPEIRA GIGANTE DERROTADA!
+zh 巨型鼹鼠被击败！
+ja 巨大モグラを倒した！
+hi विशाल छछूंदर हार गया!
+
+@T32
+it GOLEM ANTICO SCONFITTO!
+en ANCIENT GOLEM DEFEATED!
+es ¡GÓLEM ANTIGUO DERROTADO!
+pt GOLEM ANTIGO DERROTADO!
+zh 远古魔像被击败！
+ja 古代ゴーレムを倒した！
+hi प्राचीन गोलेम हार गया!

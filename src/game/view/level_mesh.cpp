@@ -1,6 +1,6 @@
 // Static geometry of the map in the map's style. The styles (palette, parameters and the hooks for
 // what changes from style to style: trees, ruins, set pieces, gates, moving objects, landscapes) are
-// described in level_look.h and written one file per planet in worlds/*_look.cpp; here is what all
+// described in level_look.h and written one file per planet in worlds/*_styles.cpp; here is what all
 // the styles have in common, with the defaults of the hooks.
 //
 // Ground without a checkerboard: every cell, including those of the surrounding landscape, has a
@@ -20,6 +20,7 @@
 // built here (LevelMeshes::dyn), game_draw.cpp draws them. None of this touches the game state: the
 // variety comes from hash functions of the cells, never from the game's random number generator.
 #include "game/view/level_look.h"
+#include "game/sim/registry.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -1064,6 +1065,37 @@ void track_cell(MeshBuilder* mb, const ZoneDef& zd, int k) {
   }
 }
 
+// (0.7) Default den 'V': a dark hole, a rim of broken ground a little raised around it and a few clods.
+void den_default(MeshBuilder* mb, const Style& S, Vec3 c, float r) {
+  const int SEG = 16;
+  const float ri = r * 0.8f, ro = r * 1.08f;
+  const uint32_t rim = lighten(S.floor, -0.2f), rim_top = lighten(S.floor, -0.08f);
+  Vec3 hole[SEG + 2];
+  hole[0] = v3(c.x, 0.03f, c.z);
+  for (int k = 0; k <= SEG; ++k) {
+    const float a = D_TWO_PI * (float)k / (float)SEG;
+    hole[k + 1] = v3(c.x + d_cos(a) * ri, 0.035f, c.z + d_sin(a) * ri);
+  }
+  unlit(mb, true);
+  fan_f(mb, hole, SEG + 2, v3(0, 1, 0), 0x16121C);
+  unlit(mb, false);
+  for (int k = 0; k < SEG; ++k) {
+    const float a0 = D_TWO_PI * (float)k / (float)SEG, a1 = D_TWO_PI * (float)(k + 1) / (float)SEG;
+    const Vec3 i0 = v3(c.x + d_cos(a0) * ri, 0.07f, c.z + d_sin(a0) * ri), i1 = v3(c.x + d_cos(a1) * ri, 0.07f, c.z + d_sin(a1) * ri);
+    const Vec3 o0 = v3(c.x + d_cos(a0) * ro, 0.015f, c.z + d_sin(a0) * ro), o1 = v3(c.x + d_cos(a1) * ro, 0.015f, c.z + d_sin(a1) * ro);
+    quad_f(mb, i0, o0, o1, i1, v3(0, 1, 0), (k & 1) ? rim : rim_top);
+    const Vec3 d0 = v3(c.x + d_cos(a0) * ri * 0.97f, -0.25f, c.z + d_sin(a0) * ri * 0.97f);
+    const Vec3 d1 = v3(c.x + d_cos(a1) * ri * 0.97f, -0.25f, c.z + d_sin(a1) * ri * 0.97f);
+    quad_f(mb, i0, i1, d1, d0, v3(c.x - i0.x, 0.0f, c.z - i0.z), lighten(rim, -0.25f));   // the inner wall of the hole
+  }
+  const int nc = 3 + (int)(r * 4.0f);
+  for (int k = 0; k < nc; ++k) {
+    const uint32_t h = hash2((int)(c.x * 8.0f), (int)(c.z * 8.0f), 900 + k);
+    const float a = D_TWO_PI * ((float)k + 0.6f * (float)(h & 255u) / 255.0f) / (float)nc, d = ro + 0.12f + 0.25f * (float)((h >> 8) & 255u) / 255.0f;
+    pebble(mb, v3(c.x + d_cos(a) * d, 0.0f, c.z + d_sin(a) * d), 0.9f + 0.6f * (float)((h >> 16) & 255u) / 255.0f, rim);
+  }
+}
+
 void build_cells(MeshBuilder* mb, int cx0, int cz0, int cx1, int cz1) {
   const Level* L = B.L;
   const Style& S = *B.S;
@@ -1097,6 +1129,14 @@ void build_cells(MeshBuilder* mb, int cx0, int cz0, int cx1, int cz1) {
         const int sx = L->zones[z].spawn[i][0], sz = L->zones[z].spawn[i][1];
         if (sx >= cx0 && sx < cx1 && sz >= cz0 && sz < cz1) S.spawn_mark(mb, S, ccenter(sx, sz));
       }
+  // (0.7) The dens 'V' of the worm's arena: each one in the chunk that holds its centre.
+  for (int d = 0; d < L->ndens; ++d) {
+    const Den& dn = L->dens[d];
+    int dcx, dcz;
+    if (!level_cell(L, dn.c.x, dn.c.z, &dcx, &dcz) || dcx < cx0 || dcx >= cx1 || dcz < cz0 || dcz >= cz1) continue;
+    if (S.den) S.den(mb, S, dn.c, dn.r, dn.n);
+    else den_default(mb, S, dn.c, dn.r);
+  }
   // Reeds along the banks: where the noise wants them, on the free cells next to the water.
   if (S.reeds)
     for (int cz = cz0; cz < cz1; ++cz)
@@ -1120,6 +1160,7 @@ void water_glints(MeshBuilder* mb, int i0, int j0, int i1, int j1) {
       const int k = B.key[j][i];
       const bool pit = kkind(k) == TK_PIT;
       if ((kkind(k) != TK_WATER || (k & 3) == 0) && !pit) continue;
+      if (pit && !map_style(B.L->style).pit_water) continue;          // (0.7) a dry crevasse: no glints at the bottom
       if (hf(i, j, 601) > (pit ? 0.35f : 0.22f)) continue;
       const float x = (float)i + 0.2f + 0.6f * hf(i, j, 602) + B.ox, z = (float)j + 0.3f + 0.4f * hf(i, j, 603) + B.oz;
       const float l = 0.18f + 0.16f * hf(i, j, 604), y = (pit ? PIT_WATER_Y : WATER_Y) + 0.012f;
@@ -1408,6 +1449,22 @@ void build_dyn_meshes(void) {
   }
 }
 
+// (0.7) The escort of the task "scorta" when the style has its own (Style::escort), only if a zone of
+// the map has the task; otherwise LevelMeshes::escort stays empty and the Earth's cart is drawn.
+void build_escort(void) {
+  const Style& S = *B.S;
+  if (!S.escort) return;
+  bool any = false;
+  for (int z = 0; z < B.L->nzones; ++z) any |= B.L->zones[z].ntrack > 0;
+  if (!any) return;
+  for (int k = 0; k < ESC_COUNT; ++k) {
+    MeshBuilder mb;
+    mb_init(&mb);
+    S.escort(&mb, S, k);
+    B.out->escort[k] = mb_finish(&mb);
+  }
+}
+
 // --- distant scenery -----------------------------------------------------------------------------
 
 // Ground beyond the extended grid: four large rectangles at the height of the edge, without
@@ -1447,6 +1504,7 @@ void level_meshes_free(LevelMeshes* m) {
   for (int i = 0; i < m->nscenery; ++i) mesh_free(&m->scenery[i]);
   m->nscenery = m->scenery_ground = 0;
   for (int i = 0; i < DM_COUNT; ++i) mesh_free(&m->dyn[i]);
+  for (int i = 0; i < ESC_COUNT; ++i) mesh_free(&m->escort[i]);
   for (int i = 0; i < LV_MAX_GATES; ++i) {
     mesh_free(&m->gate_leaf[i][0]);
     mesh_free(&m->gate_leaf[i][1]);
@@ -1509,6 +1567,7 @@ void level_build_mesh(const Level& level, LevelMeshes* out) {
   out->scenery_ground = out->nscenery;
   build_far_ground();
   build_dyn_meshes();
+  build_escort();
   for (int gi = 0; gi < L->ngates; ++gi) {
     build_gate_leaf(gi, 0);
     build_gate_leaf(gi, 1);
