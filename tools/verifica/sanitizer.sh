@@ -29,7 +29,8 @@ done
 (cd "$T" && mkdir -p build/wav && ./build/native/test_audio build/wav > "$OUT/test_audio.txt" 2>&1); check test_audio "$OUT/test_audio.txt"
 echo "scenari:"
 scenari > "$OUT/scenari.txt"
-while IFS='|' read -r name frames envs in; do
+while IFS='|' read -r name frames envs in sav; do
+  GIRA_SAV=$sav
   # ASan needs its own environment variables: gira() cleans the environment, so pass them in.
   gira "$OUT/$name" "$H" "$C" "$frames" "PUPAZZI_RENDERER=software ASAN_OPTIONS=$ASAN_OPTIONS UBSAN_OPTIONS=$UBSAN_OPTIONS $envs" "$in"
   n=$(traccia "$OUT/$name" | wc -l)

@@ -14,7 +14,8 @@ norm_log() {   # the log without what changes at every run: times, speeds, paths
 case $cmd in
 registra)
   [ -n "$A" ] || { echo "uso: riferimento.sh registra DIR"; exit 2; }
-  scenari | while IFS='|' read -r name frames envs in; do
+  scenari | while IFS='|' read -r name frames envs in sav; do
+    GIRA_SAV=$sav
     for r in sw gl; do
       d="$A/$name.$r"
       if [ $r = sw ]; then gira "$d" "$HOST" "$CORE" "$frames" "PUPAZZI_RENDERER=software $envs" "$in" --hashes --wav "$d/suono.wav"

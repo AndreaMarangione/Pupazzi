@@ -12,7 +12,8 @@ cd "$ROOT" || exit 2
 VARIANTI=${VARIANTI:-clang pc arm32 arm64}
 make -s native tools clang pc console hosts-arm > /dev/null || { echo "ERRORE: build"; exit 2; }
 fail=0
-scenari | while IFS='|' read -r name frames envs in; do
+scenari | while IFS='|' read -r name frames envs in sav; do
+  GIRA_SAV=$sav
   E="PUPAZZI_RENDERER=software PUPAZZI_RES=320 PUPAZZI_HUD=0 $envs"
   gira "$OUT/$name/gcc" "$ROOT/build/native/host" "$ROOT/build/native/pupazzi_libretro.so" "$frames" "$E" "$in"
   traccia "$OUT/$name/gcc" > "$OUT/$name/gcc.tr"

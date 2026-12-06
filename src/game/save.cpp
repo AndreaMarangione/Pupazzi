@@ -117,14 +117,21 @@ int clampi(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
 // Integer with an optional sign and nothing else around it; huge values stop at +-1000000000.
 bool parse_int(const char* s, long* out) {
-  long sign = 1, v = 0;
+  // 32-bit arithmetic on purpose: `long` is 32 bits on the console's 32-bit core and 64 on a PC, and
+  // an absurd number in a damaged file must read the same on both (anything from a billion up reads
+  // as a billion; until 0.6 it overflowed on the console and read as something else).
+  int32_t v = 0;
+  long sign = 1;
   int n = 0;
+  bool big = false;
   if (*s == '-') sign = -1;
   if (*s == '-' || *s == '+') s++;
-  for (; *s >= '0' && *s <= '9'; ++s, ++n)
-    if (v < 1000000000L) v = v * 10 + (*s - '0');
+  for (; *s >= '0' && *s <= '9'; ++s, ++n) {
+    if (v < 100000000) v = v * 10 + (*s - '0');
+    else big = true;
+  }
   if (n == 0 || *s) return false;
-  *out = sign * (v > 1000000000L ? 1000000000L : v);
+  *out = sign * (big ? 1000000000L : (long)v);
   return true;
 }
 

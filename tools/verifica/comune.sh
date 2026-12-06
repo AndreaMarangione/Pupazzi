@@ -4,7 +4,8 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 HOST=${HOST:-$ROOT/build/native/host}
 CORE=${CORE:-$ROOT/build/native/pupazzi_libretro.so}
 
-# Scenario table: name | frames | environment | buttons (--in of tools/host.cpp; empty: none).
+# Scenario table: name | frames | environment | buttons (--in of tools/host.cpp; empty: none) | saves
+# to start from (empty: none).
 # The menu ones go through the real menus with written buttons; the others start straight in a map
 # with automatic players. Keep the names: riferimento.sh compares runs of different versions by name.
 MENU="0:A@30-31,0:START@80-81,0:A@130-131,0:A@180-181,0:A@240-241,0:A@320-321,0:A@420-421,0:A@450-451"
@@ -21,14 +22,27 @@ bot1_lungo|6000|PUPAZZI_BOT=1 PUPAZZI_GIOCATORI=1 PUPAZZI_MAPPA=1|
 umano|1500|PUPAZZI_LINGUA=it|$MENU,$PLAY,$PAUSE,$AFTER
 menu_hi|1500|PUPAZZI_LINGUA=hi|$MENU,$PLAY,$PAUSE,$AFTER
 menu_ja|700|PUPAZZI_LINGUA=ja|$MENU,0:ly=-1@480-690
+intera_m1|11000|PUPAZZI_BOT=2 PUPAZZI_GIOCATORI=2 PUPAZZI_MAPPA=1||livelli
+intera_m2|12500|PUPAZZI_BOT=2 PUPAZZI_GIOCATORI=2 PUPAZZI_MAPPA=2||livelli
+intera_m3|10500|PUPAZZI_BOT=4 PUPAZZI_GIOCATORI=4 PUPAZZI_MAPPA=3||livelli
 SCN
 }
+# The "intera" ones (0.6) play a whole map: the task of zone 2, the mini-boss, the end of the map
+# with the experience, and they start from a save with heroes of different levels (5th field).
 
-# gira DIR "RUNNER" CORE FRAMES "ENV" "IN" [host options...]: one run with a clean environment; the
+# Saves a scenario starts from: salva_NAME DIR writes them before the run.
+salva_livelli() {   # Astro level 4, Mochi 6, Marzio 3, Zolfo 10: level cards and multipliers in play
+  printf '# Pupazzi: impostazioni.\nversione=1\nsalvataggi=1\n' > "$1/pupazzi.sav"
+  printf '# Pupazzi: partita.\nversione=1\nnome=LIVELLI\nmappe.terra=4\ngiro.terra=1\nesperienza.astro=1000\nesperienza.mochi=2100\nesperienza.marzio=600\nesperienza.zolfo=5400\n' > "$1/partita1.sav"
+}
+
+# gira DIR "RUNNER" CORE FRAMES "ENV" "IN" [host options...]: one run with a clean environment (with
+# GIRA_SAV=NAME it starts from the saves of salva_NAME); the
 # log (with the game hash of every frame, PUPAZZI_TRACE=1) ends up in DIR/pupazzi_log.txt.
 gira() {
   g_dir=$1; g_run=$2; g_core=$3; g_frames=$4; g_env=$5; g_in=$6; shift 6
   rm -rf "$g_dir"; mkdir -p "$g_dir/sav"
+  [ -n "${GIRA_SAV:-}" ] && "salva_$GIRA_SAV" "$g_dir/sav"
   set -- --frames "$g_frames" --quiet "$@"
   [ -n "$g_in" ] && set -- "$@" --in "$g_in"
   # shellcheck disable=SC2086

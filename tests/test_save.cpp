@@ -948,6 +948,22 @@ TEST_CASE("20) esperienza degli eroi (0.6)") {
          "riletta uguale");
   SaveData peek;
   EXPECT(save_slot_peek(0, &peek) == SAVE_LETTO && peek.xp[0] == 1234 && peek.xp[3] == SAVE_XP_MAX, "anche letta a parte (save_slot_peek)");
+  // Numbers around what 32 bits hold (the console's core has a 32-bit long, and the reader counts
+  // in 32 bits everywhere): from a billion up they all read as a billion, then each value goes
+  // back into its own range. Never zero or a number at random, as the 32-bit core read them.
+  const char* big[5] = { "999999999", "1000000000", "2147483648", "4000000000", "99999999999999999999" };
+  bool big_ok = true;
+  for (int k = 0; k < 5; ++k) {
+    char t[96];
+    snprintf(t, sizeof(t), "versione=2\ntempo=%s\n", big[k]);
+    if (!load_text(X, t) || save_data()->seconds != 999999999u) big_ok = false;
+  }
+  const bool neg_ok = load_text(X, "versione=2\ntempo=-4294967297\n") && save_data()->seconds == 0;
+  EXPECT(big_ok && neg_ok, "tempo=999999999, un miliardo, 2^31, quattro miliardi, venti cifre: 999999999; -(2^32+1): 0");
+  ok = load_text(X, "versione=2\nesperienza.astro=3000000000\nesperienza.mochi=4294967301\ntempo=4000000000\n");
+  d = save_data();
+  EXPECT(ok && d->xp[0] == SAVE_XP_MAX && d->xp[1] == SAVE_XP_MAX && d->seconds == 999999999u,
+         "esperienza e tempo oltre i 32 bit: al massimo, non zero o un numero a caso (come li leggeva il core a 32 bit)");
   // Out of range, not a number, a hero of a later version, spaces, twice.
   ok = load_text(X, "versione=2\nesperienza.astro=-5\nesperienza.mochi=1000000\nesperienza.marzio=99999999999999\nesperienza.zolfo=tanta\n"
                     "esperienza.lesto=77\nesperienza.=3\nesperienza.ASTRO=9\n");
