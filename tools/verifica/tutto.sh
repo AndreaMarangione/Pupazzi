@@ -1,13 +1,17 @@
 #!/bin/sh
 # Every check of a version, one after the other (never two together: they would slow each other
-# down and the LAN ones depend on time). Summary in OUT/riassunto.txt. About an hour.
-#   tools/verifica/tutto.sh [OUT]      (default build/verifica)
+# down and the LAN ones depend on time). Summary in OUT/riassunto.txt. About two and a half hours
+# (most of it the ARM runs under qemu).
+#   tools/verifica/tutto.sh [OUT] [STEP]    (default build/verifica; with STEP it starts from that
+#                                            step, e.g. "sanitizer", keeping the summary so far)
 . "$(dirname "$0")/comune.sh"
 OUT=${1:-$ROOT/build/verifica}
-mkdir -p "$OUT"; R="$OUT/riassunto.txt"; : > "$R"
+DA=${2:-}
+mkdir -p "$OUT"; R="$OUT/riassunto.txt"; [ -n "$DA" ] || : > "$R"
 cd "$ROOT" || exit 2
 passo() {   # passo NAME command...
   n=$1; shift
+  if [ -n "$DA" ]; then [ "$n" = "$DA" ] || return 0; DA=""; fi
   "$@" > "$OUT/$n.log" 2>&1; rc=$?
   w=$(grep -c "warning:" "$OUT/$n.log"); e=$(grep -c "ERRORE" "$OUT/$n.log")
   echo "$n: uscita $rc, avvisi $w, ERRORE $e - $(tail -n 1 "$OUT/$n.log" | cut -c1-110)" | tee -a "$R"
