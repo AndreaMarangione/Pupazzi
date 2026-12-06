@@ -824,6 +824,7 @@ TEST_CASE("10) 20000 fotogrammi con due eroi che corrono nell'arena: mai bloccat
   const Vec3 c = v3(0.5f * (z.wx0 + z.wx1), 0.0f, 0.5f * (z.wz0 + z.wz1));
   const float R = 7.0f, w = 4.0f / R, r = BOSSES[BOSS_VERME].r;
   int acts[WA_COUNT] = { 0 }, inside = 0, outside = 0, prev = WA_NONE, longest = 0, under_run = 0, under_max = 0, bad_act = -1, bad_t = 0;
+  int overlap = 0;                         // a slam or a dive begun with its stones still in the air
   int jump[MAX_PLAYERS] = { 0 };
   Vec3 last_p[MAX_PLAYERS], bad_at = v3(0, 0, 0);
   for (int i = 0; i < MAX_PLAYERS; ++i) last_p[i] = g.pl[i].pos;
@@ -847,6 +848,8 @@ TEST_CASE("10) 20000 fotogrammi con due eroi che corrono nell'arena: mai bloccat
     const Boss& b = g.boss;
     if (!b.alive) break;
     if (b.act != prev && b.act != WA_NONE) acts[b.act]++;
+    if ((b.act == WA_SLAM || b.act == WA_DIVE) && b.act_t == 0)
+      for (int i = 0; i < MAX_SHOTS; ++i) overlap += g.sh[i].alive && g.sh[i].kind == SK_STONE && g.sh[i].owner == -2;
     prev = b.act;
     if (b.act != WA_NONE && b.act_t > longest) longest = b.act_t;
     under_run = b.under ? under_run + 1 : 0;
@@ -871,6 +874,8 @@ TEST_CASE("10) 20000 fotogrammi con due eroi che corrono nell'arena: mai bloccat
   snprintf(buf, sizeof(buf), "dentro un ostacolo %d volte (%.1f %.1f, azione %d al %d), fuori dall'arena %d; la mossa piu' lunga %d fotogrammi, sotto terra"
            " al massimo %d di fila", inside, (double)bad_at.x, (double)bad_at.z, bad_act, bad_t, outside, longest, under_max);
   EXPECT(inside == 0 && outside == 0 && longest < 600 && under_max < 720, buf);
+  snprintf(buf, sizeof(buf), "schianti e tuffi cominciati con i suoi sassi ancora in aria: %d (una cosa che fa male alla volta)", overlap);
+  EXPECT(overlap == 0, buf);
   snprintf(buf, sizeof(buf), "mosse: uscite %d, raffiche %d, schianti %d, tuffi %d, cacce %d, eruzioni %d, ritorni %d, ruggiti %d", acts[WA_RISE], acts[WA_VOLLEY],
            acts[WA_SLAM], acts[WA_DIVE], acts[WA_CHASE], acts[WA_ERUPT], acts[WA_BACK], acts[WA_ROAR]);
   EXPECT(acts[WA_RISE] > 20 && acts[WA_VOLLEY] > 5 && acts[WA_SLAM] > 5 && acts[WA_CHASE] > 20 && acts[WA_ERUPT] > 20 && acts[WA_BACK] > 20 &&
