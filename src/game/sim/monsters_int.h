@@ -1,0 +1,87 @@
+// What monsters.cpp offers to the files of the planets (game/sim/worlds/): the machinery common to
+// the monsters, mini-bosses and bosses of every planet. The monsters of a planet, with what only
+// they do, are in the planet's file; their rows are in MONS and BOSSES (registry.h).
+// Everything is in the namespace mon: a planet's file says `using namespace mon;` inside its own.
+#pragma once
+#include "game/sim/game_int.h"
+
+namespace mon {
+
+// Monster::state for the monsters that come near, wind up, hit and recover (a kind that needs
+// other states numbers them as it likes: a monster that has just appeared, one that runs away and
+// a mini-boss forced by the tests are in state 0).
+enum { S_APPROACH = 0, S_WINDUP, S_CHARGE, S_RECOVER };
+
+// --- every monster ------------------------------------------------------------------------------
+
+float shoot_scale(Game& g);                     // attacks come more often at every round: divide the pauses by this
+// Target (Monster::target): the nearest standing player that the monster can see; kept for a while.
+void pick_target(Game& g, Monster& m, int k);
+Vec3 goal_of(Game& g, const Monster& m);        // where to go: the target, or where it was last seen
+// Wanted velocity towards `to` at spd: in a straight line if possible, otherwise along the path
+// field of the monsters (towards the players).
+void steer(Game& g, Monster& m, Vec3 to, float spd, float* dvx, float* dvz);
+int body(const Monster& m);                     // BODY_* for the collisions (walkers avoid the cenote unless thrown in)
+// Applies the wanted velocity and the pushes, respecting obstacles and the boss; face: it turns
+// where it goes. Returns how far it moved.
+float move(Game& g, Monster& m, float dvx, float dvz, float accel, bool face);
+void face_to(Monster& m, Vec3 p, float rate);   // turns towards p, at most rate radians per second
+void face_yaw(Monster& m, float yaw, float rate);
+// Whoever it touches takes dmg and is pushed back; then cd frames of pause (nothing while Monster::cd runs).
+void touch_damage(Game& g, Monster& m, float dmg, float knock, int cd);
+// A lobbed shot of that kind (SK_*, owner -1 monsters, -2 boss) from `from`, landing at dest
+// (its height: the ground there) after T seconds with the gravity of the planet, with the red
+// circle of radius mark_r where it lands. NULL if there is no room for another shot.
+Shot* lob(Game& g, int kind, int owner, Vec3 from, Vec3 dest, float T, float dmg, float r, float mark_r);
+
+// --- big walkers: the grid where a boss or a mini-boss on foot fits, and its paths ----------------
+// One grid and one path field at a time (GameSession::boss_*): the arenas have no mini-boss.
+
+bool fits(Game& g, float x, float z, float r);  // a walker of radius r at (x, z): in the current zone, touching nothing
+bool line_ok(Game& g, Vec3 a, Vec3 b, float r); // from a to b in a straight line without touching anything
+// Free lane for a body of radius r from `from` towards yaw, at most max metres; *wall: it ends
+// against an obstacle (or, flying, at the edge of the zone), not only because it is max long.
+float lane_free(Game& g, Vec3 from, float yaw, float r, float max, bool flying, bool* wall);
+int crates_whole(Game& g);                      // crates and targets still standing (when one breaks: grid_build again)
+// The grid of the nodes where a walker of radius r fits in the current zone; off: FIT_MID (the
+// gladiator's) or FIT_EDGE (the mini-bosses': see level.h).
+void grid_build(Game& g, float r, float off);
+int node_at(Game& g, float x, float z);         // the node nearest to (x, z), -1 outside the grid
+Vec3 node_pos(Game& g, int node);
+// Path field towards goal over the grid. part: only over the part marked by elite_part, towards
+// the one node of it best placed to hit the goal (the mini-bosses).
+void field_build(Game& g, Vec3 goal, bool part = false);
+// Where to go along the field from p: the farthest node downhill that can be reached in a straight
+// line. WAY_NONE: the field does not reach p; WAY_THERE: p is already as near as one gets.
+enum { WAY_NONE = 0, WAY_GO, WAY_THERE };
+int field_way(Game& g, Vec3 p, Vec3* way, float r);
+// Where a boss on foot of radius r starts: cell B of the map, moved as much as needed if it does
+// not fit there or if it is less than 4 m from the players' starts. After grid_build.
+Vec3 boss_spot(Game& g, float r);
+// The boss is beaten: its reinforcements vanish in a puff, its shots in flight (pieces of colour
+// col) and its marks on the ground disappear with it.
+void boss_sweep_away(Game& g, int col);
+
+// --- mini-bosses (Monster::elite) ------------------------------------------------------------------
+
+const int ELITE_SWARM_EVERY = 600;              // Monster::el_swarm when it arrives: a mini-boss that calls on a timer, every 10 seconds
+float elite_slow(const Monster& m);             // slowed half as much as the others
+// Where a mini-boss on foot can get to: the grid for its size, with the part connected to where
+// it stands marked (to be called again if a move took it somewhere else: elite_steer does).
+void elite_part(Game& g, const Monster& m);
+bool elite_reaches(Game& g, Vec3 p);            // can it get near enough to hit a hero standing at p?
+void elite_target(Game& g, Monster& m, int k);  // like pick_target, but those it can get near come first
+// On foot towards `to`: straight if nothing is in the way of its size, otherwise along its own
+// path field; where it cannot get, it waits at the nearest point.
+void elite_steer(Game& g, Monster& m, Vec3 to, float spd, float* dvx, float* dvz);
+// Reinforcements: n monsters of that kind from the spawn points of the zone, or around the
+// mini-boss itself.
+void elite_call(Game& g, Monster& m, int type, int n, bool around);
+// A move along a lane marked on the ground (MK_LANE): lane_begin marks it (it fills in wind
+// frames) and sets Monster::el_yaw, el_len, el_run; lane_run moves along it every frame, hitting
+// whoever it finds once (not above height top), and returns true when the run is over.
+void lane_begin(Game& g, Monster& m, float yaw, float len, float speed, int wind, bool wall);
+bool lane_run(Game& g, Monster& m, float speed, float dmg, float top);
+void lane_marks_off(Game& g);                   // the lanes marked on the ground fade (the run is over)
+
+}  // namespace mon

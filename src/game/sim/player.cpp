@@ -66,7 +66,7 @@ bool spot_ok(Game& g, Vec3 c, int zone, float feet) {
   const float top = level_stand_top(&g.L, cx, cz);
   if (top > feet + PL_STEP + 0.01f) return false;
   if (!level_body_ok(&g.L, c.x, c.z, top, PL_R, PL_STEP, BODY_WALK)) return false;
-  if (g.boss.alive && dist2d(c, g.boss.pos) < boss_r() + PL_R + 0.2f) return false;
+  if (g.boss.alive && dist2d(c, g.boss.pos) < boss_r(g) + PL_R + 0.2f) return false;
   return true;
 }
 
@@ -149,7 +149,7 @@ void span_clamp(Game& g, int i, float* nx, float* nz) {
 
 void boss_push(Game& g, float* x, float* z, float r) {
   if (!g.boss.alive) return;
-  const float dx = *x - g.boss.pos.x, dz = *z - g.boss.pos.z, d = sqrtf(dx * dx + dz * dz), min = boss_r() + r;
+  const float dx = *x - g.boss.pos.x, dz = *z - g.boss.pos.z, d = sqrtf(dx * dx + dz * dz), min = boss_r(g) + r;
   if (d >= min) return;
   if (d < 1e-4f) { *z += min; return; }
   *x = g.boss.pos.x + dx / d * min;
@@ -308,7 +308,7 @@ void special(Game& g, int i, float yaw) {
         Vec3 dest = p.pos + dir_yaw(a) * d;
         dest.y = level_ground(&g.L, dest.x, dest.z, 9.0f, 0.0f);
         const float T = 0.62f + 0.05f * fabsf((float)k);
-        const Vec3 vel = v3((dest.x - start.x) / T, (dest.y - start.y + 0.5f * GRAVITY * T * T) / T, (dest.z - start.z) / T);
+        const Vec3 vel = v3((dest.x - start.x) / T, (dest.y - start.y + 0.5f * grav(g) * T * T) / T, (dest.z - start.z) / T);
         Shot* s = shot_new(g, SK_LAVA, i, start, vel);
         if (!s) break;
         s->dmg = pl_dmg(g, p, 50.0f);
@@ -379,7 +379,7 @@ void update_blizzard(Game& g, int i) {
         card_elem_hit(g, k, i, EL_SNOW);       // VAPORE on burning monsters
       }
     }
-    if (g.boss.alive && dist2d(g.boss.pos, p.pos) < R + boss_r()) damage_boss(g, dmg, i, false);
+    if (g.boss.alive && dist2d(g.boss.pos, p.pos) < R + boss_r(g)) damage_boss(g, dmg, i, false);
     const ZoneDef& zd = g.L.zones[g.zone];       // (0.6) and the targets of the zone's task
     for (int k = 0; k < zd.ntargets; ++k) {
       const DynCell& dc = g.L.dyn[zd.target[k]];
@@ -802,7 +802,7 @@ void player_update(Game& g, int i, const Pad& raw) {
     ev_sound(g, SND_JUMP, p.pos);
   }
   if (!jump && !p.grounded && p.tramp_t <= 0 && p.vy > 2.5f) p.vy = 2.5f;
-  if (!p.grounded) p.vy -= GRAVITY * DT;
+  if (!p.grounded) p.vy -= grav(g) * DT;
   float ny = p.pos.y + p.vy * DT;
   const float gnd = level_ground(&g.L, nx, nz, p.pos.y, PL_STEP);
   if (ny <= gnd) {

@@ -32,8 +32,9 @@ const int TASK_MSG_FRAMES = 170;
 
 const ZoneDef& zone_def(const Game& g) { return g.L.zones[g.zone]; }
 bool last_zone(const Game& g) { return g.zone == g.L.nzones - 1; }
-// "Obelischi" in the Piramidi maps, "totem" in the others (what level_mesh.cpp draws).
-bool obelisks(const Game& g) { return g.L.style == STYLE_PIRAMIDI; }
+// What the targets of "abbatti" are in the style of this map: "obelischi" in the Piramidi maps,
+// "totem" in the others (StyleDef::targets_msg; what level_mesh.cpp draws).
+int targets_msg(const Game& g) { return STYLES[g.L.style >= 0 && g.L.style < NSTYLES ? g.L.style : 0].targets_msg; }
 
 Vec3 target_center(const Game& g, int d) { return cell_center(&g.L, g.L.dyn[d].cx, g.L.dyn[d].cz); }
 
@@ -47,7 +48,7 @@ void say(Game& g, int tm, uint32_t rgb, int frames, int number = 0) {
 void announce(Game& g) {
   const ZoneDef& zd = zone_def(g);
   switch (zd.task) {
-    case TASK_ABBATTI: say(g, obelisks(g) ? TM_OBELISKS : TM_TOTEMS, TASK_RGB, TASK_MSG_FRAMES); break;
+    case TASK_ABBATTI: say(g, targets_msg(g), TASK_RGB, TASK_MSG_FRAMES); break;
     case TASK_RESISTI: say(g, TM_HOLD, TASK_RGB, TASK_MSG_FRAMES, zd.task_secs); break;
     case TASK_SCORTA: say(g, TM_ESCORT, TASK_RGB, TASK_MSG_FRAMES); break;
     default: return;
@@ -183,8 +184,7 @@ void cart_update(Game& g) {
 
 // The mini-boss is announced: it arrives when the announcement is over.
 void miniboss_announce(Game& g) {
-  say(g, g.L.miniboss == MO_SCORPIONE ? TM_MB_SCORPION : (g.L.miniboss == MO_GUERRIERO ? TM_MB_GENERAL : TM_MB_SCARAB), 0xFF8A5C,
-      MB_WARN_FRAMES + 60);
+  say(g, MONS[g.L.miniboss].elite_msg, 0xFF8A5C, MB_WARN_FRAMES + 60);
   ev_sound_ui(g, SND_MINIBOSS);
   add_shake(g, 0.2f);
   plat_log("mappa %d: arriva il mini-boss (%s, fotogramma %u)", g.map_idx + 1, MONS[g.L.miniboss].name, g.tick);
@@ -408,7 +408,7 @@ void task_miniboss_down(Game& g, int k, int owner) {
   }
   add_shake(g, 0.5f);
   ev_sound_ui(g, SND_MINIBOSS_DOWN);
-  say(g, m.type == MO_SCORPIONE ? TM_WON_SCORPION : (m.type == MO_GUERRIERO ? TM_WON_GENERAL : TM_WON_SCARAB), 0x7CF29A, MB_DONE_FRAMES + 20);
+  say(g, MONS[m.type].elite_won, 0x7CF29A, MB_DONE_FRAMES + 20);
   xp_add(g, XP_MINIBOSS);
   plat_log("mini-boss sconfitto: %s (mappa %d, fotogramma %u)", MONS[m.type].name, g.map_idx + 1, g.tick);
 }

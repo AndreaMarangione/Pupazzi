@@ -6,7 +6,7 @@
 
 namespace {
 
-const int MAX_MAPS = 16;
+const int MAX_MAPS = 48;        // 9 planets with 3 maps and an arena each are 36
 char g_name[MAX_MAPS][40];
 char g_note[MAX_MAPS][120];
 bool g_boss[MAX_MAPS];

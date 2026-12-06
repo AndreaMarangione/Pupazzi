@@ -24,8 +24,6 @@ Game* game_create(void) {
 }
 void game_destroy(Game* g) { free(g); }
 
-const char* const WORLD_NAMES[NWORLDS] = { N_("TERRA"), N_("LUNA"), N_("MARTE"), N_("VENERE"), N_("MERCURIO"), N_("GIOVE"),
-                                            N_("SATURNO"), N_("URANO"), N_("NETTUNO") };
 static_assert(SAVE_WORLDS == NWORLDS, "save.h e level.h devono avere gli stessi pianeti");
 const uint32_t PLAYER_RGB[NSETS] = { 0xE8463C, 0x3C82E8, 0x3FC04A, 0xF2C230, 0x8A8E94 };
 const uint32_t PW_RGB[4] = { 0x3FD8FF, 0xFF4A3A, 0xFFC83C, 0xB06CFF };
@@ -188,7 +186,7 @@ void update_spawning(Game& g) {
     }
     if (monster_spawn(g, type, false, 0)) {
       g.spawn_left[type]--;
-      g.spawn_cd = type == MO_SCARABEO ? 6 : 14;
+      g.spawn_cd = MONS[type].spawn_cd;
     }
     return;
   }
@@ -287,7 +285,6 @@ const float GATE_BOUNCE = 0.28f;          // of the speed of the hit
 const float GATE_REST = 0.004f;           // slower bounces: at rest
 const float GATE_SLAM = 0.02f;            // from this speed the hit can be heard (closed from fully open: 0.049)
 const float GATE_TOP = 1.75f;             // whoever is higher up (jump, trampoline) passes over the leaves
-const int GATE_DUST[NSTYLES] = { PC_SAND, PC_EARTH, PC_STONE, PC_SAND };
 
 // A leaf in its current position (turned by th) and which way it turns (turn: +1 opens).
 struct Leaf {
@@ -369,7 +366,7 @@ void gate_slam(Game& g, int gi) {
   const Vec3 mid = gate_mid(g, gt), m = v3(gt.mx, 0.0f, gt.mz);
   const Vec3 eu = gt.horiz ? v3(1, 0, 0) : v3(0, 0, 1);
   const float half = 0.5f * (float)(gt.horiz ? gt.x1 - gt.x0 + 1 : gt.z1 - gt.z0 + 1);
-  const int col = GATE_DUST[g.L.style >= 0 && g.L.style < NSTYLES ? g.L.style : 0];
+  const int col = STYLES[g.L.style >= 0 && g.L.style < NSTYLES ? g.L.style : 0].gate_dust;
   for (int k = 0; k < 14; ++k) {
     // One call to the generator per statement: the order stays the same with every compiler.
     const float r0 = rng_f(g);

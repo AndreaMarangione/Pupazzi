@@ -1173,7 +1173,7 @@ TEST_CASE("14) bonus dai mostri: quanto spesso, quali, sempre uguali con lo stes
     trace[run] = 1469598103934665603ull;
     for (int type = 0; type < MO_NTYPES; ++type) got[run][type] = drops_of(type, at, N, false, run == 0 ? kinds : NULL, &trace[run]);
   }
-  bool ok = DROP_PCT[MO_SCORPIONE] == 5 && DROP_PCT[MO_ARCIERE] == 5 && DROP_PCT[MO_SCARABEO] == 2 && DROP_PCT[MO_GUERRIERO] == 12;
+  bool ok = MONS[MO_SCORPIONE].drop_pct == 5 && MONS[MO_ARCIERE].drop_pct == 5 && MONS[MO_SCARABEO].drop_pct == 2 && MONS[MO_GUERRIERO].drop_pct == 12;
   int total = 0;
   for (int type = 0; type < MO_NTYPES; ++type) {
     const float pct = 100.0f * (float)got[0][type] / (float)N;

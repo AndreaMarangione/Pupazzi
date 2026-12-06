@@ -19,8 +19,6 @@
 static_assert(SAVE_HEROES == NCHARS, "save.h e game.h devono avere gli stessi eroi");
 
 const int HERO_XP[HERO_LEVEL_MAX] = { 0, 200, 500, 900, 1400, 2000, 2700, 3500, 4400, 5400 };
-// Scorpion, archer, scarab, warrior (MO_*): chance in hundredths of leaving a power-up.
-const int DROP_PCT[MO_NTYPES] = { 5, 5, 2, 12 };
 
 namespace {
 
@@ -36,12 +34,8 @@ int level_of_xp(uint32_t xp) {
   return lv;
 }
 
-// A tenth of the monster's base health (the one of round 1), rounded, at least 1.
-int monster_xp(int type) {
-  if (type < 0 || type >= MO_NTYPES) return 0;
-  const int x = (int)(MONS[type].hp / 10.0f + 0.5f);
-  return x < 1 ? 1 : x;
-}
+// MonDef::xp: a tenth of the monster's base health (the one of round 1), rounded, at least 1.
+int monster_xp(int type) { return type >= 0 && type < MO_NTYPES ? MONS[type].xp : 0; }
 
 int hero_level(const Game& g, int ch) {
   if (ch < 0 || ch >= NCHARS) return 1;
@@ -161,7 +155,7 @@ void drop_from_monster(Game& g, const Monster& m) {
   if (m.summoned || m.type >= MO_NTYPES) return;
   // One number for every defeated monster, whatever comes next: the game stays the same with any compiler.
   const uint32_t r = rng_next(g) % 100u;
-  if (r >= (uint32_t)DROP_PCT[m.type]) return;
+  if (r >= (uint32_t)MONS[m.type].drop_pct) return;
   drop_spawn(g, m.pos, -1);
 }
 

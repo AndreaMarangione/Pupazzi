@@ -71,19 +71,19 @@ enum { WORLD_TERRA = 0, WORLD_LUNA, WORLD_MARTE, WORLD_VENERE, WORLD_MERCURIO, W
        WORLD_URANO, WORLD_NETTUNO, NWORLDS };
 // Map style ("stile:" line of the file): colours, walls, objects, scenery and music. The order
 // stays that of 0.5 (game.cpp picks the music by index): Chichen Itza (0.5.1) took the place of
-// Machu Picchu.
+// Machu Picchu. What the rules know of each style is its row in STYLES (game/sim/registry.h).
 enum { STYLE_PIRAMIDI = 0, STYLE_CHICHENITZA, STYLE_MURAGLIA, STYLE_COLOSSEO, NSTYLES };
 // Map items: talisman (heals), bomb to pick up, power-up hidden in an 'x' crate (0.5.4: which one
 // is decided when the crate breaks, see PW_* in game_int.h).
 enum { IT_TALISMAN = 0, IT_BOMB = 1, IT_POWER = 2 };
-// Monsters the maps can call in the waves, and bosses of the arenas (Terra). Since 0.5.1 the
-// runner (MO_SCORPIONE) is the scorpion and the shooter (MO_ARCIERE) the terracotta archer.
+// Monsters the maps can call in the waves, and bosses of the arenas, planet after planet (a new one
+// goes at the end: the order is part of the game). Since 0.5.1 the runner (MO_SCORPIONE) is the
+// scorpion and the shooter (MO_ARCIERE) the terracotta archer. Words of the map files, values and
+// functions of each are its row in MONS or in BOSSES (game/sim/registry.h): the map loader reads
+// from there the body radius of each kind and which ones fly (the maps with a mini-boss are checked
+// for its size: 0.6, level_fits and the functions after it).
 enum { MO_SCORPIONE = 0, MO_ARCIERE, MO_SCARABEO, MO_GUERRIERO, MO_NTYPES };
-enum { BOSS_NONE = -1, BOSS_GLADIATORE = 0 };
-// Body radius of each kind and which ones fly (MONS in monsters.cpp is built on these): the maps with
-// a mini-boss are checked for its size (0.6, level_fits and the functions after it).
-constexpr float MON_R[MO_NTYPES] = { 0.42f, 0.42f, 0.26f, 0.48f };
-constexpr bool MON_FLIES[MO_NTYPES] = { false, false, true, false };
+enum { BOSS_NONE = -1, BOSS_GLADIATORE = 0, NBOSSES };
 // The step whoever walks climbs without jumping (PL_STEP in the game).
 constexpr float LV_WALK_STEP = 0.36f;
 // Zone tasks (0.6, "compito N:" line of the file): destroy the targets 'K' the monsters come from;

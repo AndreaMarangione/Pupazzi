@@ -16,37 +16,9 @@ const int BOMB_FUSE = 180;
 const float PICK_DIST = 0.75f;
 const float MAGNET_DIST = 3.0f;       // CALAMITA
 
-float shot_knock(int kind) {
-  switch (kind) {
-    case SK_BULLET: return 0.6f;
-    case SK_SHARD: return 1.2f;
-    case SK_FROST: return 0.8f;
-    case SK_FLAME: return 0.15f;
-    default: return 0.0f;
-  }
-}
-
-int shot_col(const Shot& s) {
-  switch (s.kind) {
-    case SK_BULLET: return PC_ENERGY;
-    case SK_SHARD: return PC_MOON;
-    case SK_FROST: return PC_SNOW;
-    case SK_FLAME: case SK_LAVA: return PC_FIRE;
-    case SK_ARROW: return PC_WOOD;
-    case SK_JAVELIN: return PC_BRONZE;
-    default: return PC_GREY;
-  }
-}
-
-// Pieces in the color of the defeated monster.
-int monster_col(int type) {
-  switch (type) {
-    case MO_SCORPIONE: return PC_SCORPION;
-    case MO_ARCIERE: return PC_CLAY;
-    case MO_SCARABEO: return PC_SCARAB;
-    default: return PC_CLAY;
-  }
-}
+// Push and colour of each kind of shot: its row in SHOTS (below, with the ways the shots move).
+float shot_knock(int kind) { return SHOTS[kind].knock; }
+int shot_col(const Shot& s) { return SHOTS[s.kind].col; }
 
 Bomb* bomb_new(Game& g) {
   for (int i = 0; i < MAX_BOMBS; ++i)
@@ -84,10 +56,10 @@ void kill_monster(Game& g, int k, int owner) {
   // Defeated: pieces of its color, sparks and a puff.
   const Vec3 c = monster_center(m);
   burst(g, c + v3(0, 0.4f, 0), 6, PC_GOLD, 3.5f);
-  burst(g, c, 8, monster_col(m.type), 3.5f);
+  burst(g, c, 8, MONS[m.type].col, 3.5f);          // pieces in the colour of its kind
   burst(g, c, 4, PC_WHITE, 3.0f);
   for (int i = 0; i < 3; ++i) puff(g, c, PK_PUFF, PC_WHITE, rng_vec(g, 1.5f, 1.0f, 1.0f, 1.5f), 0.8f, 20);
-  if (m.type == MO_GUERRIERO) add_shake(g, 0.12f);
+  if (MONS[m.type].shake > 0.0f) add_shake(g, MONS[m.type].shake);     // a big one falls: the ground shakes
   ev_sound(g, SND_DEFEAT, m.pos);
   if (owner >= 0 && owner < MAX_PLAYERS) {
     Player& p = g.pl[owner];
@@ -125,7 +97,7 @@ void bounce_shot(Game& g, Shot& s, Vec3 hp, int cx, int cz) {
   s.bounce--;
 }
 
-void update_straight(Game& g, Shot& s) {
+void update_straight(Game& g, Shot& s, int) {
   const Vec3 old = s.pos;
   const float speed = length(s.vel);
   s.pos = s.pos + s.vel * DT;
@@ -202,7 +174,7 @@ void update_straight(Game& g, Shot& s) {
       s.alive = false;
       return;
     }
-    if (g.boss.alive && !s.hit_boss && dist2d(s.pos, g.boss.pos) < boss_r() + s.r && s.pos.y < 4.5f) {
+    if (g.boss.alive && !s.hit_boss && dist2d(s.pos, g.boss.pos) < boss_r(g) + s.r && s.pos.y < boss_h(g)) {
       damage_boss(g, s.dmg, s.owner, !s.special);
       card_shot_blast(g, s, s.pos, -1);
       if (s.kind == SK_FLAME) s.hit_boss = true;
@@ -291,7 +263,7 @@ void update_crow(Game& g, Shot& s, int idx) {
     s.alive = false;
     return;
   }
-  if (g.boss.alive && dist2d(s.pos, g.boss.pos) < boss_r() + 0.3f) {
+  if (g.boss.alive && dist2d(s.pos, g.boss.pos) < boss_r(g) + 0.3f) {
     damage_boss(g, s.dmg, s.owner, false);
     burst(g, s.pos, 8, PC_FIRE, 3.0f);
     s.alive = false;
@@ -315,14 +287,14 @@ void update_crow(Game& g, Shot& s, int idx) {
 }
 
 // Lobbed shots: Zolfo's lava bubbles and the gladiator's javelins.
-void update_lob(Game& g, Shot& s) {
-  s.vel.y -= GRAVITY * DT;
+void update_lob(Game& g, Shot& s, int) {
+  s.vel.y -= grav(g) * DT;
   s.pos = s.pos + s.vel * DT;
   int cx, cz;
   float top = 0.0f;
   if (level_cell(&g.L, s.pos.x, s.pos.z, &cx, &cz)) top = fmaxf(0.0f, level_solid_top(&g.L, cx, cz));
   bool hit = s.pos.y <= top;
-  if (!hit && s.kind == SK_LAVA && g.boss.alive && dist2d(s.pos, g.boss.pos) < boss_r() && s.pos.y < 4.5f) hit = true;
+  if (!hit && s.kind == SK_LAVA && g.boss.alive && dist2d(s.pos, g.boss.pos) < boss_r(g) && s.pos.y < boss_h(g)) hit = true;
   if (!hit) {
     if ((s.life & 1) == 0) puff(g, s.pos, s.kind == SK_LAVA ? PK_FLAME : PK_PUFF, s.kind == SK_LAVA ? PC_FIRE : PC_WHITE, v3(0, 0, 0), s.kind == SK_LAVA ? 0.5f : 0.35f, 12);
     return;
@@ -354,12 +326,12 @@ void update_lob(Game& g, Shot& s) {
 // (shots_update raises it by one every frame; the drawing code sinks it at the end).
 const int ARROW_STUCK = 40;
 
-void update_arrow(Game& g, Shot& s) {
+void update_arrow(Game& g, Shot& s, int) {
   if (s.life <= 0) {
     if (s.life == 0) s.alive = false;
     return;
   }
-  s.vel.y -= GRAVITY * DT;
+  s.vel.y -= grav(g) * DT;
   s.pos = s.pos + s.vel * DT;
   int cx, cz;
   float top = 0.0f;
@@ -387,6 +359,19 @@ void update_arrow(Game& g, Shot& s) {
 }
 
 }  // namespace
+
+// The kinds of shot, in the order of ShotKind: push on the monster hit, colour of the sparks, how
+// it moves.
+const ShotDef SHOTS[NSHOTKINDS] = {
+  { 0.6f,  PC_ENERGY, update_straight },    // SK_BULLET
+  { 0.0f,  PC_GREY,   update_crow },        // SK_ROCKET (its push is in update_crow)
+  { 1.2f,  PC_MOON,   update_straight },    // SK_SHARD
+  { 0.8f,  PC_SNOW,   update_straight },    // SK_FROST
+  { 0.15f, PC_FIRE,   update_straight },    // SK_FLAME
+  { 0.0f,  PC_FIRE,   update_lob },         // SK_LAVA
+  { 0.0f,  PC_WOOD,   update_arrow },       // SK_ARROW
+  { 0.0f,  PC_BRONZE, update_lob },         // SK_JAVELIN
+};
 
 // --- effects --------------------------------------------------------------------
 
@@ -545,7 +530,7 @@ void effects_update(Game& g) {
     q.spin += 0.25f;
     switch (q.kind) {
       case PK_CUBE: case PK_LEAF: case PK_SPARK:
-        q.vel.y -= (q.kind == PK_LEAF ? 4.0f : GRAVITY) * DT;
+        q.vel.y -= (q.kind == PK_LEAF ? 4.0f : grav(g)) * DT;
         if (q.kind == PK_LEAF) { q.vel.x *= 0.96f; q.vel.z *= 0.96f; }
         q.pos = q.pos + q.vel * DT;
         if (q.pos.y < 0.05f && q.kind != PK_SPARK) {
@@ -612,7 +597,7 @@ void damage_monster(Game& g, int k, float dmg, int owner, Vec3 dir, float knock,
   m.shown = 150;
   m.reveal = 60;
   m.sq_v -= dmg >= 4.0f ? 2.0f : 0.3f;
-  const float kk = m.elite ? 0.1f : (m.type == MO_GUERRIERO ? 0.35f : (m.type == MO_SCARABEO ? 1.6f : 1.0f));   // a mini-boss hardly moves
+  const float kk = m.elite ? 0.1f : MONS[m.type].push;   // a mini-boss hardly moves; the others as their kind does
   m.kx += dir.x * knock * kk;
   m.kz += dir.z * knock * kk;
   if (knock > 0.0f) m.push_by = (int8_t)(owner >= 0 && owner < MAX_PLAYERS ? owner + 1 : 0);   // who pushed it (cenote, monsters.cpp)
@@ -637,8 +622,7 @@ void damage_boss(Game& g, float dmg, int owner, bool charges) {
   Boss& b = g.boss;
   if (!b.alive || g.phase == PH_WIPE) return;   // everyone down: restarting, shots in flight don't count
   dmg = fury(g, dmg, owner);
-  if (b.roar > 0) dmg *= 0.25f;      // while roaring between one phase and the next, takes little
-  else if (b.act == BA_STUN) dmg *= BOSS_STUN_DMG;   // stunned after a charge into an obstacle: takes more
+  dmg = boss_hurt(g, dmg);           // what it really takes now (the gladiator: little while roaring, more when stunned)
   b.hp -= dmg;
   if (owner >= 0 && owner < MAX_PLAYERS) b.aggro[owner] += dmg;   // whoever hits him hard gets chased
   if (b.hurt == 0 && dmg >= 4.0f) ev_sound(g, SND_HIT, b.pos);
@@ -669,7 +653,7 @@ void explode(Game& g, Vec3 p, float radius, float dmg, int owner, float knock, b
     damage_monster(g, k, dmg * f, owner, dir, knock * f, false);
     if (elem != EL_NONE && m.alive) card_elem_hit(g, k, owner, elem);   // VAPORE
   }
-  if (g.boss.alive && dist2d(g.boss.pos, p) - boss_r() < radius) damage_boss(g, dmg * (big ? 0.7f : 1.0f), owner, false);
+  if (g.boss.alive && dist2d(g.boss.pos, p) - boss_r(g) < radius) damage_boss(g, dmg * (big ? 0.7f : 1.0f), owner, false);
   if (big)
     for (int j = 0; j < MAX_PLAYERS; ++j) {
       const Player& q = g.pl[j];
@@ -747,7 +731,7 @@ void bombs_update(Game& g) {
     if (!b.alive) continue;
     const float gnd = level_ground(&g.L, b.pos.x, b.pos.z, b.pos.y, 0.05f);
     if (b.pos.y > gnd) {
-      b.vy -= GRAVITY * DT;
+      b.vy -= grav(g) * DT;
       b.pos.y = fmaxf(gnd, b.pos.y + b.vy * DT);
     } else {
       b.vy = 0.0f;
@@ -899,9 +883,6 @@ void shots_update(Game& g) {
     Shot& s = g.sh[i];
     if (!s.alive) continue;
     s.life++;
-    if (s.kind == SK_ROCKET) update_crow(g, s, i);
-    else if (s.kind == SK_LAVA || s.kind == SK_JAVELIN) update_lob(g, s);
-    else if (s.kind == SK_ARROW) update_arrow(g, s);
-    else update_straight(g, s);
+    SHOTS[s.kind].update(g, s, i);
   }
 }

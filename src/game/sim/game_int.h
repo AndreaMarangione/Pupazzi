@@ -1,5 +1,6 @@
 // Internal state of the game, shared between the modules: rules and flow (game.cpp), characters
-// (player.cpp), shots, bombs and effects (combat.cpp), monsters and bosses (monsters.cpp), paths
+// (player.cpp), shots, bombs and effects (combat.cpp), monsters and bosses (monsters.cpp for what
+// is common to every planet, worlds/ for each planet's own; their tables in registry.h), paths
 // (flow.cpp), menus (menu.cpp), drawing (game_draw.cpp) and bots (bot.cpp).
 // Everything advances in fixed steps of 1/60 of a second and uses only the math of dmath.h: the
 // same game, bit for bit, on every processor.
@@ -7,6 +8,7 @@
 #include "game/game.h"
 #include "engine/lang.h"
 #include "game/sim/level.h"
+#include "game/sim/registry.h"
 #include "game/sim/shapes.h"
 #include "engine/audio.h"
 #include "game/save.h"
@@ -20,7 +22,7 @@
 #define MAX_BOMBS_CARRIED 3
 
 const float DT = 1.0f / 60.0f;
-const float GRAVITY = 22.0f;
+// Gravity is the one of the map's planet (0.7): grav(g), below, from WORLDS in registry.h.
 const float AIM_FORESHORTEN = 0.83f;    // sin of the camera's tilt: aim "as on the screen"
 
 // --- characters ---------------------------------------------------------------
@@ -98,13 +100,7 @@ struct CharDef {
 extern const CharDef CHARS[NCHARS];
 
 // --- monsters -----------------------------------------------------------------
-
-struct MonDef {
-  const char* name;
-  float hp, speed, dmg, r, h;
-  bool flying;
-};
-extern const MonDef MONS[MO_NTYPES];
+// MonDef and MONS, the table of the monsters of every planet, are in registry.h (0.7).
 
 // --- shots --------------------------------------------------------------------
 
@@ -119,6 +115,16 @@ enum ShotKind {
   SK_JAVELIN,      // giant gladiator: lobbed javelin
   NSHOTKINDS
 };
+struct Shot;
+// What the rules know of each kind of shot (0.7; the table is in combat.cpp, next to the ways a
+// shot moves): a new kind is an id here, its row there and, if none of those ways will do, a
+// function of its own.
+struct ShotDef {
+  float knock;             // how hard it pushes the monster it hits (straight shots)
+  uint8_t col;             // PC_*: the sparks where it ends
+  void (*update)(Game& g, Shot& s, int i);     // one step of shot i: it flies, hits, ends
+};
+extern const ShotDef SHOTS[NSHOTKINDS];
 
 enum { PH_FIGHT = 0, PH_ENTER, PH_CLEAR, PH_MAP_DONE, PH_WIPE };
 // SC_NET: GIOCO IN RETE (create or join); SC_LOBBY: waiting room (0.5.4, only on this console:
@@ -338,7 +344,7 @@ struct FloatText { bool alive; int life, key, value; uint32_t rgb; Vec3 pos; cha
 #define MAX_DROPS 4
 const int DROP_FRAMES = 12 * 60, DROP_WARN = 3 * 60;
 const int DROP_POP = 20;                      // it pops up for this many frames before it can be taken (as out of a crate)
-extern const int DROP_PCT[MO_NTYPES];         // chance in hundredths for each monster
+// The chance in hundredths for each monster is MonDef::drop_pct (registry.h).
 struct Drop {
   bool alive;
   uint8_t pw;                 // PW_*
@@ -626,6 +632,9 @@ static inline void ev_camera(const Game& g, int how) {
   if (g.session.events.camera) g.session.events.camera(g.session.events.ctx, g, how);
 }
 
+// Gravity of the planet of the map in play, in m/s^2 (0.7): the Earth's 22, as GRAVITY was until 0.6.
+static inline float grav(const Game& g) { return WORLDS[g.L.world >= 0 && g.L.world < NWORLDS ? g.L.world : 0].gravity; }
+
 static inline uint64_t card_bit(int c) { return 1ull << c; }
 static inline bool has_card(const Player& p, int c) { return ((p.cards >> c) & 1u) != 0u; }
 // Character values with the cards: used by the game, the drawing (aim, bars) and the bots.
@@ -730,7 +739,7 @@ int world_first_map(int w);       // index of the planet's first map (-1 if it h
 int map_in_world(int i);          // position of map i in its planet (0 = the first)
 bool map_unlocked(int i);         // can map i be played?
 int star_count(uint8_t s);        // how many stars in a SAVE_STAR_* mask
-extern const char* const WORLD_NAMES[NWORLDS];   // "TERRA", "LUNA"...
+// WORLD_NAMES[w] ("TERRA", "LUNA"...) is in registry.h: the names are in the table of the planets.
 // --- hero levels (0.6; levels.cpp) ---
 // Level of hero ch (CH_*) in the game being played, from 1 to HERO_LEVEL_MAX: fixed for the whole map
 // (during a map: the level read when it started; in the menus: the one of the saved experience, which
@@ -803,14 +812,21 @@ float monster_r(const Monster& m);
 float monster_h(const Monster& m);
 Vec3 monster_center(const Monster& m);
 bool monster_drawn(const Game& g, const Monster& m);   // hidden in the tall grass far from the players?
+// The boss of the map (0.7: each one is a row of BOSSES in registry.h, with its functions in the
+// file of its planet; these pass to the one of g.boss.type).
 void boss_start(Game& g);
 void boss_update(Game& g);
+float boss_r(const Game& g);               // body radius of the boss of this map
+float boss_h(const Game& g);               // ...and up to which height the shots find it
+float boss_hurt(const Game& g, float dmg); // the damage it really takes now from a hit of dmg
+bool boss_on_lane(const Game& g);          // is it running along its lane marked on the ground? (the bots: behind it there is no risk)
+bool boss_force_act(Game& g, int act);           // tests: starts action act towards the target right away
+// The giant gladiator (worlds/terra.cpp). boss_r(): its radius, as before the registry (tests).
 float boss_r(void);
 float boss_speed(Game& g);                 // the gladiator's walking speed in the current stage (m/s)
 Vec3 boss_javelin_start(const Boss& b); // where the javelins start from (the drawing starts from the hand)
-bool boss_force_act(Game& g, int act);           // tests: starts action act towards the target right away
 // Mini-bosses (0.6): the giant, crowned version of a monster that ends a map ("miniboss:" line).
-extern const char* const MINIBOSS_NAME[MO_NTYPES];     // "SCORPIONE REALE"... (N_; NULL for the kinds that have none)
+// MINIBOSS_NAME[type] ("SCORPIONE REALE"...) is in registry.h, with the rest of what makes one.
 float miniboss_hp(Game& g, int type);            // its health with the players in play and the round of the planet
 int miniboss_spawn(Game& g, int type);           // it arrives at the spawn point farthest from the players; its index, -1 if it cannot
 int miniboss_find(const Game& g);                // index of the living mini-boss, -1 if there is none

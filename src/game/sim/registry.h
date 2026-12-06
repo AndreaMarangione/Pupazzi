@@ -1,0 +1,112 @@
+// The registry of the planets (0.7): what the rules know about every planet, map style, monster
+// and boss, one row each (the tables are in game/sim/worlds/registry.cpp; the functions the rows
+// point to are in the file of their planet: game/sim/worlds/terra.cpp...). Nothing else in
+// game/sim switches on a kind: the map loader takes the words of the map files from here, the game
+// takes values and functions, the bots take what they need to know to keep away.
+//  - a planet: its row in WORLDS (the id is WORLD_* in level.h);
+//  - a map style: an id STYLE_* in level.h and its row in STYLES;
+//  - a monster: an id MO_* in level.h, its row in MONS and its functions in the planet's file;
+//  - a boss: an id BOSS_* in level.h, its row in BOSSES and its functions in the planet's file.
+// How to add the rules of a planet: docs/pianeti/regole.md.
+#pragma once
+#include "game/sim/level.h"
+
+struct Game;
+struct Monster;
+
+// --- planets ----------------------------------------------------------------------------------
+
+struct WorldDef {
+  const char* word;        // "mondo:" line of the map files
+  const char* name;        // in capitals, for the menus and the log (N_)
+  float gravity;           // m/s^2: jumps, lobbed shots, bombs, particles (grav() in game_int.h)
+};
+extern const WorldDef WORLDS[NWORLDS];
+int world_by_word(const char* s);          // WORLD_* of that word, -1 if there is none
+// "TERRA", "LUNA"... as before the registry: WORLD_NAMES[w] is WORLDS[w].name.
+struct WorldNames { const char* operator[](int w) const { return WORLDS[w].name; } };
+inline constexpr WorldNames WORLD_NAMES{};
+
+// --- map styles -------------------------------------------------------------------------------
+
+// A map without a "stile:" line takes the style of its planet marked STYLE_DEF_MAP, an arena the
+// one marked STYLE_DEF_ARENA (style_default).
+enum { STYLE_DEF_NONE = 0, STYLE_DEF_MAP, STYLE_DEF_ARENA };
+struct StyleDef {
+  const char* word;        // "stile:" line of the map files
+  uint8_t world;           // its planet (WORLD_*)
+  uint8_t dflt;            // STYLE_DEF_*
+  // From the end of a gate's passage to the hinge of the leaf: the leaf, even when open, stays
+  // clear of the pillar next to the gate (build_gate_frame in level_mesh.cpp).
+  float gate_hinge;
+  uint8_t gate_dust;       // PC_*: the dust raised by a gate that slams
+  uint8_t targets_msg;     // TM_*: what the targets of the task "abbatti" are here, as the task is announced
+};
+extern const StyleDef STYLES[NSTYLES];
+int style_by_word(const char* s);          // STYLE_* of that word, -1 if there is none
+int style_default(int world, bool arena);  // without a "stile:" line (a planet with no styles yet: those of the Earth)
+
+// --- monsters ---------------------------------------------------------------------------------
+
+struct MonDef {
+  const char* name;        // for the log
+  // Words of the map files ("zona N:" and "miniboss:" lines): singular, plural and up to two old
+  // words that still work in hand-made maps (0: none).
+  const char* word;
+  const char* plural;
+  const char* alias[2];
+  uint8_t world;           // its planet (WORLD_*)
+  float hp, speed, dmg;    // in round 1 (the rounds: diff_hp, diff_speed, diff_dmg)
+  float r, h;              // body: radius and height
+  bool flying;             // it flies over water, cenotes and what is lower than FLY_H
+  // Defeated: experience for the team, chance in hundredths of leaving a power-up, colour of its
+  // pieces (PC_*), screen shake (0: none).
+  int xp, drop_pct;
+  uint8_t col;
+  float shake;
+  float push;              // how much the pushes of the hits move it (1: as they are)
+  int spawn_cd;            // frames before the next monster of the wave comes out, after one of these
+  int cd, cd_rand;         // first pause before it attacks: cd frames, plus up to cd_rand - 1 at random (0: none)
+  // For the bots: how much one of these counts among the monsters around, and the distance under
+  // which they back off from it (0: only the one that suits their weapon).
+  int threat;
+  float bot_keep;
+  void (*update)(Game& g, Monster& m, int k);     // one step of monster k (it is alive and has risen)
+  // Mini-boss, the giant version that ends a map ("miniboss:" line). elite_hp_k: its health as a
+  // multiple of the monster's (0: this kind has no mini-boss); its name (N_); TM_* of the messages
+  // when it is announced and when it is beaten; one step of it.
+  float elite_hp_k;
+  const char* elite_name;
+  uint8_t elite_msg, elite_won;
+  void (*elite_update)(Game& g, Monster& m, int k);
+};
+extern const MonDef MONS[MO_NTYPES];
+int monster_by_word(const char* s);        // MO_* of that word (singular, plural or old), -1 if there is none
+static inline bool monster_elite_ok(int type) { return type >= 0 && type < MO_NTYPES && MONS[type].elite_hp_k > 0.0f; }
+// "SCORPIONE REALE"... as before the registry (N_; NULL for the kinds that have none):
+// MINIBOSS_NAME[type] is MONS[type].elite_name.
+struct MinibossNames { const char* operator[](int type) const { return MONS[type].elite_name; } };
+inline constexpr MinibossNames MINIBOSS_NAME{};
+
+// --- bosses -----------------------------------------------------------------------------------
+
+struct BossDef {
+  const char* word;        // "boss:" line of the map files
+  const char* name;        // for the log
+  uint8_t world;           // its planet (WORLD_*)
+  float r, h;              // body: radius, and up to which height the shots find it
+  float hp;                // health alone in round 1 (times 0.5 + 0.5 per player, times the round)
+  // It enters its arena: g.boss is cleared and already has type, alive and health (boss_start).
+  void (*start)(Game& g);
+  void (*update)(Game& g);                          // every step of the game in its map, also after its defeat
+  bool (*force_act)(Game& g, int act);              // tests: it starts that action of its own at once (false: it cannot)
+  float (*hurt)(const Game& g, float dmg);          // the damage it really takes from a hit of dmg (0: all of it)
+  bool (*on_lane)(const Game& g);                   // is it running along the lane marked on the ground (MK_LANE)? (0: never)
+};
+extern const BossDef BOSSES[NBOSSES];
+int boss_by_word(const char* s);           // BOSS_* of that word, BOSS_NONE if there is none
+
+// The words of a planet's rows, for the messages of the map loader ("scorpione, arciere..."): what
+// REG_*. Returns out.
+enum { REG_WORLDS = 0, REG_STYLES, REG_MONSTERS, REG_MINIBOSSES, REG_BOSSES };
+const char* registry_words(char* out, int n, int what, int world);

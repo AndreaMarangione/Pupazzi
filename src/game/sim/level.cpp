@@ -1,6 +1,8 @@
 // Map: reading of the text file, zones and gates, collisions, line of sight.
-// The geometry to draw is built by the view (game/view/level_mesh.cpp).
+// The geometry to draw is built by the view (game/view/level_mesh.cpp). The words of the planets,
+// of the styles, of the monsters and of the bosses come from the registry (game/sim/registry.h).
 #include "game/sim/level.h"
+#include "game/sim/registry.h"
 #include "game/sim/shapes.h"
 #include <ctype.h>
 #include <stdarg.h>
@@ -31,20 +33,10 @@ void lower(char* s) {
   for (; *s; ++s) *s = (char)tolower((unsigned char)*s);
 }
 
-// Since 0.5.1 the runner is the scorpion and the shooter the terracotta archer; the old names
-// (sciacallo, lama) still work for hand-made maps.
-int monster_by_name(const char* s) {
-  static const struct { const char* name; int type; } N[] = {
-    { "scorpione", MO_SCORPIONE }, { "scorpioni", MO_SCORPIONE }, { "arciere", MO_ARCIERE }, { "arcieri", MO_ARCIERE },
-    { "scarabeo", MO_SCARABEO }, { "scarabei", MO_SCARABEO }, { "guerriero", MO_GUERRIERO }, { "guerrieri", MO_GUERRIERO },
-    { "sciacallo", MO_SCORPIONE }, { "sciacalli", MO_SCORPIONE }, { "lama", MO_ARCIERE } };
-  for (const auto& n : N)
-    if (!strcmp(s, n.name)) return n.type;
-  return -1;
-}
-
-// "sciacallo 3, scarabei 4 | guerriero 1": waves separated by |, groups separated by commas.
-bool parse_waves(ZoneDef* z, char* s, int line, char* err, int errlen) {
+// "scorpione 3, scarabei 4 | guerriero 1": waves separated by |, groups separated by commas. The
+// words of the monsters are those of MONS (singular, plural, and the old ones of hand-made maps:
+// monster_by_word); world: the planet of the map, for the words listed when one is not known.
+bool parse_waves(ZoneDef* z, char* s, int world, int line, char* err, int errlen) {
   z->nwaves = 0;
   for (char* w = s; w;) {
     char* bar = strchr(w, '|');
@@ -69,9 +61,10 @@ bool parse_waves(ZoneDef* z, char* s, int line, char* err, int errlen) {
           return false;
         }
         lower(name);
-        const int type = monster_by_name(name);
+        const int type = monster_by_word(name);
         if (type < 0) {
-          fail(err, errlen, "riga %d: mostro sconosciuto \"%s\" (scorpione, arciere, scarabeo, guerriero)", line, name);
+          char known[128];
+          fail(err, errlen, "riga %d: mostro sconosciuto \"%s\" (%s)", line, name, registry_words(known, sizeof(known), REG_MONSTERS, world));
           return false;
         }
         if (wd.nkinds >= LV_MAX_WAVE_KINDS) {
@@ -445,7 +438,7 @@ bool check_task_starts(const Level* L, const int* grid_line, char* err, int errl
 // passages at least two cells wide up to every corner, at most one cell deep where it is narrower.
 // To be called last, when the level is complete.
 bool check_miniboss(Level* L, const int* grid_line, char* err, int errlen) {
-  if (L->miniboss < 0 || MON_FLIES[L->miniboss]) return true;
+  if (L->miniboss < 0 || MONS[L->miniboss].flying) return true;
   static uint8_t fit[LV_MAX_W * 2 * LV_MAX_H * 2];
   static uint16_t queue[LV_MAX_W * 2 * LV_MAX_H * 2];
   const int zone = L->nzones - 1;
@@ -556,37 +549,36 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         snprintf(L->name, sizeof(L->name), "%.39s", val);
       } else if (!strcmp(key, "mondo")) {
         lower(val);
-        static const char* const WN[NWORLDS] = { "terra", "luna", "marte", "venere", "mercurio", "giove", "saturno", "urano", "nettuno" };
-        L->world = -1;
-        for (int k = 0; k < NWORLDS; ++k)
-          if (!strcmp(val, WN[k])) L->world = k;
+        L->world = world_by_word(val);
         if (L->world < 0) {
-          fail(err, errlen, "riga %d: mondo sconosciuto \"%s\" (terra; gli altri pianeti arrivano con le prossime versioni)", line, val);
+          char known[128];
+          fail(err, errlen, "riga %d: mondo sconosciuto \"%s\" (%s; gli altri pianeti arrivano con le prossime versioni)", line, val,
+               registry_words(known, sizeof(known), REG_WORLDS, 0));
           return false;
         }
       } else if (!strcmp(key, "stile")) {
         lower(val);
-        static const char* const SN[NSTYLES] = { "piramidi", "chichenitza", "muraglia", "colosseo" };
-        L->style = -1;
-        for (int k = 0; k < NSTYLES; ++k)
-          if (!strcmp(val, SN[k])) L->style = k;
+        L->style = style_by_word(val);
         if (L->style < 0) {
-          fail(err, errlen, "riga %d: stile sconosciuto \"%s\" (piramidi, chichenitza, muraglia, colosseo)", line, val);
+          char known[128];
+          fail(err, errlen, "riga %d: stile sconosciuto \"%s\" (%s)", line, val, registry_words(known, sizeof(known), REG_STYLES, L->world));
           return false;
         }
       } else if (!strcmp(key, "boss")) {
         lower(val);
-        if (!strcmp(val, "gladiatore")) L->boss = BOSS_GLADIATORE;
-        else {
-          fail(err, errlen, "riga %d: boss sconosciuto \"%s\" (gladiatore)", line, val);
+        L->boss = boss_by_word(val);
+        if (L->boss == BOSS_NONE) {
+          char known[128];
+          fail(err, errlen, "riga %d: boss sconosciuto \"%s\" (%s)", line, val, registry_words(known, sizeof(known), REG_BOSSES, L->world));
           return false;
         }
       } else if (!strcmp(key, "miniboss")) {
         // (0.6) The giant monster that ends the map: the same words as in the waves.
         lower(val);
-        const int type = monster_by_name(val);
-        if (type != MO_SCORPIONE && type != MO_GUERRIERO && type != MO_SCARABEO) {
-          fail(err, errlen, "riga %d: mini-boss sconosciuto \"%s\" (scorpione, guerriero, scarabeo)", line, val);
+        const int type = monster_by_word(val);
+        if (!monster_elite_ok(type)) {                 // not a monster, or one that has no giant version
+          char known[128];
+          fail(err, errlen, "riga %d: mini-boss sconosciuto \"%s\" (%s)", line, val, registry_words(known, sizeof(known), REG_MINIBOSSES, L->world));
           return false;
         }
         L->miniboss = type;
@@ -596,7 +588,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
           fail(err, errlen, "riga %d: le zone vanno da 1 a %d", line, LV_MAX_ZONES);
           return false;
         }
-        if (!parse_waves(&L->zones[zn - 1], val, line, err, errlen)) return false;
+        if (!parse_waves(&L->zones[zn - 1], val, L->world, line, err, errlen)) return false;
         zone_given[zn - 1] = true;
       } else if (sscanf(key, "compito %d %c", &zn, &junk) >= 1) {
         // (0.6) Task of the zone: "abbatti", "resisti S" (seconds), "scorta". Nothing else on the
@@ -1143,7 +1135,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
       zd.nspawn = 1;
     }
   }
-  if (L->style < 0) L->style = L->boss != BOSS_NONE ? STYLE_COLOSSEO : STYLE_PIRAMIDI;   // without a "stile:" line
+  if (L->style < 0) L->style = style_default(L->world, L->boss != BOSS_NONE);   // without a "stile:" line
   for (int gi = 0; gi < L->ngates; ++gi) {
     Gate& gt = L->gates[gi];
     gt.open = gt.vel = 0.0f;
@@ -1206,16 +1198,9 @@ void level_reset_dynamic(Level* L, int z) {
 }
 
 // From the end of the passage to the hinge: the leaf, even when open, stays clear of the pillar
-// next to the gate (build_gate_frame in level_mesh.cpp). The turret of Muraglia reaches further
-// into the passage, the pillar of Colosseo less.
-static float gate_hinge_in(const Level* L) {
-  switch (L->style) {
-    case STYLE_CHICHENITZA: return 0.22f;
-    case STYLE_MURAGLIA: return 0.34f;
-    case STYLE_COLOSSEO: return 0.12f;
-    default: return 0.18f;
-  }
-}
+// next to the gate (build_gate_frame in level_mesh.cpp), which changes with the style of the map
+// (StyleDef::gate_hinge).
+static float gate_hinge_in(const Level* L) { return STYLES[L->style >= 0 && L->style < NSTYLES ? L->style : 0].gate_hinge; }
 
 void level_gate_leaf(const Level* L, int gi, int side, float theta, Vec3* hinge, Vec3* dir, float* len, Vec3* closed) {
   const Gate& gt = L->gates[gi];
@@ -1356,7 +1341,7 @@ bool level_fit_near(const Level* L, const uint8_t* grid, float off, float x, flo
   return false;
 }
 
-float level_miniboss_r(int type) { return MON_R[type] * ELITE_SCALE; }
+float level_miniboss_r(int type) { return MONS[type].r * ELITE_SCALE; }
 
 // The passage opens when the leaves are almost fully open and closes as soon as they start to
 // close (0.5.4: they close starting slowly, and in the first frames whoever went back could be

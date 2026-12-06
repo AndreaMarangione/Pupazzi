@@ -41,14 +41,18 @@ void bot_cards(Game& g, int i, Pad& pad) {
   if (b.card_t >= b.card_wait && (b.card_t & 1)) pad.btn = (uint16_t)(1u << PAD_A);
 }
 
-enum { BOT_TARGET = -2, BOT_ELITE = 16 };    // what a bot aims at besides the monsters (MO_*) and the boss (-1)
+// What a bot aims at: a monster, a mini-boss, the boss, a target of the task "abbatti". Of the
+// monsters the bots know what their rows in MONS say (0.7), not which kind they are.
+enum { BOT_MONSTER = 0, BOT_ELITE, BOT_BOSS, BOT_TARGET };
 
 // Target: the nearest monster (or the boss), with the distance. rad: how much bigger than its kind
-// it is (0.6: the mini-bosses; 0 for the others).
-bool nearest_target(Game& g, const Player& p, Vec3* where, float* dist, int* type, float* rad) {
+// it is (0.6: the mini-bosses; 0 for the others). keep: under this distance the bots back off from
+// it (MonDef::bot_keep; 0: only at the distance that suits their weapon).
+bool nearest_target(Game& g, const Player& p, Vec3* where, float* dist, int* what, float* rad, float* keep) {
   float bd = 1e30f;
   bool found = false;
   *rad = 0.0f;
+  *keep = 0.0f;
   for (int k = 0; k < MAX_MONSTERS; ++k) {
     const Monster& m = g.mo[k];
     if (!m.alive || m.rise > 0 || m.flee > 0) continue;
@@ -56,14 +60,15 @@ bool nearest_target(Game& g, const Player& p, Vec3* where, float* dist, int* typ
     if (d < bd) {
       bd = d;
       *where = monster_center(m);
-      *type = m.elite ? BOT_ELITE : (int)m.type;
+      *what = m.elite ? BOT_ELITE : BOT_MONSTER;
       *rad = m.elite ? monster_r(m) : 0.0f;
+      *keep = m.elite ? 0.0f : MONS[m.type].bot_keep;
       found = true;
     }
   }
   if (g.boss.alive) {
-    const float d = dist2d(g.boss.pos, p.pos) - boss_r();
-    if (d < bd) { bd = d; *where = g.boss.pos + v3(0, 1.5f, 0); *type = -1; found = true; }
+    const float d = dist2d(g.boss.pos, p.pos) - boss_r(g);
+    if (d < bd) { bd = d; *where = g.boss.pos + v3(0, 1.5f, 0); *what = BOT_BOSS; *keep = 0.0f; found = true; }
   }
   *dist = bd;
   return found;
@@ -73,8 +78,8 @@ int monsters_near(Game& g, Vec3 p, float r) {
   int n = 0;
   for (int k = 0; k < MAX_MONSTERS; ++k)
     if (g.mo[k].alive && g.mo[k].rise == 0 && g.mo[k].flee == 0 && dist2d(g.mo[k].pos, p) < r)
-      n += g.mo[k].elite ? 3 : (g.mo[k].type == MO_GUERRIERO ? 2 : 1);
-  if (g.boss.alive && dist2d(g.boss.pos, p) < r + boss_r()) n += 3;
+      n += g.mo[k].elite ? 3 : MONS[g.mo[k].type].threat;      // a big one counts for two (MonDef::threat)
+  if (g.boss.alive && dist2d(g.boss.pos, p) < r + boss_r(g)) n += 3;
   return n;
 }
 
@@ -173,7 +178,7 @@ bool boss_escape(Game& g, const Player& p, int i, float* ox, float* oz) {
       const float along = vx * dx + vz * dz, lat = vx * dz - vz * dx;
       if (along < -1.5f || along > m.len + 1.2f || fabsf(lat) > m.r + PL_R + 0.7f) continue;
       // Already run past: behind him there is no more risk.
-      if (g.boss.alive && g.boss.act == BA_RUSH && (g.boss.pos.x - m.pos.x) * dx + (g.boss.pos.z - m.pos.z) * dz > along + 1.8f) continue;
+      if (boss_on_lane(g) && (g.boss.pos.x - m.pos.x) * dx + (g.boss.pos.z - m.pos.z) * dz > along + 1.8f) continue;
       const int eb = miniboss_find(g);         // (0.6) the same with a mini-boss that charges or dives
       if (eb >= 0 && g.mo[eb].el_run > 0.0f && (g.mo[eb].pos.x - m.pos.x) * dx + (g.mo[eb].pos.z - m.pos.z) * dz > along + 1.8f) continue;
       const float s = lat > 0.05f ? 1.0f : (lat < -0.05f ? -1.0f : ((i & 1) ? 1.0f : -1.0f));
@@ -196,7 +201,7 @@ void boss_orbit(Game& g, const Player& p, Bot& b, int i, float range, float* mx,
   const Boss& bs = g.boss;
   const float dx = p.pos.x - bs.pos.x, dz = p.pos.z - bs.pos.z, d = fmaxf(sqrtf(dx * dx + dz * dz), 1e-3f);
   const float ux = dx / d, uz = dz / d;
-  const float keep = clampf(range + boss_r() + 0.4f - 1.0f, 5.0f, 8.0f);
+  const float keep = clampf(range + boss_r(g) + 0.4f - 1.0f, 5.0f, 8.0f);
   float rad = clampf((keep - d) * 0.7f, -1.0f, 1.0f);
   if (rad > 0.0f && !step_ok(g, p, ux, uz)) rad = 0.0f;
   const ZoneDef& z = g.L.zones[g.zone];
@@ -260,9 +265,9 @@ void bot_one(Game& g, int i, Pad& pad) {
     const CharDef& cd = CHARS[p.ch];
 
     Vec3 tp = p.pos, it;
-    float td = 1e30f, trad = 0.0f;
-    int ttype = 0;
-    bool have = nearest_target(g, p, &tp, &td, &ttype, &trad);
+    float td = 1e30f, trad = 0.0f, tkeep = 0.0f;
+    int ttype = BOT_MONSTER;
+    bool have = nearest_target(g, p, &tp, &td, &ttype, &trad, &tkeep);
     bool have_goal = false, jumpy = false, fire = false, to_capsule = false;
     Vec3 goal = p.pos, capsule = p.pos;
     float mx = 0.0f, mz = 0.0f;
@@ -282,6 +287,7 @@ void bot_one(Game& g, int i, Pad& pad) {
         td = kd;
         ttype = BOT_TARGET;
         trad = 0.5f;
+        tkeep = 0.0f;
         target_seen = sees_cell(g, p, tcx, tcz);
       }
     }
@@ -352,7 +358,7 @@ void bot_one(Game& g, int i, Pad& pad) {
       if (td > want + 1.5f) {
         goal = v3(tp.x, 0.0f, tp.z);
         have_goal = true;
-      } else if (td < want * 0.5f || (ttype == MO_SCORPIONE && td < 3.5f) || ttype == -1) {
+      } else if (td < want * 0.5f || td < tkeep || ttype == BOT_BOSS) {   // too near for the weapon, or for what it is
         mx = -ux - uz * b.strafe * 0.7f;
         mz = -uz + ux * b.strafe * 0.7f;
       } else {

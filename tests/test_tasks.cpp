@@ -421,7 +421,7 @@ TEST_CASE("1) mappe: compiti e mini-boss scritti male, e quelli giusti") {
       EXPECT(ok && g_lv.miniboss < 0 && g_lv.zones[g_lv.nzones - 1].task == TASK_NONE, buf);
       continue;
     }
-    if (!MON_FLIES[g_lv.miniboss]) {
+    if (!MONS[g_lv.miniboss].flying) {
       // (0.6) The mini-boss on foot gets near every cell of the last zone: the check of level_parse, redone here with its numbers.
       float worst = 0.0f;
       const int cells = miniboss_room(&g_lv, g_lv.miniboss, &worst);
