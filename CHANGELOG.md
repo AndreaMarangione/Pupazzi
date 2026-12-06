@@ -38,7 +38,9 @@ La Terra completa, che fa da modello per gli altri pianeti. In rete gioca solo c
 - Eroi da sbloccare: in CHI GIOCA? dopo i quattro eroi compaiono, chiusi, Lesto, Nembo, Anello,
   Rotolo e Marea, con chi sono e quale boss li sblocca. Accanto al nome di ogni eroe il suo livello.
 - Mappe personalizzate: righe `compito N: abbatti | resisti S | scorta` e `miniboss: ...`, caselle
-  `K` (bersaglio), `k` (carro) e `:` (binari); regole e controlli in `maps/LEGGIMI.txt`.
+  `K` (bersaglio), `k` (carro) e `:` (binari); regole e controlli in `maps/LEGGIMI.txt`. Una mappa
+  con un mini-boss che cammina è rifiutata se lui non riesce ad arrivare vicino a ogni casella
+  dell'ultima zona (i passaggi larghi una casella vanno aperti a due o chiusi).
 - Sei suoni per compiti e mini-boss, due per l'esperienza e il passaggio di livello.
 - Verifiche lunghe come script nel repository (`tools/verifica/`): stessa partita su gcc, clang, PC,
   ARM32 e ARM64, gioco in rete tra PC e core ARM, sanitizer, campagna dei giocatori automatici,
@@ -53,6 +55,13 @@ La Terra completa, che fa da modello per gli altri pianeti. In rete gioca solo c
 - I salvataggi delle partite hanno una riga per l'esperienza di ogni eroe (`esperienza.<eroe>`);
   quelli di prima si leggono come sono.
 - Il compilatore incrociato va fissato a zig 0.16.0 (`pip install ziglang==0.16.0`).
+
+### Corretto
+
+- I colpi sparati stando attaccati a una cassa, a un'anfora o alla capsula andavano a vuoto: ora
+  colpiscono (vale anche per gli obelischi).
+- Un numero assurdo in un salvataggio rovinato si leggeva in modo diverso sul core a 32 bit della
+  console e sul PC: ora si legge uguale ovunque, riportato nei suoi limiti.
 
 ## [0.5.6] - 2026-11-03
 
