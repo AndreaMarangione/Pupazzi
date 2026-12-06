@@ -1,6 +1,6 @@
 #!/bin/sh
 # LAN game between this PC (x86) and the console's cores (ARM 32 and 64 bit under qemu): the PC
-# creates the game, the ARM copy joins, both with an automatic player; the game hashes of the
+# creates the game and waits for one console (crea:1), the ARM copy joins, both with an automatic player; the game hashes of the
 # frames in common must be equal.
 #   tools/verifica/rete_arm.sh [OUT] [FRAMES]
 . "$(dirname "$0")/comune.sh"
@@ -14,7 +14,7 @@ for a in arm32 arm64; do
   esac
   E="PUPAZZI_RENDERER=software PUPAZZI_RES=320 PUPAZZI_HUD=0 PUPAZZI_BOT=1 PUPAZZI_RETE_PORTA=$port PUPAZZI_RETE_ATTESA=120"
   # The emulated copy is slow: both run at 20 frames per second so that it keeps up.
-  gira "$OUT/$a/pc" "$ROOT/build/native/host" "$ROOT/build/native/pupazzi_libretro.so" "$N" "$E PUPAZZI_RETE=crea:2" "" --tempo 20 &
+  gira "$OUT/$a/pc" "$ROOT/build/native/host" "$ROOT/build/native/pupazzi_libretro.so" "$N" "$E PUPAZZI_RETE=crea:1" "" --tempo 20 &
   sleep 1
   gira "$OUT/$a/console" "$run" "$ROOT/build/$a/pupazzi_libretro.so" $((N - 100)) "$E PUPAZZI_RETE=unisciti" "" --tempo 20 &
   wait
