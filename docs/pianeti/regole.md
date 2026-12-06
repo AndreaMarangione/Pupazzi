@@ -74,6 +74,11 @@ Il Makefile compila da solo ogni `src/game/sim/worlds/*.cpp`. Esempio completo: 
   `player_launch` (l'eroe lanciato in aria), `lob_time` (i tiri a parabola salgono uguali su ogni
   pianeta), le tane `V` (`Level::dens`, `level_den_at`, `level_hole_at`). Dettagli in
   `docs/pianeti/luna.md`.
+- Crepe (`MK_ROOT`, con `marker_new`): `open_at` quando si apre, `fire_at` quando spuntano le pietre,
+  `dmg` il danno che porta. Le fa scattare `cracks_update` (`combat.cpp`, a ogni passo, prima del boss)
+  su ogni pianeta: chi ci sta sopra (piedi sotto 1 m) prende `dmg` una volta per mossa (le crepe fatte
+  nello stesso fotogramma si passano chi hanno colpito). Fino alla revisione della 0.7 lo faceva il
+  passo del gladiatore, col suo danno.
 
 Un colpo nuovo: un `SK_*` in `game_int.h` e la sua riga in `SHOTS` (`combat.cpp`): spinta, colore e
 come si muove (dritto, a parabola, freccia, razzo; oppure una funzione nuova).

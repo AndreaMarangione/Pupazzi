@@ -269,7 +269,6 @@ struct Boss {
   int end_t;                  // charge: act_t at which the run ended (then the recovery)
   bool crash;                 // charge: the lane ends against an obstacle
   uint8_t hitmask;            // players already hit by this attack
-  unsigned crack_t[MAX_PLAYERS];   // when a crack last hit each one (only once per ground slam)
   int last[2];                // last two attacks (no long repetitions)
   int alt;                    // mid and long range choices: the charge and the other attack in turn
   int idle_t;                 // frames ready to attack without an attack suited to the distance
@@ -333,6 +332,10 @@ struct Particle {
 // Ground marks: where a lobbed shot lands, where a boss attack is about to spring up, explosions...
 // Gladiator (0.5.1): MK_SWEEP the slash sector (centre pos, radius r, direction yaw), MK_LANE the
 // charge lane (from pos towards yaw, len long, half width r); they fill up until fire_at.
+// MK_ROOT: a crack (radius r, direction yaw) that opens at open_at; at fire_at its stones spring up
+// and whoever stands on it (feet below 1 m) takes the damage it carries (dmg), once per attack: a hero
+// hit by a crack is not hit again by the other cracks made in the same frame (cracks_update). Any
+// planet can use it.
 // (0.7) MK_WAVE: a shock wave (the Moon's golems): a ring that runs out on the ground from pos to the
 // radius r in `life` frames; whoever is on the ground when its front passes under them takes dmg,
 // once per wave (hitmask), and is pushed away from pos; jumping over it, it passes below. Made with
@@ -350,8 +353,8 @@ struct Marker {
   bool crash;                 // charge: the lane ends against an obstacle (it crashes there)
   float yaw, len;             // cracks, slash, charge: direction; charge: length (m); slash (0.6): half of its span if not
                               // the gladiator's (radians; 0: BOSS_SWEEP_HALF)
-  float dmg;                  // (0.7) shock wave: the damage it carries
-  uint8_t hitmask;            // ...and the players it has already hit
+  float dmg;                  // (0.7) shock wave, crack: the damage it carries
+  uint8_t hitmask;            // ...and the players it has already hit (a crack: hit by its attack)
 };
 // (0.7) Shock wave: where its front is now (metres from the centre).
 static inline float wave_front(const Marker& m) { return m.life > 0 ? m.r * (float)m.t / (float)m.life : m.r; }
@@ -842,6 +845,10 @@ void add_shake(Game& g, float a);
 Marker* marker_new(Game& g, int kind, Vec3 pos, float r, int life);
 // (0.7) A shock wave (MK_WAVE) from c (on the ground) out to radius r in `frames` frames, carrying dmg.
 Marker* wave_new(Game& g, Vec3 c, float r, int frames, float dmg);
+// The cracks (MK_ROOT) of every planet whose stones spring up now hit, with the damage they carry
+// (until the 0.7 review it was the gladiator's step that did it, with his damage). Every step of play,
+// right before the boss's.
+void cracks_update(Game& g);
 void effects_update(Game& g);
 // --- monsters.cpp ---
 bool monster_spawn(Game& g, int type, bool summoned, const Vec3* where);

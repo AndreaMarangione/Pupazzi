@@ -518,6 +518,7 @@ void play_update(Game& g, const Pad pads[MAX_PLAYERS]) {
   g.tick++;
   for (int i = 0; i < MAX_PLAYERS; ++i) player_update(g, i, pads[i]);
   monsters_update(g);
+  cracks_update(g);   // (0.7 review) the cracks of every planet, where the gladiator's step had them
   boss_update(g);
   shots_update(g);
   bombs_update(g);

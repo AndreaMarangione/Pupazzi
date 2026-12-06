@@ -676,6 +676,7 @@ void start_slam(Game& g) {
       m->open_at = b.wind + (int)(s * 0.8f);
       m->fire_at = m->open_at + (int)((34.0f + 1.7f * s) * k);
       m->life = m->fire_at + 28;
+      m->dmg = 22.0f * diff_dmg(g);       // (the stones spring up in cracks_update, combat.cpp)
     }
   }
   b.sq_v -= 2.0f;
@@ -1073,25 +1074,8 @@ void gladiator_start(Game& g) {
 
 void gladiator_update(Game& g) {
   Boss& b = g.boss;
-  // Cracks already marked: the stones sprout at their time even if meanwhile he does something
-  // else. Whoever stands between two marks (or where the three cracks of the last phase start
-  // together) gets hit only once.
-  for (int i = 0; i < MAX_MARKERS; ++i) {
-    Marker& m = g.mk[i];
-    if (!m.alive || m.kind != MK_ROOT || m.done || m.t < m.fire_at) continue;
-    m.done = true;
-    for (int j = 0; j < MAX_PLAYERS; ++j) {
-      const Player& p = g.pl[j];
-      if (!p.active || !p.alive || p.pos.y > 1.0f) continue;
-      if (dist2d(p.pos, m.pos) > m.r + PL_R * 0.5f) continue;
-      if (b.crack_t[j] != 0u && g.tick - b.crack_t[j] < 40u) continue;
-      b.crack_t[j] = g.tick;
-      hurt_player(g, j, 22.0f * diff_dmg(g), m.pos, 4.0f);
-      g.pl[j].kx *= 0.5f;
-    }
-    burst(g, m.pos + v3(0, 0.3f, 0), 4, PC_STONE, 2.5f);
-    add_shake(g, 0.03f);
-  }
+  // (The cracks of his ground slam, already marked, spring up in cracks_update, combat.cpp: since the
+  // 0.7 review the same for the cracks of every planet, right before this step.)
   if (!b.alive) {
     if (b.dead_t > 0 && b.dead_t < 1000) b.dead_t++;     // drawing: the fall after the defeat
     return;

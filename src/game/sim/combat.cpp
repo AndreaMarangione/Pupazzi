@@ -586,6 +586,29 @@ void wave_step(Game& g, Marker& m) {
 
 }  // namespace
 
+// Cracks already marked: the stones spring up at their time whatever their maker is doing meanwhile.
+// Whoever stands between two marks (or where the three cracks of the gladiator's last phase start
+// together) is hit only once: the cracks made in the same frame (the same attack: they have the same
+// age) take note of whoever one of them hits.
+void cracks_update(Game& g) {
+  for (int i = 0; i < MAX_MARKERS; ++i) {
+    Marker& m = g.mk[i];
+    if (!m.alive || m.kind != MK_ROOT || m.done || m.t < m.fire_at) continue;
+    m.done = true;
+    for (int j = 0; j < MAX_PLAYERS; ++j) {
+      const Player& p = g.pl[j];
+      if (!p.active || !p.alive || p.pos.y > 1.0f || ((m.hitmask >> j) & 1u)) continue;
+      if (dist2d(p.pos, m.pos) > m.r + PL_R * 0.5f) continue;
+      for (int k = 0; k < MAX_MARKERS; ++k)
+        if (g.mk[k].alive && g.mk[k].kind == MK_ROOT && g.mk[k].t == m.t) g.mk[k].hitmask |= (uint8_t)(1u << j);
+      hurt_player(g, j, m.dmg, m.pos, 4.0f);
+      g.pl[j].kx *= 0.5f;
+    }
+    burst(g, m.pos + v3(0, 0.3f, 0), 4, PC_STONE, 2.5f);
+    add_shake(g, 0.03f);
+  }
+}
+
 void effects_update(Game& g) {
   for (int i = 0; i < MAX_PARTICLES; ++i) {
     Particle& q = g.pa[i];

@@ -1328,6 +1328,82 @@ TEST_CASE("14f) (0.7) Luna: gravita', sotto terra, onde d'urto, tane, crepacci, 
   EXPECT(g1, "scorta e bersagli dello stile: il carro sulla Terra, il rover e le antenne sulla Luna");
 }
 
+// A crack (MK_ROOT) as a monster of any planet makes it: at c, its stones up after `fire` frames,
+// carrying dmg.
+static void crack_at(Vec3 c, int fire, float dmg) {
+  Marker* m = marker_new(g, MK_ROOT, v3(c.x, 0.0f, c.z), 0.75f, fire + 28);
+  if (!m) return;
+  m->open_at = 1;
+  m->fire_at = fire;
+  m->dmg = dmg;
+}
+
+// Hero 0 kept still at p (at height y above the ground) for `frames` frames: how many hits, how much.
+static int crack_hits(Vec3 p, float y, int frames, float* took) {
+  int hits = 0;
+  *took = 0.0f;
+  for (int f = 0; f < frames; ++f) {
+    Player& q = g.pl[0];
+    q.pos = v3(p.x, y, p.z);
+    q.vx = q.vz = q.kx = q.kz = q.vy = 0.0f;
+    q.grounded = y <= 0.0f;
+    q.invuln = 0;
+    const float hp = q.hp;
+    step();
+    if (q.hp < hp) {
+      hits++;
+      *took += hp - q.hp;
+    }
+    q.hp = q.hp_max;
+  }
+  return hits;
+}
+
+TEST_CASE("14g) (revisione 0.7) crepe MK_ROOT: su ogni pianeta fanno male col danno che portano, una volta per mossa") {
+  open_game(save_dir("crepe"));
+  game_init(g);
+  const int maps[3] = { 0, luna_map(0), luna_map(3) };     // a map of the Earth, one of the Moon, the worm's arena
+  // The same crack under a hero standing still: the damage it carries, once, wherever it is. (Until the
+  // review only the gladiator's step made the cracks hurt, with his damage: 22 on every map without a
+  // boss, nothing in the worm's arena.)
+  float took[3] = { -1, -1, -1 };
+  int hits[3] = { -1, -1, -1 };
+  for (int k = 0; k < 3; ++k) {
+    fresh(maps[k], 1, "0");
+    for (int f = 0; f < 400 && g.phase != PH_FIGHT; ++f) step();
+    quiet();
+    if (g.boss.alive) {                                   // the worm stays where it is meanwhile
+      g.boss.cd = 100000;
+      g.boss.act = luna::WA_NONE;
+    }
+    const Vec3 c = g.L.zones[g.zone].start[0];
+    crack_at(c, 5, 13.0f);
+    hits[k] = crack_hits(c, 0.0f, 20, &took[k]);
+  }
+  snprintf(buf, sizeof(buf), "una crepa che porta 13 sotto un eroe fermo: sulla Terra %d colpi (%.1f), sulla Luna %d (%.1f), nell'arena del verme %d (%.1f)",
+           hits[0], (double)took[0], hits[1], (double)took[1], hits[2], (double)took[2]);
+  EXPECT(maps[1] >= 0 && maps[2] >= 0 && hits[0] == 1 && hits[1] == 1 && hits[2] == 1 && took[0] == 13.0f && took[1] == 13.0f && took[2] == 13.0f, buf);
+
+  // Once per attack: two cracks made in the same frame, the hero on both, are one hit; a crack of
+  // another attack made a frame later on the same spot hits again. Whoever is in the air when the
+  // stones come up (feet above 1 m) is not hit.
+  fresh(maps[1], 1, "0");
+  for (int f = 0; f < 400 && g.phase != PH_FIGHT; ++f) step();
+  quiet();
+  const Vec3 c = g.L.zones[g.zone].start[0];
+  crack_at(c + v3(-0.4f, 0.0f, 0.0f), 5, 10.0f);
+  crack_at(c + v3(0.4f, 0.0f, 0.0f), 6, 10.0f);
+  float first = 0.0f, then = 0.0f, air = 0.0f;
+  const int h1 = crack_hits(c, 0.0f, 1, &first);
+  crack_at(c, 9, 10.0f);
+  const int h2 = crack_hits(c, 0.0f, 20, &then);
+  crack_at(c, 5, 10.0f);
+  const int h3 = crack_hits(c, 1.5f, 20, &air);
+  snprintf(buf, sizeof(buf), "due crepe della stessa mossa sotto l'eroe e una di un'altra mossa: %d colpi (%.1f di danno: due da 10); in aria: %d colpi",
+           h1 + h2, (double)(first + then), h3);
+  EXPECT(h1 + h2 == 2 && first + then == 20.0f && h3 == 0 && air == 0.0f, buf);
+}
+
 int main(int argc, char** argv) {
   game_set_events(g, view_events(&v));
   plat_log_open("/dev/null");
