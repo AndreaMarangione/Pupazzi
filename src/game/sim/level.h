@@ -80,6 +80,12 @@ enum { IT_TALISMAN = 0, IT_BOMB = 1, IT_POWER = 2 };
 // runner (MO_SCORPIONE) is the scorpion and the shooter (MO_ARCIERE) the terracotta archer.
 enum { MO_SCORPIONE = 0, MO_ARCIERE, MO_SCARABEO, MO_GUERRIERO, MO_NTYPES };
 enum { BOSS_NONE = -1, BOSS_GLADIATORE = 0 };
+// Body radius of each kind and which ones fly (MONS in monsters.cpp is built on these): the maps with
+// a mini-boss are checked for its size (0.6, level_fits and the functions after it).
+constexpr float MON_R[MO_NTYPES] = { 0.42f, 0.42f, 0.26f, 0.48f };
+constexpr bool MON_FLIES[MO_NTYPES] = { false, false, true, false };
+// The step whoever walks climbs without jumping (PL_STEP in the game).
+constexpr float LV_WALK_STEP = 0.36f;
 // Zone tasks (0.6, "compito N:" line of the file): destroy the targets 'K' the monsters come from;
 // hold out for task_secs seconds; escort the cart along its track (from 'k' along the ':' cells).
 // The track cells are paved path (C_PATH) for the collisions: the track is in ZoneDef.
@@ -229,6 +235,41 @@ static inline bool level_blocked(const Level* L, Vec3 a, Vec3 b) { float t; int 
 bool level_walk_blocked(const Level* L, Vec3 a, Vec3 b, bool flying);
 // Zone of the cell that contains (x, z), -1 if none.
 int level_zone_at(const Level* L, float x, float z);
+// (0.6) Where a big walker passes: the gladiator and the mini-bosses on foot walk on a grid of
+// nodes half a metre apart (FIT_CELL: 2 per cell, row by row from the north-west corner of the
+// map), and the maps with a mini-boss are checked on the same grid, so that what the map check
+// promises is what the game does. `off` says where the nodes are in their half-metre squares:
+//  - FIT_MID, in the middle: the gladiator's, since 0.5.1;
+//  - FIT_EDGE, on the north-west corner, that is on the edges and in the centres of the cells: the
+//    mini-bosses'. A passage two cells wide has a row of these nodes right in its middle, one
+//    metre from both sides, where the royal scorpion (0.80 m of radius) and the general (0.91)
+//    fit. With the nodes in the middle of the squares (as at first) the nearest ones were 0.75 m from a
+//    side: every passage two cells wide was closed for them.
+// Does a walker of radius r fit at (x, z): inside the zone, touching no cell that stops whoever
+// walks (the cenote too)?
+constexpr float FIT_CELL = 0.5f, FIT_MID = 0.5f, FIT_EDGE = 0.0f;
+bool level_fits(const Level* L, int zone, float x, float z, float r);
+static inline Vec3 level_fit_node(const Level* L, int n, float off) {
+  return v3(-(float)L->W * 0.5f + ((float)(n % (L->W * 2)) + off) * FIT_CELL, 0.0f, -(float)L->H + ((float)(n / (L->W * 2)) + off) * FIT_CELL);
+}
+// The node nearest to (x, z); -1 outside the grid.
+int level_fit_at(const Level* L, float off, float x, float z);
+// grid[2W * 2H]: 1 for the nodes where it fits, 0 for the others.
+void level_fit_grid(const Level* L, int zone, float r, float off, uint8_t* grid);
+// Marks with 2 the connected part of the grid that contains node `from` (steps to the 8 neighbours,
+// never cutting the corner of a node where it does not fit); from < 0: the largest part (the first
+// one from the north-west between equals). Returns how many nodes it has (0: none). queue: room for
+// 2W * 2H numbers.
+int level_fit_part(const Level* L, uint8_t* grid, int from, uint16_t* queue);
+// Is there a node of the marked part (2) within `reach` of (x, z)?
+bool level_fit_near(const Level* L, const uint8_t* grid, float off, float x, float z, float reach);
+// Mini-boss on foot: its radius, and how near to the centre of a cell (or, in the game, to a hero)
+// one of the nodes of its part must be for it to hit whoever stands there: MINIBOSS_REACH. The map
+// check (level_parse): on the FIT_EDGE grid of the last zone for its radius, with the task's targets
+// down and the crates whole, every cell one walks on at ground level has a node of the largest part
+// within MINIBOSS_REACH of its centre. A mini-boss that flies needs no check.
+constexpr float MINIBOSS_REACH = 1.6f;
+float level_miniboss_r(int type);
 // (0.6) Cart's track of zone z: the point s metres from the start (clamped to the track) and the
 // direction the cart moves in there; the length of the track in metres (0 if the zone has none).
 Vec3 level_track_point(const Level* L, int z, float s, Vec3* dir);

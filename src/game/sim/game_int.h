@@ -25,7 +25,7 @@ const float AIM_FORESHORTEN = 0.83f;    // sin of the camera's tilt: aim "as on 
 
 // --- characters ---------------------------------------------------------------
 
-const float PL_R = 0.32f, PL_H = 1.4f, PL_STEP = 0.36f;
+const float PL_R = 0.32f, PL_H = 1.4f, PL_STEP = LV_WALK_STEP;
 const float PL_ACCEL = 0.40f, PL_JUMP_V = 7.1f, PL_TURN = 20.0f;
 const float HEAL_KILL = 8.0f, HEAL_TALISMAN = 35.0f;
 const int RESPAWN_FRAMES = 300, INVULN_FRAMES = 90;
@@ -456,6 +456,7 @@ struct GameSession {
   int16_t boss_hpos[FLOW_W * FLOW_H];
   uint16_t boss_heap[FLOW_W * FLOW_H];
   int boss_hn, boss_bw, boss_bh, boss_free_t, boss_field_t, boss_crates;
+  float boss_off;               // (0.6) where the nodes of boss_free are in their squares (FIT_MID, FIT_EDGE in level.h)
   bool boss_field_ok;
   Vec3 boss_goal;
   // cards.cpp
@@ -826,6 +827,7 @@ const int FLEE_FRAMES = 40;                      // countdown over: the monsters
 // Mini-boss of the map: not yet called; announced (it arrives when mb_t runs out); in the zone; beaten.
 enum { MB_NONE = 0, MB_WARN, MB_FIGHT, MB_DEAD };
 const int MB_WARN_FRAMES = 90, MB_DONE_FRAMES = 100;   // announcement; from its defeat to "MAPPA COMPLETATA!"
+const float MB_SPAWN_MIN = 3.0f;                       // (0.6) the mini-boss never appears nearer than this to a hero
 // Big messages of the tasks and of the mini-bosses, each with its small line ("": none): N_, translated when shown.
 enum { TM_OBELISKS = 0, TM_TOTEMS, TM_HOLD, TM_ESCORT, TM_ALL_DOWN, TM_CART, TM_MB_SCORPION, TM_MB_GENERAL, TM_MB_SCARAB,
        TM_WON_SCORPION, TM_WON_GENERAL, TM_WON_SCARAB, TM_COUNT };

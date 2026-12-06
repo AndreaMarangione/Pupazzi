@@ -7,7 +7,11 @@
 // come only when the last zone is done, each marked move hits where it is marked and only once, the
 // reinforcements at their thresholds, the map is completed only when they fall, a lone player who
 // falls finds only the mini-boss again); replaying a zone; the same game twice; the texts in their
-// places in every language; the automatic players that get the three tasks done.
+// places in every language; the automatic players that get the three tasks done. After the review
+// of 0.6 (tests 16-19 and part of test 1): a mini-boss on foot gets near whoever stands anywhere in
+// its zone (the maps where it could not are refused), never comes out next to a hero and never
+// walks against a wall; shots fired pressed against a target or a crate count; with everyone down
+// the mini-boss takes no more damage; holding out in a zone without waves announces nothing.
 // Uses the game without a frontend (like test_rules) and a save in a temporary directory.
 //   make build/native/test_tasks && ./build/native/test_tasks [--immagini DIR [--lingua xx]]
 // --immagini: also the screens of every task and mini-boss (PPM 640x480, software renderer), in the
@@ -233,6 +237,36 @@ static bool accepts(const char* header, const Put* puts, int nputs, char* err, i
   return level_parse(&g_lv, text, err, errlen);
 }
 
+// (0.6) The check of the maps with a mini-boss on foot, redone: the nodes where a body of its size
+// fits in the last zone (in *fit, 2 for those of the largest connected part), how many cells one
+// walks on at ground level there are, and how far the worst of them is from a node of that part.
+static uint8_t g_fit[LV_MAX_W * 2 * LV_MAX_H * 2];
+static uint16_t g_queue[LV_MAX_W * 2 * LV_MAX_H * 2];
+static float node_dist(const Level* L, const uint8_t* fit, float x, float z) {
+  float best = 1e30f;
+  for (int n = 0; n < L->W * 2 * L->H * 2; ++n) {
+    if (fit[n] != 2) continue;
+    const Vec3 p = level_fit_node(L, n, FIT_EDGE);
+    best = fminf(best, sqrtf((p.x - x) * (p.x - x) + (p.z - z) * (p.z - z)));
+  }
+  return best;
+}
+static int miniboss_room(Level* L, int type, float* worst) {
+  const int zone = L->nzones - 1;
+  level_fit_grid(L, zone, level_miniboss_r(type), FIT_EDGE, g_fit);
+  level_fit_part(L, g_fit, -1, g_queue);
+  int n = 0;
+  *worst = 0.0f;
+  for (int cz = 0; cz < L->H; ++cz)
+    for (int cx = 0; cx < L->W; ++cx) {
+      if (L->zone[cz][cx] != zone || level_blocks(L, cx, cz, 0.0f, LV_WALK_STEP, BODY_WALK | BODY_PIT)) continue;
+      const Vec3 c = cell_center(L, cx, cz);
+      *worst = fmaxf(*worst, node_dist(L, g_fit, c.x, c.z));
+      n++;
+    }
+  return n;
+}
+
 TEST_CASE("1) mappe: compiti e mini-boss scritti male, e quelli giusti") {
   char err[200];
   const Put none[1] = { { 1, 1, '.' } };
@@ -334,6 +368,50 @@ TEST_CASE("1) mappe: compiti e mini-boss scritti male, e quelli giusti") {
     snprintf(buf, sizeof(buf), "rifiutata: compito nella zona del boss (\"%s\")", ok ? "accettata!" : err);
     EXPECT(!ok && strstr(err, "ultima zona") != NULL, buf);
   }
+  {
+    // (0.6) Nothing else on the lines of the tasks and of the mini-boss.
+    rejects("abbatti con un'altra parola dopo", "compito 2: abbatti x\n", none, 0, "non va scritto altro");
+    rejects("scorta con un numero dopo", "compito 2: scorta 3\n", none, 0, "non va scritto altro");
+    rejects("resisti con un'altra parola dopo i secondi", "compito 2: resisti 30 x\n", none, 0, "nient'altro");
+    rejects("resisti con i secondi scritti male", "compito 2: resisti 3o\n", none, 0, "da 20 a 180");
+    rejects("numero della zona con qualcosa attaccato", "compito 2x: resisti 30\n", none, 0, "si scrive \"compito N\"");
+    rejects("mini-boss con un'altra parola dopo", "miniboss: scorpione grande\n", none, 0, "mini-boss sconosciuto");
+    rejects("riga del mini-boss con qualcosa prima dei due punti", "miniboss 2: scorpione\n", none, 0, "voce sconosciuta");
+    // (0.6) Holding out in a zone without monsters: an arena needs no "zona N:" lines.
+    const char* arena2 = "##########\n#........#\n#...B....#\n#........#\n####GG####\n#........#\n#........#\n#..,12,..#\n##########\n";
+    char text[1024];
+    snprintf(text, sizeof(text), "nome: prova\nmondo: terra\nboss: gladiatore\ncompito 1: resisti 30\n---\n%s", arena2);
+    bool ok = level_parse(&g_lv, text, err, sizeof(err));
+    snprintf(buf, sizeof(buf), "rifiutata: resisti in una zona senza ondate (\"%s\")", ok ? "accettata!" : err);
+    EXPECT(!ok && strstr(err, "non ha mostri") != NULL, buf);
+    snprintf(text, sizeof(text), "nome: prova\nmondo: terra\nboss: gladiatore\nzona 1: scorpioni 2\ncompito 1: resisti 30\n---\n%s", arena2);
+    ok = level_parse(&g_lv, text, err, sizeof(err));
+    snprintf(buf, sizeof(buf), "accettata: la stessa con la riga \"zona 1\" (%s)", ok ? "ok" : err);
+    EXPECT(ok && g_lv.zones[0].task == TASK_RESISTI && g_lv.zones[0].nwaves == 1, buf);
+  }
+  {
+    // (0.6) A mini-boss on foot must get near every place of its zone. A room of 3 x 2 cells in the
+    // corner with a door one cell wide; the same with the door two cells wide; a dead end one cell
+    // wide, two cells deep and one cell deep.
+    const Put room[4] = { { 1, 3, '#' }, { 2, 3, '#' }, { 3, 3, '#' }, { 4, 1, '#' } };
+    rejects("stanza con la porta larga una casella e lo scorpione reale", "miniboss: scorpione\n", room, 4, "il mini-boss non arriva");
+    rejects("la stessa con il generale", "miniboss: guerriero\n", room, 4, "il mini-boss non arriva");
+    bool ok = accepts("miniboss: scarabeo\n", room, 4, err, sizeof(err));
+    snprintf(buf, sizeof(buf), "accettata: la stessa con lo scarabeo d'oro, che vola (%s)", ok ? "ok" : err);
+    EXPECT(ok, buf);
+    ok = accepts("", room, 4, err, sizeof(err));
+    snprintf(buf, sizeof(buf), "accettata: la stessa senza mini-boss (%s)", ok ? "ok" : err);
+    EXPECT(ok, buf);
+    bool ok2 = accepts("miniboss: guerriero\n", room, 3, err, sizeof(err));
+    ok = ok2 && accepts("miniboss: scorpione\n", room, 3, err, sizeof(err));
+    snprintf(buf, sizeof(buf), "accettata: la stanza con la porta larga due caselle, con il generale e con lo scorpione reale (%s)", ok ? "ok" : err);
+    EXPECT(ok, buf);
+    const Put slot[2] = { { 2, 1, '#' }, { 2, 2, '#' } };
+    rejects("vicolo largo una casella e profondo due", "miniboss: scorpione\n", slot, 2, "il mini-boss non arriva");
+    ok = accepts("miniboss: guerriero\n", slot, 1, err, sizeof(err));
+    snprintf(buf, sizeof(buf), "accettata: la rientranza profonda una casella sola (%s)", ok ? "ok" : err);
+    EXPECT(ok, buf);
+  }
   // The maps of the Earth: the task of zone 2 and the mini-boss of each.
   static const int TASK[3] = { TASK_ABBATTI, TASK_RESISTI, TASK_SCORTA }, MINI[3] = { MO_SCORPIONE, MO_GUERRIERO, MO_SCARABEO };
   for (int m = 0; m < MAP_TEXT_COUNT; ++m) {
@@ -342,6 +420,14 @@ TEST_CASE("1) mappe: compiti e mini-boss scritti male, e quelli giusti") {
       snprintf(buf, sizeof(buf), "%s: arena del boss, senza compiti e senza mini-boss (%s)", MAP_TEXTS[m].id, ok ? "ok" : err);
       EXPECT(ok && g_lv.miniboss < 0 && g_lv.zones[g_lv.nzones - 1].task == TASK_NONE, buf);
       continue;
+    }
+    if (!MON_FLIES[g_lv.miniboss]) {
+      // (0.6) The mini-boss on foot gets near every cell of the last zone: the check of level_parse, redone here with its numbers.
+      float worst = 0.0f;
+      const int cells = miniboss_room(&g_lv, g_lv.miniboss, &worst);
+      snprintf(buf, sizeof(buf), "%s: il mini-boss (largo %.1f m) arriva vicino a tutte le %d caselle dell'ultima zona (la piu' lontana a %.2f m da dove passa, al massimo %.2f)",
+               MAP_TEXTS[m].id, (double)(2.0f * level_miniboss_r(g_lv.miniboss)), cells, (double)worst, (double)MINIBOSS_REACH);
+      EXPECT(cells > 400 && worst <= MINIBOSS_REACH + 0.001f, buf);
     }
     const ZoneDef& zd = g_lv.zones[1];
     snprintf(buf, sizeof(buf), "%s: compito %d nella zona 2 (bersagli %d, secondi %d, tracciato %d caselle), mini-boss %s", MAP_TEXTS[m].id,
@@ -1179,6 +1265,247 @@ TEST_CASE("12) mini-boss: da soli, chi cade ritrova solo lui, con la vita piena"
   for (int j = 0; j < MO_NTYPES; ++j) pending += g.spawn_left[j];
   snprintf(buf, sizeof(buf), "finite le vite la mappa ricomincia: zona %d, %d mostri in arrivo, nessun mini-boss chiamato", g.zone + 1, pending);
   EXPECT(g.zone == 0 && pending > 0 && g.mb_state == MB_NONE && miniboss_find(g) < 0, buf);
+}
+
+// --- 16-19) the fixes after the review of 0.6 (they are here, before the long runs of the automatic players) ----------
+
+// Player 0 stands still in the middle of cell (cx, cz) of the map while mini-boss k comes for it:
+// the frames until it hits or touches the player (-1: not within `frames`). The player gets its
+// health back at every frame, so that it never falls.
+static int wait_for_hit(int k, int cx, int cz, int frames, bool* hit, float* nearest) {
+  const Vec3 c = cell_center(&g.L, cx, cz);
+  put(0, c.x, c.z);
+  *hit = false;
+  *nearest = 1e30f;
+  memset(g_pads, 0, sizeof(g_pads));
+  for (int f = 0; f < frames; ++f) {
+    g.pl[0].invuln = 0;
+    g.pl[0].hp = g.pl[0].hp_max;
+    const float hp = g.pl[0].hp;
+    step();
+    const Monster& m = g.mo[k];
+    if (!m.alive || !g.pl[0].alive) return -1;
+    const float d = dist2d(m.pos, g.pl[0].pos);
+    *nearest = fminf(*nearest, d);
+    if (g.pl[0].hp < hp) *hit = true;
+    if (*hit || d <= monster_r(m) + PL_R + 0.25f) return f + 1;
+  }
+  return -1;
+}
+
+TEST_CASE("16) mini-boss a piedi: arriva a chi sta negli angoli, non esce addosso a nessuno, non cammina contro i muri") {
+  // The corners where at first one could stand untouched (the royal scorpion and the general did
+  // not pass through anything two cells wide, and walked against the wall in between).
+  struct Spot { int map, cx, cz; const char* what; };
+  static const Spot SPOTS[] = {
+    { 0, 2, 7, "la stanza a nord-ovest" }, { 0, 30, 7, "la stanza a nord-est" }, { 0, 5, 2, "sotto il muro a nord, tra la palma e le colonne" },
+    { 0, 8, 1, "tra le due colonne spezzate" }, { 0, 4, 20, "dietro la piattaforma" },
+    { 1, 14, 4, "il cortile tra le due torri" }, { 1, 18, 6, "tra la torre e il cammino di ronda" }, { 1, 3, 21, "dietro il pino a sud-ovest" } };
+  for (const Spot& s : SPOTS) {
+    const int k = to_miniboss(s.map, 1, "0");
+    EXPECT(k >= 0, "il mini-boss arriva");
+    if (k < 0) continue;
+    bool hit = false;
+    float nearest = 0.0f;
+    const float from = dist2d(g.mo[k].pos, cell_center(&g.L, s.cx, s.cz));
+    const int f = wait_for_hit(k, s.cx, s.cz, 2400, &hit, &nearest);
+    snprintf(buf, sizeof(buf), "%s, %s (colonna %d, riga %d): %s dopo %d fotogrammi (partiva da %.1f m, e' arrivato a %.2f m)", g.L.name, s.what,
+             s.cx + 1, s.cz + 1, hit ? "colpito" : "raggiunto", f, (double)from, (double)nearest);
+    EXPECT(f > 0, buf);
+  }
+  // Wherever the heroes wait for it, it never comes out within MB_SPAWN_MIN of one of them: four
+  // heroes on spawn points picked at random, with all the spawn points of the zone and with two only
+  // (then there is a hero on each of them, and it comes out somewhere else).
+  for (int map = 0; map < 3; ++map) {
+    const bool in = start_in(map, 2, 4, "0123");
+    ZoneDef& zd = g.L.zones[g.zone];
+    const int nspawn = zd.nspawn;
+    float least = 1e30f;
+    int tries = 0, misfit = 0;
+    for (int t = 0; t < 40 && in; ++t) {
+      zd.nspawn = t < 20 ? nspawn : 2;
+      for (int i = 0; i < 4; ++i) {
+        const int s = t < 20 ? (int)(hmix((uint32_t)map, (uint32_t)t, (uint32_t)i) % (uint32_t)nspawn) : (i & 1);
+        const Vec3 sp = cell_center(&g.L, zd.spawn[s][0], zd.spawn[s][1]);
+        put(i, sp.x + (t < 20 ? 0.0f : 0.3f * (float)(i / 2)), sp.z);
+      }
+      monsters_clear(g);
+      const int k = miniboss_spawn(g, g.L.miniboss);
+      if (k < 0) continue;
+      tries++;
+      const Monster& m = g.mo[k];
+      for (int i = 0; i < 4; ++i) least = fminf(least, dist2d(m.pos, g.pl[i].pos));
+      if (!MONS[m.type].flying && !level_fits(&g.L, g.zone, m.pos.x, m.pos.z, monster_r(m))) misfit++;
+    }
+    zd.nspawn = nspawn;
+    monsters_clear(g);
+    snprintf(buf, sizeof(buf), "%s: in %d prove con quattro eroi sui punti di uscita non esce mai a meno di %.1f m da un eroe (il piu' vicino a %.1f m), sempre dove ci sta",
+             g.L.name, tries, (double)MB_SPAWN_MIN, (double)least);
+    EXPECT(in && tries == 40 && least >= MB_SPAWN_MIN && misfit == 0, buf);
+  }
+  {
+    // The hero waits behind the columns in the north-west corner (at first it came out 0.3 m from it).
+    const bool in = start_in(0, 2, 1, "0");
+    const Vec3 c = cell_center(&g.L, 5, 2);
+    put(0, c.x, c.z);
+    g.pl[0].invuln = 100000;
+    waves_over();
+    step(MB_WARN_FRAMES + 4);
+    const int k = miniboss_find(g);
+    const float d = k >= 0 ? dist2d(g.mo[k].pos, g.pl[0].pos) : 0.0f;
+    snprintf(buf, sizeof(buf), "con l'eroe nell'angolo a nord-ovest lo scorpione reale esce a %.1f m da lui", (double)d);
+    EXPECT(in && k >= 0 && d >= MB_SPAWN_MIN, buf);
+  }
+  // A hero where it cannot get at all (a room closed with blocks, made here) and one in the open:
+  // it goes for the one in the open even if the other is nearer; with both in the room it goes to
+  // the nearest point it can reach and waits there, without pushing against the blocks.
+  static const int KIND[2] = { MO_SCORPIONE, MO_GUERRIERO };
+  for (int t = 0; t < 2; ++t) {
+    const bool in = start_in(0, 2, 2, "01");
+    static const int WALL[5][2] = { { 1, 3 }, { 2, 3 }, { 3, 3 }, { 2, 8 }, { 3, 8 } };
+    for (const auto& w : WALL) g.L.cell[w[1]][w[0]] = C_CRATE;
+    for (int i = 0; i < 2; ++i) g.pl[i].invuln = 100000;
+    const Vec3 room = cell_center(&g.L, 2, 6), open = g.L.zones[g.zone].start[1], at = cell_center(&g.L, 8, 9);
+    put(0, room.x, room.z);
+    put(1, open.x, open.z);
+    const int k = miniboss_spawn(g, KIND[t]);
+    EXPECT(in && k >= 0, "il mini-boss di prova");
+    if (k < 0) continue;
+    Monster& m = g.mo[k];
+    m.rise = 0;
+    m.pos = v3(at.x, 0.0f, at.z);
+    m.last_seen = m.way = m.pos;
+    const float r = monster_r(m);
+    const bool closed = !level_fit_near(&g.L, g.session.boss_free, FIT_EDGE, room.x, room.z, MINIBOSS_REACH + 0.71f) &&
+                        level_fit_near(&g.L, g.session.boss_free, FIT_EDGE, open.x, open.z, MINIBOSS_REACH + 0.71f);
+    memset(g_pads, 0, sizeof(g_pads));
+    step(40);
+    const int target = m.target;
+    const float d_room = dist2d(m.pos, room), d_open = dist2d(m.pos, open);
+    put(1, room.x - 1.0f, room.z - 1.0f);
+    Vec3 before = m.pos;
+    float pushing = 0.0f;
+    for (int f = 0; f < 600; ++f) {
+      step();
+      for (int i = 0; i < 2; ++i) g.pl[i].invuln = 100000;
+      if (f == 479) before = m.pos;
+      if (f >= 480) pushing = fmaxf(pushing, sqrtf(m.vx * m.vx + m.vz * m.vz));
+    }
+    const Vec3 hero = g.pl[m.target >= 0 ? m.target : 0].pos;
+    float best = 1e30f;
+    for (int n = 0; n < g.L.W * 2 * g.L.H * 2; ++n)
+      if (g.session.boss_free[n] == 2) best = fminf(best, dist2d(level_fit_node(&g.L, n, FIT_EDGE), hero));
+    const float d_end = dist2d(m.pos, hero), moved = dist2d(m.pos, before);
+    snprintf(buf, sizeof(buf),
+             "%s (raggio %.2f): con un eroe chiuso in una stanza a %.1f m e uno all'aperto a %.1f m va per quello all'aperto (bersaglio %d); con tutti e due "
+             "nella stanza si ferma a %.2f m (piu' vicino di cosi' non arriva: %.2f m), senza spingere (%.2f m in 2 secondi, velocita' %.2f)",
+             tr(MINIBOSS_NAME[m.type]), (double)r, (double)d_room, (double)d_open, target + 1, (double)d_end, (double)best, (double)moved, (double)pushing);
+    EXPECT(closed && d_room < d_open && target == 1 && d_end <= best + 0.6f && moved < 0.25f && pushing < 0.3f, buf);
+  }
+}
+
+TEST_CASE("17) colpi a bruciapelo: contro un bersaglio o una cassa i colpi contano (prima si spegnevano nella canna)") {
+  static const char* const WHO[4] = { "0", "1", "2", "3" };
+  for (int ch = 0; ch < 4; ++ch) {
+    float lost[2] = { 0.0f, 0.0f };
+    bool in = true;
+    for (int pass = 0; pass < 2; ++pass) {        // pressed against the obelisk, walking into it; then from 0.45 m further back
+      in = start_in(0, 1, 1, WHO[ch]) && in;
+      const Vec3 c = target_pos(0), side = beside_target(0, 1);
+      const float dx = side.x - c.x, dz = side.z - c.z, off = 0.5f + PL_R + 0.01f + (pass ? 0.45f : 0.0f);
+      put(0, c.x + dx * off, c.z + dz * off);
+      const float h0 = target_hp(0);
+      for (int f = 0; f < 300; ++f) {
+        memset(g_pads, 0, sizeof(g_pads));
+        aim_at(0, c, true);
+        if (!pass) { g_pads[0].lx = -dx; g_pads[0].ly = -dz; }
+        step();
+        g.task_t = 1000;
+      }
+      lost[pass] = h0 - target_hp(0);
+    }
+    memset(g_pads, 0, sizeof(g_pads));
+    snprintf(buf, sizeof(buf), "%s contro l'obelisco: in 5 secondi gli toglie %.0f di vita su %.0f (da 0,45 m piu' indietro: %.0f)", tr(CHARS[g.pl[0].ch].name),
+             (double)lost[0], (double)TARGET_HP, (double)lost[1]);
+    EXPECT(in && lost[1] > 60.0f && lost[0] >= 0.85f * lost[1], buf);
+  }
+  // A crate too: pressed against it, it breaks.
+  const bool in = start_in(0, 2, 1, "0");
+  int d = -1;
+  Vec3 from = v3(0, 0, 0), c = v3(0, 0, 0);
+  for (int i = 0; i < g.L.ndyn && d < 0; ++i) {
+    const DynCell& dc = g.L.dyn[i];
+    if (dc.type != C_BREAK || dc.capsule || dc.zone != g.zone) continue;
+    static const int D[4][2] = { { 0, 1 }, { 1, 0 }, { -1, 0 }, { 0, -1 } };
+    for (int j = 0; j < 4 && d < 0; ++j) {
+      const int x = dc.cx + D[j][0], z = dc.cz + D[j][1];
+      if (g.L.zone[z][x] != g.zone || g.L.cell[z][x] != C_FLOOR) continue;
+      d = i;
+      c = cell_center(&g.L, dc.cx, dc.cz);
+      from = v3(c.x + (float)D[j][0] * (0.5f + PL_R + 0.01f), 0.0f, c.z + (float)D[j][1] * (0.5f + PL_R + 0.01f));
+    }
+  }
+  EXPECT(in && d >= 0, "una cassa con un lato libero nella zona 3 delle Piramidi");
+  if (d < 0) return;
+  put(0, from.x, from.z);
+  const float h0 = g.L.dyn[d].hp;
+  int f = 0;
+  for (; f < 240 && g.L.dyn[d].hp > 0.0f; ++f) {
+    memset(g_pads, 0, sizeof(g_pads));
+    aim_at(0, c, true);
+    g_pads[0].lx = c.x - g.pl[0].pos.x;
+    g_pads[0].ly = c.z - g.pl[0].pos.z;
+    step();
+  }
+  memset(g_pads, 0, sizeof(g_pads));
+  snprintf(buf, sizeof(buf), "Astro contro un'anfora: rotta dopo %d fotogrammi (vita %.0f -> %.0f)", f, (double)h0, (double)g.L.dyn[d].hp);
+  EXPECT(g.L.dyn[d].hp <= 0.0f, buf);
+}
+
+TEST_CASE("18) tutti a terra: il mini-boss non prende piu' danni (prima lo si sconfiggeva da caduti, e poi tornava)") {
+  const int k = to_miniboss(0, 1, "0");
+  EXPECT(k >= 0 && g.mb_state == MB_FIGHT, "lo scorpione reale e' arrivato");
+  if (k < 0) return;
+  const float full = g.mo[k].hp_max;
+  g.mo[k].hp = 5.0f;
+  const int xp0 = g.xp_run;
+  memset(g_snd, 0, sizeof(g_snd));
+  g.pl[0].invuln = 0;
+  kill_player(0);
+  const bool wipe = g.phase == PH_WIPE && !g.wipe_map;
+  char msg[sizeof(g.msg)];
+  snprintf(msg, sizeof(msg), "%s", g.msg);
+  // The bomb that was in flight, the fire that still burns: now they do nothing to it.
+  damage_monster(g, k, 500.0f, 0, v3(1, 0, 0), 0.0f, false);
+  step(5);
+  const bool spared = g.mo[k].alive && g.mo[k].hp == 5.0f && g.mb_state == MB_FIGHT && g_snd[SND_MINIBOSS_DOWN] == 0 && g.xp_run == xp0 &&
+                      !strcmp(g.msg, msg) && g.phase == PH_WIPE;
+  snprintf(buf, sizeof(buf), "caduti da soli con lui a 5 di vita, un colpo da 500 mentre si aspetta: vita %.0f, messaggio \"%s\", esperienza %d -> %d, nessun suono di vittoria",
+           (double)g.mo[k].hp, g.msg, xp0, g.xp_run);
+  EXPECT(wipe && spared, buf);
+  // The zone starts again and it comes back whole; then it takes damage as usual.
+  step(WIPE_ZONE_FRAMES);
+  int f = 0;
+  for (; f < 400 && miniboss_find(g) < 0; ++f) step();
+  const int k2 = miniboss_find(g);
+  if (k2 >= 0) g.mo[k2].rise = 0;
+  const float back = k2 >= 0 ? g.mo[k2].hp : 0.0f;
+  if (k2 >= 0) damage_monster(g, k2, 50.0f, 0, v3(1, 0, 0), 0.0f, false);
+  snprintf(buf, sizeof(buf), "la zona riparte: lui torna con %.0f di vita su %.0f, e un colpo da 50 lo porta a %.0f", (double)back, (double)full,
+           k2 >= 0 ? (double)g.mo[k2].hp : 0.0);
+  EXPECT(k2 >= 0 && back == full && g.mo[k2].hp < full - 40.0f && g.xp_run == xp0, buf);
+}
+
+TEST_CASE("19) resisti in una zona rimasta senza ondate: nessun \"ARRIVANO ALTRI!\" a vuoto") {
+  const bool in = start_in(1, 1, 1, "0");
+  g.L.zones[g.zone].nwaves = 0;          // (the maps refuse it: test 1; a level put together some other way)
+  g.wave = 0;
+  g.spawn_wait = 0;
+  memset(g.spawn_left, 0, sizeof(g.spawn_left));
+  memset(g_snd, 0, sizeof(g_snd));
+  step(1200);
+  snprintf(buf, sizeof(buf), "20 secondi senza mostri: %d annunci di ondata (prima: 25), il compito resta da fare", g_snd[SND_WAVE]);
+  EXPECT(in && g_snd[SND_WAVE] == 0 && count_monsters(g) == 0 && task_of(g) == TASK_RESISTI && g.phase == PH_FIGHT, buf);
 }
 
 // --- 13) the same game twice, the texts, the automatic players -----------------------------------------

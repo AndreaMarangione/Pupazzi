@@ -139,6 +139,23 @@ REGOLE
       * meglio lasciare un passaggio libero di fianco al tracciato per tutta la sua lunghezza
         (il carro e' largo quasi una casella e gli eroi gli girano attorno) e tenere i cenote O
         e l'acqua ad almeno 2 caselle: il carro sposta chi gli sta davanti;
-      * il mini-boss e' grande quasi il doppio del mostro normale: nell'ultima zona serve almeno
-        un punto m con 2 caselle libere tutto attorno, e passaggi larghi almeno 3 caselle fino
-        ai giocatori (se nessun punto m va bene il gioco lo mette nel posto libero piu' lontano).
+      * "resisti" va solo in una zona che ha i suoi mostri (la riga "zona N: ..."); sulle righe
+        "compito" e "miniboss" non va scritto altro (compito 2: abbatti, non: abbatti tutto);
+      * il mini-boss che cammina (scorpione, guerriero) e' grande quasi il doppio del mostro
+        normale: largo 1,6 m lo scorpione e 1,8 m il guerriero. Deve poter arrivare vicino a chi
+        sta in qualunque punto dell'ultima zona, e il gioco lo controlla cosi': il mini-boss si
+        muove su punti a mezzo metro l'uno dall'altro (sui bordi e al centro delle caselle), solo
+        dove ci sta tutto intero senza toccare muri, alberi, massi, muretti, blocchi, casse,
+        piattaforme, acqua e cenote; da ogni casella dell'ultima zona su cui si cammina a
+        livello del terreno, uno di questi punti (tra quelli collegati tra loro: la parte piu'
+        grande) deve stare entro 1,6 m dal centro della casella. Le casse contano intere, i
+        bersagli K del compito abbattuti. In pratica:
+          - i passaggi larghi 2 caselle o piu' vanno bene, quelli larghi 1 casella sono chiusi
+            per lui (anche tra due ostacoli in diagonale);
+          - dove non entra, una rientranza larga 1 casella puo' essere profonda 1 casella sola
+            (la casella dietro una colonna, tra due muretti, sotto una piattaforma), non 2;
+          - niente stanze o angoli con l'ingresso largo 1 casella.
+        Se non va il gioco rifiuta la mappa e dice la prima casella a cui non arriva e quante
+        sono in tutto. Lo scarabeo vola: per lui nessun controllo;
+      * il mini-boss esce dal punto m piu' lontano dai giocatori tra quelli a cui arriva (mai a
+        meno di 3 m da un eroe: se nessun punto m va bene, dal posto piu' lontano da loro).

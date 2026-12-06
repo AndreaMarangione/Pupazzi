@@ -302,7 +302,9 @@ bool task_wave_due(Game& g, int alive) {
   return g.cart_s * (float)zd.nwaves >= level_track_len(&g.L, g.zone) * (float)(g.wave + 1);
 }
 
-bool task_waves_loop(Game& g) { return zone_def(g).task == TASK_RESISTI && !g.task_done; }
+// (0.6) Only if there are waves to start over: the maps refuse "resisti" in a zone without waves, and
+// a level put together some other way would announce a wave of nobody again and again.
+bool task_waves_loop(Game& g) { return zone_def(g).task == TASK_RESISTI && !g.task_done && zone_def(g).nwaves > 0; }
 
 bool task_zone_clear(Game& g) {
   if (!g.task_done) return false;

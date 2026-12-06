@@ -601,6 +601,10 @@ static float fury(Game& g, float dmg, int owner) {
 void damage_monster(Game& g, int k, float dmg, int owner, Vec3 dir, float knock, bool charges) {
   Monster& m = g.mo[k];
   if (!m.alive || m.flee > 0) return;        // (0.6) whoever is running away is nobody's kill
+  // (0.6) Everyone down, the zone is about to start again with the mini-boss at full health: like
+  // the boss, it takes nothing more (a fire that still burns, a bomb in flight would defeat it now,
+  // with its experience and its power-up, and then it would be back).
+  if (m.elite && g.phase == PH_WIPE) return;
   dmg = fury(g, dmg, owner);
   m.hp -= dmg;
   const int hurt = dmg >= 4.0f ? 8 : 2;      // small, continuous damage (blizzard): just a twitch

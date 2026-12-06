@@ -1,6 +1,7 @@
 // Map: reading of the text file, zones and gates, collisions, line of sight.
 // The geometry to draw is built by the view (game/view/level_mesh.cpp).
 #include "game/sim/level.h"
+#include "game/sim/shapes.h"
 #include <ctype.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -436,6 +437,47 @@ bool check_task_starts(const Level* L, const int* grid_line, char* err, int errl
   return true;
 }
 
+// (0.6) A mini-boss on foot must be able to get near whoever stands anywhere in its zone: it is
+// big, and it does not pass where a monster does (its paths run on nodes half a metre apart: see
+// level_fits in level.h). The rule: on the FIT_EDGE grid of the last zone for its radius, with the
+// targets of the zone's task down and the crates whole, every cell one walks on at ground level
+// must have a node of the largest connected part within MINIBOSS_REACH of its centre. In practice:
+// passages at least two cells wide up to every corner, at most one cell deep where it is narrower.
+// To be called last, when the level is complete.
+bool check_miniboss(Level* L, const int* grid_line, char* err, int errlen) {
+  if (L->miniboss < 0 || MON_FLIES[L->miniboss]) return true;
+  static uint8_t fit[LV_MAX_W * 2 * LV_MAX_H * 2];
+  static uint16_t queue[LV_MAX_W * 2 * LV_MAX_H * 2];
+  const int zone = L->nzones - 1;
+  const float r = level_miniboss_r(L->miniboss);
+  ZoneDef& zd = L->zones[zone];
+  float hp[LV_MAX_TARGETS];
+  for (int t = 0; t < zd.ntargets; ++t) {       // it comes when the task is done
+    hp[t] = L->dyn[zd.target[t]].hp;
+    L->dyn[zd.target[t]].hp = 0.0f;
+  }
+  level_fit_grid(L, zone, r, FIT_EDGE, fit);
+  level_fit_part(L, fit, -1, queue);
+  int bad = 0, bx = 0, bz = 0;
+  for (int cz = 0; cz < L->H; ++cz)
+    for (int cx = 0; cx < L->W; ++cx) {
+      if (L->zone[cz][cx] != zone || level_blocks(L, cx, cz, 0.0f, LV_WALK_STEP, BODY_WALK | BODY_PIT)) continue;
+      const Vec3 c = cell_center(L, cx, cz);
+      if (level_fit_near(L, fit, FIT_EDGE, c.x, c.z, MINIBOSS_REACH)) continue;
+      if (!bad) { bx = cx; bz = cz; }
+      bad++;
+    }
+  for (int t = 0; t < zd.ntargets; ++t) L->dyn[zd.target[t]].hp = hp[t];
+  if (bad) {
+    fail(err, errlen,
+         "riga %d, colonna %d: il mini-boss non arriva vicino a questa casella (%d in tutto nella zona %d): è largo %.1f m, "
+         "i passaggi larghi una casella vanno aperti a 2 caselle o chiusi",
+         grid_line[bz], bx + 1, bad, zone + 1, (double)(2.0f * r));
+    return false;
+  }
+  return true;
+}
+
 // Fills zone z starting from the cells in the queue (4 neighbours, does not cross walls and gates).
 int flood_zone(Level* L, int z, int16_t (*queue)[2], int qn) {
   int head = 0, n = 0;
@@ -509,6 +551,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
       trim(val);
       lower(key);
       int zn = 0;
+      char junk = 0;
       if (!strcmp(key, "nome")) {
         snprintf(L->name, sizeof(L->name), "%.39s", val);
       } else if (!strcmp(key, "mondo")) {
@@ -555,8 +598,13 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         }
         if (!parse_waves(&L->zones[zn - 1], val, line, err, errlen)) return false;
         zone_given[zn - 1] = true;
-      } else if (sscanf(key, "compito %d", &zn) == 1) {
-        // (0.6) Task of the zone: "abbatti", "resisti S" (seconds), "scorta".
+      } else if (sscanf(key, "compito %d %c", &zn, &junk) >= 1) {
+        // (0.6) Task of the zone: "abbatti", "resisti S" (seconds), "scorta". Nothing else on the
+        // line (0.6: "compito 2: abbatti x" and "compito 2x: abbatti" went through).
+        if (sscanf(key, "compito %d %c", &zn, &junk) != 1) {
+          fail(err, errlen, "riga %d: \"%s\" non va: si scrive \"compito N\" con il numero della zona (per esempio: compito 2: abbatti)", line, key);
+          return false;
+        }
         if (zn < 1 || zn > LV_MAX_ZONES) {
           fail(err, errlen, "riga %d: le zone vanno da 1 a %d", line, LV_MAX_ZONES);
           return false;
@@ -567,16 +615,23 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         }
         ZoneDef& zd = L->zones[zn - 1];
         lower(val);
-        char word[32] = "", extra[32] = "";
-        int secs = 0;
-        const int nw = sscanf(val, "%31s %d %31s", word, &secs, extra);
+        char word[32] = "", arg[32] = "", extra[32] = "";
+        const int nw = sscanf(val, "%31s %31s %31s", word, arg, extra);       // the words on the line
+        const bool plain = !strcmp(word, "abbatti") || !strcmp(word, "scorta");
+        if (plain && nw != 1) {
+          fail(err, errlen, "riga %d: dopo \"%s\" non va scritto altro (c'è \"%s\")", line, word, arg);
+          return false;
+        }
         if (nw == 1 && !strcmp(word, "abbatti")) {
           zd.task = TASK_ABBATTI;
         } else if (nw == 1 && !strcmp(word, "scorta")) {
           zd.task = TASK_SCORTA;
         } else if (nw >= 1 && !strcmp(word, "resisti")) {
+          bool digits = arg[0] != 0 && strlen(arg) <= 3;
+          for (const char* q = arg; *q; ++q) digits &= *q >= '0' && *q <= '9';
+          const int secs = digits ? atoi(arg) : 0;
           if (nw != 2 || secs < 20 || secs > 180) {
-            fail(err, errlen, "riga %d: resisti vuole i secondi, da 20 a 180 (per esempio: resisti 60)", line);
+            fail(err, errlen, "riga %d: resisti vuole i secondi, da 20 a 180, e nient'altro (per esempio: resisti 60)", line);
             return false;
           }
           zd.task = TASK_RESISTI;
@@ -861,6 +916,12 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
     fail(err, errlen, "riga %d: il mini-boss non va nelle arene del boss", miniboss_line);
     return false;
   }
+  // (0.6) Holding out needs somebody to hold out against: in an arena a zone may have no waves.
+  for (int k = 0; k < L->nzones; ++k)
+    if (L->zones[k].task == TASK_RESISTI && L->zones[k].nwaves == 0) {
+      fail(err, errlen, "riga %d: compito resisti nella zona %d, che non ha mostri: serve la riga \"zona %d: ...\"", task_line[k], k + 1, k + 1);
+      return false;
+    }
 
   // Extent of the zones.
   for (int k = 0; k < L->nzones; ++k) {
@@ -1134,7 +1195,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
       }
     }
   }
-  return true;
+  return check_miniboss(L, grid_line, err, errlen);
 }
 
 void level_reset_dynamic(Level* L, int z) {
@@ -1208,6 +1269,94 @@ int level_zone_at(const Level* L, float x, float z) {
   int cx, cz;
   return level_cell(L, x, z, &cx, &cz) ? L->zone[cz][cx] : -1;
 }
+
+// --- (0.6) where a big walker passes ---
+
+bool level_fits(const Level* L, int zone, float x, float z, float r) {
+  if (level_zone_at(L, x, z) != zone) return false;
+  const float fx = x + (float)L->W * 0.5f, fz = z + (float)L->H;
+  const int x0 = (int)floorf(fx - r), x1 = (int)floorf(fx + r), z0 = (int)floorf(fz - r), z1 = (int)floorf(fz + r);
+  for (int cz = z0; cz <= z1; ++cz)
+    for (int cx = x0; cx <= x1; ++cx) {
+      if (!level_blocks(L, cx, cz, 0.0f, LV_WALK_STEP, BODY_WALK | BODY_PIT)) continue;
+      const float qx = clampf(fx, (float)cx, (float)cx + 1.0f), qz = clampf(fz, (float)cz, (float)cz + 1.0f);
+      const float dx = fx - qx, dz = fz - qz;
+      if (dx * dx + dz * dz < r * r) return false;
+    }
+  return true;
+}
+
+int level_fit_at(const Level* L, float off, float x, float z) {
+  const float fx = (x + (float)L->W * 0.5f) / FIT_CELL + (0.5f - off), fz = (z + (float)L->H) / FIT_CELL + (0.5f - off);
+  if (fx < 0.0f || fz < 0.0f) return -1;
+  const int cx = (int)fx, cz = (int)fz;
+  if (cx >= L->W * 2 || cz >= L->H * 2) return -1;
+  return cz * L->W * 2 + cx;
+}
+
+void level_fit_grid(const Level* L, int zone, float r, float off, uint8_t* grid) {
+  const int n = L->W * 2 * L->H * 2;
+  for (int c = 0; c < n; ++c) {
+    const Vec3 p = level_fit_node(L, c, off);
+    grid[c] = level_fits(L, zone, p.x, p.z, r) ? 1 : 0;
+  }
+}
+
+// Marks the nodes connected to `from` (which must be 1) and counts them.
+static int fit_flood(const Level* L, uint8_t* grid, int from, uint8_t mark, uint16_t* queue) {
+  static const int DX[8] = { 1, -1, 0, 0, 1, 1, -1, -1 }, DZ[8] = { 0, 0, 1, -1, 1, -1, 1, -1 };
+  const int bw = L->W * 2, bh = L->H * 2;
+  int head = 0, n = 0;
+  queue[n++] = (uint16_t)from;
+  grid[from] = mark;
+  while (head < n) {
+    const int c = queue[head++], cx = c % bw, cz = c / bw;
+    for (int j = 0; j < 8; ++j) {
+      const int x = cx + DX[j], z = cz + DZ[j];
+      if (x < 0 || z < 0 || x >= bw || z >= bh) continue;
+      const int nb = z * bw + x;
+      if (grid[nb] != 1) continue;
+      if (j >= 4 && (!grid[cz * bw + x] || !grid[z * bw + cx])) continue;   // no cutting corners
+      grid[nb] = mark;
+      queue[n++] = (uint16_t)nb;
+    }
+  }
+  return n;
+}
+
+int level_fit_part(const Level* L, uint8_t* grid, int from, uint16_t* queue) {
+  const int total = L->W * 2 * L->H * 2;
+  for (int c = 0; c < total; ++c)
+    if (grid[c]) grid[c] = 1;                // a part marked before is forgotten
+  if (from < 0) {
+    int best = 0;
+    for (int c = 0; c < total; ++c) {
+      if (grid[c] != 1) continue;
+      const int n = fit_flood(L, grid, c, 3, queue);
+      if (n > best) { best = n; from = c; }
+    }
+    for (int c = 0; c < total; ++c)
+      if (grid[c] == 3) grid[c] = 1;
+  }
+  if (from < 0 || from >= total || grid[from] != 1) return 0;
+  return fit_flood(L, grid, from, 2, queue);
+}
+
+bool level_fit_near(const Level* L, const uint8_t* grid, float off, float x, float z, float reach) {
+  const int bw = L->W * 2, bh = L->H * 2;
+  const int cx = (int)floorf((x + (float)L->W * 0.5f) / FIT_CELL), cz = (int)floorf((z + (float)L->H) / FIT_CELL);
+  const int k = (int)(reach / FIT_CELL) + 1;
+  for (int nz = cz - k; nz <= cz + k; ++nz)
+    for (int nx = cx - k; nx <= cx + k; ++nx) {
+      if (nx < 0 || nz < 0 || nx >= bw || nz >= bh || grid[nz * bw + nx] != 2) continue;
+      const Vec3 p = level_fit_node(L, nz * bw + nx, off);
+      const float dx = p.x - x, dz = p.z - z;
+      if (dx * dx + dz * dz <= reach * reach) return true;
+    }
+  return false;
+}
+
+float level_miniboss_r(int type) { return MON_R[type] * ELITE_SCALE; }
 
 // The passage opens when the leaves are almost fully open and closes as soon as they start to
 // close (0.5.4: they close starting slowly, and in the first frames whoever went back could be

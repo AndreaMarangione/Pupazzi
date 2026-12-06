@@ -6,11 +6,11 @@
 #include <string.h>
 
 const MonDef MONS[MO_NTYPES] = {
-  // name, health, speed, damage, radius, height, flies
-  { "scorpione", 70.0f, 3.4f, 18.0f, 0.42f, 1.0f, false },
-  { "arciere di terracotta", 50.0f, 2.3f, 14.0f, 0.42f, 0.8f, false },
-  { "scarabeo", 18.0f, 4.4f, 6.0f, 0.26f, 0.5f, true },
-  { "guerriero di terracotta", 280.0f, 2.1f, 28.0f, 0.48f, 1.8f, false },
+  // name, health, speed, damage, radius, height, flies (radius and flight: MON_R, MON_FLIES in level.h)
+  { "scorpione", 70.0f, 3.4f, 18.0f, MON_R[MO_SCORPIONE], 1.0f, MON_FLIES[MO_SCORPIONE] },
+  { "arciere di terracotta", 50.0f, 2.3f, 14.0f, MON_R[MO_ARCIERE], 0.8f, MON_FLIES[MO_ARCIERE] },
+  { "scarabeo", 18.0f, 4.4f, 6.0f, MON_R[MO_SCARABEO], 0.5f, MON_FLIES[MO_SCARABEO] },
+  { "guerriero di terracotta", 280.0f, 2.1f, 28.0f, MON_R[MO_GUERRIERO], 1.8f, MON_FLIES[MO_GUERRIERO] },
 };
 
 namespace {
@@ -655,7 +655,7 @@ const float RUSH_WALL = 1.0f;                     // ...and with an obstacle rig
 const float STOP_D = 2.4f;                        // doesn't get any closer than this to the target
 const int TARGET_KEEP = 180;                      // keeps the target for at least 3 seconds
 const int MONSTER_CAP = 10;                       // reinforcements: at most this many monsters on the field
-const float BCELL = 0.5f;
+const float BCELL = FIT_CELL;                     // (0.6) the nodes of level_fits, shared with the map check
 
 
 int stage_of(Game& g) { return g.boss.stage < 0 ? 0 : (g.boss.stage > 2 ? 2 : g.boss.stage); }
@@ -672,19 +672,8 @@ void face_toward(Game& g, float yaw, float rate) {
 
 // Does the circle of radius r at (x, z) touch no cell that stops walkers, with its center in the
 // boss's zone (in hand-made maps with several zones he doesn't leave through the still-open gate)?
-bool fits(Game& g, float x, float z, float r) {
-  if (level_zone_at(&g.L, x, z) != g.zone) return false;
-  const float fx = x + (float)g.L.W * 0.5f, fz = z + (float)g.L.H;
-  const int x0 = (int)floorf(fx - r), x1 = (int)floorf(fx + r), z0 = (int)floorf(fz - r), z1 = (int)floorf(fz + r);
-  for (int cz = z0; cz <= z1; ++cz)
-    for (int cx = x0; cx <= x1; ++cx) {
-      if (!level_blocks(&g.L, cx, cz, 0.0f, PL_STEP, BODY_WALK | BODY_PIT)) continue;
-      const float qx = clampf(fx, (float)cx, (float)cx + 1.0f), qz = clampf(fz, (float)cz, (float)cz + 1.0f);
-      const float dx = fx - qx, dz = fz - qz;
-      if (dx * dx + dz * dz < r * r) return false;
-    }
-  return true;
-}
+// (0.6: the rule is level_fits, which the check of the maps with a mini-boss uses too.)
+bool fits(Game& g, float x, float z, float r) { return level_fits(&g.L, g.zone, x, z, r); }
 
 // From a to b in a straight line without touching anything (r: the gladiator's radius, or that of
 // a mini-boss on foot, which since 0.6 uses these same paths).
@@ -714,17 +703,12 @@ float lane_free(Game& g, Vec3 from, float yaw, bool* wall) {
   return fminf(s, RUSH_LEN);
 }
 
-int bcell(Game& g, float x, float z) {
-  const float fx = (x + (float)g.L.W * 0.5f) / BCELL, fz = (z + (float)g.L.H) / BCELL;
-  if (fx < 0.0f || fz < 0.0f) return -1;
-  const int cx = (int)fx, cz = (int)fz;
-  if (cx >= g.session.boss_bw || cz >= g.session.boss_bh) return -1;
-  return cz * g.session.boss_bw + cx;
-}
+// The node of the grid nearest to (x, z) and where a node is (0.6: level_fit_at and level_fit_node,
+// with the nodes where boss_off says: in the middle of their half-metre squares for the gladiator,
+// on the edges of the cells for the mini-bosses).
+int bcell(Game& g, float x, float z) { return g.session.boss_bw > 0 ? level_fit_at(&g.L, g.session.boss_off, x, z) : -1; }
 
-Vec3 bcenter(Game& g, int c) {
-  return v3(-(float)g.L.W * 0.5f + ((float)(c % g.session.boss_bw) + 0.5f) * BCELL, 0.0f, -(float)g.L.H + ((float)(c / g.session.boss_bw) + 0.5f) * BCELL);
-}
+Vec3 bcenter(Game& g, int c) { return level_fit_node(&g.L, c, g.session.boss_off); }
 
 // Crates and amphorae still whole (when one breaks, the free cells are rebuilt).
 int crates_whole(Game& g) {
@@ -733,18 +717,18 @@ int crates_whole(Game& g) {
   return n;
 }
 
-void bfree_build(Game& g, float r = boss_r()) {
+void bfree_build(Game& g, float r = boss_r(), float off = FIT_MID) {
   g.session.boss_bw = g.L.W * 2;
   g.session.boss_bh = g.L.H * 2;
+  g.session.boss_off = off;
   g.session.boss_crates = crates_whole(g);
-  for (int c = 0; c < g.session.boss_bw * g.session.boss_bh; ++c) {
-    const Vec3 p = bcenter(g, c);
-    g.session.boss_free[c] = fits(g, p.x, p.z, r) ? 1 : 0;
-  }
+  level_fit_grid(&g.L, g.zone, r, off, g.session.boss_free);
 }
 
 // Path field (Dijkstra with a heap): it starts from the free cells within 2.5 m of the target
 // (5 m if there are none), each with its own distance; it passes only through cells where he fits.
+// (0.6) part: the field of a mini-boss, over the part marked in boss_free (2: where it can get
+// to, see elite_part) and towards one node of it (see below): it always covers its part.
 bool hless(Game& g, int a, int b) { return g.session.boss_field[a] < g.session.boss_field[b] || (g.session.boss_field[a] == g.session.boss_field[b] && a < b); }
 void hswap(Game& g, int i, int j) {
   const uint16_t t = g.session.boss_heap[i];
@@ -805,7 +789,7 @@ int bstep(Game& g, int c, int j) {
   return n;
 }
 
-void bfield_build(Game& g, Vec3 goal) {
+void bfield_build(Game& g, Vec3 goal, bool part = false) {
   const int n = g.session.boss_bw * g.session.boss_bh;
   for (int i = 0; i < n; ++i) {
     g.session.boss_field[i] = FLOW_FAR;
@@ -814,20 +798,44 @@ void bfield_build(Game& g, Vec3 goal) {
   g.session.boss_hn = 0;
   g.session.boss_field_ok = false;
   g.session.boss_goal = goal;
-  const int gc = bcell(g, goal.x, goal.z);
-  if (gc < 0) return;
-  const int gx = gc % g.session.boss_bw, gz = gc / g.session.boss_bw;
-  for (int r = 5; r <= 10 && g.session.boss_hn == 0; r += 5)
-    for (int dz = -r; dz <= r; ++dz)
-      for (int dx = -r; dx <= r; ++dx) {
-        const int x = gx + dx, z = gz + dz;
-        if (x < 0 || z < 0 || x >= g.session.boss_bw || z >= g.session.boss_bh || !g.session.boss_free[z * g.session.boss_bw + x]) continue;
-        const int c = z * g.session.boss_bw + x;
-        const float d = dist2d(bcenter(g, c), goal);
-        if (d > (float)r * BCELL) continue;
-        const int cost = (int)(d * 20.0f + 0.5f);
-        if (cost < g.session.boss_field[c]) hset(g, c, cost);
-      }
+  if (part) {
+    // (0.6) Mini-boss: one node only, the one of its part from which it is best placed for the
+    // target: among those within 1.5 m of the nearest one, the nearest with nothing between its
+    // weapon and the target (the nearest of all, if there is something everywhere). The field
+    // then has one bottom and takes it there; starting from every node within 2.5 m, as for the
+    // gladiator, it stopped at the first of them it met, even behind a tree with the target on
+    // the other side.
+    float bd = 1e30f;
+    for (int c = 0; c < n; ++c)
+      if (g.session.boss_free[c] == 2) bd = fminf(bd, dist2d(bcenter(g, c), goal));
+    const Vec3 chest = v3(goal.x, goal.y + 0.85f, goal.z);
+    int best = -1;
+    float bs = 1e30f;
+    for (int c = 0; c < n; ++c) {
+      if (g.session.boss_free[c] != 2) continue;
+      const Vec3 p = bcenter(g, c);
+      const float d = dist2d(p, goal);
+      if (d > bd + 1.5f) continue;
+      const float sc = d + (level_blocked(&g.L, v3(p.x, 1.2f, p.z), chest) ? 3.0f : 0.0f);
+      if (sc < bs) { bs = sc; best = c; }
+    }
+    if (best >= 0) hset(g, best, 0);
+  } else {
+    const int gc = bcell(g, goal.x, goal.z);
+    if (gc < 0) return;
+    const int gx = gc % g.session.boss_bw, gz = gc / g.session.boss_bw;
+    for (int r = 5; r <= 10 && g.session.boss_hn == 0; r += 5)
+      for (int dz = -r; dz <= r; ++dz)
+        for (int dx = -r; dx <= r; ++dx) {
+          const int x = gx + dx, z = gz + dz;
+          if (x < 0 || z < 0 || x >= g.session.boss_bw || z >= g.session.boss_bh || !g.session.boss_free[z * g.session.boss_bw + x]) continue;
+          const int c = z * g.session.boss_bw + x;
+          const float d = dist2d(bcenter(g, c), goal);
+          if (d > (float)r * BCELL) continue;
+          const int cost = (int)(d * 20.0f + 0.5f);
+          if (cost < g.session.boss_field[c]) hset(g, c, cost);
+        }
+  }
   if (g.session.boss_hn == 0) return;
   while (g.session.boss_hn > 0) {
     const int c = hpop(g);
@@ -1402,6 +1410,7 @@ const int ELITE_RISE = 60;
 const int EL_CHARGE_WIND = 40, EL_SLAM_WIND = 36, EL_SWING_WIND = 36, EL_DIVE_WIND = 42;
 const float EL_CHARGE_SPEED = 9.5f, EL_CHARGE_MAX = 11.0f, EL_DIVE_SPEED = 11.5f, EL_DIVE_MAX = 12.0f;
 const int EL_SWARM_EVERY = 600, EL_SWARM_CAP = 8, EL_DIVE_PAUSE = 210;
+const int EL_STUCK_FRAMES = 40;       // royal scorpion: this long near a target it cannot touch, then the tail slam
 
 float elite_slow(const Monster& m) { return m.slow_t > 0 ? 0.5f + 0.5f * m.slow_k : 1.0f; }
 
@@ -1428,32 +1437,76 @@ float elite_lane(Game& g, Vec3 from, float yaw, float r, float max, bool flying,
   return fminf(s, max);
 }
 
+// (0.6) Where a mini-boss on foot can get to: the nodes where it fits, and among them, marked
+// with 2 in boss_free, the part connected to the node it stands on (pushed against an obstacle,
+// off the nodes: the nearest one within 2 m; none: the largest part). A hero in a corner that it
+// cannot enter is outside this part.
+void elite_part(Game& g, const Monster& m) {
+  bfree_build(g, monster_r(m), FIT_EDGE);
+  const int c = bcell(g, m.pos.x, m.pos.z);
+  int from = -1;
+  float bd = 1e30f;
+  if (c >= 0) {
+    const int cx = c % g.session.boss_bw, cz = c / g.session.boss_bw;
+    for (int dz = -4; dz <= 4; ++dz)
+      for (int dx = -4; dx <= 4; ++dx) {
+        const int x = cx + dx, z = cz + dz;
+        if (x < 0 || z < 0 || x >= g.session.boss_bw || z >= g.session.boss_bh) continue;
+        const int nb = z * g.session.boss_bw + x;
+        if (!g.session.boss_free[nb]) continue;
+        const float d = dist2d(bcenter(g, nb), m.pos);
+        if (d < bd) { bd = d; from = nb; }
+      }
+  }
+  level_fit_part(&g.L, g.session.boss_free, from, g.session.boss_heap);
+  g.session.boss_field_ok = false;
+}
+
+// Can it get near enough to hit a hero standing at p? The measure of the check of the maps
+// (MINIBOSS_REACH from the centre of the cell), plus the half diagonal of a cell: whoever stands
+// anywhere in a cell that the check accepts is within its reach.
+bool elite_reaches(Game& g, Vec3 p) { return level_fit_near(&g.L, g.session.boss_free, g.session.boss_off, p.x, p.z, MINIBOSS_REACH + 0.71f); }
+
+// Target of a mini-boss on foot: like the others, the nearest standing player that it sees, but
+// those it can get near come first (0.6): with one hero up on the platforms or in a corner too
+// narrow for it and another one in the open, it goes for the one in the open.
+void elite_target(Game& g, Monster& m, int k) {
+  if (m.target >= 0 && g.pl[m.target].alive && (g.tick + (unsigned)k) % 20u != 0u && player_visible_from(g, m.target, m.pos)) return;
+  m.target = -1;
+  float bd = 1e30f;
+  for (int j = 0; j < MAX_PLAYERS; ++j) {
+    const Player& p = g.pl[j];
+    if (!p.active || !p.alive || !player_visible_from(g, j, m.pos)) continue;
+    const float d = dist2d(p.pos, m.pos) + (elite_reaches(g, p.pos) ? 0.0f : 1000.0f);
+    if (d < bd) { bd = d; m.target = (int8_t)j; }
+  }
+}
+
 // On foot towards `to`: straight if nothing is in the way of its size, otherwise along the path
 // field for its radius (the monsters' field would take it through gaps where it does not fit).
+// (0.6) The field is that of its part (elite_part): if the target is where it cannot get, it
+// goes to the nearest point it can reach and waits there; it never walks straight into a wall.
 void elite_steer(Game& g, Monster& m, Vec3 to, float spd, float* dvx, float* dvz) {
   const float r = monster_r(m);
   *dvx = *dvz = 0.0f;
   if (++g.session.boss_free_t >= 30) {                 // broken crates, targets down: more room to pass
     g.session.boss_free_t = 0;
-    if (crates_whole(g) != g.session.boss_crates) {
-      bfree_build(g, r);
-      g.session.boss_field_ok = false;
-    }
+    if (crates_whole(g) != g.session.boss_crates) elite_part(g, m);
   }
   const float ex = to.x - m.pos.x, ez = to.z - m.pos.z, d = sqrtf(ex * ex + ez * ez);
   if (d < 1e-4f) return;
   if (--m.repath <= 0 || (!m.direct && dist2d(m.pos, m.way) < 0.4f)) {
     m.repath = 8;
+    const int here = bcell(g, m.pos.x, m.pos.z);
+    if (here >= 0 && g.session.boss_free[here] == 1) elite_part(g, m);       // a charge took it through a gap, into another part
     const float stop = r + PL_R, k = d > stop ? (d - stop) / d : 0.0f;       // up to where it touches the target
     m.direct = line_ok(g, m.pos, v3(m.pos.x + ex * k, 0.0f, m.pos.z + ez * k), r);
     if (!m.direct) {
       if (!g.session.boss_field_ok || dist2d(to, g.session.boss_goal) > 1.0f || ++g.session.boss_field_t >= 4) {
         g.session.boss_field_t = 0;
-        bfield_build(g, to);
+        bfield_build(g, to, true);
       }
-      const int w = bfield_way(g, m.pos, &m.way, r);
-      if (w == WAY_NONE) m.direct = level_zone_at(&g.L, to.x, to.z) == g.zone;
-      if (w == WAY_THERE || (w == WAY_NONE && !m.direct)) m.way = m.pos;
+      if (bfield_way(g, m.pos, &m.way, r) != WAY_GO) m.way = m.pos;     // as near as it gets: it stays there
     }
   }
   const float wx = m.direct ? ex : m.way.x - m.pos.x, wz = m.direct ? ez : m.way.z - m.pos.z, wl = sqrtf(wx * wx + wz * wz);
@@ -1539,7 +1592,7 @@ bool lane_run(Game& g, Monster& m, float speed, float dmg, float top) {
 // Royal scorpion.
 void update_royal_scorpion(Game& g, Monster& m, int k) {
   const float r = monster_r(m), slow = elite_slow(m);
-  pick_target(g, m, k);
+  elite_target(g, m, k);
   if (!(m.calls & 1u) && m.hp < m.hp_max * 0.5f) {          // at half health, once
     m.calls |= 1u;
     elite_call(g, m, MO_SCORPIONE, 3, false);
@@ -1572,8 +1625,20 @@ void update_royal_scorpion(Game& g, Monster& m, int k) {
       const Vec3 to = goal_of(g, m);
       const float d = dist2d(to, m.pos);
       if (d > r + PL_R) elite_steer(g, m, to, m.speed * slow, &dvx, &dvz);
-      move(g, m, dvx, dvz, 0.2f, true);
+      const float moved = move(g, m, dvx, dvz, 0.2f, true);
       touch_damage(g, m, m.dmg * 0.55f, 4.0f, 48);
+      // (0.6) Near its target but it cannot get to touch it (behind a low wall, on a block, in a
+      // corner too narrow for it), and no room for a charge: after standing there for a while,
+      // the tail slam, which reaches all around.
+      const bool stuck = m.target >= 0 && d > r + PL_R + 0.15f && d < ELITE_SLAM_R - 0.2f && moved < 0.01f;
+      m.el_t = stuck ? (m.el_t < 200 ? m.el_t + 1 : 200) : 0;
+      if (stuck && m.el_t >= EL_STUCK_FRAMES && m.cd == 0) {
+        m.el_act = EM_SLAM;
+        m.el_t = 0;
+        marker_new(g, MK_LOB, v3(m.pos.x, 0.0f, m.pos.z), ELITE_SLAM_R, EL_SLAM_WIND);
+        ev_sound(g, SND_BOSS_SWEEP_WARN, m.pos);
+        break;
+      }
       if (m.target >= 0 && m.cd == 0 && d < 9.0f && d > 2.0f) {
         const float yaw = yaw_of(to.x - m.pos.x, to.z - m.pos.z);
         bool wall;
@@ -1622,7 +1687,7 @@ void update_royal_scorpion(Game& g, Monster& m, int k) {
 // Terracotta general.
 void update_general(Game& g, Monster& m, int k) {
   const float r = monster_r(m), slow = elite_slow(m);
-  pick_target(g, m, k);
+  elite_target(g, m, k);
   const int third = m.hp < m.hp_max / 3.0f ? 2 : (m.hp < m.hp_max * 2.0f / 3.0f ? 1 : 0);
   if (third > m.calls) {                                   // at 2/3 and at 1/3 of its health: two archers
     elite_call(g, m, MO_ARCIERE, 2 * (third - m.calls), false);
@@ -1635,7 +1700,10 @@ void update_general(Game& g, Monster& m, int k) {
       const float d = dist2d(to, m.pos);
       if (d > r + PL_R + 0.1f) elite_steer(g, m, to, m.speed * slow, &dvx, &dvz);
       move(g, m, dvx, dvz, 0.15f, true);
-      if (m.target >= 0 && m.cd == 0 && d < ELITE_SWEEP_R - 0.4f) {
+      // (0.6) Only with nothing between the halberd and the target (the blow below asks the same):
+      // with a tree or a statue in between it keeps coming, around it, instead of swinging at it
+      // from there for ever.
+      if (m.target >= 0 && m.cd == 0 && d < ELITE_SWEEP_R - 0.4f && !level_blocked(&g.L, m.pos + v3(0, 1.2f, 0), player_chest(g.pl[m.target]))) {
         m.state = S_WINDUP;
         m.state_t = EL_SWING_WIND;
         m.el_yaw = d > 0.2f ? yaw_of(to.x - m.pos.x, to.z - m.pos.z) : m.yaw;
@@ -1822,19 +1890,32 @@ int miniboss_spawn(Game& g, int type) {
   m.el_cd = 150;
   m.el_swarm = EL_SWARM_EVERY;
   const float r = monster_r(m);
+  // (0.6) Never within MB_SPAWN_MIN of a hero, wherever the heroes are waiting for it.
   if (d.flying) {
+    if (best < MB_SPAWN_MIN)                     // heroes at every spawn point: the cell of the zone farthest from them
+      for (int cz = z.z0; cz <= z.z1; ++cz)
+        for (int cx = z.x0; cx <= z.x1; ++cx) {
+          if (g.L.zone[cz][cx] != g.zone) continue;
+          const Vec3 c = cell_center(&g.L, cx, cz);
+          if (!level_body_ok(&g.L, c.x, c.z, 0.0f, r, PL_STEP, BODY_FLY)) continue;
+          const float dmin = players_dist(c);
+          if (dmin > best) { best = dmin; pos = c; }
+        }
     level_push_out(&g.L, &pos.x, &pos.z, 0.0f, r, PL_STEP, BODY_FLY);
   } else {
-    // On foot it must fit with its size, and where the heroes can be reached from: the corner of a
-    // spawn point can be a pocket too narrow for it to get out of. Its path field from a hero says
-    // which of the cells where it fits are connected to them. The spawn points from the farthest
-    // to the nearest: the first with such a cell within 2.5 m has it (the cell nearest to the point).
-    bfree_build(g, r);
+    // On foot it must fit with its size, and where it can get out of: the corner of a spawn point
+    // can be a pocket too narrow for it. It appears in the largest connected part of the nodes
+    // where it fits (0.6: the check of the maps makes sure that from there it gets near every
+    // place of the zone; before, it was the part around a hero, who could be standing in a
+    // pocket). The spawn points from the farthest to the nearest: the first with a node of that
+    // part within 2.5 m, and at least MB_SPAWN_MIN from every hero, has it (the node nearest to
+    // the point).
+    bfree_build(g, r, FIT_EDGE);
     g.session.boss_free_t = g.session.boss_field_t = 0;
-    for (int j = 0; j < MAX_PLAYERS && !g.session.boss_field_ok; ++j)
-      if (g.pl[j].active && g.pl[j].alive) bfield_build(g, g.pl[j].pos);
+    g.session.boss_field_ok = false;
+    level_fit_part(&g.L, g.session.boss_free, -1, g.session.boss_heap);
     const int ncell = g.session.boss_bw * g.session.boss_bh;
-    auto fits = [&](int c) { return g.session.boss_free[c] && !(g.session.boss_field_ok && g.session.boss_field[c] == FLOW_FAR); };
+    auto fits = [&](int c) { return g.session.boss_free[c] == 2; };
     bool placed = false;
     bool tried[LV_MAX_SPAWN] = {};
     for (int n = 0; n < z.nspawn && n < LV_MAX_SPAWN && !placed; ++n) {
@@ -1853,10 +1934,10 @@ int miniboss_spawn(Game& g, int type) {
         if (!fits(c)) continue;
         const Vec3 p = bcenter(g, c);
         const float ds = dist2d(p, sp);
-        if (ds < near) { near = ds; pos = p; placed = true; }
+        if (ds < near && players_dist(p) >= MB_SPAWN_MIN) { near = ds; pos = p; placed = true; }
       }
     }
-    if (!placed) {                                           // no spawn point will do: anywhere in the zone, far from the players
+    if (!placed) {                                           // no spawn point will do: the node of its part farthest from the players
       float far = -1.0f;
       for (int c = 0; c < ncell; ++c) {
         if (!fits(c)) continue;

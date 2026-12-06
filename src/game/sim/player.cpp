@@ -158,10 +158,19 @@ void boss_push(Game& g, float* x, float* z, float r) {
 
 Shot* fire_shot(Game& g, int i, int kind, float yaw, float speed, float range, float dmg, float r, bool special) {
   Player& p = g.pl[i];
-  const Vec3 m = muzzle(p, yaw);
-  if (level_blocked(&g.L, p.pos + v3(0, 0.85f, 0), m)) {     // barrel inside an obstacle: shot fizzles out
-    burst(g, m, 2, PC_WHITE, 1.2f);
-    return 0;
+  Vec3 m = muzzle(p, yaw);
+  const Vec3 chest = p.pos + v3(0, 0.85f, 0);
+  float ht;
+  int hx, hz;
+  if (level_trace(&g.L, chest, m, &ht, &hx, &hz)) {          // barrel inside an obstacle: shot fizzles out...
+    // ...(0.6) unless it is something to break: a target of the zone's task, a crate, the capsule.
+    // Pressed against it, the shot starts right in front of it and hits it like any other.
+    const int d = hx >= 0 && hz >= 0 && hx < g.L.W && hz < g.L.H ? g.L.dyn_at[hz][hx] : -1;
+    if (d < 0 || g.L.dyn[d].hp <= 0.0f) {
+      burst(g, m, 2, PC_WHITE, 1.2f);
+      return 0;
+    }
+    m = chest + (m - chest) * (ht > 0.05f ? ht - 0.05f : 0.0f);
   }
   Shot* s = shot_new(g, kind, i, m, dir_yaw(yaw) * speed);
   if (!s) return 0;
