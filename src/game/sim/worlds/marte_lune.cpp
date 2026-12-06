@@ -21,8 +21,9 @@ using namespace mon;
 
 namespace {
 
-// The two moons: radius and height of each (Phobos is the row's), damage of their blows.
-const float FOBOS_R = 1.5f, FOBOS_H = 3.2f, DEIMOS_R = 0.9f, DEIMOS_H = 2.0f;
+// The two moons: radius of each (Phobos's as its row in BOSSES, where its height is too), Deimos's height;
+// damage of their blows.
+const float FOBOS_R = 1.5f, DEIMOS_R = 0.9f, DEIMOS_H = 2.0f;
 const float ROLL_DMG = 24.0f, LAND_DMG = 22.0f, WAVE_DMG = 16.0f, METEOR_DMG = 18.0f;
 const float ROLL_LEN = 12.0f, LAND_R = 2.5f, WAVE_R = 6.0f, METEOR_R = 1.1f, SKY_Y = 9.0f;
 const int ROLL_WIND = 50, JUMP_WIND = 60, SWITCH_T = 70, ROAR_T = 70, START_WAIT = 90, WAVE_T = 60;
