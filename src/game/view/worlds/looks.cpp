@@ -22,7 +22,7 @@ const MonsterLook MONSTER_LOOKS[] = {   // (one row less or more than MO_NTYPES:
 const BossLook BOSS_LOOKS[] = {
   // build          draw             dead_frames  bar_notches
   { build_gladiator, draw_gladiator, 72,          2 },   // BOSS_GLADIATORE
-  { build_worm,      draw_worm,      72,          2 },   // BOSS_VERME (0.7, PLACEHOLDER row of slice L2)
+  { build_worm,      draw_worm,      100,         2 },   // BOSS_VERME (0.7): it screams, collapses and sinks
 };
 const int NBOSS_LOOKS = (int)(sizeof(BOSS_LOOKS) / sizeof(BOSS_LOOKS[0]));
 static_assert(sizeof(BOSS_LOOKS) / sizeof(BOSS_LOOKS[0]) == NBOSSES, "a row for every BOSS_* id of game/sim/level.h");

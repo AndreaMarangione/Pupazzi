@@ -572,9 +572,10 @@ void act_update(Game& g) {
   const int st = stage_of(g);
   switch (b.act) {
     case WA_RISE:
-      if (b.act_t % 5 == 0) {                       // smoke out of the trembling den
-        const float a = (float)b.act_t * 1.7f, r = den_rad(g, b.den) * 0.9f + 0.2f;
-        puff(g, b.pos + v3(d_cos(a) * r, 0.1f, d_sin(a) * r), PK_PUFF, PC_REGOLITH, v3(0.0f, 1.6f, 0.0f), 1.1f, 34);
+      if (b.act_t % 4 == 0) {                       // dark smoke out of the trembling den, dust on its rim
+        const float a = (float)b.act_t * 1.7f, r = den_rad(g, b.den);
+        puff(g, b.pos + v3(d_cos(a) * r * 0.4f, 0.2f, d_sin(a) * r * 0.4f), PK_PUFF, PC_BASALT, v3(0.0f, 1.9f, 0.0f), 1.3f, 40);
+        if (b.act_t % 8 == 0) puff(g, b.pos + v3(d_sin(a) * (r + 0.3f), 0.1f, d_cos(a) * (r + 0.3f)), PK_PUFF, PC_REGOLITH, v3(0, 1.0f, 0), 1.0f, 26);
       }
       if (b.act_t == b.wind) come_out(g);
       if (b.act_t >= b.wind) out_next(g);

@@ -927,6 +927,119 @@ TEST_CASE("13) la stessa lotta due volte, fotogramma per fotogramma") {
   EXPECT(h[0] == h[1], buf);
 }
 
+// --- screens --------------------------------------------------------------------------------------
+
+// The game screen as a player sees it (640x480, software renderer), in g_shots/NAME.ppm.
+static void shot(const char* name) {
+  if (!g_shots) return;
+  static Hud hud;
+  FrameDesc fd{};
+  view_build_frame(v, g, &fd, 640, 480, &hud);
+  RenderStats st;
+  const uint32_t* fb = swr_render(&fd, &st);
+  char path[512];
+  snprintf(path, sizeof(path), "%s/%s.ppm", g_shots, name);
+  FILE* f = fopen(path, "wb");
+  if (!f) return;
+  fprintf(f, "P6\n640 480\n255\n");
+  for (int i = 0; i < 640 * 480; ++i) {
+    const unsigned char px[3] = { (unsigned char)(fb[i] >> 16), (unsigned char)(fb[i] >> 8), (unsigned char)fb[i] };
+    fwrite(px, 1, 3, f);
+  }
+  fclose(f);
+}
+
+// Three heroes around the den in the middle of the arena, invulnerable; the worm under that den.
+static Vec3 scene(void) {
+  arena(3, "012");
+  const int d = middle_den();
+  const Vec3 c = g.L.dens[d].c;
+  static const float A[3] = { 0.3f, 2.2f, -2.0f }, R[3] = { 6.0f, 7.5f, 8.0f };
+  for (int i = 0; i < 3; ++i) {
+    Vec3 p;
+    if (spot(c, R[i], A[i], &p)) put(i, p);
+    g.pl[i].invuln = 100000;
+    g.pl[i].yaw = yaw_of(c.x - g.pl[i].pos.x, c.z - g.pl[i].pos.z);
+  }
+  g.boss.den = d;
+  g.boss.pos = c;
+  g.boss.target = 0;
+  g.boss.target_t = 0;
+  g.boss.face = yaw_of(g.pl[0].pos.x - c.x, g.pl[0].pos.z - c.z);
+  g.msg_t = 0;
+  view_camera(v, g, CAM_CUT);
+  return c;
+}
+
+static void pictures(void) {
+  printf("schermate in %s\n", g_shots);
+  // The den trembles, the eyes in the hole, it comes out, out of its den.
+  scene();
+  boss_force_act(g, WA_RISE);
+  step(28);
+  shot("01_tana_trema");
+  step(24);
+  shot("02_tana_occhi");
+  step(12);
+  shot("03_esce");
+  step(30);
+  shot("04_fuori");
+  // Volley: the throat swells, the spit, the stones with their circles.
+  scene();
+  g.boss.stage = 1;
+  boss_force_act(g, WA_VOLLEY);
+  step(g.boss.wind - 3);
+  shot("05_raffica_carica");
+  step(4);
+  shot("06_raffica_sputo");
+  step(44);
+  shot("07_raffica_cerchi");
+  // Slam: rearing up with the lane, the fall, lying with the stars, pulling back.
+  scene();
+  boss_force_act(g, WA_SLAM);
+  step(g.boss.wind * 2 / 3);
+  shot("08_schianto_corsia");
+  step(g.boss.end_t - g.boss.act_t - 3);
+  shot("09_schianto_caduta");
+  step(14);
+  shot("10_schianto_a_terra");
+  step(g.boss.end_t + g.boss.cd - g.boss.act_t + 12);
+  shot("11_schianto_ritorno");
+  // Dive, the mound that runs, the circle of the eruption, the eruption, out.
+  scene();
+  boss_force_act(g, WA_DIVE);
+  step(14);
+  shot("12_tuffo");
+  for (int k = 0; k < 200 && g.boss.act != WA_CHASE; ++k) step();
+  step(22);
+  shot("13_cumulo");
+  for (int k = 0; k < 300 && g.boss.act != WA_ERUPT; ++k) step();
+  step(24);
+  shot("14_eruzione_cerchio");
+  step(g.boss.wind - g.boss.act_t + 3);
+  shot("15_eruzione");
+  step(40);
+  shot("16_fuori_dopo_eruzione");
+  // Roar with the fleas, beaten.
+  scene();
+  g.boss.stage = 1;
+  boss_force_act(g, WA_ROAR);
+  step(20);
+  shot("17_ruggito");
+  step(30);
+  shot("18_pulci");
+  scene();
+  boss_force_act(g, WA_VOLLEY);
+  step(20);
+  g.boss.hp = 0.0f;
+  step(10);
+  shot("19_sconfitto");
+  step(26);
+  shot("20_sconfitto_cade");
+  step(30);
+  shot("21_sconfitto_sprofonda");
+}
+
 int main(int argc, char** argv) {
   game_set_events(g, view_events(&v));
   plat_log_open("/dev/null");
@@ -954,6 +1067,7 @@ int main(int argc, char** argv) {
     return 1;
   }
   const int failed = g_only ? 0 : run_tests(argc, argv);
+  if (g_shots) pictures();
   if (per > 0) fights(per, lag);
   game_shutdown(g);
   if (g_shots) swr_shutdown();
