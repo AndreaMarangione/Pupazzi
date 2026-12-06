@@ -594,7 +594,7 @@ void sky_south(const Style& S, bool earth) {
   if (!earth) return;
   // The Earth, to the right of the title (looking south the right is west): a disc of ocean with the
   // continents and the clouds, the night side darker, the thin halo of its air.
-  const Vec3 ec = v3(st.x - 34.0f, 5.7f, z - 0.4f);
+  const Vec3 ec = v3(st.x - 44.0f, 5.7f, z - 0.4f);
   if (!far_seen(ec.x, z, 6.0f)) return;
   MeshBuilder* mb = scene_mb(ec.x, z);
   unlit(mb, true);
