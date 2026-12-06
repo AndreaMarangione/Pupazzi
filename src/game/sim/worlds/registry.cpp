@@ -116,12 +116,13 @@ const MonDef MONS[MO_NTYPES] = {
     2, 0.0f, terra::warrior,
     6.0f, N_("GENERALE DI TERRACOTTA"), { N_("ARRIVA IL GENERALE!"), N_("battetelo per finire la mappa") },
     N_("GENERALE SCONFITTO!"), terra::general },
-  // The Moon (0.7). PLACEHOLDER rows (slice L1, see docs/pianeti/luna.md): L1 sets the final values.
-  // The flea hops (its row flies: crevasses, dens and low walls pass under it); the mole and the golem
-  // walk; the spitter keeps its distance and lobs stones (SK_STONE, damage dmg). The golem's shock
-  // wave carries GOLEM_WAVE_DMG (worlds/luna.cpp). The mini-bosses have about the health of the
-  // Earth's: the queen flea that of the golden scarab, the giant mole of the royal scorpion, the
-  // ancient golem of the general.
+  // The Moon (0.7, docs/PIANO.md). The flea hops (its row flies: crevasses, dens and low walls pass
+  // under it) and its damage is that of its pounce; the mole's is that of springing out under a hero
+  // (its scratch a share of it); the spitter keeps its distance and lobs stones (SK_STONE, damage dmg
+  // each); the golem's is its foot (whoever touches it takes half), its shock wave carries
+  // GOLEM_WAVE_DMG (worlds/luna.cpp). The mini-bosses have about the health of the Earth's: the queen
+  // flea that of the golden scarab, the giant mole of the royal scorpion, the ancient golem of the
+  // general. The bots keep away from a mole out of the ground (its scratch).
   { "pulce lunare", "pulce", "pulci", { 0, 0 }, WORLD_LUNA,
     16.0f, 4.6f, 6.0f, 0.26f, 0.5f, true,
     2, 2, PC_CHITIN, 0.0f, 1.6f,
