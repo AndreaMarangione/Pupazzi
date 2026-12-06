@@ -115,26 +115,27 @@ COME SI VEDONO NEGLI STILI
   colonne; muraglia: una torre di guardia (con il padiglione da 3x3); colosseo: una statua sul
   piedistallo.
   Sulla Luna, in tutti gli stili: regolite grigia con i crateri piccoli disegnati per terra;
-  # pareti di roccia a strati; O crepaccio, un taglio scuro con l'orlo di polvere chiara (i
-  gruppi di O quasi tondi, nei crateri, hanno anche l'orlo rialzato); o massi; t pinnacolo di
-  roccia; = crinale di regolite (in fila fa un argine, in cerchio l'orlo di un cratere);
-  c blocco di basalto; x X bidoni di rifornimento (la fascia verde con il talismano dentro);
-  * " piante aliene, con le punte che brillano; P cengia di roccia; T pedana a molla;
-  K antenna aliena; k il rover; G porta stagna tra due piloni con la luce; m una buca da cui
-  escono i mostri. Fuori: la pianura con i crateri; lontano, a sud, il cielo nero con le stelle
-  e la Terra (si vede dal menu di chi gioca).
+  # pareti di roccia a strati; O crepaccio, un taglio scuro con l'orlo di polvere chiara;
+  o massi; t pinnacolo di roccia; = crinale di regolite (in fila fa un argine, in cerchio
+  l'orlo di un cratere); c blocco di basalto; x X bidoni di rifornimento (la fascia verde con
+  il talismano dentro); * " piante aliene, con le punte che brillano; P cengia di roccia;
+  T pedana a molla; K antenna aliena; k il rover; G porta stagna tra due piloni con la luce;
+  m una buca da cui escono i mostri. Fuori: la pianura con i crateri; lontano, a sud, il cielo
+  nero con le stelle e la Terra (si vede dal menu CHI GIOCA?).
   tranquillita  regolite chiara; , pista di orme dei vecchi astronauti; c casse di strumenti
                nella pellicola d'oro. Blocco di 3x3 e piu': la vecchia sonda sulle quattro zampe,
                con le orme attorno; i massi o entro 4 caselle sono i suoi strumenti, e il piu' a
                sud-est e' la bandiera. Blocco di 2x2: un masso enorme.
   crateri      regolite piu' scura e scabra; , fondo liscio di un cratere (dentro un cerchio di
-               = sembra un cratere basso). Blocchi: massi enormi.
+               = sembra un cratere basso); i gruppi di O quasi tondi sono crateri profondi, con
+               l'orlo rialzato tutto attorno. Blocchi: massi enormi.
   lato_nascosto  basalto scuro (non troppo: chi gioca e i mostri si vedono bene); o grappoli di
                cristalli che fanno luce attorno; t guglie di cristallo; i crepacci hanno i
                cristalli sull'orlo. Blocco di 3x3 e piu': il radiotelescopio; 2x2: un cristallo
                gigante. Nel cielo niente Terra: da questa faccia della Luna non si vede mai.
   tana         il fondo bruno del grande cratere; V le tane del verme, un buco nero con l'orlo di
-               terra smossa e le crepe attorno.
+               terra smossa e le crepe attorno. Fuori: la parete del cratere a gradoni, bassa a
+               sud (# meglio a ovale, come in luna_boss.txt).
 
 REGOLE
   - La zona 1 e' quella con le partenze. Ogni cancello G porta alla zona successiva: le zone
