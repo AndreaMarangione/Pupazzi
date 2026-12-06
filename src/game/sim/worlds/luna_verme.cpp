@@ -58,7 +58,7 @@ const int VOLLEY_WIND = 30, VOLLEY_REST = 36;
 const int VOLLEY_GAP[3] = { 16, 14, 12 };
 const int VOLLEY_N[3] = { 3, 5, 7 };
 const float STONE_T = 1.2f, STONE_R = 1.1f, STONE_DMG = 16.0f, STONE_LEAD = 0.8f, STONE_SPREAD = 1.0f;
-const float MOUTH_Y = 4.2f, MOUTH_Z = 0.9f;         // where the stones leave its mouth (shared with the drawing)
+const float MOUTH_Y = 3.4f, MOUTH_Z = 1.8f;         // where the stones leave its mouth (as drawn when it spits)
 const int SLAM_WIND = 54, SLAM_FALL = 8, SLAM_BACK = 36;
 const int SLAM_LIE[3] = { 120, 105, 90 };
 const float SLAM_LEN = 8.0f, SLAM_MIN = 4.0f, SLAM_HW = 1.2f, SLAM_DMG = 30.0f, SLAM_HURT_K = 1.5f;
