@@ -1,7 +1,9 @@
-// Drawing: scene objects with their animations, camera and the game HUD.
+// Drawing: scene objects with their animations, camera and the game HUD. The creatures of each planet
+// (monsters, bosses, their shots) are drawn by its own file, view/worlds/*.cpp, through the rows of
+// worlds/looks.cpp; the helpers they share are here (draw_int.h).
 #include "game/sim/game_int.h"
 #include "game/view/view.h"
-#include "game/view/models.h"
+#include "game/view/draw_int.h"
 #include "game/sim/maps.h"
 #include "platform/plat.h"
 #include "platform/sysinfo.h"
@@ -20,7 +22,11 @@ Vec3 g_view;          // center of the framing: far objects are not even sent to
 const LevelMeshes* g_lm;   // geometry of the map of the view being drawn
 bool g_low;           // (0.5.6) low details: no shadows, no distant landscape, half the particles
 
-void push(const Mesh* m, const Xform& xf, uint8_t flash = 0, uint8_t dim = 0, uint32_t flags = 0) {
+}  // namespace
+
+namespace look {
+
+void push(const Mesh* m, const Xform& xf, uint8_t flash, uint8_t dim, uint32_t flags) {
   if (g_n >= MAX_ITEMS || !m || !m->nt) return;
   DrawItem& it = g_items[g_n++];
   it.mesh = m;
@@ -28,23 +34,6 @@ void push(const Mesh* m, const Xform& xf, uint8_t flash = 0, uint8_t dim = 0, ui
   it.flags = flags;
   it.flash = flash;
   it.dim = dim;
-}
-
-Xform at(float x, float y, float z, float yaw) { return xf_mul(xf_translate(v3(x, y, z)), xf_rot_y(yaw)); }
-Xform at(Vec3 p, float yaw) { return at(p.x, p.y, p.z, yaw); }
-Xform part(const Xform& root, float x, float y, float z, float pitch) {
-  return xf_mul(root, xf_mul(xf_translate(v3(x, y, z)), xf_rot_x(pitch)));
-}
-Xform scaled(const Xform& x, float sx, float sy, float sz) { return xf_mul(x, xf_scale(sx, sy, sz)); }
-Xform ground_at(Vec3 p, float s) { return xf_mul(xf_translate(p), xf_scale(s, 1.0f, s)); }
-
-// Rough culling of the moving objects far from the framing (then the renderers cull the ones
-// outside the field of view): a rectangle around the framed point that contains the ground
-// visible with the play camera at distance d (v.cull_*, from view_camera; at the pitch of 0.98:
-// sideways about 0.93 d, towards the camera 0.45 d, at the far end 0.86 d, at 21 m 19.5 - 9.2 - 18.1).
-bool near_view(const View& v, const Game& g, Vec3 p, float margin) {
-  const float d = fmaxf(v.cam_dist, 17.0f);
-  return fabsf(p.x - g_view.x) < v.cull_x * d + margin && p.z - g_view.z < v.cull_s * d + margin && g_view.z - p.z < v.cull_n * d + margin;
 }
 
 float ground_under(const Game& g, Vec3 p) { return level_ground(&g.L, p.x, p.z, p.y, PL_STEP); }
@@ -70,6 +59,42 @@ const Mesh* shadow(const Game& g, int k) {
     if (n > 0.0f && gr < r * 1.05f) tone = r > bl * 1.35f ? 0 : 1;   // not green: sand (warm) or stone
   }
   return tone < 0 ? &M.shadow[k] : &M.shadow_tone[tone][k];
+}
+
+const Mesh* monster_shadow(const Game& g, const Monster& m) { return shadow(g, MONSTER_LOOKS[m.type].shadow); }
+
+// Arm of two pieces with lengths a and b from the shoulder s to the hand h (moved closer if it is
+// too far): the elbow, on the side of hint.
+Vec3 elbow_ik(Vec3 s, Vec3* h, float a, float b, Vec3 hint) {
+  Vec3 d = *h - s;
+  float l = length(d);
+  const float lmax = (a + b) * 0.995f;
+  if (l > lmax) {
+    d = d * (lmax / l);
+    l = lmax;
+    *h = s + d;
+  }
+  if (l < 1e-3f) return s + hint * a;
+  const Vec3 u = d * (1.0f / l);
+  const float x = (a * a - b * b + l * l) / (2.0f * l);
+  Vec3 w = hint - u * dot(hint, u);
+  w = length(w) > 1e-4f ? normalize(w) : v3(u.y, -u.x, 0.0f);
+  return s + u * x + w * sqrtf(fmaxf(0.0f, a * a - x * x));
+}
+
+}  // namespace look
+
+using namespace look;
+
+namespace {
+
+// Rough culling of the moving objects far from the framing (then the renderers cull the ones
+// outside the field of view): a rectangle around the framed point that contains the ground
+// visible with the play camera at distance d (v.cull_*, from view_camera; at the pitch of 0.98:
+// sideways about 0.93 d, towards the camera 0.45 d, at the far end 0.86 d, at 21 m 19.5 - 9.2 - 18.1).
+bool near_view(const View& v, const Game& g, Vec3 p, float margin) {
+  const float d = fmaxf(v.cam_dist, 17.0f);
+  return fabsf(p.x - g_view.x) < v.cull_x * d + margin && p.z - g_view.z < v.cull_s * d + margin && g_view.z - p.z < v.cull_n * d + margin;
 }
 
 // --- characters -------------------------------------------------------------------------
@@ -303,236 +328,11 @@ void push_player(const View& v, const Game& g, int i) {
 
 // --- monsters and boss ---------------------------------------------------------------
 
-// Arm hanging from the pivot (x, y, z): first tilted sideways by roll (around Z, positive towards
-// +X: outwards for the arm on the right, towards the body for the one on the left), then raised by
-// pitch.
-Xform limb(const Xform& root, float x, float y, float z, float pitch, float roll) {
-  return xf_mul(root, xf_mul(xf_translate(v3(x, y, z)), xf_mul(xf_rot_x(pitch), xf_rot_z(roll))));
-}
-// Rotation around a point (coordinates of the piece).
-Xform about(Vec3 p, const Xform& r) { return xf_mul(xf_translate(p), xf_mul(r, xf_translate(p * -1.0f))); }
-float smooth01(float x) {
-  x = clampf(x, 0.0f, 1.0f);
-  return x * x * (3.0f - 2.0f * x);
-}
-
-// Top of the drawing of a monster on the ground (not the height of the rules, MONS: the scorpion's
-// tail, the archer who is almost as tall as the warrior).
-static float monster_draw_top(const Monster& m) {
-  static const float TOP[MO_NTYPES] = { 1.1f, 1.7f, 0.6f, 2.15f };
-  return m.pos.y + (m.elite ? TOP[m.type] * ELITE_SCALE : TOP[m.type]);
-}
-
-// Arm of two pieces with lengths a and b from the shoulder s to the hand h (moved closer if it is
-// too far): the elbow, on the side of hint.
-Vec3 elbow_ik(Vec3 s, Vec3* h, float a, float b, Vec3 hint) {
-  Vec3 d = *h - s;
-  float l = length(d);
-  const float lmax = (a + b) * 0.995f;
-  if (l > lmax) {
-    d = d * (lmax / l);
-    l = lmax;
-    *h = s + d;
-  }
-  if (l < 1e-3f) return s + hint * a;
-  const Vec3 u = d * (1.0f / l);
-  const float x = (a * a - b * b + l * l) / (2.0f * l);
-  Vec3 w = hint - u * dot(hint, u);
-  w = length(w) > 1e-4f ? normalize(w) : v3(u.y, -u.x, 0.0f);
-  return s + u * x + w * sqrtf(fmaxf(0.0f, a * a - x * x));
-}
-// Piece hung from the pivot p, dangling (along -Y) towards q.
-Xform hang(Vec3 p, Vec3 q) { return xf_mul(xf_translate(p), xf_align_y(normalize(p - q))); }
-
-// Scorpion: little legs scuttling in alternating pairs, pinching claws, arched tail.
-void draw_scorpion(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz) {
-  const float tk = (float)g.tick;
-  float yaw = m.yaw, pitch = 0.0f, y = m.pos.y - 1.1f * rise;
-  float ph = m.phase * 1.2f, step = 0.3f, lift = 0.4f;
-  // Tail: tilt of the base (0 flat backwards, pi/2 straight up) and bend of every joint.
-  float tail0 = 0.95f, bend = 0.62f, sting = 0.62f, sway = 0.08f * d_sin(tk * 0.05f + (float)k * 1.7f);
-  // Claws: outwards (spread), downwards (droop), fingers open (open).
-  float spread = 0.06f * d_sin(ph), droop = 0.0f, open = 0.1f + 0.1f * d_sin(tk * 0.09f + (float)k * 2.0f);
-  bool glow = false, stunned = false;
-  const float es = m.elite ? ELITE_SCALE : 1.0f;
-  if (m.elite && m.el_act == EM_SLAM) {       // (0.6) royal scorpion, tail slam: the tail goes straight up, claws wide
-    const float u = smooth01((float)m.el_t / 28.0f);
-    tail0 = lerpf(tail0, 1.5f, u);
-    bend = lerpf(bend, 0.16f, u) + 0.05f * d_sin(tk * 1.7f);
-    sting = lerpf(sting, 0.25f, u);
-    spread = 0.45f * u;
-    open = 0.7f;
-    flash = ((m.el_t >> 2) & 1) ? 120 : flash;
-    glow = true;
-  } else if (m.state == 1) {                  // winding up: tail high and quivering, claws wide open, "!"
-    const float u = smooth01((1.0f - (float)m.state_t / 32.0f) * 3.0f);
-    const float tw = 0.07f * d_sin(tk * 1.9f);
-    tail0 = lerpf(tail0, 1.3f, u);
-    bend = lerpf(bend, 0.42f, u) + tw;
-    sting = lerpf(sting, 0.3f, u) - tw;
-    spread = 0.5f * u;
-    droop = -0.35f * u;
-    open = lerpf(open, 0.75f, u);
-    pitch = -0.1f * u;
-    y += 0.03f * u;
-    flash = ((m.state_t >> 2) & 1) ? 120 : flash;
-    glow = true;
-    push(&M.alert, at(m.pos.x, 1.55f * es + 0.05f * fabsf(d_sin(tk * 0.35f)), m.pos.z, 0.0f));
-  } else if (m.state == 2) {                  // charge: low, claws forward, sting pointed forward
-    ph = m.phase * 0.8f;
-    step = 0.45f;
-    tail0 = 1.4f;
-    bend = 0.55f;
-    sting = 0.6f;
-    spread = -0.12f;
-    droop = 0.1f;
-    open = 0.3f;
-    pitch = 0.07f;
-    y -= 0.06f;
-    glow = true;
-  } else if (m.state == 3 && m.state_t > 24) {   // stunned against an obstacle: tail on the ground, claws limp
-    stunned = true;
-    yaw += 0.12f * d_sin(tk * 0.3f);
-    tail0 = -0.22f + 0.05f * d_sin(tk * 0.21f);
-    bend = 0.07f;
-    sting = 0.25f;
-    spread = 0.25f;
-    droop = 0.3f;
-    open = 0.45f;
-    y -= 0.04f;
-  }
-  const Xform root = scaled(xf_mul(at(m.pos.x, y, m.pos.z, yaw), xf_rot_x(pitch)), sxz, sy, sxz);
-  push(&M.scorpion_body, root, flash);
-  // Legs: outwards, the front ones bent forward and the back ones backward; in alternating pairs
-  // (right 1 with left 2...) they move forward lifting and backward resting on the ground.
-  static const float LEG_A[4] = { 0.8f, 0.28f, -0.22f, -0.7f };
-  for (int s = -1; s <= 1; s += 2)
-    for (int l = 0; l < 4; ++l) {
-      const float off = ((l + (s > 0)) & 1) ? D_PI : 0.0f;
-      const float a = LEG_A[l] + step * d_sin(ph + off), up = lift * fmaxf(0.0f, d_cos(ph + off)) * fminf(1.0f, step * 3.0f);
-      const Xform hip = xf_translate(v3((float)s * SCORPION_LEG_X, SCORPION_LEG_Y, SCORPION_LEG_Z0 + SCORPION_LEG_DZ * (float)l));
-      const Xform r = xf_mul(xf_rot_y(s > 0 ? -a : D_PI + a), xf_rot_z(up * 0.5f));
-      push(&M.scorpion_leg, xf_mul(root, xf_mul(hip, r)), flash);
-    }
-  // Claws and movable fingers.
-  for (int s = -1; s <= 1; s += 2) {
-    const float sx = (float)s;
-    const Xform c = xf_mul(root, xf_mul(xf_translate(v3(sx * SCORPION_CLAW_X, SCORPION_CLAW_Y, SCORPION_CLAW_Z)),
-                                        xf_mul(xf_rot_y(sx * spread), xf_rot_x(droop))));
-    push(s > 0 ? &M.scorpion_claw_r : &M.scorpion_claw_l, c, flash);
-    push(s > 0 ? &M.scorpion_finger_r : &M.scorpion_finger_l,
-         xf_mul(c, xf_mul(xf_translate(v3(sx * SCORPION_FINGER_X, SCORPION_FINGER_Y, SCORPION_FINGER_Z)), xf_rot_y(-sx * open))), flash);
-  }
-  // Tail: segments chained from the base, each one bent towards the inside of the curve.
-  Xform t = xf_mul(root, xf_mul(xf_translate(v3(0, SCORPION_TAIL_Y, SCORPION_TAIL_Z)), xf_mul(xf_rot_y(D_PI + sway), xf_rot_x(-tail0))));
-  for (int s = 0; s < SCORPION_SEGS; ++s) {
-    push(&M.scorpion_tail[s], t, flash);
-    t = xf_mul(t, xf_mul(xf_translate(v3(0, 0, SCORPION_SEG)), xf_rot_x(-(s + 1 < SCORPION_SEGS ? bend : sting))));
-  }
-  push(&M.scorpion_sting, t, flash);
-  const Vec3 tip = xf_point(t, SCORPION_STING_TIP);
-  if (glow) {
-    const float f = 0.55f + 0.2f * d_sin(tk * 0.8f);
-    push(&M.glow[PC_FIRE], scaled(at(tip, 0.0f), f, f, f));
-  }
-  if (stunned) {
-    const Vec3 head = xf_point(root, v3(0, 0.62f, 0.25f));
-    for (int q = 0; q < 3; ++q) {
-      const float a = tk * 0.2f + (float)q * 2.1f;
-      push(&M.stars, at(head.x + 0.3f * d_cos(a), head.y + 0.05f * d_sin(a * 2.0f), head.z + 0.3f * d_sin(a), a * 1.5f));
-    }
-  }
-  if (m.elite) {                              // (0.6) royal scorpion: gold bands and the crown on the carapace
-    push(&M.trim_scorpion, root, flash);
-    push(&M.crown, xf_mul(root, xf_mul(xf_translate(v3(0, 0.43f, 0.2f)), xf_scale(0.95f, 0.95f, 0.95f))), flash);
-  }
-  if (m.rise == 0) push(shadow(g, 2), scaled(at(m.pos.x, 0.0f, m.pos.z, m.yaw), es, 1.0f, es));
-}
-
-// Terracotta archer. It walks with the bow in the left hand; to shoot it kneels (right knee on the
-// ground), turns sideways, raises the bow towards the sky and draws the string to the chin with the
-// arrow nocked; once loosed, the string vibrates and the hand goes back, then it lowers the bow and
-// stands up again.
-void draw_archer(const Game& g, const Monster& m, uint8_t flash, float rise, float sy, float sxz) {
-  float kneel = 0.0f, raise = 0.0f, pull = 0.0f, rel = 0.0f;
-  if (m.windup > 0) {
-    const float u = 1.0f - (float)m.windup / (float)ARCHER_DRAW_FRAMES;
-    kneel = smooth01(u / 0.3f);
-    raise = smooth01((u - 0.1f) / 0.5f);
-    pull = smooth01((u - 0.3f) / 0.55f);
-    if (u > 0.3f) flash = ((m.windup >> 2) & 1) ? 90 : flash;
-  } else if (m.state == 3) {
-    const float r = (float)m.state_t / (float)ARCHER_REST_FRAMES;
-    kneel = smooth01(r / 0.55f);
-    raise = smooth01((r - 0.3f) / 0.45f);
-    rel = smooth01((r - 0.5f) / 0.5f);
-  }
-  const float sw = d_sin(m.phase) * (1.0f - kneel);      // step
-  const float twist = 1.0f * raise, lean = -0.12f * raise, elev = 0.7f;
-  const Xform root = scaled(at(m.pos.x, m.pos.y - 1.7f * rise - 0.3f * kneel, m.pos.z, m.yaw + twist), sxz, sy, sxz);
-  const Xform ub = about(v3(0, ARCHER_HIP_Y, 0), xf_rot_x(lean));       // torso (in root's coordinate system)
-  push(&M.archer_body, xf_mul(root, ub), flash);
-  // Legs: when walking they swing bending the knee; when kneeling the left one goes forward with
-  // the foot on the ground, the right one has the knee on the ground and the shin stretched behind.
-  for (int s = -1; s <= 1; s += 2) {
-    const float leg = (float)s * sw;
-    float thigh = 0.5f * leg, knee = 0.12f + 0.45f * fmaxf(0.0f, -d_cos(m.phase + (s > 0 ? D_PI : 0.0f))) * (1.0f - kneel);
-    thigh = lerpf(thigh, s < 0 ? -1.45f : -0.15f, kneel);
-    knee = lerpf(knee, s < 0 ? 1.45f : 1.62f, kneel);
-    const Xform th = part(root, (float)s * ARCHER_HIP_X, ARCHER_HIP_Y, 0.0f, thigh);
-    push(&M.archer_thigh, th, flash);
-    push(&M.archer_shin, xf_mul(th, xf_mul(xf_translate(v3(0, -ARCHER_THIGH, 0)), xf_rot_x(knee))), flash);
-  }
-  // Everything in root's coordinate system (already turned by twist). When aiming, the arrow goes
-  // from the chin (where the right hand draws the string) towards the target and upwards, and
-  // passes through the bow hand: the left arm points where this line meets the sphere of its length.
-  const float L = ARCHER_ARM - 0.04f;                    // from the shoulder to the grip
-  const Vec3 sl = xf_point(ub, v3(-ARCHER_SH_X, ARCHER_SH_Y, 0.02f)), sr = xf_point(ub, v3(ARCHER_SH_X, ARCHER_SH_Y, 0.0f));
-  const Vec3 dir = v3(-d_sin(twist) * d_cos(elev), d_sin(elev), d_cos(twist) * d_cos(elev));
-  const Vec3 chin = xf_point(ub, v3(0.05f, 1.36f, 0.1f));
-  Vec3 aim;
-  {
-    const Vec3 w = chin - sl;
-    const float b = dot(dir, w), disc = b * b - dot(w, w) + L * L;
-    aim = chin + dir * (-b + sqrtf(fmaxf(0.0f, disc))) - sl;
-  }
-  const Vec3 down = v3(0.0f, -d_cos(0.35f * sw), -d_sin(0.35f * sw));   // at rest: it dangles and swings
-  const Vec3 adir = normalize(down + (normalize(aim) - down) * raise);
-  const Vec3 hand_l = sl + adir * L;
-  push(&M.archer_arm_l, xf_mul(root, hang(sl, hand_l)), flash);
-  // Bow in the fist: at rest along the arm, when aiming straight on the line of the arrow.
-  Vec3 bz = normalize(v3(0, 0, 1) + (dir - v3(0, 0, 1)) * raise);
-  Vec3 by = normalize(adir * -1.0f + (normalize(v3(0, 1, 0) - dir * dir.y) + adir) * raise);
-  by = normalize(by - bz * dot(by, bz));
-  Xform bow = xf_axes(cross(by, bz), by, bz);
-  bow.p = hand_l;
-  push(&M.bow, xf_mul(root, bow), flash);
-  // String drawn to the chin (after the shot it vibrates), arrow nocked: three in a fan if the shot
-  // is a burst (m.hitmask, bit 0, see shoot_arrow).
-  const float full = -length(chin - hand_l);
-  float nz = lerpf(ARCHER_STRING_Z, full, pull);
-  if (rel > 0.0f) nz += 0.05f * rel * d_sin((float)g.ui_tick * 2.6f);
-  const Vec3 nock = xf_point(bow, v3(0, 0, nz));
-  for (int s = -1; s <= 1; s += 2) {
-    const Vec3 a = xf_point(bow, v3(0, (float)s * ARCHER_BOW_TIP, ARCHER_STRING_Z)), d = nock - a;
-    push(&M.bow_string, xf_mul(root, xf_mul(xf_translate(a), xf_mul(xf_align_y(normalize(d)), xf_scale(1.0f, length(d), 1.0f)))), flash);
-  }
-  if (pull > 0.05f) {
-    const Xform nk = xf_mul(bow, xf_translate(v3(0, 0, nz)));
-    const int n = (m.hitmask & 1u) ? 3 : 1;
-    for (int a = 0; a < n; ++a)
-      push(&M.arrow, xf_mul(root, xf_mul(nk, xf_mul(xf_rot_y(0.16f * (float)(a - n / 2)), xf_translate(v3(0, 0, 0.55f))))), flash);
-  }
-  // Right arm: the hand goes to the string (after the shot it stays there and moves back a little),
-  // the elbow high and back; when walking it dangles. In two pieces from the shoulder to the hand.
-  const Vec3 rest = sr + v3(0.03f, -0.46f, 0.08f + 0.18f * sw);
-  const Vec3 grip = xf_point(bow, v3(0.02f, 0.0f, (rel > 0.0f ? full - 0.1f * rel : nz) - 0.02f));
-  Vec3 hand = rest + (grip - rest) * smooth01(raise * 1.4f);
-  const Vec3 hint = normalize(v3(0.25f, 0.0f, -1.0f) + (v3(0.45f, 0.5f, 0.0f) - dir) * raise);
-  const Vec3 el = elbow_ik(sr, &hand, ARCHER_UPPER, ARCHER_FORE, hint);
-  push(&M.archer_upper_r, xf_mul(root, hang(sr, el)), flash);
-  push(&M.archer_fore_r, xf_mul(root, hang(el, hand)), flash);
-  if (m.rise == 0) push(shadow(g, 1), xf_translate(v3(m.pos.x, 0.0f, m.pos.z)));
+// Top of the drawing of a monster on the ground (MonsterLook::top: not the height of the rules,
+// MONS: the scorpion's tail, the archer who is almost as tall as the warrior).
+float monster_draw_top(const Monster& m) {
+  const float top = MONSTER_LOOKS[m.type].top;
+  return m.pos.y + (m.elite ? top * ELITE_SCALE : top);
 }
 
 // Body of the monster with its animations.
@@ -546,73 +346,7 @@ void draw_monster(const Game& g, const Monster& m, int k) {
     flash = 0;
   }
   const float sy = (1.0f + m.sq) * es, sxz = (1.0f - 0.5f * m.sq) * es;
-  const float tk = (float)g.tick;
-  switch (m.type) {
-    case MO_SCORPIONE: draw_scorpion(g, m, k, flash, rise * es, sy, sxz); break;
-    case MO_ARCIERE: draw_archer(g, m, flash, rise * es, sy, sxz); break;
-    case MO_SCARABEO: {
-      const float y = m.rise > 0 ? m.fly * (1.0f - rise) : m.fly;
-      const bool dive = m.elite && m.el_act == EM_DIVE;          // golden scarab: nose down along its lane
-      const Xform root = scaled(xf_mul(at(m.pos.x, y, m.pos.z, m.yaw), xf_rot_x(dive ? 0.5f : 0.15f)), sxz, sy, sxz);
-      if (dive && ((m.el_t >> 2) & 1)) flash = 110;
-      push(&M.scarab_body, root, flash);
-      const float w = 0.55f * d_sin(tk * 1.9f + (float)k);
-      push(&M.scarab_wing_r, xf_mul(root, xf_rot_z(w)), flash);
-      push(&M.scarab_wing_l, xf_mul(root, xf_rot_z(-w)), flash);
-      if (m.elite) {
-        push(&M.trim_scarab, root, flash);
-        push(&M.crown, xf_mul(root, xf_mul(xf_translate(v3(0, 0.1f, 0.15f)), xf_scale(0.6f, 0.6f, 0.6f))), flash);
-      }
-      push(shadow(g, 0), xf_mul(xf_translate(v3(m.pos.x, 0.0f, m.pos.z)), xf_scale(0.7f * es, 1.0f, 0.7f * es)));
-      break;
-    }
-    default: {
-      // Terracotta warrior: holds the halberd upright; to strike it raises it above the head with
-      // both hands and brings it down in front of itself, then raises it again slowly.
-      float tall = 1.0f, arm_r = 0.1f + d_sin(m.phase) * 0.12f, arm_l = -d_sin(m.phase) * 0.45f, roll = 0.0f;
-      float halb = 0.12f, lean = 0.0f;
-      if (m.state == 1) {
-        const float k2 = 1.0f - (float)m.state_t / (m.elite ? 36.0f : 30.0f);
-        flash = ((m.state_t >> 2) & 1) ? 110 : flash;
-        if (k2 < 0.8f) {
-          const float u = smooth01(k2 / 0.8f);
-          tall = 1.0f + 0.07f * u;
-          arm_r = arm_l = -2.75f * u;
-          roll = 0.72f * u;
-          halb = 0.12f - 1.1f * u;
-          lean = -0.1f * u;
-        } else {
-          const float u = (k2 - 0.8f) / 0.2f;
-          tall = 1.07f - 0.1f * u;
-          arm_r = arm_l = -2.75f + 1.45f * u;
-          roll = 0.72f;
-          halb = -0.98f + 3.0f * u;
-          lean = -0.1f + 0.32f * u;
-        }
-      } else if (m.state == 3) {
-        const float e = smooth01((float)m.state_t / 30.0f * 1.4f);   // 1 right after the blow, then 0
-        tall = 1.0f - 0.03f * e;
-        arm_r = arm_l = -1.3f * e;
-        roll = 0.72f * e;
-        halb = 0.12f + 1.9f * e;
-        lean = 0.22f * e;
-      }
-      const Xform root = scaled(xf_mul(at(m.pos.x, m.pos.y - 1.8f * rise * es, m.pos.z, m.yaw), xf_rot_x(lean)), sxz, sy * tall, sxz);
-      push(&M.warrior_body, root, flash);
-      if (m.elite) {                          // terracotta general: golden armour and the crown
-        push(&M.trim_warrior, root, flash);
-        push(&M.crown, xf_mul(root, xf_mul(xf_translate(v3(0, 1.88f, -0.01f)), xf_scale(1.55f, 1.55f, 1.55f))), flash);
-      }
-      const Xform ar = limb(xf_identity(), WARRIOR_SH_X, WARRIOR_SH_Y, 0.05f, arm_r, -roll);
-      push(&M.warrior_arm_r, xf_mul(root, ar), flash);
-      push(&M.warrior_arm_l, limb(root, -WARRIOR_SH_X, WARRIOR_SH_Y, 0.05f, arm_l, roll), flash);
-      push(&M.halberd, xf_mul(root, xf_mul(xf_translate(xf_point(ar, v3(0, -WARRIOR_ARM, 0.04f))), xf_rot_x(halb))), flash);
-      push(&M.warrior_leg, part(root, -WARRIOR_HIP_X, WARRIOR_HIP_Y, 0.0f, d_sin(m.phase) * 0.6f), flash);
-      push(&M.warrior_leg, part(root, WARRIOR_HIP_X, WARRIOR_HIP_Y, 0.0f, -d_sin(m.phase) * 0.6f), flash);
-      if (m.rise == 0) push(shadow(g, 2), scaled(xf_translate(v3(m.pos.x, 0.0f, m.pos.z)), es, 1.0f, es));
-      break;
-    }
-  }
+  MONSTER_LOOKS[m.type].draw(g, m, k, flash, rise, sy, sxz);
   if (m.slow_t > 0 && m.rise == 0) {
     const float r = monster_r(m) * 1.6f;
     push(&M.snow_ring, xf_mul(at(m.pos.x, MONS[m.type].flying ? 0.02f : 0.04f, m.pos.z, (float)g.tick * 0.1f), xf_scale(r, 1.0f, r)));
@@ -633,210 +367,12 @@ void push_monster(const View& v, const Game& g, int k) {
   draw_monster(g, m, k);
 }
 
-// Pose of the giant Gladiator, computed only from its state (walk, action in progress, roar,
-// defeat).
-struct BossPose {
-  float lean, twist, drop;      // torso forward/back (on the feet), turned, lowered (m)
-  float arm_r, arm_l;           // sword arm and shield arm (like the characters: -pi/2 forward)
-  float roll_r, roll_l;         // arms outwards (+) or towards the body (-); with the arm forward
-                                // (arm -pi/2) the roll takes it sideways, horizontal (the sweep)
-  float head;                   // head: up (-) or down (+)
-  float wrist;                  // gladius relative to the arm (pi/2: along the arm)
-  float leg_l, leg_r;
-  float shield;                 // shield turned forward, in front of the chest (0..1, the charge)
-  bool sword;                   // gladius in hand (otherwise in the scabbard, while throwing)
-  bool javelin;                 // javelin in hand
-  bool stars;                   // stunned: little stars around the helmet
-};
-
-const float BOSS_ACT_THROW = 30.0f;            // "standard" frame of the javelin throw
-const float BOSS_REST_R = -0.35f, BOSS_REST_L = -0.8f, BOSS_REST_ROLL_L = -0.3f, BOSS_REST_WRIST = 0.55f;
-
-float span(float t, float t0, float t1) { return smooth01((t - t0) / (t1 - t0)); }
-
-// Time of the "standard" action: in the advanced phases the wind-up (b.wind frames) is shorter,
-// so the pose goes through it faster up to the blow (nom); after the blow it runs the same.
-float act_time(const Boss& b, float nom) {
-  const float t = (float)b.act_t, w = (float)(b.wind > 0 ? b.wind : 1);
-  return t < w ? t * nom / w : nom + (t - w);
-}
-
-// Pose of the run with the shield in front (u: how far it is lowered, s: running step).
-void rush_pose(BossPose* p, float u, float s, float run) {
-  p->drop = 0.42f * u + 0.06f * run * fabsf(s);
-  p->lean = 0.3f * u + 0.12f * run;
-  p->head = 0.2f * u;
-  p->arm_l = lerpf(BOSS_REST_L, -1.45f, u);
-  p->roll_l = lerpf(BOSS_REST_ROLL_L, -0.78f, u);
-  p->shield = u;
-  p->arm_r = lerpf(BOSS_REST_R, 0.35f, u) + 0.15f * run * s;
-  p->roll_r = 0.28f * u;
-  p->wrist = lerpf(BOSS_REST_WRIST, 1.25f, u);
-  p->leg_l = lerpf(-0.3f * u, 0.85f * s, run);
-  p->leg_r = lerpf(0.45f * u, -0.85f * s, run);
-}
-
-void boss_pose(const Game& g, const Boss& b, BossPose* p) {
-  const float br = d_sin((float)g.tick * 0.05f);           // breathing
-  p->lean = 0.0f; p->twist = 0.0f; p->drop = 0.03f * br;
-  p->arm_r = BOSS_REST_R + 0.05f * br; p->arm_l = BOSS_REST_L; p->roll_r = 0.0f; p->roll_l = BOSS_REST_ROLL_L;
-  p->head = 0.0f; p->wrist = BOSS_REST_WRIST; p->leg_l = p->leg_r = 0.0f;
-  p->shield = 0.0f;
-  p->sword = true; p->javelin = false; p->stars = false;
-  if (!b.alive) {
-    // Defeated: buckles at the knees, collapses forward and sinks into the dust.
-    const float t = (float)b.dead_t;
-    const float kneel = span(t, 0.0f, 20.0f), fall = span(t, 20.0f, 44.0f), sink = span(t, 40.0f, 72.0f);
-    p->drop = 0.9f * kneel + 2.2f * sink;
-    p->lean = 0.22f * kneel + 1.2f * fall * fall;
-    p->leg_l = p->leg_r = -1.1f * kneel;
-    p->arm_r = lerpf(BOSS_REST_R, 0.25f, kneel);
-    p->arm_l = lerpf(BOSS_REST_L, 0.1f, kneel);
-    p->roll_r = 0.3f * kneel;
-    p->roll_l = 0.2f * kneel;
-    p->head = 0.4f * kneel;
-    p->wrist = lerpf(BOSS_REST_WRIST, 1.5f, kneel);
-    return;
-  }
-  if (b.roar > 0) {
-    // Roar between one phase and the next: arms wide and up, head back.
-    const float u = span((float)(70 - b.roar), 0.0f, 10.0f) * span((float)b.roar, 0.0f, 10.0f);
-    p->arm_r = lerpf(p->arm_r, -2.2f, u);
-    p->arm_l = lerpf(p->arm_l, -2.2f, u);
-    p->roll_r = 0.8f * u;
-    p->roll_l = 0.8f * u;
-    p->head = -0.45f * u;
-    p->lean = -0.1f * u;
-    return;
-  }
-  switch (b.act) {
-    case BA_NONE: {
-      // Heavy walk: legs and arms in alternating steps (sword with the left leg, shield with the
-      // right), the torso going up and down and turning a little, the crest swaying.
-      const float s = d_sin(b.phase), a = clampf(b.amp, 0.0f, 1.2f);
-      p->leg_l = 0.6f * s * a;
-      p->leg_r = -0.6f * s * a;
-      p->arm_r += 0.3f * s * a;
-      p->arm_l -= 0.2f * s * a;
-      p->roll_l += 0.06f * fabsf(s) * a;            // the shield bobs
-      p->drop += 0.1f * a * fabsf(s);
-      p->twist = -0.09f * s * a;
-      p->lean = 0.06f * a;
-      p->head = 0.05f * a * d_sin(b.phase * 2.0f + 0.6f);
-      break;
-    }
-    case BA_JAVELIN: {
-      // Javelins: takes a javelin from the quiver, cocks it behind the head and throws it.
-      const float t = act_time(b, BOSS_ACT_THROW);
-      p->sword = false;
-      const float reach = span(t, 0.0f, 8.0f), cock = span(t, 24.0f, 30.0f), follow = span(t, 30.0f, 35.0f), back = span(t, 35.0f, 44.0f);
-      float a = lerpf(BOSS_REST_R, -3.55f, reach);
-      a = lerpf(a, -2.3f, cock);
-      a = lerpf(a, -1.1f, follow);
-      p->arm_r = lerpf(a, BOSS_REST_R, back);
-      p->twist = lerpf(-0.35f * reach, 0.25f, cock) * (1.0f - back);
-      p->lean = (lerpf(-0.08f * reach, 0.14f, cock)) * (1.0f - back);
-      p->head = -0.1f * reach * (1.0f - cock);
-      p->arm_l = lerpf(BOSS_REST_L, -1.3f, reach * (1.0f - back));
-      p->javelin = t >= 5.0f && t < BOSS_ACT_THROW;
-      break;
-    }
-    case BA_SLAM: {
-      // Ground slam: sword up in an instant and down to the ground along the line of the crack.
-      const float t = act_time(b, 14.0f);
-      const float up = span(t, 0.0f, 10.0f), slam = span(t, 10.0f, 16.0f), rec = span(t, 40.0f, 60.0f);
-      float a = lerpf(BOSS_REST_R, -3.0f, up);
-      a = lerpf(a, -0.5f, slam);
-      p->arm_r = lerpf(a, BOSS_REST_R, rec);
-      p->roll_r = -0.62f * slam * (1.0f - rec);
-      p->wrist = lerpf(BOSS_REST_WRIST, 1.2f, up) * (1.0f - rec) + BOSS_REST_WRIST * rec;
-      p->lean = (lerpf(-0.12f * up, 0.36f, slam)) * (1.0f - rec);
-      p->drop = (0.32f * slam) * (1.0f - rec);
-      p->head = (-0.15f * up + 0.25f * slam) * (1.0f - rec);
-      p->twist = 0.12f * slam * (1.0f - rec);
-      p->arm_l = lerpf(BOSS_REST_L, -0.4f, up * (1.0f - rec));
-      p->roll_l = lerpf(BOSS_REST_ROLL_L, 0.5f, up * (1.0f - rec));
-      if (t > 16.0f && t < 40.0f) p->arm_r += 0.03f * d_sin(t * 2.5f);
-      break;
-    }
-    case BA_SUMMON: {
-      // Calls the reinforcements: sword and shield up, head back.
-      const float t = (float)b.act_t;
-      const float u = span(t, 0.0f, 12.0f) * (1.0f - span(t, 30.0f, 40.0f));
-      p->arm_r = lerpf(BOSS_REST_R, -2.9f, u);
-      p->arm_l = lerpf(BOSS_REST_L, -2.6f, u);
-      p->roll_r = 0.35f * u;
-      p->roll_l = 0.35f * u;
-      p->head = -0.4f * u;
-      p->lean = -0.12f * u;
-      p->wrist = lerpf(BOSS_REST_WRIST, 1.4f, u);
-      break;
-    }
-    case BA_SWEEP: {
-      // Sweep: arm almost horizontal with the sword brought back to the side (with the arm
-      // forward, roll turns it horizontal; the torso winds up and lowers), then the wide, low
-      // sword stroke from right to left in front of itself, and the recovery.
-      const float t = act_time(b, 33.0f);
-      const float load = span(t, 0.0f, 24.0f), cut = span(t, 31.0f, 37.0f), rec = span(t, 46.0f, 71.0f);
-      const float k = (1.0f - rec), shake = t > 24.0f && t < 31.0f ? 0.03f * d_sin(t * 2.7f) : 0.0f;
-      p->arm_r = lerpf(lerpf(BOSS_REST_R, -1.45f, load), -1.25f, cut) * k + BOSS_REST_R * rec;
-      p->roll_r = (lerpf(1.9f * load, -1.15f, cut) + shake) * k;
-      p->wrist = lerpf(BOSS_REST_WRIST, 1.45f, load) * k + BOSS_REST_WRIST * rec;
-      p->twist = lerpf(0.45f * load, -0.5f, cut) * k;
-      p->lean = lerpf(-0.06f * load, 0.24f, cut) * k;
-      p->drop += (0.24f * load + 0.14f * cut) * k;
-      p->head = lerpf(-0.08f * load, 0.15f, cut) * k;
-      p->arm_l = lerpf(BOSS_REST_L, -0.45f, load * k);
-      p->roll_l = lerpf(BOSS_REST_ROLL_L, 0.45f, load * k);
-      p->leg_l = -0.25f * load * k;
-      p->leg_r = 0.2f * load * k;
-      break;
-    }
-    case BA_RUSH: {
-      if (b.act_t < b.wind) {
-        // Crouches behind the shield, one leg back for the push, scraping the sand.
-        const float u = span((float)b.act_t, 0.0f, (float)b.wind * 0.45f);
-        rush_pose(p, u, 0.0f, 0.0f);
-        p->leg_r += 0.22f * u * d_sin((float)b.act_t * 0.75f);
-        p->head = 0.2f * u + 0.04f * d_sin((float)b.act_t * 0.75f);
-      } else if (b.run < b.lane) {
-        rush_pose(p, 1.0f, d_sin(b.phase), 1.0f);      // runs head down behind the shield
-      } else {
-        // Run ended without crashing: brakes by digging in its feet, then straightens up.
-        const float u = 1.0f - span((float)(b.act_t - b.end_t), 6.0f, 28.0f);
-        rush_pose(p, u, 0.0f, 0.0f);
-        p->lean = lerpf(0.0f, -0.1f, u);
-        p->leg_l = -0.35f * u;
-        p->leg_r = -0.1f * u;
-      }
-      break;
-    }
-    case BA_STUN: {
-      // Stunned: the knees give way, the torso slumps and sways, arms down, the little stars.
-      const float t = (float)b.act_t, w = (float)b.wind;
-      const float u = span(t, 0.0f, 8.0f) * (1.0f - span(t, w - 16.0f, w));
-      const float wob = d_sin(t * 0.21f);
-      p->drop = 0.3f * u + 0.05f * u * wob;
-      p->lean = 0.2f * u;
-      p->head = 0.42f * u;
-      p->twist = 0.12f * u * wob;
-      p->leg_l = -0.55f * u;
-      p->leg_r = -0.4f * u;
-      p->arm_r = lerpf(p->arm_r, 0.15f, u);
-      p->roll_r = 0.15f * u;
-      p->wrist = lerpf(BOSS_REST_WRIST, 1.45f, u);
-      p->arm_l = lerpf(BOSS_REST_L, 0.05f, u);
-      p->roll_l = lerpf(BOSS_REST_ROLL_L, 0.3f, u);
-      p->stars = t < w - 10.0f;
-      break;
-    }
-    default: break;
-  }
-}
-
+// The boss of the map (BossLook): alive, or falling after the defeat.
 void push_boss(const Game& g) {
   const Boss& b = g.boss;
-  const bool dying = !b.alive && b.dead_t > 0 && b.dead_t < 72;
+  const BossLook* bl = boss_look(b.type);
+  if (!bl) return;
+  const bool dying = !b.alive && b.dead_t > 0 && b.dead_t < bl->dead_frames;
   if (!b.alive && !dying) return;
   // Hit: strong flash only in the first frames (four players hit it all the time: it must keep its
   // own colors), it flashes while roaring.
@@ -847,53 +383,7 @@ void push_boss(const Game& g) {
     flash = b.dead_t < 8 ? 200 : 0;
     dim = (uint8_t)clampf((float)(b.dead_t - 8) * 4.0f, 0.0f, 150.0f);
   }
-  BossPose p;
-  boss_pose(g, b, &p);
-  const float sy = 1.0f + b.sq * 0.5f, sxz = 1.0f - 0.25f * b.sq;
-  const Xform base = scaled(xf_mul(at(b.pos + v3(0, -p.drop, 0), b.face), xf_rot_x(p.lean)), sxz, sy, sxz);
-  // Legs (not turned with the torso), then the torso turned at the hips with head, arms and weapons.
-  push(&M.boss_leg_l, part(base, -BOSS_HIP_X, BOSS_HIP_Y, 0.0f, p.leg_l), flash, dim);
-  push(&M.boss_leg_r, part(base, BOSS_HIP_X, BOSS_HIP_Y, 0.0f, p.leg_r), flash, dim);
-  const Xform up = xf_mul(base, about(v3(0, BOSS_HIP_Y, 0), xf_mul(xf_rot_y(p.twist), xf_rot_z(b.sway))));
-  push(&M.boss_body, up, flash, dim);
-  push(&M.boss_head, xf_mul(up, about(v3(0, BOSS_NECK_Y, 0), xf_mul(xf_rot_y(-0.6f * p.twist), xf_rot_x(p.head)))), flash, dim);
-  const Xform ar = limb(xf_identity(), BOSS_SH_X, BOSS_SH_Y, 0.0f, p.arm_r, p.roll_r);
-  const Xform al = limb(xf_identity(), -BOSS_SH_X, BOSS_SH_Y, 0.0f, p.arm_l, -p.roll_l);
-  push(&M.boss_arm_r, xf_mul(up, ar), flash, dim);
-  push(&M.boss_arm_l, xf_mul(up, al), flash, dim);
-  const Vec3 hand_r = xf_point(ar, v3(0, -BOSS_ARM, 0.05f)), hand_l = xf_point(al, v3(0, -BOSS_ARM, 0.05f));
-  if (p.sword) {
-    push(&M.boss_sword, xf_mul(up, xf_mul(ar, xf_mul(xf_translate(v3(0, -BOSS_ARM, 0.05f)), xf_rot_x(p.wrist)))), flash, dim);
-  } else {
-    push(&M.boss_sword, xf_mul(up, boss_scabbard()), flash, dim);      // in the scabbard: the hilt shows
-  }
-  if (p.javelin) push(&M.javelin, xf_mul(up, xf_mul(xf_translate(hand_r), xf_rot_x(-0.2f))), flash, dim);   // almost horizontal: visible from above
-  // Shield: turned a little outwards, straight in front during the charge.
-  const float sh_yaw = -0.25f * (1.0f - p.shield), sh_tilt = -0.25f * (p.arm_l - BOSS_REST_L) * (1.0f - p.shield);
-  push(&M.boss_shield, xf_mul(up, xf_mul(xf_translate(hand_l), xf_mul(xf_rot_y(sh_yaw), xf_rot_x(sh_tilt)))), flash, dim);
-  if (p.stars) {
-    // Stunned: four big stars circling around the helmet.
-    const Vec3 c = xf_point(up, v3(0, BOSS_NECK_Y + 1.15f, 0.1f));
-    for (int q = 0; q < 4; ++q) {
-      const float a = (float)b.act_t * 0.16f + (float)q * D_HALF_PI;
-      push(&M.stars, scaled(at(c.x + 1.0f * d_cos(a), c.y + 0.15f * d_sin(a * 2.0f), c.z + 1.0f * d_sin(a), a * 1.5f), 4.6f, 4.6f, 4.6f));
-    }
-  }
-  if (b.alive) push(shadow(g, 3), xf_translate(v3(b.pos.x, 0.0f, b.pos.z)));
-}
-
-// The gladiator's hand when it releases the javelins (boss coordinates): the drawn ones start there.
-Vec3 boss_throw_hand(const Game& g, const Boss& b) {
-  Boss t = b;
-  t.alive = true;
-  t.roar = 0;
-  t.act = BA_JAVELIN;
-  t.act_t = t.wind = b.act == BA_JAVELIN && b.wind > 0 ? b.wind : (int)BOSS_ACT_THROW;
-  BossPose p;
-  boss_pose(g, t, &p);
-  const Xform base = xf_mul(at(b.pos + v3(0, -p.drop, 0), b.face), xf_rot_x(p.lean));
-  const Xform up = xf_mul(base, about(v3(0, BOSS_HIP_Y, 0), xf_rot_y(p.twist)));
-  return xf_point(xf_mul(up, limb(xf_identity(), BOSS_SH_X, BOSS_SH_Y, 0.0f, p.arm_r, p.roll_r)), v3(0, -BOSS_ARM, 0.05f));
+  bl->draw(g, b, flash, dim);
 }
 
 // --- world ------------------------------------------------------------------------------
@@ -1111,70 +601,45 @@ void push_explorer(const View& v, const Game& g) {
     push(&M.stars, at(g.expl_pos.x, ground_under(g, g.expl_pos) + hop + 1.05f, g.expl_pos.z, t * 0.2f));
 }
 
-// Shots. The javelins just thrown by the gladiator start from the drawn hand: for the first frames
-// they are moved a little towards it (only in the drawing; the game makes them start from
-// boss_javelin_start, launch_javelins). The archers' arrows already start from the drawn bow
-// (ARCHER_NOCK_*, shoot_arrow).
+}  // namespace
+
+// The heroes' shots (their rows in SHOT_LOOKS).
+namespace look {
+
+void draw_bullet(const Game& g, const Shot& s) { push(&M.bullet, at(s.pos, s.yaw)); }
+void draw_shard(const Game& g, const Shot& s) { push(&M.shard, xf_mul(at(s.pos, s.yaw), xf_rot_z((float)s.life * 0.35f))); }
+void draw_frost(const Game& g, const Shot& s) {
+  push(&M.frost, at(s.pos, (float)s.life * 0.3f));
+  push(&M.frost_mist, xf_mul(at(s.pos, -(float)s.life * 0.22f), xf_rot_x(0.35f)));
+}
+void draw_flame(const Game& g, const Shot& s) {
+  const float f = clampf((float)s.life / 26.0f, 0.0f, 1.0f);
+  const int col = f < 0.22f ? PC_SULFUR : (f < 0.45f ? PC_GOLD : (f < 0.75f ? PC_FIRE : PC_RED));
+  const float k = s.r / 0.12f;
+  push(&M.glow[col], scaled(at(s.pos, (float)s.life * 0.4f), k, k, k));
+}
+void draw_lava(const Game& g, const Shot& s) { push(&M.lava, xf_mul(at(s.pos, s.yaw), xf_rot_x((float)s.life * 0.25f))); }
+void draw_rocket(const Game& g, const Shot& s) {
+  const Xform root = xf_mul(at(s.pos, s.yaw), xf_rot_z((float)s.life * 0.3f));
+  push(&M.rocket, root);
+  const float fl = 1.0f + 0.3f * d_sin((float)s.life * 2.3f);
+  push(&M.rocket_fire, xf_mul(root, about(v3(0, 0, -0.26f), xf_scale(1.0f, 1.0f, fl))));
+}
+
+}  // namespace look
+
+namespace {
+
+// Shots (ShotLook): each one with its drawing, and the small shadow under the ones that have it.
 void push_shots(const View& v, const Game& g) {
-  const Boss& b = g.boss;
-  bool hand_ok = false;
-  Vec3 hand = v3(0, 0, 0);
   for (int i = 0; i < MAX_SHOTS; ++i) {
     const Shot& s = g.sh[i];
-    if (!s.alive || !near_view(v, g, s.pos, 1.0f)) continue;
-    switch (s.kind) {
-      case SK_BULLET: push(&M.bullet, at(s.pos, s.yaw)); break;
-      case SK_SHARD: push(&M.shard, xf_mul(at(s.pos, s.yaw), xf_rot_z((float)s.life * 0.35f))); break;
-      case SK_FROST:
-        push(&M.frost, at(s.pos, (float)s.life * 0.3f));
-        push(&M.frost_mist, xf_mul(at(s.pos, -(float)s.life * 0.22f), xf_rot_x(0.35f)));
-        break;
-      case SK_ARROW: {
-        // Archer's arrow: in flight, tilted along the parabola; stuck in the ground (life <= 0, see
-        // update_arrow) it stays with the tip in the ground and in the end sinks in.
-        const float hv = sqrtf(s.vel.x * s.vel.x + s.vel.z * s.vel.z);
-        const Xform r = xf_mul(at(s.pos, s.yaw), xf_rot_x(-d_atan2(s.vel.y, hv)));
-        if (s.life > 0) {
-          push(&M.arrow, r);
-          push(shadow(g, 0), xf_mul(xf_translate(v3(s.pos.x, ground_under(g, v3(s.pos.x, 9.0f, s.pos.z)) + 0.01f, s.pos.z)),
-                                 xf_scale(0.55f, 1.0f, 0.55f)));
-        } else {
-          const float sink = 0.32f + 0.3f * clampf(1.0f + (float)s.life / 8.0f, 0.0f, 1.0f);
-          push(&M.arrow, xf_mul(r, xf_translate(v3(0, 0, sink - 0.55f))));
-        }
-        break;
-      }
-      case SK_FLAME: {
-        const float f = clampf((float)s.life / 26.0f, 0.0f, 1.0f);
-        const int col = f < 0.22f ? PC_SULFUR : (f < 0.45f ? PC_GOLD : (f < 0.75f ? PC_FIRE : PC_RED));
-        const float k = s.r / 0.12f;
-        push(&M.glow[col], scaled(at(s.pos, (float)s.life * 0.4f), k, k, k));
-        break;
-      }
-      case SK_LAVA: push(&M.lava, xf_mul(at(s.pos, s.yaw), xf_rot_x((float)s.life * 0.25f))); break;
-      case SK_JAVELIN: {
-        // Tilted along the trajectory, tip forward.
-        Vec3 p = s.pos;
-        if (s.owner == -2 && s.life < 12) {
-          if (!hand_ok) { hand = boss_throw_hand(g, b); hand_ok = true; }
-          const float u = 1.0f - (float)s.life / 12.0f;
-          p = p + (hand - boss_javelin_start(b)) * (u * u);
-        }
-        const float hv = sqrtf(s.vel.x * s.vel.x + s.vel.z * s.vel.z);
-        push(&M.javelin, xf_mul(at(p, s.yaw), xf_rot_x(-d_atan2(s.vel.y, hv))));
-        break;
-      }
-      case SK_ROCKET: {
-        const Xform root = xf_mul(at(s.pos, s.yaw), xf_rot_z((float)s.life * 0.3f));
-        push(&M.rocket, root);
-        const float fl = 1.0f + 0.3f * d_sin((float)s.life * 2.3f);
-        push(&M.rocket_fire, xf_mul(root, about(v3(0, 0, -0.26f), xf_scale(1.0f, 1.0f, fl))));
-        break;
-      }
-      default: break;
-    }
-    if (s.kind == SK_LAVA || s.kind == SK_JAVELIN || s.kind == SK_ROCKET)
-      push(shadow(g, 0), xf_mul(xf_translate(v3(s.pos.x, ground_under(g, v3(s.pos.x, 9.0f, s.pos.z)) + 0.01f, s.pos.z)), xf_scale(0.6f, 1.0f, 0.6f)));
+    if (!s.alive || !near_view(v, g, s.pos, 1.0f) || s.kind >= NSHOTKINDS) continue;
+    const ShotLook& sl = SHOT_LOOKS[s.kind];
+    sl.draw(g, s);
+    if (sl.shadow > 0.0f)
+      push(shadow(g, 0), xf_mul(xf_translate(v3(s.pos.x, ground_under(g, v3(s.pos.x, 9.0f, s.pos.z)) + 0.01f, s.pos.z)),
+                             xf_scale(sl.shadow, 1.0f, sl.shadow)));
   }
 }
 
@@ -1566,8 +1031,9 @@ void top_line(const Game& g, Hud* h, float x) {
       if (b.hurt > 0) hud_box(h, x0, y0, fw, 14.0f, 4.0f, 0xFFFFFFFFu);
       else hud_box_grad(h, x0, y0, fw, 14.0f, 4.0f, O(ui::L1), O(ui::L2), 90.0f);
     }
-    hud_rect(h, x0 + floorf(W / 3.0f), y0, 2.0f, 14.0f, 0x18081E);
-    hud_rect(h, x0 + floorf(2.0f * W / 3.0f), y0, 2.0f, 14.0f, 0x18081E);
+    const BossLook* bl = boss_look(b.alive ? b.type : g.L.boss);
+    const int n = bl ? bl->bar_notches : 0;
+    for (int j = 1; j <= n; ++j) hud_rect(h, x0 + floorf((float)j * W / (float)(n + 1)), y0, 2.0f, 14.0f, 0x18081E);
   } else {
     snprintf(buf, sizeof(buf), tr("ZONA %d/%d"), g.zone + 1, g.L.nzones);
     stext(h, x, cy, HF_B13, ui::TX, buf, 1.5f);
@@ -1606,11 +1072,8 @@ void task_line(const Game& g, Hud* h, float x) {
       if (m.hurt > 0) hud_box(h, x0, y0, fw, 14.0f, 4.0f, 0xFFFFFFFFu);
       else hud_box_grad(h, x0, y0, fw, 14.0f, 4.0f, O(0xFFD23C), O(0xF0762A), 90.0f);
     }
-    if (m.type == MO_SCORPIONE) hud_rect(h, x0 + floorf(W / 2.0f), y0, 2.0f, 14.0f, 0x18081E);
-    if (m.type == MO_GUERRIERO) {
-      hud_rect(h, x0 + floorf(W / 3.0f), y0, 2.0f, 14.0f, 0x18081E);
-      hud_rect(h, x0 + floorf(2.0f * W / 3.0f), y0, 2.0f, 14.0f, 0x18081E);
-    }
+    const int n = MONSTER_LOOKS[m.type].mb_notches;
+    for (int j = 1; j <= n; ++j) hud_rect(h, x0 + floorf((float)j * W / (float)(n + 1)), y0, 2.0f, 14.0f, 0x18081E);
     return;
   }
   if (g.phase != PH_FIGHT && g.phase != PH_ENTER) return;
@@ -1793,7 +1256,7 @@ void build_play_hud(const Game& g, Hud* h, const Camera& cam) {
     float sx, sy;
     const float top = MONS[m.type].flying ? m.fly + 0.45f : monster_draw_top(m) + 0.1f;
     if (!to_px(cam, v3(m.pos.x, top, m.pos.z), &sx, &sy)) continue;
-    const float W = m.type == MO_GUERRIERO ? 40.0f : 24.0f, w = clampf(m.hp / m.hp_max, 0.0f, 1.0f) * W;
+    const float W = MONSTER_LOOKS[m.type].bar_w, w = clampf(m.hp / m.hp_max, 0.0f, 1.0f) * W;
     hud_rect(h, sx - W * 0.5f - 1.0f, sy - 5.0f, W + 2.0f, 5.0f, 0x18081E);
     hud_rect(h, sx - W * 0.5f, sy - 4.0f, w, 3.0f, 0xFF5040);
   }

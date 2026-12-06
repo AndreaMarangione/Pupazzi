@@ -1,8 +1,11 @@
 // Cartoon-style models, built from rounded shapes (ellipsoids, cylinders, beveled boxes) and a
 // dark "inverted hull" outline. They all face +Z, origin at the feet.
-// Since 0.5: the heroes of the solar system, the monsters and the boss of the Earth, the capsule
-// with the explorer, the new shots (big rifle, rockets, moon crystals, dry ice, javelins).
-#include "game/view/models.h"
+// Since 0.5: the heroes of the solar system, the capsule with the explorer, the new shots (big rifle,
+// rockets, moon crystals, dry ice). Since 0.7 the monsters, the bosses and the shots of each planet
+// are in its own file (view/worlds/*.cpp, rows in worlds/looks.cpp): here are the shapes they are
+// made of (draw_int.h) and what they share (crown, marks on the ground, shadows).
+#include "game/view/draw_int.h"
+#include "platform/plat.h"
 #include <string.h>
 
 Models M;
@@ -20,46 +23,52 @@ uint32_t rgb_mix(uint32_t a, uint32_t b, float t) {
   return o;
 }
 
-namespace {
-
-const uint32_t INK = 0x1B1622;        // outline of characters and monsters
-const float OL = 0.03f;               // outline thickness
+namespace look {
 
 MeshBuilder B;                        // builder in use
-int g_mark;                           // first triangle still without outline
+static int g_mark;                    // first triangle still without outline
+// Meshes of the planet files (end(Mesh*)), freed by models_free.
+enum { MAX_OWNED = 1024 };
+static Mesh* g_owned[MAX_OWNED];
+static int g_nowned;
 
 void begin(void) { mb_init(&B); g_mark = 0; }
 Mesh end(void) { return mb_finish(&B); }
-void outline(float t = OL, uint32_t c = INK) {
+void end(Mesh* dst) {
+  *dst = mb_finish(&B);
+  if (g_nowned < MAX_OWNED) g_owned[g_nowned++] = dst;
+  else plat_log("ERRORE: troppe mesh dei pianeti (%d): alzare MAX_OWNED in models.cpp", MAX_OWNED);
+}
+void outline(float t, uint32_t c) {
   mb_outline(&B, g_mark, t, c);
   g_mark = B.nt;
 }
 void skip_outline(void) { g_mark = B.nt; }
 void unlit(bool on) { B.flags = on ? TRI_UNLIT : 0; }
 
-void ell(float x, float y, float z, float rx, float ry, float rz, uint32_t c, int su = 8, int sv = 5) {
+void ell(float x, float y, float z, float rx, float ry, float rz, uint32_t c, int su, int sv) {
   mb_ellipsoid(&B, v3(x, y, z), v3(rx, ry, rz), su, sv, c);
 }
-void ball(float x, float y, float z, float r, uint32_t c, int su = 6, int sv = 4) { ell(x, y, z, r, r, r, c, su, sv); }
+void ball(float x, float y, float z, float r, uint32_t c, int su, int sv) { ell(x, y, z, r, r, r, c, su, sv); }
 void bbox(float x0, float y0, float z0, float x1, float y1, float z1, float bev, uint32_t c) {
   if (bev > 0.0f) mb_bevel_box(&B, v3(x0, y0, z0), v3(x1, y1, z1), bev, c);
   else mb_box(&B, v3(x0, y0, z0), v3(x1, y1, z1), c);
 }
 // Cylinder or cone (r1 = 0) from the base along direction dir.
-void cyl(Vec3 base, Vec3 dir, float r0, float r1, float len, uint32_t c, int seg = 6) {
+void cyl(Vec3 base, Vec3 dir, float r0, float r1, float len, uint32_t c, int seg) {
   const int fv = B.nv, ft = B.nt;
   mb_cylinder(&B, v3(0, 0, 0), r0, r1, len, seg, c);
   mb_apply(&B, fv, ft, xf_mul(xf_translate(base), xf_align_y(normalize(dir))));
 }
-void cone(Vec3 base, Vec3 dir, float r, float len, uint32_t c, int seg = 5) { cyl(base, dir, r, 0.0f, len, c, seg); }
+void cone(Vec3 base, Vec3 dir, float r, float len, uint32_t c, int seg) { cyl(base, dir, r, 0.0f, len, c, seg); }
 // Rotated ellipsoid: semi-axes r along the local axes, then the rotation rot.
-void ell_rot(Vec3 c, Vec3 r, const Xform& rot, uint32_t col, int su = 6, int sv = 4) {
+void ell_rot(Vec3 c, Vec3 r, const Xform& rot, uint32_t col, int su, int sv) {
   const int fv = B.nv, ft = B.nt;
   mb_ellipsoid(&B, v3(0, 0, 0), r, su, sv, col);
   mb_apply(&B, fv, ft, xf_mul(xf_translate(c), rot));
 }
 // Open prism (no caps) from a to b, for bars and wires: the ends finish inside other pieces.
-void tube(Vec3 a, Vec3 b, float r, uint32_t c, int seg = 6) {
+void tube(Vec3 a, Vec3 b, float r, uint32_t c, int seg) {
   const int fv = B.nv, ft = B.nt;
   const float len = length(b - a);
   for (int j = 0; j < seg; ++j) {
@@ -74,26 +83,26 @@ void tube(Vec3 a, Vec3 b, float r, uint32_t c, int seg = 6) {
   mb_apply(&B, fv, ft, xf_mul(xf_translate(a), xf_align_y(normalize(b - a))));
 }
 // Box with half-sizes h centered at c, rotated by rot.
-void box_rot(Vec3 c, Vec3 h, const Xform& rot, uint32_t col, float bev = 0.0f) {
+void box_rot(Vec3 c, Vec3 h, const Xform& rot, uint32_t col, float bev) {
   const int fv = B.nv, ft = B.nt;
   bbox(-h.x, -h.y, -h.z, h.x, h.y, h.z, bev, col);
   mb_apply(&B, fv, ft, xf_mul(xf_translate(c), rot));
 }
 // Cartoon highlight dot (eyes, glass, metals): white and unlit.
-void shine(float x, float y, float z, float r, uint32_t c = 0xFFFFFF) {
+void shine(float x, float y, float z, float r, uint32_t c) {
   unlit(true);
   ell(x, y, z, r, r, r * 0.5f, c, 4, 2);
   unlit(false);
 }
 // Cartoon eye: white with the pupil and the highlight dot, facing +Z.
-void eye(float x, float y, float z, float r, float pupil, uint32_t white = 0xFFFFFF, uint32_t pup = 0x1A1520, bool hi = true) {
+void eye(float x, float y, float z, float r, float pupil, uint32_t white, uint32_t pup, bool hi) {
   ell(x, y, z, r, r * 1.15f, r * 0.6f, white, 6, 4);
   ell(x, y - r * 0.1f, z + r * 0.45f, pupil, pupil * 1.2f, pupil * 0.6f, pup, 5, 3);
   if (hi) shine(x - pupil * 0.35f, y + pupil * 0.3f, z + r * 0.45f + pupil * 0.62f, pupil * 0.36f);
 }
 
 // Triangle facing away from ctr (toward ctr if in = true).
-void tri_from(int i0, int i1, int i2, Vec3 ctr, uint32_t c, bool in = false) {
+void tri_from(int i0, int i1, int i2, Vec3 ctr, uint32_t c, bool in) {
   const Vec3 n = cross(B.v[i1] - B.v[i0], B.v[i2] - B.v[i0]);
   const Vec3 mid = (B.v[i0] + B.v[i1] + B.v[i2]) * (1.0f / 3.0f);
   const bool out = dot(n, mid - ctr) >= 0.0f;
@@ -200,7 +209,7 @@ void blade(float z0, float w0, float z1, float w1, float z2, float h, const Xfor
 // y_bend (the tip of the flame that curls); zk squashes the sections along Z. Placed by xf. cols (if
 // given): one color for each band between two points of the profile (n - 1), for stepped shading.
 void lathe(const float (*pr)[2], int n, int seg, float bx, float bz, float y_bend, float zk, const Xform& xf, uint32_t col,
-           const uint32_t* cols = 0) {
+           const uint32_t* cols) {
   const int fv = B.nv, ft = B.nt;
   const float ytop = pr[n - 1][0];
   auto axis = [&](float y) {
@@ -232,18 +241,32 @@ void lathe(const float (*pr)[2], int n, int seg, float bx, float bz, float y_ben
   mb_apply(&B, fv, ft, xf);
 }
 
-Mesh flat_ring(float r0, float r1, int seg, uint32_t c, float y = 0.03f) {
+Mesh flat_ring(float r0, float r1, int seg, uint32_t c, float y) {
   begin();
   unlit(true);
   mb_ring(&B, v3(0, y, 0), r0, r1, seg, c);
   return end();
 }
-Mesh flat_disc(float r, int seg, uint32_t c, float y = 0.02f) {
+Mesh flat_disc(float r, int seg, uint32_t c, float y) {
   begin();
   unlit(true);
   mb_disc(&B, v3(0, y, 0), r, seg, c);
   return end();
 }
+
+// Horizontal quad facing up (marks on the ground).
+void flat_quad(Vec3 a, Vec3 b, Vec3 c, Vec3 d, uint32_t col) {
+  const int ia = mb_vert(&B, a), ib = mb_vert(&B, b), ic = mb_vert(&B, c), id = mb_vert(&B, d);
+  const Vec3 below = (a + b + c + d) * 0.25f - v3(0, 1, 0);
+  tri_from(ia, ib, ic, below, col);
+  tri_from(ia, ic, id, below, col);
+}
+
+}  // namespace look
+
+using namespace look;
+
+namespace {
 
 // --- heroes -----------------------------------------------------------------------
 
@@ -696,491 +719,8 @@ void build_closed(void) {
   M.qmark = end();
 }
 
-// --- Earth monsters ---------------------------------------------------------------------
-
-// SCORPIONE (runner, since 0.5.1 in place of the jackal): amber desert scorpion, flat and wide:
-// segmented abdomen with dark bands (visible from above), carapace with small black eyes, two big
-// pincers held forward with the movable finger separate, 8 small dark legs (a single mesh drawn 8
-// times), segmented tail that arches over the back and dark stinger with a glowing fire-red tip.
-// SCORPION_* pivots in models.h.
-const uint32_t SC_AMBER = 0xE8892A, SC_AMBER2 = 0xF6A93E, SC_BAND = 0x8A4418, SC_DARK = 0x4A2210, SC_STING = 0x2E1A12;
-void build_scorpion(void) {
-  const uint32_t black = 0x17121A;
-  begin();
-  {
-    // Abdomen along Z, from the tail (back) to the carapace: flattened-hexagon sections, dark bands
-    // between one segment and the next.
-    static const float ABD[9][2] = { { 0.0f, 0.0f }, { 0.1f, 0.17f }, { 0.16f, 0.19f }, { 0.29f, 0.235f }, { 0.35f, 0.245f },
-                                     { 0.47f, 0.27f }, { 0.53f, 0.275f }, { 0.67f, 0.262f }, { 0.76f, 0.0f } };
-    static const uint32_t ABD_C[8] = { SC_AMBER, SC_BAND, SC_AMBER, SC_BAND, SC_AMBER, SC_BAND, SC_AMBER, SC_AMBER };
-    lathe(ABD, 9, 6, 0.0f, 0.0f, 1.0f, 0.5f, xf_mul(xf_translate(v3(0, 0.3f, -0.64f)), xf_rot_x(D_HALF_PI)), 0, ABD_C);
-  }
-  ell(0, 0.32f, 0.2f, 0.215f, 0.13f, 0.2f, SC_AMBER2, 7, 3);          // carapace: y 0.19..0.45
-  outline();
-  ball(-0.05f, 0.44f, 0.27f, 0.04f, black, 4, 2);                     // small black eyes atop the carapace
-  ball(0.05f, 0.44f, 0.27f, 0.04f, black, 4, 2);
-  skip_outline();
-  M.scorpion_body = end();
-
-  // Right leg (toward +X from the hip pivot): goes up to the knee and down to the foot on the ground.
-  // Thin and dark, no outline: from afar it is an ink stroke like the outline (and costs half).
-  begin();
-  tube(v3(-0.03f, 0.0f, 0.0f), v3(0.19f, 0.13f, 0.0f), 0.045f, SC_BAND, 3);
-  cone(v3(0.19f, 0.13f, 0.0f), v3(0.16f, -0.4f, 0.0f), 0.045f, 0.43f, SC_BAND, 3);
-  skip_outline();
-  M.scorpion_leg = end();
-
-  // Pincers (shoulder frame): arm outward, forearm forward, big hand and dark fixed finger on the
-  // outside; the movable finger (on the inside) is separate and opens by rotating on its pivot.
-  for (int side = 0; side < 2; ++side) {
-    const float sx = side ? 1.0f : -1.0f;
-    begin();
-    tube(v3(0, 0, 0), v3(sx * 0.2f, 0.04f, 0.08f), 0.048f, SC_AMBER, 3);
-    tube(v3(sx * 0.2f, 0.04f, 0.08f), v3(sx * 0.17f, 0.06f, 0.31f), 0.052f, SC_AMBER, 3);
-    ell_rot(v3(sx * 0.145f, 0.07f, 0.41f), v3(0.11f, 0.085f, 0.15f), xf_rot_y(-0.18f * sx), SC_AMBER2, 6, 3);
-    cone(v3(sx * 0.185f, 0.07f, 0.5f), v3(-sx * 0.3f, 0.0f, 1.0f), 0.045f, 0.2f, SC_DARK, 4);
-    outline();
-    (side ? M.scorpion_claw_r : M.scorpion_claw_l) = end();
-    begin();
-    cone(v3(0, 0, -0.02f), v3(sx * 0.22f, 0.0f, 1.0f), 0.042f, 0.19f, SC_DARK, 4);
-    outline(0.025f);
-    (side ? M.scorpion_finger_r : M.scorpion_finger_l) = end();
-  }
-
-  // Tail segments along +Z (they touch a little), ever thinner and darker toward the tip.
-  for (int k = 0; k < SCORPION_SEGS; ++k) {
-    const float w = 0.1f - 0.008f * (float)k;
-    begin();
-    ell_rot(v3(0, 0, 0.5f * SCORPION_SEG), v3(w, 0.62f * SCORPION_SEG, w * 0.9f), xf_rot_x(D_HALF_PI),
-            rgb_mix(SC_AMBER, SC_BAND, 0.12f * (float)k), 5, 3);
-    outline();
-    M.scorpion_tail[k] = end();
-  }
-  // Stinger: swollen bulb and dark hook bending toward the inside of the curve (+Y), glowing tip.
-  begin();
-  ell_rot(v3(0, 0.0f, 0.1f), v3(0.085f, 0.115f, 0.08f), xf_rot_x(D_HALF_PI), SC_DARK, 5, 3);
-  cone(v3(0, 0.03f, 0.18f), v3(0, 0.75f, 1.0f), 0.045f, 0.17f, SC_STING, 4);
-  outline();
-  unlit(true);
-  ball(SCORPION_STING_TIP.x, SCORPION_STING_TIP.y - 0.01f, SCORPION_STING_TIP.z - 0.01f, 0.05f, 0xFF4A1E, 4, 2);
-  unlit(false);
-  outline(0.02f, 0x5A1408);
-  M.scorpion_sting = end();
-}
-
-// ARCIERE DI TERRACOTTA (shooter, since 0.5.1 in place of the llama): companion of the warrior in
-// the army of Xi'an, of the same clay but slimmer: knee-length robe, small plated armor with the
-// rivets, bun on top of the head on the right side, glowing eyes, quiver on the back with the red
-// and white arrow feathers (visible from above). The bow (dark wood, curled bronze tips) is held
-// in the left hand; the right one draws the string. To shoot he kneels like the kneeling archer of
-// Xi'an: that is why the right arm and the legs are in two pieces.
-// ARCHER_* pivots in models.h.
-void build_archer(void) {
-  const uint32_t clay = 0xC67C4E, clay2 = 0xA45E38, clay3 = 0xDC9A6C, armor = 0x7C4A33, rivet = 0xE3AE80;
-  const uint32_t hair = 0x6B3C26, robe = 0xB46C45, glow = 0xFFD24A, leather = 0x5E3A24;
-  const uint32_t feather = 0xE8402E, feather2 = 0xF6E8D0;
-  begin();
-  cyl(v3(0, 0.44f, 0), v3(0, 1, 0), 0.25f, 0.2f, 0.44f, robe, 7);     // robe: y 0.44..0.88
-  ell(0, 1.0f, 0, 0.255f, 0.27f, 0.185f, armor, 7, 4);                // small armor: y 0.73..1.27
-  ell(-0.25f, 1.16f, 0, 0.1f, 0.075f, 0.115f, armor, 5, 2);           // pauldrons
-  ell(0.25f, 1.16f, 0, 0.1f, 0.075f, 0.115f, armor, 5, 2);
-  ell(0, 1.4f, 0.02f, 0.145f, 0.16f, 0.145f, clay3, 6, 4);            // head: y 1.24..1.56
-  ell(0, 1.46f, -0.025f, 0.155f, 0.12f, 0.145f, hair, 6, 3);          // tied-up hair
-  ell_rot(v3(0.065f, 1.6f, -0.03f), v3(0.075f, 0.065f, 0.07f), xf_rot_z(-0.5f), hair, 5, 3);   // bun on the right
-  // Leather quiver on the back, slanted (opening at the top right), with the arrow feathers.
-  cyl(v3(-0.08f, 0.74f, -0.21f), v3(0.24f, 1.0f, -0.12f), 0.075f, 0.085f, 0.62f, leather, 5);
-  {
-    const Vec3 top = v3(-0.08f, 0.74f, -0.21f) + normalize(v3(0.24f, 1.0f, -0.12f)) * 0.62f;
-    for (int k = 0; k < 3; ++k) {
-      const Vec3 b = top + v3(0.045f * (float)(k - 1), 0.0f, 0.03f * (float)((k + 1) % 3 - 1));
-      const Vec3 d = normalize(v3(0.24f + 0.15f * (float)(k - 1), 1.0f, -0.12f + 0.1f * (float)(k - 1)));
-      ell_rot(b + d * 0.1f, v3(0.045f, 0.085f, 0.02f), xf_align_y(d), (k & 1) ? feather2 : feather, 4, 2);
-    }
-  }
-  outline();
-  // Plates, rivets, belt, bun ribbon, quiver strap.
-  ell(0, 0.92f, 0, 0.245f, 0.014f, 0.178f, clay2, 7, 2);
-  ell(0, 1.09f, 0, 0.245f, 0.014f, 0.178f, clay2, 7, 2);
-  for (int c = -1; c <= 1; c += 2) {
-    const float y = 1.0f, a = 0.33f * (float)c;
-    ball(0.255f * d_sin(a), y, 0.185f * d_cos(a), 0.024f, rivet, 4, 2);
-  }
-  ell(0, 0.8f, 0, 0.215f, 0.045f, 0.165f, clay2, 7, 2);              // belt
-  ball(0.08f, 1.665f, -0.035f, 0.035f, feather, 4, 2);                // red ribbon
-  tube(v3(-0.24f, 1.18f, 0.06f), v3(0.2f, 0.78f, 0.16f), 0.024f, leather, 4);
-  // Face: glowing eyes, stern eyebrows, nose, small mustache.
-  unlit(true);
-  ell(-0.055f, 1.43f, 0.15f, 0.03f, 0.014f, 0.018f, glow, 5, 2);
-  ell(0.055f, 1.43f, 0.15f, 0.03f, 0.014f, 0.018f, glow, 5, 2);
-  unlit(false);
-  ell_rot(v3(-0.058f, 1.465f, 0.143f), v3(0.045f, 0.013f, 0.018f), xf_rot_z(-0.3f), hair, 4, 2);
-  ell_rot(v3(0.058f, 1.465f, 0.143f), v3(0.045f, 0.013f, 0.018f), xf_rot_z(0.3f), hair, 4, 2);
-  ell(0, 1.385f, 0.165f, 0.024f, 0.036f, 0.024f, clay3, 4, 2);
-  ell_rot(v3(-0.038f, 1.34f, 0.152f), v3(0.042f, 0.013f, 0.016f), xf_rot_z(0.35f), hair, 4, 2);
-  ell_rot(v3(0.038f, 1.34f, 0.152f), v3(0.042f, 0.013f, 0.016f), xf_rot_z(-0.35f), hair, 4, 2);
-  skip_outline();
-  M.archer_body = end();
-
-  // Left arm (the bow arm): sleeve, forearm with the fist closed on the grip.
-  begin();
-  ell(0, -0.17f, 0, 0.085f, 0.19f, 0.085f, robe, 6, 3);
-  ell(0, -0.4f, 0.01f, 0.072f, 0.125f, 0.072f, clay, 5, 3);
-  outline();
-  tube(v3(0, -0.29f, 0.01f), v3(0, -0.37f, 0.01f), 0.082f, armor, 5);   // bracer
-  skip_outline();
-  M.archer_arm_l = end();
-  // Right arm: upper arm (up to the elbow) and forearm with the fist holding the string.
-  begin();
-  ell(0, -0.13f, 0, 0.085f, 0.16f, 0.085f, robe, 6, 3);
-  outline();
-  M.archer_upper_r = end();
-  begin();
-  ell(0, -0.12f, 0.0f, 0.068f, 0.14f, 0.068f, clay, 5, 3);
-  ball(0, -0.25f, 0.0f, 0.072f, clay3, 5, 2);
-  outline();
-  M.archer_fore_r = end();
-  // Legs: thigh (trousers) and shin with the shoe.
-  begin();
-  ell(0, -0.165f, 0, 0.09f, 0.2f, 0.09f, robe, 5, 2);
-  outline();
-  M.archer_thigh = end();
-  begin();
-  ell(0, -0.15f, 0.0f, 0.075f, 0.18f, 0.075f, clay2, 5, 3);
-  ell(0, -0.3f, 0.05f, 0.085f, 0.05f, 0.13f, armor, 5, 2);
-  outline();
-  M.archer_shin = end();
-
-  // Bow: grip at the origin, dark wood limbs that bend toward the string (-Z) and curled bronze
-  // tips; the string (separate) goes from the tips to the right hand.
-  begin();
-  {
-    const uint32_t wood = 0x4E3020, bronze = 0xD49A3A, wrap = 0xD8402E;
-    static const float LIMB[4][2] = { { 0.0f, 0.04f }, { 0.22f, -0.02f }, { 0.42f, -0.09f }, { ARCHER_BOW_TIP, ARCHER_STRING_Z } };
-    for (int s = -1; s <= 1; s += 2) {
-      const float sy = (float)s;
-      for (int k = 0; k < 3; ++k)
-        tube(v3(0, sy * LIMB[k][0], LIMB[k][1]), v3(0, sy * LIMB[k + 1][0], LIMB[k + 1][1]), 0.044f - 0.007f * (float)k, wood, 3);
-      cone(v3(0, sy * (ARCHER_BOW_TIP - 0.03f), ARCHER_STRING_Z), v3(0, sy * 0.6f, 1.0f), 0.034f, 0.15f, bronze, 3);   // curl
-    }
-    tube(v3(0, -0.085f, 0.04f), v3(0, 0.085f, 0.04f), 0.052f, wrap, 5);   // grip wrapped in red
-    outline(0.028f);
-  }
-  M.bow = end();
-  // Half string: a wire 1 long along +Y (the drawing code stretches it from a tip to the hand).
-  begin();
-  tube(v3(0, 0, 0), v3(0, 1, 0), 0.009f, 0xF2E6C8, 3);
-  M.bow_string = end();
-}
-
-// SCARABEO (swarm): metallic turquoise shell with gold trims, open elytra, gold horn, small glowing
-// red eyes, small dark legs; the thin wings flap separately.
-void build_scarab(void) {
-  const uint32_t shell = 0x1FB59E, shell2 = 0x14806F, gold = 0xF2C230, dark = 0x1D2A2C, wing = 0xE4F2EC;
-  begin();
-  ell(0, -0.02f, -0.03f, 0.13f, 0.09f, 0.2f, dark, 5, 3);             // body under the elytra
-  ell(0, 0.03f, 0.13f, 0.12f, 0.075f, 0.09f, shell2, 5, 3);           // thorax shield
-  ell(0, 0.0f, 0.24f, 0.075f, 0.06f, 0.06f, dark, 4, 3);              // head
-  ell_rot(v3(-0.1f, 0.07f, -0.06f), v3(0.1f, 0.04f, 0.19f), xf_mul(xf_rot_z(0.45f), xf_rot_x(-0.15f)), shell, 6, 4);   // elytra
-  ell_rot(v3(0.1f, 0.07f, -0.06f), v3(0.1f, 0.04f, 0.19f), xf_mul(xf_rot_z(-0.45f), xf_rot_x(-0.15f)), shell, 6, 4);
-  cone(v3(0, 0.02f, 0.27f), v3(0, 0.75f, 1.0f), 0.035f, 0.13f, gold, 4);   // horn
-  outline(0.022f);
-  for (int s = -1; s <= 1; s += 2) {
-    const float sx = (float)s;
-    ell_rot(v3(sx * 0.105f, 0.106f, -0.06f), v3(0.022f, 0.012f, 0.17f), xf_mul(xf_rot_z(-0.45f * sx), xf_rot_x(-0.15f)), gold, 4, 2);
-    for (int k = 0; k < 3; ++k) {
-      const float z = 0.08f - 0.09f * (float)k;
-      tube(v3(sx * 0.07f, -0.05f, z), v3(sx * 0.17f, -0.16f, z - 0.04f + 0.03f * (float)k), 0.014f, dark, 3);
-    }
-  }
-  ell(0, 0.075f, 0.14f, 0.06f, 0.02f, 0.04f, gold, 4, 2);
-  unlit(true);
-  ball(-0.045f, 0.02f, 0.285f, 0.022f, 0xFF4A3A, 4, 2);
-  ball(0.045f, 0.02f, 0.285f, 0.022f, 0xFF4A3A, 4, 2);
-  unlit(false);
-  skip_outline();
-  M.scarab_body = end();
-  for (int s = 0; s < 2; ++s) {
-    const float sx = s ? 1.0f : -1.0f;
-    begin();
-    ell(sx * 0.2f, 0.05f, -0.09f, 0.19f, 0.012f, 0.085f, wing, 6, 2);
-    outline(0.012f, 0x5A8A90);
-    (s ? M.scarab_wing_r : M.scarab_wing_l) = end();
-  }
-}
-
-// GUERRIERO DI TERRACOTTA (big one): walking clay statue, plated armor with the rivets, tied-up hair
-// with the bun on the side, mustache, glowing eyes, a few cracks. Arms, legs and halberd are
-// separate (WARRIOR_* pivots in models.h).
-void build_warrior(void) {
-  const uint32_t clay = 0xC67C4E, clay2 = 0xA45E38, clay3 = 0xDC9A6C, armor = 0x7C4A33, rivet = 0xE3AE80;
-  const uint32_t hair = 0x6B3C26, robe = 0xB46C45, glow = 0xFFD24A, crack = 0x4A2A1A;
-  begin();
-  cyl(v3(0, 0.40f, 0), v3(0, 1, 0), 0.37f, 0.30f, 0.5f, robe, 9);    // long robe: y 0.40..0.90
-  ell(0, 1.12f, 0, 0.42f, 0.42f, 0.31f, clay, 8, 5);                 // torso: y 0.70..1.54
-  ell(0, 1.07f, 0, 0.445f, 0.31f, 0.33f, armor, 8, 4);              // armor: y 0.76..1.38
-  ell(-0.45f, 1.33f, 0, 0.17f, 0.11f, 0.18f, armor, 6, 3);           // pauldrons
-  ell(0.45f, 1.33f, 0, 0.17f, 0.11f, 0.18f, armor, 6, 3);
-  ell(0, 1.66f, 0.02f, 0.2f, 0.22f, 0.2f, clay3, 7, 5);              // head: y 1.44..1.88
-  ell(0, 1.73f, -0.03f, 0.21f, 0.17f, 0.2f, hair, 7, 3);             // tied-up hair
-  ball(0.09f, 1.93f, -0.03f, 0.09f, hair, 5, 3);                      // bun on the side
-  outline();
-  // Rows of plates with the rivets, belt.
-  ell(0, 0.97f, 0, 0.432f, 0.016f, 0.322f, clay2, 8, 2);
-  ell(0, 1.17f, 0, 0.432f, 0.016f, 0.322f, clay2, 8, 2);
-  for (int r = 0; r < 3; ++r) {
-    const float y = 0.88f + 0.2f * (float)r;
-    const float ry = (y - 1.07f) / 0.31f, k = sqrtf(fmaxf(0.0f, 1.0f - ry * ry));
-    for (int c = -1; c <= 1; c += 2) {
-      const float a = 0.3f * (float)c;
-      ball(0.445f * k * d_sin(a), y, 0.33f * k * d_cos(a), 0.026f, rivet, 4, 2);
-    }
-  }
-  ell(-0.2f, 1.66f, 0.0f, 0.03f, 0.05f, 0.035f, clay3, 4, 2);        // ears
-  ell(0.2f, 1.66f, 0.0f, 0.03f, 0.05f, 0.035f, clay3, 4, 2);
-  ell(0, 0.86f, 0, 0.36f, 0.05f, 0.29f, clay2, 8, 2);               // belt
-  bbox(-0.06f, 0.82f, 0.27f, 0.06f, 0.9f, 0.3f, 0.0f, rivet);        // buckle
-  ball(0.09f, 1.85f, -0.03f, 0.05f, clay2, 5, 3);                     // bun ribbon
-  // Face: glowing eyes, stern eyebrows, nose, drooping mustache, mouth.
-  unlit(true);
-  ell(-0.072f, 1.69f, 0.202f, 0.036f, 0.016f, 0.02f, glow, 5, 2);
-  ell(0.072f, 1.69f, 0.202f, 0.036f, 0.016f, 0.02f, glow, 5, 2);
-  unlit(false);
-  ell_rot(v3(-0.075f, 1.73f, 0.195f), v3(0.056f, 0.015f, 0.02f), xf_rot_z(-0.28f), hair, 4, 2);
-  ell_rot(v3(0.075f, 1.73f, 0.195f), v3(0.056f, 0.015f, 0.02f), xf_rot_z(0.28f), hair, 4, 2);
-  ell(0, 1.635f, 0.225f, 0.03f, 0.045f, 0.03f, clay3, 4, 3);
-  ell_rot(v3(-0.05f, 1.585f, 0.208f), v3(0.058f, 0.017f, 0.02f), xf_rot_z(0.4f), hair, 4, 2);
-  ell_rot(v3(0.05f, 1.585f, 0.208f), v3(0.058f, 0.017f, 0.02f), xf_rot_z(-0.4f), hair, 4, 2);
-  ell(0, 1.548f, 0.2f, 0.035f, 0.008f, 0.012f, crack, 4, 2);
-  // Cracks in the clay.
-  box_rot(v3(-0.2f, 1.25f, 0.27f), v3(0.006f, 0.07f, 0.01f), xf_mul(xf_rot_y(-0.6f), xf_rot_z(0.4f)), crack);
-  box_rot(v3(-0.23f, 1.17f, 0.25f), v3(0.006f, 0.05f, 0.01f), xf_mul(xf_rot_y(-0.6f), xf_rot_z(-0.5f)), crack);
-  skip_outline();
-  M.warrior_body = end();
-  for (int s = 0; s < 2; ++s) {
-    begin();
-    ell(0, -0.2f, 0, 0.12f, 0.24f, 0.12f, robe, 6, 3);               // sleeve
-    ell(0, -0.46f, 0.01f, 0.105f, 0.15f, 0.105f, clay, 5, 3);        // forearm
-    ball(0, -0.62f, 0.03f, 0.1f, clay3, 5, 3);                        // fist
-    outline();
-    cyl(v3(0, -0.4f, 0.01f), v3(0, -1, 0), 0.115f, 0.11f, 0.1f, armor, 6);   // bracer
-    skip_outline();
-    (s ? M.warrior_arm_r : M.warrior_arm_l) = end();
-  }
-  begin();
-  cyl(v3(0, 0, 0), v3(0, -1, 0), 0.13f, 0.11f, 0.48f, robe, 6);       // trousers
-  ell(0, -0.535f, 0.05f, 0.135f, 0.085f, 0.19f, armor, 5, 3);         // shoe
-  outline();
-  M.warrior_leg = end();
-  // Halberd (ji): grip at the origin, shaft along +Y, crescent blade toward +Z.
-  begin();
-  {
-    const uint32_t pole = 0x5B3A22, bronze = 0xD49A3A, tassel = 0xD8402E;
-    cyl(v3(0, -0.75f, 0), v3(0, 1, 0), 0.035f, 0.035f, 2.4f, pole, 6);
-    cone(v3(0, 1.62f, 0), v3(0, 1, 0), 0.07f, 0.42f, bronze, 4);
-    cone(v3(0, 1.45f, -0.02f), v3(0, 0.25f, -1.0f), 0.04f, 0.16f, bronze, 4);
-    static const float AXE[5][2] = { { 0.02f, 1.32f }, { 0.3f, 1.22f }, { 0.4f, 1.42f }, { 0.3f, 1.62f }, { 0.02f, 1.56f } };
-    prism(AXE, 5, -0.025f, 0.025f, xf_rot_y(-D_HALF_PI), bronze);
-    cyl(v3(0, 1.28f, 0), v3(0, 1, 0), 0.055f, 0.055f, 0.06f, bronze, 6);
-    cone(v3(0, -0.75f, 0), v3(0, -1, 0), 0.045f, 0.08f, bronze, 4);
-    outline(0.022f);
-    ell(0, 1.17f, 0, 0.065f, 0.12f, 0.065f, tassel, 6, 3);            // red tassel
-    outline(0.02f);
-  }
-  M.halberd = end();
-}
-
-// --- boss: the giant Gladiator --------------------------------------------------------------
-
-const uint32_t GL_SKIN = 0xD9976A, GL_SKIN2 = 0xC07E55, GL_BRONZE = 0xD9A040, GL_BRONZE2 = 0xA8742A, GL_RED = 0xCC2830;
-const uint32_t GL_LEATHER = 0x7A4A2C, GL_GOLD = 0xF2C230, GL_STEEL = 0xDDE5EE, GL_DARK = 0x24160E, GL_CLOTH = 0xF0E6D2;
-const uint32_t GL_WOOD = 0x8A5A32, GL_IRON = 0x6A6E78;
-
-// Almost 5 m tall: muscular chest, bronze belt, kilt with the leather strips, quiver with the
-// javelins on the back, scabbard at the hip. Head (bronze helmet with the red crest and the grated
-// visor), arms, legs, gladius and shield are separate pieces (BOSS_* pivots in models.h).
-void build_boss(void) {
-  begin();
-  cyl(v3(0, 1.22f, 0), v3(0, 1, 0), 0.8f, 0.68f, 0.66f, GL_CLOTH, 10);   // kilt: y 1.22..1.88
-  for (int k = 0; k < 10; ++k) {                                        // leather strips
-    const float a = D_TWO_PI * ((float)k + 0.5f) / 10.0f;
-    const Vec3 p = v3(0.79f * d_sin(a), 1.47f, 0.79f * d_cos(a));
-    box_rot(p, v3(0.15f, 0.26f, 0.03f), xf_mul(xf_rot_y(a), xf_rot_x(-0.12f)), GL_LEATHER);
-  }
-  cyl(v3(0, 1.82f, 0), v3(0, 1, 0), 0.74f, 0.74f, 0.3f, GL_BRONZE, 10);   // belt: y 1.82..2.12
-  ell(0, 2.78f, 0, 0.98f, 0.8f, 0.62f, GL_SKIN, 11, 6);                // torso: y 1.98..3.58
-  ell(-0.34f, 3.0f, 0.4f, 0.38f, 0.27f, 0.22f, GL_SKIN, 7, 4);         // pecs
-  ell(0.34f, 3.0f, 0.4f, 0.38f, 0.27f, 0.22f, GL_SKIN, 7, 4);
-  ell(0, 2.48f, 0.42f, 0.42f, 0.4f, 0.2f, GL_SKIN, 7, 3);             // belly
-  cyl(v3(0, 3.38f, -0.03f), v3(0, 1, 0), 0.36f, 0.32f, 0.3f, GL_SKIN, 8);   // neck
-  ell(1.0f, 3.42f, 0, 0.44f, 0.25f, 0.44f, GL_BRONZE, 8, 4);           // pauldron of the sword arm
-  cyl(v3(0.35f, 2.15f, -0.66f), v3(0.28f, 1.0f, -0.12f), 0.2f, 0.22f, 1.15f, GL_LEATHER, 8);   // quiver
-  {
-    const int fv = B.nv, ft = B.nt;                                      // scabbard (gladius inside: see boss_scabbard)
-    bbox(-0.085f, -0.21f, 0.1f, 0.085f, 0.21f, 1.75f, 0.0f, GL_LEATHER);
-    cone(v3(0, 0, 1.74f), v3(0, 0, 1), 0.16f, 0.28f, GL_BRONZE, 4);
-    mb_apply(&B, fv, ft, boss_scabbard());
-  }
-  outline(0.05f);
-  // Javelins in the quiver.
-  for (int k = 0; k < 3; ++k) {
-    const Vec3 b = v3(0.62f + 0.09f * (float)(k - 1), 3.2f, -0.8f + 0.06f * (float)(k - 1));
-    const Vec3 d = normalize(v3(0.3f + 0.08f * (float)(k - 1), 1.0f, -0.12f));
-    cyl(b, d, 0.035f, 0.035f, 0.9f, GL_WOOD, 5);
-    cone(b + d * 0.9f, d, 0.07f, 0.24f, GL_BRONZE, 4);
-  }
-  outline(0.03f);
-  // Leather strap on the chest, with the studs; navel, rivets and belt buckle.
-  {
-    const Vec3 sp[4] = { v3(0.9f, 3.35f, 0.18f), v3(0.42f, 3.02f, 0.66f), v3(-0.32f, 2.5f, 0.66f), v3(-0.82f, 2.2f, 0.3f) };
-    for (int k = 0; k < 3; ++k) tube(sp[k], sp[k + 1], 0.07f, GL_LEATHER, 6);
-    for (int k = 0; k < 3; ++k) {
-      const Vec3 c = (sp[k] + sp[k + 1]) * 0.5f;
-      ball(c.x, c.y, c.z + 0.05f, 0.045f, GL_GOLD, 4, 2);
-    }
-  }
-  ell(0, 2.3f, 0.6f, 0.04f, 0.05f, 0.02f, GL_SKIN2, 4, 2);
-  for (int k = 0; k < 8; ++k) {
-    const float a = D_TWO_PI * ((float)k + 0.5f) / 8.0f;
-    ball(0.75f * d_sin(a), 1.97f, 0.75f * d_cos(a), 0.055f, GL_BRONZE2, 4, 2);
-  }
-  bbox(-0.17f, 1.86f, 0.7f, 0.17f, 2.08f, 0.78f, 0.03f, GL_GOLD);
-  skip_outline();
-  M.boss_body = end();
-
-  // Head: helmet (galea) with a wide brim, grated visor with the glowing eyes, red crest.
-  begin();
-  ell(0, 4.05f, 0.0f, 0.47f, 0.45f, 0.47f, GL_BRONZE, 10, 5);         // dome: y 3.60..4.50
-  cyl(v3(0, 3.95f, 0.0f), v3(0, 1, 0), 0.7f, 0.64f, 0.07f, GL_BRONZE, 10);   // brim
-  ell(0, 3.78f, 0.16f, 0.42f, 0.32f, 0.36f, GL_BRONZE2, 9, 4);        // visor: y 3.46..4.10
-  ell(0, 4.47f, -0.04f, 0.1f, 0.12f, 0.46f, GL_BRONZE, 6, 4);         // crest support
-  ell(0, 4.8f, -0.1f, 0.16f, 0.4f, 0.66f, GL_RED, 7, 6);              // crest: y 4.40..5.20
-  outline(0.045f);
-  for (int k = 0; k < 5; ++k) {                                         // crest tufts
-    const float a = -1.2f + 0.6f * (float)k;
-    ball(0, 4.8f + 0.36f * d_cos(a), -0.1f + 0.6f * d_sin(a), 0.14f, GL_RED, 4, 3);
-  }
-  outline(0.03f);
-  ell(-0.16f, 3.88f, 0.48f, 0.11f, 0.085f, 0.06f, GL_DARK, 6, 3);     // eye holes
-  ell(0.16f, 3.88f, 0.48f, 0.11f, 0.085f, 0.06f, GL_DARK, 6, 3);
-  unlit(true);
-  ell(-0.16f, 3.88f, 0.52f, 0.075f, 0.055f, 0.02f, 0xFF5A2A, 5, 2);
-  ell(0.16f, 3.88f, 0.52f, 0.075f, 0.055f, 0.02f, 0xFF5A2A, 5, 2);
-  unlit(false);
-  for (int r = 0; r < 2; ++r)                                          // grating
-    for (int c = -2; c <= 2; c += (r ? 1 : 2)) {
-      const float x = 0.085f * (float)c, y = 3.72f - 0.1f * (float)r;
-      const float ry = (y - 3.78f) / 0.32f, rx = x / 0.42f;
-      const float z = 0.16f + 0.36f * sqrtf(fmaxf(0.0f, 1.0f - ry * ry - rx * rx));
-      ball(x, y, z, 0.026f, GL_DARK, 4, 2);
-    }
-  ell(0, 3.6f, 0.45f, 0.06f, 0.06f, 0.03f, GL_GOLD, 5, 2);
-  shine(-0.22f, 4.3f, 0.3f, 0.05f, 0xFFF2C0);
-  skip_outline();
-  M.boss_head = end();
-
-  // Sword arm: muscle, sleeve of bronze bands, fist. Shield arm: wristband.
-  for (int s = 0; s < 2; ++s) {
-    begin();
-    ell(0, -0.42f, 0, 0.3f, 0.5f, 0.3f, GL_SKIN, 8, 4);
-    if (s) {
-      for (int k = 0; k < 4; ++k)
-        cyl(v3(0, -0.52f - 0.2f * (float)k, 0.01f), v3(0, -1, 0), 0.27f - 0.012f * (float)k, 0.255f - 0.012f * (float)k, 0.18f,
-            (k & 1) ? GL_BRONZE2 : GL_BRONZE, 8);
-    } else {
-      ell(0, -0.95f, 0.02f, 0.25f, 0.35f, 0.25f, GL_SKIN, 7, 4);
-      cyl(v3(0, -1.08f, 0.02f), v3(0, -1, 0), 0.24f, 0.23f, 0.2f, GL_LEATHER, 8);
-    }
-    ell(0, -1.45f, 0.05f, 0.25f, 0.22f, 0.25f, GL_SKIN, 7, 4);         // fist
-    outline(0.045f);
-    (s ? M.boss_arm_r : M.boss_arm_l) = end();
-  }
-  // Legs: thigh, bronze greave (left) or cloth wrappings (right), sandal.
-  for (int s = 0; s < 2; ++s) {
-    begin();
-    ell(0, -0.3f, 0.0f, 0.3f, 0.45f, 0.3f, GL_SKIN, 7, 4);
-    if (s == 0) {
-      cyl(v3(0, -0.68f, 0.03f), v3(0, -1, 0), 0.28f, 0.22f, 0.62f, GL_BRONZE, 8);
-    } else {
-      ell(0, -0.95f, 0.02f, 0.24f, 0.4f, 0.24f, GL_SKIN, 7, 3);
-      for (int k = 0; k < 2; ++k) cyl(v3(0, -0.74f - 0.24f * (float)k, 0.02f), v3(0, -1, 0), 0.25f, 0.24f, 0.12f, GL_CLOTH, 7);
-    }
-    ell(0, -1.38f, 0.12f, 0.25f, 0.13f, 0.37f, GL_LEATHER, 7, 3);
-    outline(0.045f);
-    (s ? M.boss_leg_r : M.boss_leg_l) = end();
-  }
-  // Gladius: grip at the origin, blade toward +Z (wide along Y, thin along X).
-  begin();
-  cyl(v3(0, 0, -0.3f), v3(0, 0, 1), 0.075f, 0.075f, 0.42f, GL_LEATHER, 6);
-  ball(0, 0, -0.34f, 0.12f, GL_GOLD, 6, 4);
-  bbox(-0.12f, -0.27f, 0.1f, 0.12f, 0.27f, 0.21f, 0.04f, GL_GOLD);
-  blade(0.2f, 0.15f, 1.45f, 0.13f, 1.85f, 0.05f, xf_identity(), GL_STEEL);
-  outline(0.035f);
-  shine(0.0f, 0.06f, 0.85f, 0.04f);
-  skip_outline();
-  M.boss_sword = end();
-  // Shield (scutum): curved, red with the gold rim, bronze boss and two gold lightning bolts.
-  // Grip at the origin, front toward +Z.
-  begin();
-  {
-    const float R = 1.15f, A = 0.48f, y0 = -0.88f, y1 = 0.88f, th = 0.08f, zc = 0.4f - R;
-    const int N = 6;
-    int fr[N + 1][2], bk[N + 1][2];
-    for (int k = 0; k <= N; ++k) {
-      const float a = -A + 2.0f * A * (float)k / (float)N, sa = d_sin(a), ca = d_cos(a);
-      fr[k][0] = mb_vert(&B, v3(R * sa, y0, zc + R * ca));
-      fr[k][1] = mb_vert(&B, v3(R * sa, y1, zc + R * ca));
-      bk[k][0] = mb_vert(&B, v3((R - th) * sa, y0, zc + (R - th) * ca));
-      bk[k][1] = mb_vert(&B, v3((R - th) * sa, y1, zc + (R - th) * ca));
-    }
-    const Vec3 ctr = v3(0, 0, zc + R - 0.5f * th);
-    for (int k = 0; k < N; ++k) {
-      tri_from(fr[k][0], fr[k + 1][0], fr[k + 1][1], ctr, GL_RED);
-      tri_from(fr[k][0], fr[k + 1][1], fr[k][1], ctr, GL_RED);
-      tri_from(bk[k][0], bk[k + 1][0], bk[k + 1][1], ctr, GL_LEATHER);
-      tri_from(bk[k][0], bk[k + 1][1], bk[k][1], ctr, GL_LEATHER);
-      tri_from(fr[k][1], fr[k + 1][1], bk[k + 1][1], ctr, GL_RED);
-      tri_from(fr[k][1], bk[k + 1][1], bk[k][1], ctr, GL_RED);
-      tri_from(fr[k][0], fr[k + 1][0], bk[k + 1][0], ctr, GL_RED);
-      tri_from(fr[k][0], bk[k + 1][0], bk[k][0], ctr, GL_RED);
-    }
-    for (int e = 0; e <= N; e += N) {
-      tri_from(fr[e][0], fr[e][1], bk[e][1], ctr, GL_RED);
-      tri_from(fr[e][0], bk[e][1], bk[e][0], ctr, GL_RED);
-    }
-    outline(0.04f);
-    // Gold rim, boss, lightning bolts.
-    for (int k = 0; k < N; ++k)
-      for (int e = 0; e < 2; ++e) {
-        const float a0 = -A + 2.0f * A * (float)k / (float)N, a1 = -A + 2.0f * A * (float)(k + 1) / (float)N, y = e ? y1 : y0;
-        tube(v3(R * d_sin(a0), y, zc + R * d_cos(a0)), v3(R * d_sin(a1), y, zc + R * d_cos(a1)), 0.05f, GL_GOLD, 4);
-      }
-    for (int e = -1; e <= 1; e += 2) {
-      const float a = A * (float)e;
-      tube(v3(R * d_sin(a), y0, zc + R * d_cos(a)), v3(R * d_sin(a), y1, zc + R * d_cos(a)), 0.05f, GL_GOLD, 4);
-    }
-    ell(0, 0, 0.4f, 0.2f, 0.2f, 0.14f, GL_BRONZE, 8, 4);
-    bbox(-0.04f, -0.8f, 0.39f, 0.04f, 0.8f, 0.425f, 0.0f, GL_GOLD);
-    for (int e = -1; e <= 1; e += 2)
-      for (int k = 0; k < 3; ++k) {
-        const float a = 0.27f * (float)e, y = 0.4f - 0.3f * (float)k;
-        box_rot(v3(R * d_sin(a), y, zc + R * d_cos(a) + 0.01f), v3(0.025f, 0.16f, 0.02f),
-                xf_mul(xf_rot_y(a), xf_rot_z((k & 1) ? -0.7f : 0.7f)), GL_GOLD);
-      }
-    shine(-0.07f, 0.07f, 0.54f, 0.04f);
-    skip_outline();
-  }
-  M.boss_shield = end();
-}
-
 // --- shots, items, marks --------------------------------------------------------
 
-// Horizontal quad facing up (marks on the ground).
-void flat_quad(Vec3 a, Vec3 b, Vec3 c, Vec3 d, uint32_t col) {
-  const int ia = mb_vert(&B, a), ib = mb_vert(&B, b), ic = mb_vert(&B, c), id = mb_vert(&B, d);
-  const Vec3 below = (a + b + c + d) * 0.25f - v3(0, 1, 0);
-  tri_from(ia, ib, ic, below, col);
-  tri_from(ia, ic, id, below, col);
-}
 
 // The gladiator's marks on the ground (0.5.1), red like the javelin circle: the sweep sector
 // (radius 1, BOSS_SWEEP_HALF on each side around +Z) and the charge lane.
@@ -1315,30 +855,6 @@ void build_shots(void) {
   unlit(false);
   skip_outline();
   M.lava = end();
-  // Arrow of the terracotta archer (toward +Z, origin at the middle): light shaft, bronze tip, three
-  // red and white feathers (thin, no outline). Bigger than real: it must be readable from 30 m.
-  begin();
-  tube(v3(0, 0, -0.55f), v3(0, 0, 0.36f), 0.032f, 0xE8C088, 4);
-  cyl(v3(0, 0, 0.33f), v3(0, 0, 1), 0.065f, 0.0f, 0.22f, 0xD49A3A, 4);
-  outline(0.024f);
-  for (int k = 0; k < 3; ++k) {
-    const float a = D_TWO_PI * (float)k / 3.0f + 0.5f, ca = d_cos(a), sa = d_sin(a);
-    const uint32_t c = k ? 0xE8402E : 0xF6E8D0;
-    const int p0 = mb_vert(&B, v3(0.025f * ca, 0.025f * sa, -0.56f)), p1 = mb_vert(&B, v3(0.12f * ca, 0.12f * sa, -0.5f));
-    const int p2 = mb_vert(&B, v3(0.025f * ca, 0.025f * sa, -0.22f));
-    mb_tri(&B, p0, p1, p2, c);                 // the two faces of the feather
-    mb_tri(&B, p0, p2, p1, c);
-  }
-  skip_outline();
-  M.arrow = end();
-  // The gladiator's javelin: wooden shaft, iron neck, bronze tip (toward +Z).
-  begin();
-  cyl(v3(0, 0, -1.0f), v3(0, 0, 1), 0.052f, 0.052f, 1.5f, GL_WOOD, 5);
-  cyl(v3(0, 0, 0.5f), v3(0, 0, 1), 0.03f, 0.03f, 0.35f, GL_IRON, 4);
-  cyl(v3(0, 0, 0.45f), v3(0, 0, 1), 0.068f, 0.068f, 0.09f, GL_BRONZE, 6);
-  cone(v3(0, 0, 0.83f), v3(0, 0, 1), 0.09f, 0.24f, GL_BRONZE, 4);
-  outline(0.025f);
-  M.javelin = end();
 }
 
 void build_items(void) {
@@ -1828,30 +1344,9 @@ void build_tasks(void) {
   unlit(false);
   skip_outline();
   M.crown = end();
-  // Golden trims, on the body of their kind. Royal scorpion: gold bands on the abdomen in place of
-  // the dark ones and a gold plate on the carapace.
-  begin();
-  ell(0, 0.3f, -0.51f, 0.19f, 0.105f, 0.04f, gold, 8, 3);
-  ell(0, 0.3f, -0.32f, 0.25f, 0.135f, 0.04f, gold, 8, 3);
-  ell(0, 0.3f, -0.14f, 0.285f, 0.15f, 0.04f, gold, 8, 3);
-  ell(0, 0.42f, 0.17f, 0.15f, 0.045f, 0.14f, gold2, 7, 2);
-  M.trim_scorpion = end();
-  // Terracotta general: golden pauldrons, belt and breastplate boss, red plume on the back of the head.
-  begin();
-  ell(-0.45f, 1.37f, 0, 0.185f, 0.09f, 0.195f, gold, 6, 3);
-  ell(0.45f, 1.37f, 0, 0.185f, 0.09f, 0.195f, gold, 6, 3);
-  ell(0, 0.86f, 0, 0.375f, 0.06f, 0.305f, gold, 8, 2);
-  ell(0, 1.18f, 0.3f, 0.1f, 0.1f, 0.05f, gold, 6, 3);
-  ell(0, 1.18f, 0.335f, 0.045f, 0.045f, 0.03f, 0xD8402E, 5, 2);
-  ell(0, 1.78f, -0.2f, 0.06f, 0.2f, 0.1f, 0xD8402E, 5, 3);
-  M.trim_warrior = end();
-  // Golden scarab: gold shell (elytra and thorax shield) over the turquoise one.
-  begin();
-  ell_rot(v3(-0.1f, 0.074f, -0.06f), v3(0.108f, 0.046f, 0.2f), xf_mul(xf_rot_z(0.45f), xf_rot_x(-0.15f)), gold, 6, 4);
-  ell_rot(v3(0.1f, 0.074f, -0.06f), v3(0.108f, 0.046f, 0.2f), xf_mul(xf_rot_z(-0.45f), xf_rot_x(-0.15f)), gold, 6, 4);
-  ell(0, 0.034f, 0.13f, 0.127f, 0.082f, 0.097f, gold2, 5, 3);
-  outline(0.022f, gold_ink);
-  M.trim_scarab = end();
+  // The golden trims of the mini-bosses, on the body of their kind (the planet files).
+  for (int t = 0; t < MO_NTYPES; ++t)
+    if (MONSTER_LOOKS[t].build_elite) MONSTER_LOOKS[t].build_elite();
   build_half_marks();
 }
 
@@ -1864,12 +1359,13 @@ void models_build(void) {
   build_marzio(M.ch[CH_MARZIO]);
   build_zolfo(M.ch[CH_ZOLFO]);
   build_closed();
-  build_scorpion();
-  build_archer();
-  build_scarab();
-  build_warrior();
-  build_boss();
+  // The monsters and the bosses of the planets, in the order of their tables; then the shots, the
+  // heroes' ones and those of the planets.
+  for (int t = 0; t < MO_NTYPES; ++t) MONSTER_LOOKS[t].build();
+  for (int t = 0; t < NBOSS_LOOKS; ++t) BOSS_LOOKS[t].build();
   build_shots();
+  for (int k = 0; k < NSHOTKINDS; ++k)
+    if (SHOT_LOOKS[k].build) SHOT_LOOKS[k].build();
   build_items();
   build_powers();
   build_capsule();
@@ -1881,21 +1377,17 @@ void models_build(void) {
 
 void models_free(void) {
   for (int c = 0; c < NCHARS; ++c) free_char(M.ch[c]);
-  for (int k = 0; k < SCORPION_SEGS; ++k) mesh_free(&M.scorpion_tail[k]);
-  Mesh* rest[] = { &M.scorpion_body, &M.scorpion_leg, &M.scorpion_claw_l, &M.scorpion_claw_r, &M.scorpion_finger_l,
-                   &M.scorpion_finger_r, &M.scorpion_sting, &M.archer_body, &M.archer_arm_l, &M.archer_upper_r, &M.archer_fore_r,
-                   &M.archer_thigh, &M.archer_shin, &M.bow, &M.bow_string,
-                   &M.scarab_body, &M.scarab_wing_l, &M.scarab_wing_r, &M.warrior_body, &M.warrior_arm_l, &M.warrior_arm_r,
-                   &M.warrior_leg, &M.halberd, &M.boss_body, &M.boss_head, &M.boss_arm_l, &M.boss_arm_r, &M.boss_leg_l,
-                   &M.boss_leg_r, &M.boss_sword, &M.boss_shield, &M.bullet, &M.rocket, &M.rocket_fire, &M.shard, &M.frost,
-                   &M.frost_mist, &M.lava, &M.arrow, &M.javelin, &M.talisman, &M.talisman_glow, &M.bomb, &M.bomb_spark,
+  for (int k = 0; k < g_nowned; ++k) mesh_free(g_owned[k]);   // the planets' meshes
+  g_nowned = 0;
+  Mesh* rest[] = { &M.bullet, &M.rocket, &M.rocket_fire, &M.shard, &M.frost, &M.frost_mist, &M.lava, &M.talisman, &M.talisman_glow,
+                   &M.bomb, &M.bomb_spark,
                    &M.mark_lob, &M.mark_fill, &M.mark_crack, &M.mark_crack_glow, &M.rock_spikes, &M.mark_rise, &M.mark_blast,
                    &M.mark_sector, &M.mark_sector_fill, &M.mark_sector_hit, &M.mark_swoosh, &M.mark_lane_fill, &M.mark_lane_edge,
                    &M.mark_lane_end, &M.mark_chevron, &M.mark_impact,
                    &M.blast, &M.muzzle, &M.alert, &M.snow_ring, &M.stars, &M.smoke,
                    &M.capsule, &M.capsule_open, &M.capsule_light, &M.explorer,
                    &M.cart, &M.cart_wheel, &M.idol, &M.task_mark, &M.task_ring, &M.cart_ring[0], &M.cart_ring[1], &M.cart_ring[2],
-                   &M.crown, &M.trim_scorpion, &M.trim_warrior, &M.trim_scarab, &M.mark_half, &M.mark_half_fill, &M.mark_half_hit };
+                   &M.crown, &M.mark_half, &M.mark_half_fill, &M.mark_half_hit };
   for (Mesh* m : rest) mesh_free(m);
   for (int k = 0; k < NCLOSED; ++k) mesh_free(&M.closed[k]);
   mesh_free(&M.qmark);

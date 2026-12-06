@@ -1,0 +1,34 @@
+// The look tables (0.7): one row for every monster, boss and shot of the rules, in the order of their
+// ids (MO_*, BOSS_*, SK_*). The functions are in the file of their planet (worlds/terra.cpp...) and
+// declared in view/draw_int.h. See docs/pianeti/creature.md.
+#include "game/view/draw_int.h"
+
+namespace look {
+
+const MonsterLook MONSTER_LOOKS[] = {   // (one row less or more than MO_NTYPES: it does not compile)
+  // build          build_elite           draw            top    bar_w  shadow  mb_notches
+  { build_scorpion, build_scorpion_elite, draw_scorpion,  1.1f,  24.0f, 2,      1 },   // MO_SCORPIONE (royal scorpion)
+  { build_archer,   0,                    draw_archer,    1.7f,  24.0f, 1,      0 },   // MO_ARCIERE
+  { build_scarab,   build_scarab_elite,   draw_scarab,    0.6f,  24.0f, 0,      0 },   // MO_SCARABEO (golden scarab)
+  { build_warrior,  build_warrior_elite,  draw_warrior,   2.15f, 40.0f, 2,      2 },   // MO_GUERRIERO (terracotta general)
+};
+
+const BossLook BOSS_LOOKS[] = {
+  // build          draw             dead_frames  bar_notches
+  { build_gladiator, draw_gladiator, 72,          2 },   // BOSS_GLADIATORE
+};
+const int NBOSS_LOOKS = (int)(sizeof(BOSS_LOOKS) / sizeof(BOSS_LOOKS[0]));
+
+const ShotLook SHOT_LOOKS[] = {
+  // build          draw          shadow
+  { 0,              draw_bullet,  0.0f },   // SK_BULLET   (Astro)
+  { 0,              draw_rocket,  0.6f },   // SK_ROCKET   (Astro)
+  { 0,              draw_shard,   0.0f },   // SK_SHARD    (Mochi)
+  { 0,              draw_frost,   0.0f },   // SK_FROST    (Marzio)
+  { 0,              draw_flame,   0.0f },   // SK_FLAME    (Zolfo)
+  { 0,              draw_lava,    0.6f },   // SK_LAVA     (Zolfo)
+  { build_arrow,    draw_arrow,   0.0f },   // SK_ARROW    (terracotta archer: its shadow is in draw_arrow)
+  { build_javelin,  draw_javelin, 0.6f },   // SK_JAVELIN  (Gladiator)
+};
+
+}  // namespace look
