@@ -225,9 +225,10 @@ static void song_tranquillita(SongSrc& s) {
   s.pat[3][1] = "0123 4321 0123 4321";    // sixteenths: the sky full of stars
   s.pat[3][2] = "0---1---2---3---";
   s.arr[3] = "cccc aaaaaaaa aaaaaaaa bbbbbbbb cccc bbbbbbbb";
-  // kick, wooden rim, hi-hat, open hi-hat, finger cymbals (the stars), timpani (D, A, G), handclaps
-  const int dk[ND] = { I_KICK, I_BOMBO_RIM, I_HAT, I_OHAT, I_ZILLS, I_TIMPANI, I_CLAP };
-  const float dv[ND] = { 0.46f, 0.34f, 0.11f, 0.09f, 0.15f, 0.34f, 0.2f };
+  // kick, wooden rim, rattle (softer than a hi-hat: the calm), open hi-hat, finger cymbals (the stars), timpani (D, A,
+  // G), handclaps
+  const int dk[ND] = { I_KICK, I_BOMBO_RIM, I_SONAJA, I_OHAT, I_ZILLS, I_TIMPANI, I_CLAP };
+  const float dv[ND] = { 0.46f, 0.34f, 0.16f, 0.07f, 0.15f, 0.34f, 0.2f };
   const float dp[ND] = { 0.0f, -0.1f, 0.3f, 0.3f, -0.3f, 0.0f, 0.15f };
   memcpy(s.dk, dk, sizeof(dk)); memcpy(s.dvol, dv, sizeof(dv)); memcpy(s.dpan, dp, sizeof(dp));
   s.choke = true;
@@ -311,9 +312,9 @@ static void song_crateri(SongSrc& s) {
   s.pat[3][0] = "0-1-2-3-4-3-2-1-";
   s.pat[3][1] = "0-2-1-3-2-4-3-5-";
   s.arr[3] = ".... ........ ........ aaaaaaaa .... bbbbbbbb";
-  // kick, snare, hi-hat, open hi-hat, cymbal, toms (the "boing"), handclaps
-  const int dk[ND] = { I_KICK, I_SNARE, I_HAT, I_OHAT, I_CRASH, I_TOM, I_CLAP };
-  const float dv[ND] = { 0.55f, 0.38f, 0.09f, 0.08f, 0.16f, 0.42f, 0.28f };
+  // kick, dry snare drum, hi-hat, open hi-hat, cymbal, toms (the "boing"), handclaps
+  const int dk[ND] = { I_KICK, I_SNARE_MIL, I_HAT, I_OHAT, I_CRASH, I_TOM, I_CLAP };
+  const float dv[ND] = { 0.55f, 0.36f, 0.07f, 0.06f, 0.14f, 0.42f, 0.28f };
   const float dp[ND] = { 0.0f, 0.05f, 0.3f, 0.3f, -0.25f, 0.0f, -0.12f };
   memcpy(s.dk, dk, sizeof(dk)); memcpy(s.dvol, dv, sizeof(dv)); memcpy(s.dpan, dp, sizeof(dp));
   s.choke = true;
