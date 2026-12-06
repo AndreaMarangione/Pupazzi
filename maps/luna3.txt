@@ -3,7 +3,7 @@
 # a ovest il boschetto di cristalli, a est la cengia con il talismano. Zona 2: il rover va
 # dall'angolo a sud-est all'osservatorio (il radiotelescopio), passando sotto la fenditura e tra
 # due rocce; a fianco del tracciato c'e' sempre posto. Zona 3: la grotta dei cristalli giganti del
-# golem antico, larga perche' lui ci passi (la capsula e' nell'angolo a nord-ovest).
+# golem antico, larga perche' lui ci passi. La capsula e' nel boschetto di cristalli della zona 1.
 nome: Il Lato Nascosto
 mondo: luna
 stile: lato_nascosto
@@ -14,7 +14,7 @@ compito 2: scorta
 miniboss: golem
 ---
 #################################
-#p...m..........m..............m#
+#m...m..........m..............m#
 #...............................#
 #...............................#
 #.**..t...o..........o....t.....#
@@ -59,7 +59,7 @@ miniboss: golem
 #m...................b..........#
 ##############GGGG###############
 #m....t...m............m....t..m#
-#...o*..........................#
+#.p.o*..........................#
 #..**o.....................o*...#
 #.t.......................***...#
 #......o..........o.............#
