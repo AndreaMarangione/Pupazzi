@@ -6,6 +6,59 @@ Le note di ogni release su GitHub si prendono da qui (la sezione con il numero d
 
 ## [Non rilasciato]
 
+## [0.7.0] - 2026-12-06
+
+La Luna, il secondo pianeta del viaggio: gravità bassa, crepacci, quattro mostri nuovi con i loro
+mini-boss e il verme dei crateri. Si apre battendo il gladiatore (anche nei salvataggi in cui è già
+stato battuto). In rete gioca solo con console alla 0.7.
+
+### Aggiunto
+
+- Le mappe della Luna, ognuna con il suo aspetto e la sua musica: *Mare della Tranquillità* (la
+  pianura grigia con la vecchia sonda e la bandiera), *I Crateri* (crateri profondi e una mesa in
+  mezzo al fossato), *Il Lato Nascosto* (buio, con i cristalli che fanno luce e il radiotelescopio) e
+  l'arena *La Tana del Verme*, una conca con sei tane. In SCEGLI LA MAPPA si passa alla Luna con ← →
+  (o L1 e R1).
+- Gravità bassa: il salto arriva a quasi 3 m e dura 1,6 secondi, fino a 8 m in lungo. Tutto quello
+  che vola ad arco (bolle di lava, bombe, frecce, sassi) sale alla stessa altezza ma ci mette 1,6
+  volte il tempo, e i cerchi rossi a terra restano di più. All'inizio di ogni mappa della Luna:
+  "gravità bassa: i salti vanno più in alto".
+- Crepacci: chi ci finisce sopra con i piedi a terra cade e perde una vita, come nei cenote; in volo
+  si passano. Le mappe hanno sempre una strada a piedi, i crepacci sono scorciatoie.
+- Mostri della Luna, ognuno con il suo colpo segnato a terra prima che arrivi:
+  - **pulce lunare**: a sciami, avanza a balzi sopra crepacci e muretti; da vicino si acquatta e
+    salta addosso, dove atterra c'è il cerchio;
+  - **talpa dei crateri**: corre sotto terra, dove non la colpisce niente; sbuca sotto un eroe dal
+    cerchio segnato e lo lancia in aria, poi graffia chi ha accanto e si rituffa;
+  - **sputasassi**: quasi fermo, da lontano sputa tre sassi ad arco, ognuno con il suo cerchio;
+  - **golem di regolite**: lento e resistentissimo, pesta a terra e parte un'onda d'urto ad anello
+    che si salta.
+- Mini-boss della Luna, alla fine delle tre mappe: la **Pulce Regina** (gran balzo con il cerchio
+  dove atterra e l'onda; chiama le pulci), la **Talpa Gigante** (sbuca con un cerchio più grande e
+  corre sotto terra lungo una corsia segnata; chiama le talpe), il **Golem Antico** (due onde di
+  fila, un macigno a chi sta lontano; chiama gli sputasassi).
+- Il **verme dei crateri**, boss della Luna. Vive sotto terra ed esce dalle tane (prima la tana trema
+  e fuma); fuori si può colpire e attacca con raffiche di sassi (3, 5, 7 secondo la fase) oppure si
+  abbatte lungo una corsia segnata e resta a terra un momento, quando i colpi fanno di più. Poi
+  insegue sotto terra chi gli ha fatto più male ed erutta sotto di lui (cerchio di 2 m: si scappa o
+  si salta). A due terzi e a un terzo della vita le carte, il ruggito, le pulci dalle tane e più
+  velocità.
+- Compiti della Luna nella seconda zona: *Abbattete le antenne* aliene (Mare della Tranquillità),
+  *Resistete* 60 secondi (I Crateri), *Scortate il rover* (Il Lato Nascosto).
+- Quindici effetti e quattro musiche nuove; i testi della Luna nelle 7 lingue.
+- Mappe personalizzate sulla Luna: `mondo: luna`, stili `tranquillita`, `crateri`, `lato_nascosto`
+  e `tana`, mostri `pulce`, `talpa`, `sputasassi` e `golem`, boss `verme`, caselle `V` per le tane
+  del verme (`maps/LEGGIMI.txt`).
+- Per chi sviluppa: ogni pianeta nei suoi file (regole, aspetto, suoni, testi), letti dal codice
+  comune attraverso le tabelle del registro; come si aggiunge un pianeta in `docs/pianeti/`.
+
+### Cambiato
+
+- I bersagli di "abbatti" chiamano solo i mostri fino a 150 di vita: golem e guerrieri arrivano solo
+  con le ondate (sulla Terra non cambia niente).
+- Le mappe personalizzate con un errore dicono le parole giuste del pianeta della mappa.
+- `PUPAZZI_MAPPA` va da 1 a 8 (da 5 a 8 le mappe della Luna).
+
 ## [0.6.0] - 2026-12-06
 
 La Terra completa, che fa da modello per gli altri pianeti. In rete gioca solo con console alla 0.6.

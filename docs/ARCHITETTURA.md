@@ -186,9 +186,24 @@ stessi file.
   `view/worlds/luna.cpp`, `luna_verme.cpp`, `luna_styles.cpp` e il sasso `luna_sasso.cpp`.
 - Sonoro: il motore in `engine/audio.cpp`, gli effetti e le musiche in `engine/sounds/` (`comune.cpp`
   e un file per pianeta, ognuno con la sua tabella di taratura `CAL`).
-- Testi: `lang/testi.txt` e un file per pianeta (`lang/terra.txt`); `make_lang.py` e `make_font.py`
-  leggono tutti i `lang/*.txt`. L'atlante dei caratteri cresce a passi di 64 righe (al massimo 4096).
-- Come si aggiunge un pianeta: `docs/pianeti/`.
+- Testi: `lang/testi.txt` e un file per pianeta (`lang/terra.txt`, `lang/luna.txt`); `make_lang.py` e
+  `make_font.py` leggono tutti i `lang/*.txt`. L'atlante dei caratteri cresce a passi di 64 righe (al
+  massimo 4096; con la Luna 2048×2176).
+- Come si aggiunge un pianeta: `docs/pianeti/`; il contratto della Luna, con i file di ognuno dei
+  quattro lavori in parallelo, in `docs/pianeti/luna.md`.
+
+Meccaniche comuni nate con la Luna, a disposizione di ogni pianeta (nei file comuni):
+- gravità della mappa (`grav(g)`) e tiri ad arco che salgono alla stessa altezza in un tempo che
+  cresce con la gravità più bassa (`lob_time(g, T)`, sulla Terra uguale a T: partita identica);
+- mostri e boss sotto terra (`Monster::under`, `Boss::under`): non si colpiscono, non si prendono di
+  mira, non urtano; colpiscono solo le loro mosse;
+- onda d'urto ad anello (`wave_new`, segno `MK_WAVE`) che fa male a chi è a terra quando passa;
+- eroe lanciato in aria (`player_launch`, `Player::tramp_t`), senza comandi finché non atterra;
+- tane `V` (`Level::dens`) e crepacci asciutti (`MapStyleDef::pit_water` falso);
+- crepe a terra (`MK_ROOT`) con il loro danno nel segno e una volta per mossa (`cracks_update` in
+  `combat.cpp`);
+- riga d'inizio del pianeta (`WorldDef::hint`), scorta e bersagli dello stile (`MapStyleDef::escort_*`,
+  `StyleInfo`).
 
 ## Stile del codice
 

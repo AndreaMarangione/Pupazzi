@@ -3,9 +3,10 @@
 Gioco cooperativo da 1 a 4 giocatori per le console Anbernic con RetroArch (fatto sull'RG35XX Pro
 con la Stock OS MOD), ispirato a Brawl Stars: il giro del **sistema solare**, pianeta dopo pianeta,
 attraversando mappe fatte di zone piene di mostri. Si gioca sullo schermo della console, sulla TV con
-l'HDMI e in rete, ognuno sulla sua console. Oggi c'è la **Terra**, con **Le Piramidi**, **La Grande
-Muraglia**, **Chichén Itzá** e il boss nel **Colosseo**; gli eroi sono **Astro**, **Mochi**,
-**Marzio** e **Zolfo**.
+l'HDMI e in rete, ognuno sulla sua console. Oggi ci sono la **Terra**, con **Le Piramidi**, **La
+Grande Muraglia**, **Chichén Itzá** e il boss nel **Colosseo**, e la **Luna** (dalla 0.7), con il
+**Mare della Tranquillità**, **I Crateri**, **Il Lato Nascosto** e il verme nella **Tana del
+Verme**; gli eroi sono **Astro**, **Mochi**, **Marzio** e **Zolfo**.
 
 - Le novità di ogni versione sono in `CHANGELOG.md`.
 - La specifica completa, decisa insieme, è in `SPECIFICA.md`.
@@ -160,7 +161,8 @@ comandi, A o B lo chiudono), scegliere la sua mira, regolare la grafica di quest
   Elenco più sotto.
 - **Stelle**: ogni mappa ne dà 3: mappa finita; **esploratore** salvato; mappa finita senza
   ricominciarla da capo. La capsula dell'esploratore è nascosta fuori strada (tra i papiri, tra i
-  bambù, dietro le felci della giungla, dietro le colonne cadute dell'arena): quando ci si
+  bambù, dietro le felci della giungla, dietro le colonne cadute dell'arena; sulla Luna oltre un
+  crepaccio, dentro un cratere basso, tra i cristalli, contro l'orlo della conca): quando ci si
   passa vicino lui chiama "AIUTO!". La capsula si apre a colpi o con una bomba (regge tre volte una
   cassa).
 - **Giri**: ogni pianeta ha il suo giro, sempre scritto in alto in partita, nei menu e a fine
@@ -178,10 +180,13 @@ comandi, A o B lo chiudono), scegliere la sua mira, regolare la grafica di quest
     rimasti scappano.
   - **Scortate il carro** (Chichén Itzá): il carro con l'idolo avanza sui binari solo con un eroe
     vicino e nessun mostro addosso; i mostri arrivano man mano che avanza.
+  Sulla Luna (dalla 0.7) gli stessi compiti: *Abbattete le antenne* aliene (Mare della
+  Tranquillità), *Resistete* (I Crateri), *Scortate il rover* (Il Lato Nascosto). I bersagli
+  chiamano solo i mostri piccoli e medi: golem e guerrieri arrivano con le ondate.
   Rifacendo la zona il compito riparte da capo.
 - **Mini-boss** (dalla 0.6): finita l'ultima zona di una mappa arriva la versione gigante di un
   mostro, con il suo nome e la sua barra in alto; la mappa è completata quando cade (vedi **Mostri
-  della Terra**). Chi gioca da solo e cade ritrova solo lui, non le ondate.
+  della Terra** e **Mostri della Luna**). Chi gioca da solo e cade ritrova solo lui, non le ondate.
 - **Livelli degli eroi** (dalla 0.6): la squadra guadagna esperienza con i mostri sconfitti, i
   mini-boss, il boss, la mappa finita e le stelle; a fine tentativo va a ogni eroe in partita e
   resta nel salvataggio. Ogni eroe sale fino al livello 10: ogni livello dà il 4% di vita e il 3%
@@ -211,6 +216,18 @@ comandi, A o B lo chiudono), scegliere la sua mira, regolare la grafica di quest
 - **Cenote** (a Chichén Itzá): pozzi profondi pieni d'acqua; chi ci cade dentro perde una vita
   (come una caduta: rientra accanto a un compagno o si rifà la zona). Si possono saltare dove sono
   stretti. Anche i mostri spinti dentro da bombe e colpi forti ci cadono; da soli non ci entrano.
+- **Luna** (dalla 0.7), si apre battendo il gladiatore:
+  - **gravità bassa**: il salto arriva a quasi 3 m e dura 1,6 secondi, fino a 8 m in lungo; tutto
+    quello che vola ad arco (bolle di lava, bombe, frecce, sassi) sale alla stessa altezza ma ci
+    mette 1,6 volte il tempo, e i cerchi rossi restano di più. In aria si comanda come a terra;
+  - **crepacci**: chi ci finisce sopra coi piedi a terra cade e perde una vita, come nei cenote; in
+    volo si passano. Una strada a piedi c'è sempre, i crepacci sono scorciatoie e rifugi (i mostri
+    che camminano non li passano, le pulci sì);
+  - **tane del verme**, nell'arena: buchi da cui esce il boss; non si attraversano nemmeno saltando;
+  - **onde d'urto**: anelli arancioni che si allargano da dove un golem pesta; fanno male a chi è a
+    terra quando passano, si saltano;
+  - chi viene lanciato in aria (dalle talpe) non prende subito un altro colpo: il successivo si
+    vede sempre arrivare.
 
 ### Eroi
 
@@ -294,6 +311,44 @@ ha raggiunto il livello.
   A due terzi e a un terzo della vita (dalla 0.5.6 dopo la scelta delle carte) ruggisce, chiama
   scorpioni e scarabei dalle botole e diventa più rapido.
 
+### Mostri della Luna
+
+Dalla 0.7. Ogni colpo è segnato a terra prima che arrivi, e ognuno chiede una cosa diversa.
+
+- **Pulci lunari** (dal Mare della Tranquillità): piccole, a sciami; avanzano a balzi alti e lenti,
+  sopra crepacci e muretti. Da vicino si acquattano e saltano addosso: il punto dove atterrano è
+  segnato, ci si sposta.
+- **Sputasassi** (dal Mare della Tranquillità): quasi fermo, indietreggia piano se ci si avvicina; da
+  lontano gonfia le guance e sputa tre sassi ad arco lungo la linea verso il bersaglio, ognuno con il
+  suo cerchio rosso: si esce dai cerchi e lo si prende di lato.
+- **Golem di regolite** (dal Mare della Tranquillità, poi ovunque): lento e resistentissimo; vicino
+  al bersaglio alza il piede (il cerchio ai suoi piedi si riempie) e pesta: il piede fa male a chi è
+  nel cerchio e un'onda d'urto ad anello corre per terra fino a 5 m. Si salta.
+- **Talpe dei crateri** (dai Crateri): corrono sotto terra, un cumulo di polvere che non si può
+  colpire; si fermano sotto un eroe, segnano il cerchio da cui sbucano e lanciano in aria chi ci
+  resta dentro. Fuori restano un po' stordite, poi graffiano chi hanno accanto (il settore è segnato
+  prima) e si rituffano.
+- Al **Lato Nascosto** tutti insieme, a ondate più grandi.
+- **Mini-boss**, grandi quasi il doppio e con la corona:
+  - **Pulce Regina** (Mare della Tranquillità): ogni tanto un gran balzo, con un cerchio grande dove
+    atterra e un'onda da lì; chiama sciami di pulci.
+  - **Talpa Gigante** (I Crateri): sbuca con un cerchio più grande e, a turno con l'agguato, corre
+    sotto terra lungo una corsia segnata lanciando in aria chi ci resta; a metà vita chiama le talpe.
+  - **Golem Antico** (Il Lato Nascosto): due onde di fila e un macigno ad arco a chi sta lontano; a
+    due terzi e a un terzo della vita chiama gli sputasassi.
+- **Verme dei crateri** (boss della Tana del Verme): vive sotto terra, dove niente lo raggiunge, ed
+  esce dalle sei tane dell'arena; prima la tana trema e fuma con un anello rosso attorno.
+  - **raffica**: fuori dalla tana tira sassi ad arco agli eroi, ognuno con il suo cerchio (3, 5 o 7
+    secondo la fase);
+  - **schianto**: con un eroe a portata si alza mentre la corsia verso di lui si segna a terra, poi
+    si abbatte lungo la corsia e resta lì con la testa a terra: finché non si ritira i colpi fanno il
+    50% in più;
+  - **caccia**: si tuffa e insegue sotto terra chi gli ha fatto più male di recente; sotto di lui si
+    riempie un cerchio di 2 m ed erutta, lanciando in aria chi è a terra nel cerchio (si scappa o si
+    salta). Resta fuori due secondi, poi torna a una tana lontana dagli eroi.
+  A due terzi e a un terzo della vita si scelgono le carte, poi ruggisce, chiama le pulci dalle tane
+  e diventa più veloce (nell'ultima fase caccia due volte di fila).
+
 ## Cosa si vede a schermo
 
 La telecamera va da 15 a 30 m sullo schermo della console e da 22 a 30 m con l'HDMI collegato
@@ -319,9 +374,10 @@ in rete anche il tempo di andata e ritorno e, su chi si è unito, la scorta di f
 
 ## Sonoro
 
-Effetti per colpi, speciali, esplosioni, salti, raccolte, mostri, capsula, cancelli e menu; sei
+Effetti per colpi, speciali, esplosioni, salti, raccolte, mostri, capsula, cancelli e menu; dieci
 musiche: titolo e menu, una per ogni mappa della Terra (Egitto, Cina, i Maya, l'arena di Roma per
-il boss) e la vittoria a fine mappa, tutto generato dal gioco mentre gira. I suoni lontani dal
+il boss) e della Luna (dalla 0.7: la Tranquillità, i Crateri, il Lato Nascosto, la tana del verme) e
+la vittoria a fine mappa, tutto generato dal gioco mentre gira. I suoni lontani dal
 centro dello schermo si sentono più a sinistra o a destra e più piano. In pausa e durante la scelta
 delle carte la musica si abbassa. Volumi da 0 a 10 nella pausa, voci **MUSICA** (di partenza 6) e
 **EFFETTI** (8): ← → cambiano di uno, A sale e dopo 10 torna a 0.
@@ -384,7 +440,8 @@ caratteri cinesi, giapponesi o parole hindi nuove, `python3 tools/make_font.py` 
 
 Ogni mappa è un file di testo con una griglia di caratteri: le istruzioni sono in
 `maps/LEGGIMI.txt` (e sulla console in `pupazzi/mappe/LEGGIMI.txt`), compresa la riga `stile:`
-che sceglie l'aspetto (piramidi, muraglia, chichenitza, colosseo). Per provarne una modificata:
+che sceglie l'aspetto (piramidi, muraglia, chichenitza, colosseo; sulla Luna tranquillita, crateri,
+lato_nascosto, tana). Per provarne una modificata:
 
     ./deploy.sh mappa terra1.txt        # la mette sulla console, al posto di quella di serie
     ./deploy.sh togli-mappa terra1      # torna quella di serie
@@ -399,6 +456,11 @@ Dalla 0.6 una mappa può avere un **compito** in una zona (`compito 2: abbatti` 
 `compito 2: resisti 60`, `compito 2: scorta` con il carro `k` e i binari `:`) e un **mini-boss**
 alla fine (`miniboss: scorpione`, `guerriero` o `scarabeo`): le regole sono in `maps/LEGGIMI.txt`.
 Le mappe senza queste righe funzionano come prima.
+
+Dalla 0.7 la riga `mondo: luna` fa una mappa della Luna: gravità bassa, le caselle `O` crepacci
+invece di cenote, i mostri `pulce`, `talpa`, `sputasassi` e `golem` (mini-boss `pulce`, `talpa` o
+`golem`), il boss `verme` con le sue tane (caselle `V`, solo nell'arena). Se una parola non è del
+pianeta della mappa, il menu delle mappe elenca quelle giuste.
 
 ## Gioco in rete
 
@@ -602,7 +664,7 @@ Le cartelle, i livelli e gli schemi usati (Model-View, Observer, State, Strategy
 | `src/engine/ui.cpp` | stile dell'interfaccia (Orbita, colori Tramonto): pannelli, voce scelta, titoli, tasti, piede dei menu, margine per i televisori |
 | `src/engine/lang.cpp`, `lang/` | lingue: i testi in 7 lingue, comuni in `testi.txt` e di ogni pianeta nel suo file (`src/engine/lang_data.h`, generato da `tools/make_lang.py`) |
 | `src/engine/audio.cpp` | sonoro: sintetizzatore, sequenziatore delle musiche, mixer con limitatore |
-| `src/engine/sounds/` | effetti e musiche: `comune.cpp` di tutto il gioco, `terra.cpp` della Terra (un file per pianeta) |
+| `src/engine/sounds/` | effetti e musiche: `comune.cpp` di tutto il gioco, `terra.cpp` della Terra, `luna.cpp` della Luna (un file per pianeta) |
 | `src/engine/mesh.cpp`, `vmath.h`, `dmath.h` | mesh, matematica, trigonometria uguale su ogni processore |
 | `src/net/net.cpp` | gioco in rete: ricerca delle partite, sala d'attesa, comandi di tutti a ogni fotogramma, controllo dell'impronta |
 | `maps/` | le mappe di serie (incorporate nel core da `tools/embed_maps.sh`) |
@@ -611,6 +673,7 @@ Le cartelle, i livelli e gli schemi usati (Model-View, Observer, State, Strategy
 | `tests/test_rules.cpp` | prove di vite, zone e mappe da capo, rientri, giri e stelle, mappe aperte, bonus, cancelli |
 | `tests/test_maps.cpp` | prove delle mappe: chiuse, tutte giocabili, niente passaggi tra le zone (anche saltando e spinti), cenote |
 | `tests/test_boss.cpp` | prove del gladiatore: inseguimento, fendente, carica, stordito, giavellotti, fasi, niente blocchi |
+| `tests/test_luna_mostri.cpp`, `test_luna_boss.cpp` | (0.7) prove dei mostri, dei mini-boss e del verme della Luna: ogni colpo segnato prima, chi esce dal segno non è colpito, mai bloccati, battuti dai giocatori automatici |
 | `tests/test_save.cpp` | prove dei salvataggi: file rotti, troncati, enormi, chiavi sconosciute, salvataggi della 0.4 e della 0.5.2, partite nuove, copiate, eliminate |
 | `tests/test_lang.cpp` | prove delle lingue: ogni testo in ogni lingua si disegna, a capo e puntini (anche cinese, giapponese, hindi) |
 | `tests/test_audio.cpp` | prove del sonoro: livelli, picchi, voci, tempi, equilibrio musica/effetti; scrive i WAV |
@@ -624,7 +687,7 @@ Le cartelle, i livelli e gli schemi usati (Model-View, Observer, State, Strategy
 
 Variabili d'ambiente del core, per le prove: `PUPAZZI_RENDERER` (`gpu`, `software`), `PUPAZZI_RES`
 (`320`, `640`, `960`, `1280`: fissa la risoluzione al posto di quella della GRAFICA), `PUPAZZI_BOT=n` (i primi n giocatori li guida il computer),
-`PUPAZZI_MAPPA=n` (si parte subito dalla mappa n, 1-4), `PUPAZZI_GIOCATORI`, `PUPAZZI_PERSONAGGI`
+`PUPAZZI_MAPPA=n` (si parte subito dalla mappa n, 1-8: da 5 a 8 la Luna), `PUPAZZI_GIOCATORI`, `PUPAZZI_PERSONAGGI`
 (per esempio `0123`), `PUPAZZI_FRAMES=n`, `PUPAZZI_PERF=1`, `PUPAZZI_HUD` (`0`, `fisso`),
 `PUPAZZI_TRACE` (stato della partita a ogni fotogramma), `PUPAZZI_MAPS` (cartella delle mappe
 personalizzate), `PUPAZZI_OUT` (cartella del registro), `PUPAZZI_MIRA` (`0` extra morbida,

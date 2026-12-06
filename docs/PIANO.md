@@ -8,7 +8,7 @@ gioco stanno in `SPECIFICA.md`; qui c'è l'ordine dei lavori, come si lavora e a
 | Versione | Contenuto | Stato |
 |---|---|---|
 | 0.6 | **Terra completa**, modello per gli altri pianeti: compiti nelle zone, mini-boss a fine mappa, livelli degli eroi (1–10, sbloccano carte), bonus anche dai mostri, menu dei 9 pianeti, eroi da sbloccare | fatta il 6/12 |
-| 0.7 | **Luna**: gravità bassa. Pulci lunari, talpa dei crateri, sputasassi, golem di regolite. Boss: verme dei crateri | |
+| 0.7 | **Luna**: gravità bassa. Pulci lunari, talpa dei crateri, sputasassi, golem di regolite. Boss: verme dei crateri | fatta il 6/12 |
 | 0.8 | **Marte**: tempeste di sabbia che nascondono e spingono. Ragno delle dune, verme sputasabbia, diavoletti di polvere, rover impazzito. Boss: Fobos e Deimos | |
 | 0.9 | **Venere**: pozze d'acido e lava che bruciano. Salamandra di lava, sputacido, moscerini di zolfo, tartaruga vulcano. Boss: drago di lava | |
 | 0.10 | **Mercurio**: al sole ci si scotta, all'ombra no. Lucertola del sole, cristallo che spara un raggio, scintille, golem di ferro. Boss: il Messaggero alato. Eroe: Lesto | |
@@ -150,6 +150,88 @@ più veloce e si scelgono le carte, come col gladiatore.
 
 **Musiche**: una per mappa e quella del boss. **Sblocco**: la Luna si apre battendo il gladiatore
 (c'è già dalla 0.6). Mostri, numeri e mappe sono proposte: Andrea le corregge dopo averle giocate.
+
+## Progetto della 0.8
+
+Come la Luna: prima il contratto (identificativi, righe, meccaniche comuni finite, segnaposto
+giocabili), poi quattro lavori in parallelo sui loro file (mostri e mini-boss; boss; mappe e stili;
+musiche, effetti e testi), revisione indipendente, correzioni, verifiche.
+
+### Marte
+
+**Gravità come sulla Terra**: la novità di Marte è il vento.
+
+**Tempeste di sabbia** (nelle tre mappe, non nell'arena). Ogni 35–45 secondi: per 3 secondi il cielo
+si fa arancione, "ARRIVA LA TEMPESTA!" e una freccia al bordo dello schermo dice da dove soffierà;
+poi per 8 secondi:
+- il vento spinge eroi e mostri che camminano a 1,5 m/s nella sua direzione (gli eroi vanno a 4,7–5:
+  controvento si avanza piano); al riparo di muri, rocce e blocchi alti (fino a 3 caselle sottovento)
+  non spinge. I colpi volano dritti e i segni a terra si vedono sempre;
+- la sabbia nasconde: dagli eroi si vede fino a circa 7 m (più in là i mostri non si vedono, come
+  nell'erba alta) e i mostri non vedono gli eroi più lontani di così: vanno dove li hanno visti
+  l'ultima volta;
+- i burroni (caselle `O`): il vento ci spinge dentro chi resta fermo sul bordo.
+I giocatori automatici camminano controvento e stanno lontani dai bordi dei burroni.
+
+**Mostri** (parole per le mappe tra parentesi):
+- **ragno delle dune** (`ragno`, `ragni`; il corridore): veloce, corre a zig-zag; a 3 m si ferma con
+  le zampe davanti alzate e salta addosso lungo una corsia corta segnata. Dove atterra lascia una
+  **ragnatela** (cerchio bianco di 1,2 m per 6 s): chi ci cammina va a metà velocità. Vita 60, danno 14.
+- **verme sputasabbia** (`sputasabbia`; il tiratore): sotto la sabbia non si colpisce (il cumulo che si
+  muove, come la talpa); esce a 6–9 m da un eroe, segna una corsia davanti a sé (0,6 s) e spara un
+  getto di sabbia lungo 7 m che fa male e spinge indietro di 3 m; resta fuori 2 secondi e si rituffa.
+  Vita 55, danno 16.
+- **diavoletti di polvere** (`diavoletto`, `diavoletti`; lo sciame): piccoli mulinelli che volano sopra
+  burroni e muretti girando attorno al bersaglio; al contatto fanno male e spingono di lato; nella
+  tempesta vanno più veloci. Vita 14, danno 5.
+- **rover impazzito** (`rover`; il grosso): lento; segna una corsia lunga e carica, travolgendo chi ci
+  resta (come lo scudo del gladiatore); contro un muro resta stordito 2 secondi e prende più danni. Da
+  vicino gira il trapano davanti a sé (settore segnato). Vita 300, danno 28.
+
+**Mini-boss**: **grande diavolo di polvere** (un piccolo tornado: risucchia verso il centro chi è entro
+4 m, con i sassi che gli girano attorno; chiama i diavoletti), **ragno gigante** (un gran salto che
+lascia tre ragnatele a ventaglio; chiama i ragni), **rover corazzato** (due cariche di fila, il trapano
+a giro intero; chiama gli sputasabbia).
+
+**Boss: Fobos e Deimos**, nell'arena *La caldera del Monte Olimpo*. Una delle due lune è giù
+nell'arena, l'altra in cielo; la vita è una sola (barra "FOBOS E DEIMOS").
+- **Fobos** (grande, 1,5 m): rotola lungo una corsia segnata e rimbalza una volta sui muri; salta e
+  ricade su un cerchio segnato (2,5 m, 1 s) con l'onda d'urto.
+- **Deimos** (piccola, 0,9 m, veloce): tre scatti di fila lungo corsie corte segnate; gira su se
+  stessa e spara un anello di schegge lente.
+- Quella in cielo fa cadere meteoriti (sassi ad arco con il cerchio rosso) sugli eroi.
+- **Cambio**: dopo due attacchi quella giù vola in cielo e l'altra cade su un cerchio segnato, con
+  l'onda d'urto.
+- A 2/3 e a 1/3 della vita: carte, eclissi (il cielo si scurisce, ruggito), il cambio dopo ogni
+  attacco, più meteoriti, più veloci.
+
+**Mappe** (3 zone ciascuna, compito nella zona 2, mini-boss alla fine):
+1. *Le Dune Rosse* (`marte1`, stile `dune`): dune e rocce scolpite dal vento, una vecchia sonda.
+   Ragni e diavoletti. Compito: **abbattere i nidi dei ragni**. Mini-boss: grande diavolo di polvere.
+2. *Valles Marineris* (`marte2`, stile `canyon`): il grande canyon a terrazze, burroni e ponti di
+   roccia; arrivano gli sputasabbia. Compito: **resistere 60 secondi** (con una tempesta in mezzo).
+   Mini-boss: ragno gigante.
+3. *Il Polo Nord* (`marte3`, stile `polo`): ghiaccio bianco e rosa, crepe, le cupole di una base;
+   tutti i mostri, arrivano i rover. Compito: **scortare la sonda** (un piccolo robot che cammina).
+   Mini-boss: rover corazzato.
+4. *La caldera del Monte Olimpo* (`marte_boss`, stile `olimpo`): il fondo del vulcano, pareti di
+   lava scura, il cielo con le due lune.
+
+**Meccaniche comuni del contratto**: la tempesta (stato nella partita e nell'impronta, riga della
+mappa, spinta nel movimento di eroi e mostri, caselle al riparo calcolate all'inizio di ogni
+tempesta, chi si vede e chi vede, annuncio e freccia nell'HUD, foschia nella vista); le ragnatele (un
+segno a terra che rallenta); il risucchio verso un punto; il getto che spinge lungo una corsia; un
+boss con due aspetti e due misure (`boss_r` del suo stato), la luna in cielo disegnata dalla vista e
+i meteoriti (un colpo nuovo). **Musiche**: una per mappa e quella del boss. **Sblocco**: Marte si
+apre battendo il verme. Mostri, numeri e mappe sono proposte: Andrea le corregge dopo averle giocate.
+
+## Da sistemare più avanti
+
+- Telecamera e HUD: la telecamera tiene le barre degli eroi sotto il bordo dello schermo, ma negli
+  angoli a nord di una zona gli eroi possono finire sotto le tessere in alto a sinistra (visto sul
+  Mare della Tranquillità, attorno all'antenna sul promontorio). Da correggere nella vista, con il
+  riferimento che cambia solo dove serve.
+- Bilanciamento (1.0): saltando di continuo si prendono meno colpi a terra (anche sulla Terra).
 
 ## Diario
 

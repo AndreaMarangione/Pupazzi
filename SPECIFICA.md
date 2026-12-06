@@ -518,6 +518,31 @@ triangoli a 60 fps fissi; con la visuale larga della 0.3.2 se ne inquadrano circ
     giavellotti (cerchio rosso dove cadono), spacca il terreno in linea con la spada, chiama
     sciacalli e scarabei; più rapido a 2/3 e a 1/3 della vita.
   - Elemento speciale della Terra: papiri ed erba alta che nascondono (come l'erba alta della prateria).
+- [fatto 0.7, proposta di Claude dal piano del 5/12: Andrea la corregge dopo averla giocata] **Luna**.
+  Ogni colpo è segnato a terra prima che arrivi e chiede una cosa diversa.
+  - Pulce lunare (sciame; vita 16, danno 6): balzi alti e lenti sopra crepacci e muretti; da vicino
+    si acquatta e salta addosso, con il cerchio dove atterra.
+  - Talpa dei crateri (corridore, l'agguato; 75, 18): corre sotto terra dove niente la raggiunge, si
+    ferma sotto un eroe e sbuca dal cerchio segnato (1,1 m, 0,7 s) lanciando in aria chi c'è; fuori
+    è stordita, poi graffia chi ha accanto (settore segnato) e si rituffa. Non passa sotto i crepacci.
+  - Sputasassi (lanciatore; 60, 14 a sasso): quasi fermo, indietreggia piano; da lontano sputa tre
+    sassi ad arco lungo la linea verso il bersaglio, ognuno con il suo cerchio.
+  - Golem di regolite (grosso; 300, 28 il piede, 22 l'onda): lento; alza il piede (cerchio ai piedi)
+    e pesta, e un'onda d'urto ad anello corre fino a 5 m: fa male a chi è a terra quando passa, si
+    salta.
+  - Mini-boss: Pulce Regina (720 di vita: gran balzo con il cerchio e un'onda da dove atterra, chiama
+    sciami di pulci), Talpa Gigante (975: cerchio più grande e, a turno con l'agguato, la corsa sotto
+    terra lungo una corsia segnata; chiama le talpe a metà vita), Golem Antico (1680: due onde di
+    fila, un macigno ad arco a chi sta lontano; chiama gli sputasassi a 2/3 e a 1/3).
+  - Verme dei crateri (boss, 3800 di vita): sotto terra non si colpisce; esce da una delle sei tane
+    (la tana trema e fuma 1 s), attacca una volta (due dalla seconda fase) con una raffica di sassi
+    (3, 5, 7) o con lo schianto lungo una corsia segnata, dopo il quale resta a terra e prende il 50%
+    in più; poi si tuffa, insegue sotto terra chi gli ha fatto più male ed erutta sotto di lui
+    (cerchio di 2 m in 0,6 s, lancia in aria), resta fuori due secondi e torna a una tana lontana
+    dagli eroi. A 2/3 e a 1/3: carte, ruggito, pulci dalle tane, più veloce (nell'ultima fase due
+    cacce di fila).
+  - Chi viene lanciato in aria non prende un colpo a terra né un graffio finché non è tornato a terra
+    da un terzo di secondo: il colpo dopo un lancio si vede sempre arrivare (revisione della 0.7).
 - [deciso 13/10, sostituito il 17/10 dalla tabella qui sopra] Mostri e boss:
 
   | Mondo | Mostri | Boss |
@@ -592,6 +617,17 @@ triangoli a 60 fps fissi; con la visuale larga della 0.3.2 se ne inquadrano circ
     difficile, con le stelle da capo. Il pianeta successivo si apre battendo il boss al primo giro.
   - [proposta, fatta nella 0.5] La terza stella diventa "senza ricominciare la mappa" (con le vite: da soli si può
     cadere ma non finire le vite, in più giocatori non si deve mai cadere tutti insieme).
+- [fatto 0.7] **La Luna**: gravità 8,8 m/s² invece di 22 (0,4): il salto parte con la stessa spinta,
+  arriva a 2,9 m e dura 1,6 s (fino a 8 m in lungo); quello che vola ad arco sale alla stessa altezza
+  e ci mette 1,6 volte il tempo. Crepacci (caselle `O`, asciutti): ci si cade e si perde una vita
+  come nei cenote, in volo si passano; ogni mappa ha una strada a piedi. Mappe: *Mare della
+  Tranquillità* (pianura grigia con la vecchia sonda e la bandiera; compito: abbattere tre antenne
+  aliene; mini-boss la Pulce Regina), *I Crateri* (crateri profondi e una mesa in mezzo al fossato
+  con due sole passerelle; resistere 60 secondi; la Talpa Gigante), *Il Lato Nascosto* (buio, con i
+  cristalli che fanno luce; scortare il rover fino al radiotelescopio; il Golem Antico) e l'arena
+  *La Tana del Verme* (una conca rotonda con sei tane `V`). La capsula dell'esploratore oltre un
+  crepaccio, in un cratere basso, tra i cristalli, contro l'orlo della conca. Una musica per mappa.
+  Si apre battendo il gladiatore.
 - **Ambientazione** [deciso 13/10, sostituita il 17/10 dai pianeti]: 4 mondi all'aperto, classici da cartone animato:
   1. Prateria — elemento speciale: erba alta dove si nascondono anche i nemici;
   2. Deserto — sabbie mobili che rallentano;
@@ -764,6 +800,14 @@ triangoli a 60 fps fissi; con la visuale larga della 0.3.2 se ne inquadrano circ
   vittoria (do maggiore). Effetti nuovi per eroi, mostri, gladiatore e capsula. Musica di partenza
   6 (effetti 8). Avvio del sonoro da circa 441 ms a pochi millisecondi (livelli degli effetti
   già misurati nel codice).
+- *0.7*, la Luna: quattro musiche con il cielo del titolo (campana, vetro, tappeti, eco), ognuna col
+  suo carattere: Mare della Tranquillità (re maggiore con il tocco lidio, 104 battiti a tempo
+  dimezzato: meraviglia, il "theremin" dei film dei primi sbarchi), I Crateri (sol misolidio, 120
+  con lo shuffle: salti da un cratere all'altro, tom che rimbalzano), Il Lato Nascosto (mi minore,
+  108: il buio, un bordone e i cristalli che brillano, un coro), la Tana del Verme (do minore col re
+  bemolle frigio, 144: il battito del verme sotto terra). Quindici effetti: pulci, talpe,
+  sputasassi, golem e onda d'urto, macigno, verme (brontolio, uscita, tuffo, ruggito, schianto),
+  crepaccio.
 - 0.4: sintetizzatore nel core (48 kHz stereo), 47 effetti, fino a 24 voci insieme
   (gli effetti uguali ravvicinati si fondono, i piu' deboli lasciano il posto), limitatore a
   -1 dBFS. Musiche: titolo e menu (fa maggiore, 104 battiti al minuto), prateria (re misolidio,
@@ -841,7 +885,7 @@ Il gioco completo si consegna a tappe; ognuna si prova sulla console prima della
 | 0.5.5 | [deciso 3/11] stesso gioco, codice riordinato con schemi noti, commenti in inglese, prove con doctest, release automatiche su GitHub — consegnata il 3/11 |
 | 0.5.6 | [deciso 3/11] GRAFICA nella pausa (distanza e inclinazione della telecamera, antialias, risoluzione fino a 1280×960, dettagli, margine TV); carte al gladiatore a 2/3 e a 1/3 della vita; partita in rete salvata anche su chi si unisce — consegnata il 3/11, da provare |
 | 0.6 | [deciso 5/12] **Terra completa**, modello per gli altri pianeti: compiti nelle zone, mini-boss a fine mappa, livelli degli eroi (1–10, sbloccano carte), bonus anche dai mostri, menu dei 9 pianeti, eroi da sbloccare — fatta il 6/12, da provare |
-| 0.7 | Luna |
+| 0.7 | **Luna**: gravità bassa, crepacci; pulci lunari, talpe dei crateri, sputasassi, golem di regolite e i loro mini-boss; il verme dei crateri; tre mappe con i compiti e l'arena — fatta il 6/12, da provare |
 | 0.8 | Marte |
 | 0.9 | Venere |
 | 0.10 | Mercurio (eroe: Lesto) |
@@ -962,3 +1006,7 @@ versione in corso. Ordine dei lavori e stato: `docs/PIANO.md`.
   correggono dopo averli giocati. App per le console-controller e gioco via internet (amici non
   nella stessa Wi-Fi) restano a dopo la 1.0 ("quello lo vediamo poi"). Dalla prova della 0.5.6
   niente da sistemare.
+- **6/12/2026**: 0.6 (Terra completa) e 0.7 (Luna) fatte di fila, senza aspettare le prove sulla
+  console, come deciso il 5/12; nessuna decisione nuova sul gioco. I lavori della Luna in parallelo,
+  ognuno sui suoi file, approvati da Andrea ("agenti in parallelo"). Mostri, mini-boss, verme e mappe
+  della Luna restano proposte da correggere dopo averle giocate.
