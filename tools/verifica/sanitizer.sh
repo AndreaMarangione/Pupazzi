@@ -20,7 +20,10 @@ check() {   # check NAME FILE...: sanitizer reports in the outputs?
   else echo "  ok     $n"; fi
 }
 echo "prove:"
-for t in test_lang test_sys test_netin test_aim test_save test_rules test_maps test_boss; do
+# Every test program of the Makefile (TESTS), the planets' too; test_raster wants its argument (below).
+TPROGS=$(sed -n '/^TESTS :=/,/^$/p' "$ROOT/Makefile" | tr ' \\' '\n\n' | sed -n 's#^build/native/\(test_[a-z0-9_]*\)$#\1#p' | grep -v '^test_raster$')
+[ -n "$TPROGS" ] || { echo "ERRORE: nessuna prova in TESTS del Makefile"; exit 2; }
+for t in $TPROGS; do
   (cd "$T" && ./build/native/$t > "$OUT/$t.txt" 2>&1); rc=$?
   [ $rc -eq 0 ] || { echo "  ERRORE $t: uscita $rc"; bad=$((bad + 1)); }
   check "$t" "$OUT/$t.txt"
