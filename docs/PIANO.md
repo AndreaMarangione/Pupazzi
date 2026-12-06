@@ -78,26 +78,78 @@ rete valgono i livelli di chi ha creato la partita.
 dicono IN ARRIVO, quelli chiusi quale boss battere. **Eroi da sbloccare**: in CHI GIOCA? dopo i
 quattro eroi compaiono, chiusi, Lesto, Nembo, Anello, Rotolo e Marea con il pianeta che li sblocca.
 
-## Progetto della 0.7 (bozza, da rifinire quando la 0.6 è su main)
+## Progetto della 0.7
 
-**Prima il registro dei pianeti** (stesso gioco, verificato con `riferimento.sh`): una tabella dei
-mostri (nome, parole per le mappe, pianeta, valori, funzione di aggiornamento), un'interfaccia per i
-boss (inizio, passo, stato proprio in un'area generica), una tabella dei pianeti (gravità, elemento,
-musiche, eroe). Un file per pianeta nelle regole (`sim/worlds/terra.cpp`, `luna.cpp`...), uno nella
-vista (modelli e pose), uno per gli stili delle mappe: così più lavori in parallelo non si toccano. I
-giocatori automatici ragionano sulle proprietà dei mostri (vicino/lontano, segni a terra), non sul
-tipo. Per ogni pianeta, prima un commit di "contratto" (identificativi, nomi, stile, file delle
-mappe, suoni), poi i lavori in parallelo: regole e prove; modelli e stile; mappe; musiche ed effetti.
+### Prima: il registro dei pianeti (stesso gioco, verificato con `riferimento.sh` contro la 0.6.0)
 
-**Luna.** Gravità 0,4: salti alti (circa 2,5 m) e lunghi (fino a 8 m); i muri restano
-invalicabili, i crepacci (caselle `O`, disegnati come crateri profondi) si saltano. Mappe: Mare
-della Tranquillità (la vecchia sonda e la bandiera), I crateri (crepacci da saltare), Il lato
-nascosto (buio, cristalli luminosi), arena La tana del verme. Mostri: pulci lunari (sciame: saltano,
-passano i crepacci), talpa dei crateri (corridore: viaggia sottoterra e sbuca dove segna), sputasassi
-(lanciatore: sassi lenti ad arco alto), golem di regolite (grosso: pestone con un'onda ad anello da
-saltare). Boss: il verme dei crateri (esce dai crateri dell'arena, sputa sassi, si tuffa e riemerge
-sotto gli eroi; vulnerabile quando è fuori). Compiti: antenne aliene da abbattere, resistere,
-scortare il rover. Mini-boss: pulce regina, talpa gigante, golem antico.
+Quattro lavori in parallelo, ognuno sui suoi file, tutti con immagini, sonoro e partite identici:
+- **regole**: tabella dei mostri (parole per le mappe, pianeta, valori, funzioni), dei boss, dei
+  pianeti (gravità) e degli stili; i mostri, i mini-boss e il gladiatore della Terra in
+  `src/game/sim/worlds/terra.cpp`; i giocatori automatici ragionano sulle proprietà, non sul tipo;
+- **aspetto delle mappe**: uno stile è una riga di tabella con colori e funzioni; quelli della Terra
+  in `src/game/view/worlds/terra_look.cpp`;
+- **aspetto delle creature**: tabelle per mostri, boss e colpi; quelli della Terra in
+  `src/game/view/worlds/terra.cpp`;
+- **suoni, testi, caratteri**: suoni e musiche in `src/engine/sounds/<pianeta>.cpp`, testi in
+  `lang/<pianeta>.txt`, atlante dei caratteri che cresce a passi di 64 righe.
+Come si aggiunge un pianeta: `docs/pianeti/`.
+
+Per ogni pianeta, prima un commit di "contratto" (identificativi, nomi, righe di tabella vuote, file
+delle mappe, suoni e testi previsti), poi i lavori in parallelo a fette verticali: mostri e mini-boss
+(regole, aspetto, prove); boss (regole, aspetto, prove); stili e mappe; musiche, suoni e traduzioni.
+
+### Luna
+
+**Gravità 0,4** (8,8 m/s² invece di 22). Il salto parte con la stessa spinta: arriva a 2,9 m e dura
+1,6 s, cioè fino a 8 m in lungo. Muri, alberi, rocce e acqua restano invalicabili come sulla Terra;
+si saltano muretti, casse, crepacci, mostri e onde d'urto. Tutto quello che viene lanciato (bolle di
+lava, bombe, frecce, sassi) sale alla stessa altezza ma ci mette 1,6 volte il tempo: i segni a terra
+durano di più. In aria si comanda come a terra.
+
+**Crepacci** (caselle `O`, come il cenote): chi ci finisce sopra coi piedi a terra cade e perde una
+vita; in volo si passano. Le mappe hanno sempre una strada a piedi: i crepacci sono scorciatoie e
+rifugi (i mostri che camminano non li passano, le pulci sì).
+
+**Mostri** (parole per le mappe tra parentesi):
+- **pulce lunare** (`pulce`, `pulci`; lo sciame): piccola, avanza a balzi, passa crepacci e muretti.
+  A meno di 2,5 m si acquatta un attimo e salta addosso al bersaglio: fa male dove atterra, si
+  schiva spostandosi. Vita 16, danno 6.
+- **talpa dei crateri** (`talpa`, `talpe`; l'agguato): viaggia sottoterra (un cumulo di polvere che
+  corre, non si può colpire), segna il punto dove sbuca (cerchio di 1,1 m per 0,7 s) e salta fuori:
+  chi è nel cerchio prende 18 e viene lanciato in alto. Resta fuori 2,5 s (stordita all'inizio, poi
+  graffia chi ha accanto), poi si rituffa. Non passa sotto i crepacci. Vita 75.
+- **sputasassi** (`sputasassi`; il lanciatore): tozzo, quasi fermo (indietreggia piano se ci si
+  avvicina), da 7–10 m sputa tre sassi ad arco alto e lento, ognuno col suo segno (1 m di raggio).
+  Vita 60, danno 14 a sasso.
+- **golem di regolite** (`golem`; il grosso): lento, pesta a terra (0,8 s di preavviso, cerchio ai
+  piedi) e parte un'onda ad anello che si allarga fino a 5 m: fa 22 a chi è a terra quando passa, si
+  salta. Vita 300, danno 28 al contatto.
+
+**Mini-boss**: **pulce regina** (gran balzo con il cerchio dove atterra e l'onda; chiama le pulci),
+**talpa gigante** (sbuca con un cerchio più grande, scava di corsa lungo una corsia segnata; chiama
+le talpe), **golem antico** (due onde di fila, lancia un macigno a chi sta lontano; chiama gli
+sputasassi).
+
+**Boss: il verme dei crateri**, arena *La tana del verme* con le sue tane (caselle `V`: crepacci
+rotondi da cui esce). Ciclo: la tana trema e fuma (1 s), il verme esce (vulnerabile solo quando è
+fuori) e attacca: raffiche di sassi ad arco (3, 5, 7 secondo la fase), oppure si abbatte lungo una
+corsia segnata verso un eroe e resta a terra un momento (i colpi fanno di più). Poi si tuffa, insegue
+un eroe sottoterra (il cumulo che corre) ed erutta sotto di lui (cerchio di 2 m, 0,6 s), resta fuori
+due secondi e torna a una tana. A 2/3 e a 1/3 della vita ruggisce, chiama le pulci dalle tane, diventa
+più veloce e si scelgono le carte, come col gladiatore.
+
+**Mappe** (3 zone ciascuna, compito nella zona 2, mini-boss alla fine):
+1. *Mare della Tranquillità* (`luna1`, stile `tranquillita`): pianura grigia, la vecchia sonda e la
+   bandiera, pochi crepacci. Pulci e sputasassi, poi i primi golem. Compito: **abbattere le antenne
+   aliene**. Mini-boss: pulce regina.
+2. *I crateri* (`luna2`, stile `crateri`): crepacci e crateri dappertutto, passerelle di roccia.
+   Talpe, pulci, golem. Compito: **resistere 60 secondi**. Mini-boss: talpa gigante.
+3. *Il lato nascosto* (`luna3`, stile `lato_nascosto`): buio, cristalli che fanno luce. Tutti e
+   quattro i mostri. Compito: **scortare il rover**. Mini-boss: golem antico.
+4. *La tana del verme* (`luna_boss`, stile `tana`): una conca rotonda con sei tane.
+
+**Musiche**: una per mappa e quella del boss. **Sblocco**: la Luna si apre battendo il gladiatore
+(c'è già dalla 0.6). Mostri, numeri e mappe sono proposte: Andrea le corregge dopo averle giocate.
 
 ## Diario
 
