@@ -427,6 +427,12 @@ TEST_CASE("4) pulce lunare: si acquatta e segna dove atterra; chi resta li' pren
            "(i suoi salti: %d fotogrammi, %.2f m), mai ferma sopra un buco (%d), mai in un ostacolo (%d)", crossed, long_hop, (double)top, usual,
            (double)usual_top, over_hole, misplaced_n);
   EXPECT(k >= 0 && crossed > 0 && over_hole == 0 && long_hop > usual + 10 && top > usual_top + 0.2f && misplaced_n == 0, buf);
+  // One that comes out over the crevasse (as the worm's fleas come out of its dens) does not wait there.
+  const int k2 = spawn_at(MO_PULCE, c + v3(1.0f, 0.0f, 0.0f));
+  if (k2 >= 0) g.mo[k2].state_t = 20;                     // (its first pause, as monster_spawn gives it)
+  step_hits();
+  const bool off = k2 >= 0 && level_hole_at(&g.L, c.x + 1.0f, c.z) && g.mo[k2].state == luna::FLEA_HOP && g.mo[k2].windup > 0;
+  EXPECT(off, "una pulce che esce sopra il crepaccio salta via subito, senza fermarsi");
 }
 
 // --- 5) crater mole --------------------------------------------------------------------------------------

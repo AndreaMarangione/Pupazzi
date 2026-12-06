@@ -331,7 +331,7 @@ void flea_step(Game& g, Monster& m, int k, const FleaKind& fk) {
     m.fly = m.pos.y + fk.rest;
     move(g, m, 0.0f, 0.0f, 1.0f, false);
     if (m.target >= 0) face_to(m, g.pl[m.target].pos, 5.0f);
-    if (m.state_t > 0) {
+    if (m.state_t > 0 && perch_at(g, m.pos.x, m.pos.z) >= 0.0f) {   // (one that came out of a den hops off at once)
       --m.state_t;
       return;
     }
