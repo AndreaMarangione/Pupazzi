@@ -71,10 +71,11 @@ CARATTERI DELLA GRIGLIA
   O   cenote: ci si cade dentro e si perde una vita (saltandoci sopra no: e' l'atterraggio che
       conta); i mostri che camminano non ci entrano da soli, ma una spinta (bombe, colpi forti)
       ce li butta dentro; i colpi e gli scarabei ci passano sopra. Sulla Luna e' un crepaccio
-      (senz'acqua): stesse regole, le pulci ci passano sopra
-  V   tana del verme (arena della Luna): come l'acqua per chi cammina, da 1 a 12 caselle vicine
-      fanno una tana, al massimo 8 tane; come il cenote, ad almeno 3 caselle da cancelli e
-      partenze e non accanto alla capsula p
+      (senz'acqua): stesse regole, le pulci ci passano sopra, le talpe sottoterra no
+  V   tana del verme (solo nell'arena della Luna, boss: verme): come l'acqua per chi cammina,
+      nemmeno saltando; da 1 a 12 caselle vicine fanno una tana (meglio 5 a croce: .V. VVV .V.,
+      larga come il verme), al massimo 8 tane; come il cenote, ad almeno 3 caselle da cancelli
+      e partenze e non accanto alla capsula p
   T   trampolino (un tamburo): lancia lontano nella direzione in cui si va
   P   piattaforma rialzata      Q   piattaforma con un talismano sopra
   G   cancello tra due zone (dentro un muro, meglio largo 3-4 caselle)
@@ -113,6 +114,27 @@ COME SI VEDONO NEGLI STILI
   piramide a gradoni con le scalinate e il tempio in cima (5x5 e piu'), o un tempietto con le
   colonne; muraglia: una torre di guardia (con il padiglione da 3x3); colosseo: una statua sul
   piedistallo.
+  Sulla Luna, in tutti gli stili: regolite grigia con i crateri piccoli disegnati per terra;
+  # pareti di roccia a strati; O crepaccio, un taglio scuro con l'orlo di polvere chiara (i
+  gruppi di O quasi tondi, nei crateri, hanno anche l'orlo rialzato); o massi; t pinnacolo di
+  roccia; = crinale di regolite (in fila fa un argine, in cerchio l'orlo di un cratere);
+  c blocco di basalto; x X bidoni di rifornimento (la fascia verde con il talismano dentro);
+  * " piante aliene, con le punte che brillano; P cengia di roccia; T pedana a molla;
+  K antenna aliena; k il rover; G porta stagna tra due piloni con la luce; m una buca da cui
+  escono i mostri. Fuori: la pianura con i crateri; lontano, a sud, il cielo nero con le stelle
+  e la Terra (si vede dal menu di chi gioca).
+  tranquillita  regolite chiara; , pista di orme dei vecchi astronauti; c casse di strumenti
+               nella pellicola d'oro. Blocco di 3x3 e piu': la vecchia sonda sulle quattro zampe,
+               con le orme attorno; i massi o entro 4 caselle sono i suoi strumenti, e il piu' a
+               sud-est e' la bandiera. Blocco di 2x2: un masso enorme.
+  crateri      regolite piu' scura e scabra; , fondo liscio di un cratere (dentro un cerchio di
+               = sembra un cratere basso). Blocchi: massi enormi.
+  lato_nascosto  basalto scuro (non troppo: chi gioca e i mostri si vedono bene); o grappoli di
+               cristalli che fanno luce attorno; t guglie di cristallo; i crepacci hanno i
+               cristalli sull'orlo. Blocco di 3x3 e piu': il radiotelescopio; 2x2: un cristallo
+               gigante. Nel cielo niente Terra: da questa faccia della Luna non si vede mai.
+  tana         il fondo bruno del grande cratere; V le tane del verme, un buco nero con l'orlo di
+               terra smossa e le crepe attorno.
 
 REGOLE
   - La zona 1 e' quella con le partenze. Ogni cancello G porta alla zona successiva: le zone
@@ -121,6 +143,12 @@ REGOLE
   - Al massimo 48 colonne e 96 righe. Zone grandi piu' o meno come quelle di serie: 31 x 21
     caselle, cosi' una zona intera sta nella visuale piu' larga.
   - Il salto arriva a circa 1,1 m: blocchi (1 m) e piattaforme (0,8 m) si raggiungono, i muri no.
+    Sulla Luna la gravita' e' bassa: il salto arriva a quasi 3 m e dura 1,6 s, cioe' fino a 8 m
+    in lungo. I muri restano invalicabili, l'acqua e le tane V anche; i crepacci O larghi 2-4
+    caselle si saltano: sono scorciatoie e rifugi (chi cammina deve fare il giro, le pulci no).
+    Ma i mostri che camminano e i giocatori automatici non saltano: ogni crepaccio va lasciato
+    con una strada a piedi attorno, a terra (non sopra blocchi, casse o piattaforme), e lo
+    stesso per ogni casella su cui si cammina, i punti m, gli oggetti e il cancello d'uscita.
   - Niente fughe (il gioco rifiuta la mappa e dice dove sta l'errore):
       * sul bordo della griglia solo muri # (o spazi); tra la mappa e gli spazi sempre un muro,
         anche in diagonale;
@@ -153,8 +181,9 @@ REGOLE
         e l'acqua ad almeno 2 caselle: il carro sposta chi gli sta davanti;
       * "resisti" va solo in una zona che ha i suoi mostri (la riga "zona N: ..."); sulle righe
         "compito" e "miniboss" non va scritto altro (compito 2: abbatti, non: abbatti tutto);
-      * il mini-boss che cammina (scorpione, guerriero) e' grande quasi il doppio del mostro
-        normale: largo 1,6 m lo scorpione e 1,8 m il guerriero. Deve poter arrivare vicino a chi
+      * il mini-boss che cammina (scorpione, guerriero; sulla Luna talpa e golem) e' grande quasi
+        il doppio del mostro normale: largo 1,6 m lo scorpione e la talpa gigante, 1,8 m il
+        guerriero e il golem antico. Deve poter arrivare vicino a chi
         sta in qualunque punto dell'ultima zona, e il gioco lo controlla cosi': il mini-boss si
         muove su punti a mezzo metro l'uno dall'altro (sui bordi e al centro delle caselle), solo
         dove ci sta tutto intero senza toccare muri, alberi, massi, muretti, blocchi, casse,
@@ -168,6 +197,6 @@ REGOLE
             (la casella dietro una colonna, tra due muretti, sotto una piattaforma), non 2;
           - niente stanze o angoli con l'ingresso largo 1 casella.
         Se non va il gioco rifiuta la mappa e dice la prima casella a cui non arriva e quante
-        sono in tutto. Lo scarabeo vola: per lui nessun controllo;
+        sono in tutto. Lo scarabeo e la pulce regina volano: per loro nessun controllo;
       * il mini-boss esce dal punto m piu' lontano dai giocatori tra quelli a cui arriva (mai a
         meno di 3 m da un eroe: se nessun punto m va bene, dal posto piu' lontano da loro).

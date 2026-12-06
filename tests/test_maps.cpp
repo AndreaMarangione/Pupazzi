@@ -12,10 +12,16 @@
 //   3) targeted cases: jumps from platforms and blocks against the zone walls, against closed
 //      gates, towards water; the cenote (falling in, jumping over it, monsters pushed in, whoever
 //      comes back does not reappear on the pit); crates that come back on whoever stands there.
+//   5) (0.7) the maps of the Moon: every zone walkable at ground level (the way the monsters and the
+//      bots go), every crevasse with a way round it on foot and worth jumping, dens only in the
+//      arena and all around it, the giants with room to spare, what the design of each map relies
+//      on (the antennas apart, the mesa with its two walkways, the free side of the rover's track,
+//      the probe and the telescope), the triangles of the static geometry.
 // Random numbers from a hash function of the test: never the game's generator.
 //   make build/native/test_maps && ./build/native/test_maps [FRAMES_PER_ZONE [SEED]]
 #include "game/sim/game_int.h"
 #include "game/sim/maps.h"
+#include "game/view/level_mesh.h"
 #include "platform/plat.h"
 #include "game/save.h"
 #include <stdio.h>
@@ -646,6 +652,369 @@ TEST_CASE("3) casi mirati") {
     snprintf(buf, sizeof(buf), "%s: salti verso l'acqua dalle rive (%d casi)%s%s", maps_name(m), tried, bad ? ": " : "", why);
     EXPECT(bad == 0, buf);
   }
+}
+
+// --- 5) the maps of the Moon -----------------------------------------------------------------------
+
+// A cell where whoever walks stands at ground level: no wall, rock, crevasse, den, water, nor a block,
+// a crate, a platform or a low wall to climb (the grid of the monsters' paths and of the bots).
+static bool ground_free(const Level* L, int cx, int cz) {
+  return cx >= 0 && cz >= 0 && cx < L->W && cz < L->H && !level_blocks(L, cx, cz, 0.0f, PL_STEP, BODY_WALK | BODY_PIT);
+}
+
+// Walking distances (cells, 4 neighbours) at ground level inside zone z from (sx, sz); -1 where it
+// does not get.
+static int g_walk[LV_MAX_H][LV_MAX_W];
+static void walk_from(const Level* L, int z, int sx, int sz) {
+  static int16_t q[LV_MAX_W * LV_MAX_H][2];
+  for (int y = 0; y < L->H; ++y)
+    for (int x = 0; x < L->W; ++x) g_walk[y][x] = -1;
+  if (!ground_free(L, sx, sz)) return;
+  int qn = 0, qh = 0;
+  g_walk[sz][sx] = 0;
+  q[qn][0] = (int16_t)sx;
+  q[qn][1] = (int16_t)sz;
+  qn++;
+  while (qh < qn) {
+    const int x = q[qh][0], y = q[qh][1];
+    qh++;
+    static const int D[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+    for (int d = 0; d < 4; ++d) {
+      const int nx = x + D[d][0], ny = y + D[d][1];
+      if (!ground_free(L, nx, ny) || L->zone[ny][nx] != z || g_walk[ny][nx] >= 0) continue;
+      g_walk[ny][nx] = g_walk[y][x] + 1;
+      q[qn][0] = (int16_t)nx;
+      q[qn][1] = (int16_t)ny;
+      qn++;
+    }
+  }
+}
+
+static bool near_walked(const Level* L, int cx, int cz) {   // a cell next to one reached on foot
+  static const int D[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+  for (int d = 0; d < 4; ++d) {
+    const int x = cx + D[d][0], z = cz + D[d][1];
+    if (x >= 0 && z >= 0 && x < L->W && z < L->H && g_walk[z][x] >= 0) return true;
+  }
+  return false;
+}
+
+// On a platform: one of its cells is next to the ground reached on foot (one jumps up from there).
+static bool plat_reached(const Level* L, int cx, int cz) {
+  static uint8_t seen[LV_MAX_H][LV_MAX_W];
+  static int16_t q[LV_MAX_W * LV_MAX_H][2];
+  memset(seen, 0, sizeof(seen));
+  int qn = 0, qh = 0;
+  seen[cz][cx] = 1;
+  q[qn][0] = (int16_t)cx;
+  q[qn][1] = (int16_t)cz;
+  qn++;
+  while (qh < qn) {
+    const int x = q[qh][0], y = q[qh][1];
+    qh++;
+    if (near_walked(L, x, y)) return true;
+    static const int D[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+    for (int d = 0; d < 4; ++d) {
+      const int nx = x + D[d][0], ny = y + D[d][1];
+      if (nx < 0 || ny < 0 || nx >= L->W || ny >= L->H || seen[ny][nx] || L->cell[ny][nx] != C_PLATFORM) continue;
+      seen[ny][nx] = 1;
+      q[qn][0] = (int16_t)nx;
+      q[qn][1] = (int16_t)ny;
+      qn++;
+    }
+  }
+  return false;
+}
+
+// Groups of cells of type t that touch by a side: the group of each cell (-1: none), how many.
+static int g_grp[LV_MAX_H][LV_MAX_W];
+static int groups_of(const Level* L, int t) {
+  static int16_t q[LV_MAX_W * LV_MAX_H][2];
+  for (int y = 0; y < L->H; ++y)
+    for (int x = 0; x < L->W; ++x) g_grp[y][x] = -1;
+  int n = 0;
+  for (int cz = 0; cz < L->H; ++cz)
+    for (int cx = 0; cx < L->W; ++cx) {
+      if (L->cell[cz][cx] != t || g_grp[cz][cx] >= 0) continue;
+      int qn = 0, qh = 0;
+      g_grp[cz][cx] = n;
+      q[qn][0] = (int16_t)cx;
+      q[qn][1] = (int16_t)cz;
+      qn++;
+      while (qh < qn) {
+        const int x = q[qh][0], y = q[qh][1];
+        qh++;
+        static const int D[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+        for (int d = 0; d < 4; ++d) {
+          const int nx = x + D[d][0], ny = y + D[d][1];
+          if (nx < 0 || ny < 0 || nx >= L->W || ny >= L->H || L->cell[ny][nx] != t || g_grp[ny][nx] >= 0) continue;
+          g_grp[ny][nx] = n;
+          q[qn][0] = (int16_t)nx;
+          q[qn][1] = (int16_t)ny;
+          qn++;
+        }
+      }
+      n++;
+    }
+  return n;
+}
+
+// The free-standing wall blocks of at least w x w cells (the set pieces of the styles: the probe, the
+// telescope): how many, and the first one's rectangle.
+static int big_blocks(const Level* L, int w, int* bx, int* bz, int* bw, int* bh) {
+  int n = 0;
+  for (int cz = 1; cz + w < L->H; ++cz)
+    for (int cx = 1; cx + w < L->W; ++cx) {
+      bool full = true;
+      for (int y = cz; y < cz + w && full; ++y)
+        for (int x = cx; x < cx + w && full; ++x) full = L->cell[y][x] == C_WALL;
+      if (!full || L->cell[cz - 1][cx] == C_WALL || L->cell[cz][cx - 1] == C_WALL) continue;   // its north-west corner only
+      int ww = w, hh = w;
+      while (cx + ww < L->W && L->cell[cz][cx + ww] == C_WALL) ww++;
+      while (cz + hh < L->H && L->cell[cz + hh][cx] == C_WALL) hh++;
+      bool apart = true;                       // no other wall around it
+      for (int y = cz - 1; y <= cz + hh && apart; ++y)
+        for (int x = cx - 1; x <= cx + ww && apart; ++x)
+          if (y < cz || y >= cz + hh || x < cx || x >= cx + ww) apart = L->cell[y][x] != C_WALL;
+      if (!apart) continue;
+      if (n == 0) { *bx = cx; *bz = cz; *bw = ww; *bh = hh; }
+      n++;
+    }
+  return n;
+}
+
+TEST_CASE("5) le mappe della Luna: a piedi, crepacci, tane, giganti, compiti, triangoli") {
+  char buf[600];
+  int moon = 0;
+  for (int i = 0; i < MAP_TEXT_COUNT; ++i) {
+    char err[200];
+    Level& L = g_lv;
+    if (!level_parse(&L, MAP_TEXTS[i].text, err, sizeof(err)) || L.world != WORLD_LUNA) continue;
+    moon++;
+    const char* id = MAP_TEXTS[i].id;
+    const bool arena = L.boss != BOSS_NONE;
+    // Dry: no water on the Moon (the pits are crevasses), and dens only in the arena of the worm.
+    int water = 0;
+    for (int cz = 0; cz < L.H; ++cz)
+      for (int cx = 0; cx < L.W; ++cx) water += L.cell[cz][cx] == C_WATER;
+    snprintf(buf, sizeof(buf), "%s: niente acqua (%d caselle), tane V %d (%s)", id, water, L.ndens, arena ? "arena: 6" : "solo nell'arena");
+    EXPECT(water == 0 && (arena ? L.ndens == 6 : L.ndens == 0), buf);
+    // Every zone at ground level: all its free ground in one piece reached from where the players come
+    // in, with the exit gate, the spawn points, the items and the capsule; at least five spawn points,
+    // on both halves of the zone and away from the players' entrance.
+    for (int z = 0; z < L.nzones; ++z) {
+      const ZoneDef& zd = L.zones[z];
+      int sx, sz;
+      level_cell(&L, zd.start[0].x, zd.start[0].z, &sx, &sz);
+      walk_from(&L, z, sx, sz);
+      int ground = 0, cut = 0, fx = -1, fz = -1;
+      for (int cz = 0; cz < L.H; ++cz)
+        for (int cx = 0; cx < L.W; ++cx) {
+          if (L.zone[cz][cx] != z || !ground_free(&L, cx, cz)) continue;
+          ground++;
+          if (g_walk[cz][cx] < 0) { if (!cut) { fx = cx; fz = cz; } cut++; }
+        }
+      bool gate = zd.exit_gate < 0;
+      if (zd.exit_gate >= 0) {
+        const Gate& gt = L.gates[zd.exit_gate];
+        for (int y = gt.z0; y <= gt.z1; ++y)
+          for (int x = gt.x0; x <= gt.x1; ++x) gate |= near_walked(&L, x, y);
+      }
+      int spawn_ok = 0, west = 0, east = 0, near_start = 0;
+      const float mid = 0.5f * (zd.wx0 + zd.wx1);
+      for (int k = 0; k < zd.nspawn; ++k) {
+        const int x = zd.spawn[k][0], y = zd.spawn[k][1];
+        spawn_ok += g_walk[y][x] >= 0;
+        const Vec3 c = cell_center(&L, x, y);
+        (c.x < mid ? west : east)++;
+        for (int p = 0; p < 4; ++p) near_start += dist2d(c, zd.start[p]) < 6.0f;
+      }
+      int items_ok = 0, items = 0;
+      for (int it = 0; it < L.nitems; ++it) {
+        const MapItem& mi = L.items[it];
+        if (mi.zone != z) continue;
+        items++;
+        items_ok += g_walk[mi.cz][mi.cx] >= 0 || near_walked(&L, mi.cx, mi.cz) || (L.cell[mi.cz][mi.cx] == C_PLATFORM && plat_reached(&L, mi.cx, mi.cz));
+      }
+      bool capsule = true;
+      if (L.capsule_dyn >= 0 && L.dyn[L.capsule_dyn].zone == z) capsule = near_walked(&L, L.dyn[L.capsule_dyn].cx, L.dyn[L.capsule_dyn].cz);
+      snprintf(buf, sizeof(buf), "%s, zona %d: %d caselle a terra tutte raggiunte a piedi (staccate %d, la prima %d,%d), cancello d'uscita %s, "
+               "%d punti m raggiunti su %d (ovest %d, est %d, vicini all'entrata %d), oggetti %d su %d, capsula %s", id, z + 1, ground, cut, fx, fz,
+               gate ? "si" : "NO", spawn_ok, zd.nspawn, west, east, near_start, items_ok, items, capsule ? "si" : "NO");
+      EXPECT(cut == 0 && gate && spawn_ok == zd.nspawn && zd.nspawn >= 5 && west > 0 && east > 0 && near_start == 0 && items_ok == items && capsule &&
+                 (arena || zd.nwaves >= 2),
+             buf);
+    }
+    // Crevasses: walking round each one never leaves its zone (every cell on its lip is reached on foot)
+    // and each one is worth a jump: from a cell of its lip one of the other side within 5 m is at least
+    // 4 m further on foot.
+    const int ng = groups_of(&L, C_PIT);
+    int round_ok = 0, worth = 0;
+    char why[200] = "";
+    for (int gi = 0; gi < ng; ++gi) {
+      int rim[256][2], nr = 0, zone = -1;
+      for (int cz = 0; cz < L.H; ++cz)
+        for (int cx = 0; cx < L.W; ++cx) {
+          if (g_grp[cz][cx] != gi) continue;
+          zone = L.zone[cz][cx];
+          static const int D[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+          for (int d = 0; d < 4; ++d) {
+            const int x = cx + D[d][0], y = cz + D[d][1];
+            if (!ground_free(&L, x, y) || nr >= 256) continue;
+            bool dup = false;
+            for (int r = 0; r < nr; ++r) dup |= rim[r][0] == x && rim[r][1] == y;
+            if (!dup) { rim[nr][0] = x; rim[nr][1] = y; nr++; }
+          }
+        }
+      if (nr == 0) {
+        if (!why[0]) snprintf(why, sizeof(why), ": un crepaccio senza orlo a terra");
+        continue;
+      }
+      walk_from(&L, zone, rim[0][0], rim[0][1]);
+      bool all = true;
+      for (int r = 0; r < nr; ++r) all &= g_walk[rim[r][1]][rim[r][0]] >= 0;
+      round_ok += all;
+      bool w = false;
+      for (int a = 0; a < nr && !w; ++a) {
+        walk_from(&L, zone, rim[a][0], rim[a][1]);
+        for (int b = 0; b < nr && !w; ++b) {
+          const float dx = (float)(rim[b][0] - rim[a][0]), dz = (float)(rim[b][1] - rim[a][1]), d = sqrtf(dx * dx + dz * dz);
+          w = d <= 5.0f && (float)g_walk[rim[b][1]][rim[b][0]] >= d + 4.0f;
+        }
+      }
+      worth += w;
+      if ((!all || !w) && !why[0]) snprintf(why, sizeof(why), ": il crepaccio della casella %d,%d %s", rim[0][0], rim[0][1], all ? "non vale un salto" : "non si gira");
+    }
+    snprintf(buf, sizeof(buf), "%s: %d crepacci, %d si girano a piedi, %d valgono un salto%s", id, ng, round_ok, worth, why);
+    EXPECT(round_ok == ng && worth == ng && (arena || ng >= 3), buf);
+    // The giant of the last zone: the loader's check redone with 5 cm more of radius (room to spare).
+    if (L.miniboss >= 0 && !MONS[L.miniboss].flying) {
+      static uint8_t fit[LV_MAX_W * 2 * LV_MAX_H * 2];
+      static uint16_t queue[LV_MAX_W * 2 * LV_MAX_H * 2];
+      const int zone = L.nzones - 1;
+      const float r = level_miniboss_r(L.miniboss) + 0.05f;
+      level_fit_grid(&L, zone, r, FIT_EDGE, fit);
+      level_fit_part(&L, fit, -1, queue);
+      int bad = 0, cells = 0;
+      for (int cz = 0; cz < L.H; ++cz)
+        for (int cx = 0; cx < L.W; ++cx) {
+          if (L.zone[cz][cx] != zone || level_blocks(&L, cx, cz, 0.0f, LV_WALK_STEP, BODY_WALK | BODY_PIT)) continue;
+          cells++;
+          const Vec3 c = cell_center(&L, cx, cz);
+          bad += !level_fit_near(&L, fit, FIT_EDGE, c.x, c.z, MINIBOSS_REACH);
+        }
+      snprintf(buf, sizeof(buf), "%s: il mini-boss largo %.2f m (5 cm di raggio in piu') arriva vicino a %d caselle su %d dell'ultima zona", id,
+               (double)(2.0f * r), cells - bad, cells);
+      EXPECT(bad == 0 && cells > 400, buf);
+    }
+    // The arena: six dens all around the middle (never more than 100 degrees between two of them), each
+    // with free ground all around it (room to dodge), none near the heroes' start.
+    if (arena) {
+      const ZoneDef& zd = L.zones[0];
+      const float cx0 = 0.5f * (zd.wx0 + zd.wx1), cz0 = 0.5f * (zd.wz0 + zd.wz1);
+      float ang[LV_MAX_DENS];
+      for (int d = 0; d < L.ndens; ++d) ang[d] = d_atan2(L.dens[d].c.z - cz0, L.dens[d].c.x - cx0);
+      for (int a = 0; a < L.ndens; ++a)
+        for (int b = a + 1; b < L.ndens; ++b)
+          if (ang[b] < ang[a]) { const float t = ang[a]; ang[a] = ang[b]; ang[b] = t; }
+      float gap = 0.0f;
+      for (int d = 0; d < L.ndens; ++d) gap = fmaxf(gap, d + 1 < L.ndens ? ang[d + 1] - ang[d] : ang[0] + D_TWO_PI - ang[d]);
+      int ringed = 0, far = 0;
+      for (int d = 0; d < L.ndens; ++d) {
+        bool ring = true;
+        for (int cz = 0; cz < L.H; ++cz)
+          for (int cx = 0; cx < L.W; ++cx) {
+            if (L.cell[cz][cx] != C_DEN) continue;
+            const Vec3 c = cell_center(&L, cx, cz);
+            if (dist2d(c, L.dens[d].c) > 1.6f) continue;
+            for (int k = 0; k < 9; ++k) {
+              const int x = cx + k % 3 - 1, y = cz + k / 3 - 1;
+              if (L.cell[y][x] != C_DEN) ring &= ground_free(&L, x, y) && L.cell[y][x] != C_BREAK;
+            }
+          }
+        ringed += ring;
+        float nearest = 1e9f;
+        for (int p = 0; p < 4; ++p) nearest = fminf(nearest, dist2d(L.dens[d].c, zd.start[p]));
+        far += nearest > 5.0f;
+      }
+      snprintf(buf, sizeof(buf), "%s: %d tane tutto attorno al centro (al massimo %.0f gradi tra due), libere attorno %d, lontane dalla partenza %d", id,
+               L.ndens, (double)(gap * 180.0f / D_PI), ringed, far);
+      EXPECT(L.ndens == 6 && gap <= 100.0f * D_PI / 180.0f && ringed == L.ndens && far == L.ndens, buf);
+    } else {
+      // What the design of each map relies on: the task of zone 2.
+      const ZoneDef& zd = L.zones[1];
+      if (zd.task == TASK_ABBATTI) {   // antennas far apart: the team must move
+        float closest = 1e9f;
+        for (int a = 0; a < zd.ntargets; ++a)
+          for (int b = a + 1; b < zd.ntargets; ++b)
+            closest = fminf(closest, dist2d(cell_center(&L, L.dyn[zd.target[a]].cx, L.dyn[zd.target[a]].cz),
+                                            cell_center(&L, L.dyn[zd.target[b]].cx, L.dyn[zd.target[b]].cz)));
+        snprintf(buf, sizeof(buf), "%s: %d antenne, le due piu' vicine a %.1f m (almeno 12)", id, zd.ntargets, (double)closest);
+        EXPECT(zd.ntargets == 3 && closest >= 12.0f, buf);
+      }
+      if (zd.task == TASK_RESISTI) {   // the mesa: one walks up to it only from its walkways (2 to 6 cells)
+        const int np = groups_of(&L, C_PLATFORM);
+        int best = -1, bn = 0;
+        for (int gi = 0; gi < np; ++gi) {
+          int n = 0;
+          for (int cz = zd.z0; cz <= zd.z1; ++cz)
+            for (int cx = zd.x0; cx <= zd.x1; ++cx) n += g_grp[cz][cx] == gi;
+          if (n > bn) { bn = n; best = gi; }
+        }
+        int approach = 0, pits = 0;
+        for (int cz = zd.z0; cz <= zd.z1; ++cz)
+          for (int cx = zd.x0; cx <= zd.x1; ++cx) {
+            if (g_grp[cz][cx] == best || L.zone[cz][cx] != 1) continue;
+            bool touch = false;
+            static const int D[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+            for (int d = 0; d < 4; ++d) touch |= g_grp[cz + D[d][1]][cx + D[d][0]] == best;
+            if (!touch) continue;
+            approach += ground_free(&L, cx, cz);
+            pits += L.cell[cz][cx] == C_PIT;
+          }
+        snprintf(buf, sizeof(buf), "%s: la mesa (%d caselle) si raggiunge a piedi da %d caselle, il resto del bordo sul crepaccio (%d)", id, bn, approach, pits);
+        EXPECT(bn >= 16 && approach >= 2 && approach <= 6 && pits > 2 * approach, buf);
+      }
+      if (zd.task == TASK_SCORTA) {    // beside the rover's track there is always room to walk
+        int free_side = 0;
+        for (int k = 0; k < zd.ntrack; ++k) {
+          const int x = zd.track[k][0], z = zd.track[k][1];
+          const int k1 = k + 1 < zd.ntrack ? k + 1 : k - 1;
+          const int dx = zd.track[k1][0] - x, dz = zd.track[k1][1] - z;
+          const bool a = ground_free(&L, x - dz, z + dx), b = ground_free(&L, x + dz, z - dx);
+          free_side += a || b;
+        }
+        int bx = 0, bz = 0, bw = 0, bh = 0;
+        const int nb = big_blocks(&L, 3, &bx, &bz, &bw, &bh);
+        const int ex = zd.track[zd.ntrack - 1][0], ez = zd.track[zd.ntrack - 1][1];
+        const int gx = ex < bx ? bx - ex : (ex >= bx + bw ? ex - (bx + bw - 1) : 0), gz = ez < bz ? bz - ez : (ez >= bz + bh ? ez - (bz + bh - 1) : 0);
+        snprintf(buf, sizeof(buf), "%s: accanto al tracciato del rover c'e' posto in %d caselle su %d; l'osservatorio (%d blocchi 3x3) a %d caselle dalla fine",
+                 id, free_side, zd.ntrack, nb, gx > gz ? gx : gz);
+        EXPECT(free_side == zd.ntrack && nb == 1 && (gx > gz ? gx : gz) <= 4, buf);
+      }
+      if (L.style == STYLE_TRANQUILLITA) {   // the old probe with its flag and its instruments
+        int bx = 0, bz = 0, bw = 0, bh = 0;
+        const int nb = big_blocks(&L, 3, &bx, &bz, &bw, &bh);
+        int rocks = 0;
+        for (int cz = bz - 4; cz < bz + bh + 4; ++cz)
+          for (int cx = bx - 4; cx < bx + bw + 4; ++cx) rocks += cz >= 0 && cx >= 0 && cz < L.H && cx < L.W && L.cell[cz][cx] == C_ROCK;
+        snprintf(buf, sizeof(buf), "%s: la vecchia sonda (%d blocchi 3x3) con la bandiera e gli strumenti (%d massi entro 4 caselle)", id, nb, rocks);
+        EXPECT(nb == 1 && rocks >= 2, buf);
+      }
+    }
+    // Static geometry of the map in its style: within the budget (docs/LAVORARE.md).
+    LevelMeshes* lm = (LevelMeshes*)calloc(1, sizeof(LevelMeshes));
+    level_build_mesh(L, lm);
+    long tris = 0, far_tris = 0;
+    for (int c = 0; c < lm->nchunks; ++c) tris += lm->chunk[c].nt;
+    for (int c = 0; c < lm->nscenery; ++c) far_tris += lm->scenery[c].nt;
+    level_meshes_free(lm);
+    free(lm);
+    snprintf(buf, sizeof(buf), "%s: geometria fissa %ld triangoli (tra 18.000 e 27.000), paesaggio lontano %ld, vertici persi %d", id, tris, far_tris,
+             mesh_overflow_count());
+    EXPECT(tris >= 18000 && tris <= 27000 && far_tris <= 20000 && mesh_overflow_count() == 0, buf);
+  }
+  EXPECT(moon == 4, "quattro mappe della Luna");
 }
 
 // --- hand-made test maps (PUPAZZI_MAPS directory: they replace terra1) -----------------------------
