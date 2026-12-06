@@ -18,16 +18,18 @@
 //   a drone held on the tonic.
 // - Output: music + sound effects, DC-blocking filter (20 Hz), limiter with one block of lookahead
 //   and threshold at -1 dBFS: full scale is never reached.
+// - Content (0.7): this file is the engine; the sound effects, the instruments, the tunes and the
+//   calibration of the sounds are in the content files src/engine/sounds/*.cpp (common, then one per
+//   planet), through audio_int.h.
 // Work is done in blocks of 64 samples: envelopes, pitches and filters are computed at each block
 // and interpolated inside the block; oscillator phases are in closed form (no sample-by-sample
 // dependency chains). No allocated memory, no 64-bit integers, only floats.
-#include "engine/audio.h"
+#include "engine/audio_int.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
 
 #define BLK 64            // samples per block
-#define MAXL 10           // layers per sound
 #define NSFXV 32          // sound effect voices: at most VLIMIT audible, the others finish fading out
 #define VLIMIT 24
 #define NPLAYER 2         // tune players
@@ -36,46 +38,14 @@
 #define MAXBARS 64
 #define MAXSTEPS (MAXBARS * 16)
 #define MAXCH 256
-#define ND 7              // drum instruments
 #define LIM_THR 0.891f    // limiter threshold (-1 dBFS)
 #define RNG_SEED 0x9E3779B9u
 
-enum { W_SINE, W_TRI, W_PULSE, W_SAW, W_NOISE, W_SNOISE, W_FM, W_CRACK, W_GRAIN };
-enum { F_NONE, F_LP, F_BP, F_HP };
-enum { P_LOG, P_OUT, P_IN, P_FAST };   // curves: linear in octaves, fast then slow, slow then fast, very fast
-// LF_REL: pitch in multiples of the note (instruments); LF_CENV: the cutoff follows the envelope ("wah");
-// LF_VIBENV: the vibrato drops with the envelope; LF_ONESHOT: the layer ignores the gate, ends by itself.
-enum { LF_REL = 1, LF_CENV = 2, LF_VIBENV = 4, LF_ONESHOT = 8 };
-// SF_LOOP: voice that stays on as long as requests keep coming; SF_STEP: close repetitions step up in pitch.
-enum { SF_LOOP = 1, SF_STEP = 2 };
 enum { ST_RUN, ST_REL, ST_DONE };
-enum { PR_LOW, PR_MID, PR_HIGH, PR_TOP };
-enum { I_LEAD, I_LEAD_SOFT, I_LEAD_BOSS, I_HARM, I_BASS, I_BASS_BOSS, I_STAB, I_PAD, I_ARP,
-       I_KICK, I_SNARE, I_HAT, I_OHAT, I_CRASH, I_TOM, I_CLAP,
-       // 0.5, Earth. Egypt: lute, reed flute, zither, drone, goblet drum (low stroke, rim stroke,
-       // light stroke), tambourine with jingles, finger cymbals, frame drum
-       I_OUD, I_OUD_BASS, I_NEY, I_QANUN, I_DRONE, I_DOUM, I_TEK, I_KA, I_RIQ, I_ZILLS, I_BENDIR,
-       // wooden rim stroke (title and Muraglia; in 0.5 it belonged to the big drum of the Andes)
-       I_BOMBO_RIM,
-       // 0.5.1, Chichen Itza (in place of the Andes): terracotta ocarina, marimba (melody, arpeggios and chords), low
-       // marimba, deep drum, turtle shell, rattle, conch, rain stick, slit drum (the tunkul: two wooden tongues),
-       // handclaps with the echo of the Castillo staircase
-       I_OCARINA, I_MARIMBA, I_MARIMBA_BASS, I_HUEHUETL, I_TURTLE, I_SONAJA, I_CONCH, I_RAINSTICK, I_TUNKUL, I_CLAP_ECO,
-       // China: flute, two-string fiddle, zither, wood blocks, small and big gong, cymbals, drum
-       I_DIZI, I_ERHU, I_GUZHENG, I_BLOCK, I_GONG, I_GONG_BIG, I_BO, I_TANGGU,
-       // Rome: horn, low horns, tuba, staccato strings, choir, war drum, snare drum, timpani, anvil, cymbal
-       I_BUCCINA, I_HORN, I_TUBA, I_STRINGS, I_CHOIR, I_WARDRUM, I_SNARE_MIL, I_TIMPANI, I_ANVIL, I_CYMBAL,
-       // title and victory: bell, soft pad, glass arpeggio, soft bass
-       I_BELL, I_WARM, I_GLASS, I_BASS_SOFT,
-       NINST };
-enum { DK_KICK, DK_SNARE, DK_HAT, DK_OHAT, DK_CRASH, DK_TOM, DK_CLAP };
-enum { T_LEAD, T_HARM, T_BASS, T_CHORD, T_PAD, T_ARP, NTRACK };
 // voices of a player: V_DRUM.. 7 drum voices, then the second melody instrument and the alternate voices
 // of chords and arpeggio (TrackCfg.ring: the old note fades out while the new one starts)
 enum { V_LEAD = 0, V_HARM, V_BASS, V_ARP, V_CHORD, V_PAD, V_DRUM, V_LEAD2 = V_DRUM + ND, V_CHORD2, V_ARP2 };
 static_assert(V_ARP2 < NPV, "troppe voci per un lettore");
-// modes: major, mixolydian, minor, hijaz (phrygian with the major third), dorian, harmonic minor, phrygian
-enum { M_MAJ, M_MIX, M_MIN, M_HIJAZ, M_DOR, M_HMIN, M_PHR, NMODES };
 // melody ornaments, in front of the note in the text: _ legato (glides from the previous note), / scoop
 // from below, ^ grace note (the note above for an instant), ~ trill, ! accent, ' soft
 enum { O_SLIDE = 1, O_SCOOP = 2, O_GRACE = 4, O_TRILL = 8, O_ACC = 16, O_SOFT = 32 };
@@ -133,49 +103,6 @@ static inline float blep(float t, float dt, float idt) {
 static inline float midi_hz(int m) { return 440.0f * fexp2((float)(m - 69) * (1.0f / 12.0f)); }
 static inline float vcurve(int v) { const float x = (float)v * 0.1f; return x * x; }   // volume 0..10 -> gain
 
-// --- sound definitions ---------------------------------------------------------------------------
-
-struct LDef {
-  uint8_t wave, filt, pc, cc, dc, fl;   // waveform, filter, pitch and cutoff curves, decay curve (1-4), LF_* options
-  float t0, a, h, d, s, r;              // start; attack, hold, decay (s); sustain level (0 = ends by itself); release
-  float f0, f1, pt;                     // pitch from f0 to f1 (Hz, or multiples of the note with LF_REL) in pt s (0 = whole duration)
-  float c0, c1, ct, q, kt;              // cutoff from c0 to c1 in ct s (LF_CENV: c0 at envelope 0, c1 at 1); resonance; key tracking
-  float pw, m0, m1;                     // pulse width / FM ratio / grains per second; FM index (or grain duration)
-  float vr, vd, vdel;                   // vibrato: rate, depth (semitones), delay
-  float g;                              // gain
-  float len, ia, idd, ir, ipt, ict, lf, lc, k, gdec, gatk;   // derived (finish)
-  LDef& at(float t) { t0 = t; return *this; }
-  LDef& env(float a_, float h_, float d_, int k_ = 2) { a = a_; h = h_; d = d_; dc = (uint8_t)k_; return *this; }
-  LDef& sus(float s_, float r_) { s = s_; r = r_; return *this; }
-  LDef& hz(float x) { f0 = f1 = x; return *this; }
-  LDef& hz(float x, float y, float t = 0.0f, int sh = P_LOG) { f0 = x; f1 = y; pt = t; pc = (uint8_t)sh; return *this; }
-  LDef& filter(int ty, float x, float y, float q_, float t) { filt = (uint8_t)ty; c0 = x; c1 = y; q = q_; ct = t; return *this; }
-  LDef& lp(float x, float y, float q_ = 0.707f, float t = 0.0f) { return filter(F_LP, x, y, q_, t); }
-  LDef& bp(float x, float y, float q_ = 1.0f, float t = 0.0f) { return filter(F_BP, x, y, q_, t); }
-  LDef& hp(float x, float y, float q_ = 0.707f, float t = 0.0f) { return filter(F_HP, x, y, q_, t); }
-  LDef& ccurve(int sh) { cc = (uint8_t)sh; return *this; }
-  LDef& fm(float ratio, float i0, float i1) { pw = ratio; m0 = i0; m1 = i1; return *this; }
-  LDef& width(float w) { pw = w; return *this; }
-  LDef& grain(float per_s, float dur) { pw = per_s; m0 = dur; return *this; }
-  LDef& vib(float rate, float depth, float delay = 0.0f) { vr = rate; vd = depth; vdel = delay; return *this; }
-  LDef& key(float x) { kt = x; return *this; }
-  LDef& gain(float x) { g = x; return *this; }
-  LDef& opt(int f) { fl = (uint8_t)(fl | f); return *this; }
-};
-
-struct SDef {
-  const char* name;
-  uint8_t nl, prio, maxi, flags;
-  float peak_db;          // target peak per channel, centered, with sound effects at 8 and vol = 1
-  float norm;             // gain that achieves it (audio_init)
-  float jitter;           // random pitch variation at each request (fraction)
-  float merge;            // s: requests closer than this merge into one voice
-  float keep;             // SF_LOOP: s of silence after the last request before the release
-  float duck;             // the music drops to this factor while the sound is on
-  float step[3];          // SF_STEP: pitch of the first, second and third close repetition
-  LDef L[MAXL];
-};
-
 // --- state --------------------------------------------------------------------------------------
 
 struct LRun {
@@ -210,13 +137,6 @@ struct Voice {
 struct Chord { int8_t root, bass, n, third, fifth, sev; int8_t iv[4]; char name[8]; };
 struct Pat { char c[16]; uint8_t len[16]; };
 struct DPat { uint8_t v[16][ND]; };
-// lo: lowest note of the track; for the second voice the interval in semitones below the melody when the
-// scheme says 'x' (0 = harmonized). strum: s between the notes of a strummed chord. glide: s in which a
-// legato note glides from the previous note (and the scoop from below). ring: chords and arpeggio on two
-// voices that take turns, the old note fades out in its release (always so with strum). pedal: the pad is
-// a drone on the tonic and the fifth of the tune, held under the chords.
-struct TrackCfg { uint8_t inst; float vol, pan, send, gate; int lo; float strum, glide; uint8_t ring, pedal; };
-
 struct Song {
   const char* name;
   float bpm, swing, gain, dly_fb, dly_mix;
@@ -236,24 +156,6 @@ struct Song {
   int8_t hiv[MAXBARS];           // per bar: second voice (HV_OFF, HV_HARM or semitones below the melody)
   uint8_t larr[MAXBARS];         // per bar: 1 = the melody is played by the second instrument
   uint8_t darr[MAXBARS];
-};
-
-struct SongSrc {
-  const char* name;
-  float bpm, swing, gain, dly_fb, dly_mix;
-  int loop, key, mode;
-  const char* chords;
-  const char* lead;
-  const char* pat[4][6];
-  const char* arr[4];
-  const char* harm;
-  const char* larr;
-  const char* drum[8][ND];
-  const char* darr;
-  TrackCfg tc[NTRACK], tl2;
-  float dvol[ND], dpan[ND], tom[3];
-  int dk[ND];
-  bool choke;
 };
 
 struct Player {
@@ -297,6 +199,10 @@ static struct {
   char err[600];
   uint32_t cal_hash[NSOUNDS];   // calibration: hash and peak of each sound (from the table or measured)
   float cal_peak[NSOUNDS];
+  const CalEntry* cal[NSOUNDS];  // ... the row of each sound in the table of its content file (0 = none)
+  uint8_t snd_file[NSOUNDS];     // content file that defines each sound (index in SOUND_FILES + 1)
+  int16_t order[NSOUNDS];        // the sounds in the order the files define them (for the tables)
+  int norder, cal_stray;         // ... how many; table rows of sounds that their file does not define
 } G;
 
 static SDef g_snd[NSOUNDS];
@@ -304,20 +210,12 @@ static SDef g_ins[NINST];
 static Song g_song[NMUSIC];
 static Player g_pl[NPLAYER];
 
-static const char* const SOUND_NAMES[NSOUNDS] = {
-  "nessuno", "blaster", "cristalli", "ghiaccio_secco", "fiamma", "lava", "razzi", "balzo_lunare", "schianto",
-  "tempesta_gelata", "eruzione", "speciale_pronto", "salto", "atterraggio", "trampolino", "bomba_giu", "esplosione",
-  "esplosione_piccola", "talismano", "bomba_presa", "colpito", "a_terra", "rientro",
-  "colpo", "sconfitto", "scorpione", "arciere", "scarabei", "guerriero", "gladiatore", "giavellotto", "spadata",
-  "cassa_colpita", "cassa_rotta", "capsula", "esploratore_salvato", "aiuto", "cancello", "zona_finita", "ondata", "stella",
-  "tutti_giu", "menu_sposta", "menu_ok", "menu_indietro", "carte", "carta_scelta", "pausa", "freccia_a_terra", "cenote",
-  "passo_gladiatore", "spada_alzata", "fendente", "carica_scudo", "scudo_contro_muro",
-  "bonus_velocita", "bonus_furia", "bonus_invincibile", "bonus_carica", "bonus_finito", "cancello_chiuso",
-  "compito", "bersaglio_abbattuto", "carro_arrivato", "conto_alla_rovescia", "miniboss", "miniboss_sconfitto",
-  "livello", "esperienza",
-};
-static_assert(sizeof(SOUND_NAMES) / sizeof(SOUND_NAMES[0]) == NSOUNDS, "un nome per ogni suono");
-static const char* const MUSIC_NAMES[NMUSIC] = { "nessuno", "titolo", "piramidi", "chichenitza", "muraglia", "colosseo", "vittoria" };
+// The content files (sounds/*.cpp, see audio_int.h), called in this order by audio_init: a new planet
+// adds its own at the end. Each one defines its sounds, instruments and tunes and keeps their calibration.
+static void (*const SOUND_FILES[])(SoundFile&) = { sounds_comune, sounds_terra };
+#define NFILES ((int)(sizeof(SOUND_FILES) / sizeof(SOUND_FILES[0])))
+static SoundFile g_files[NFILES];
+static SongFn g_songfn[NMUSIC];
 
 // --- synthesis of a layer ------------------------------------------------------------------------
 
@@ -1238,8 +1136,9 @@ void audio_set_volume(int music, int sfx) {
 
 void audio_duck(bool on) { G.duck = on; }
 
-const char* audio_sound_name(int id) { return id >= 0 && id < NSOUNDS ? SOUND_NAMES[id] : "?"; }
-const char* audio_music_name(int id) { return id >= 0 && id < NMUSIC ? MUSIC_NAMES[id] : "?"; }
+// Names from the content files (after audio_init).
+const char* audio_sound_name(int id) { return id == 0 ? "nessuno" : (id > 0 && id < NSOUNDS && g_snd[id].name ? g_snd[id].name : "?"); }
+const char* audio_music_name(int id) { return id == 0 ? "nessuno" : (id > 0 && id < NMUSIC && g_song[id].name ? g_song[id].name : "?"); }
 
 void audio_get_stats(AudioStats* st) {
   if (!st) return;
@@ -1265,7 +1164,17 @@ float audio_music_length(int id, float* loop_start) {
 
 static SDef* g_def;
 
-static SDef& defsnd(SDef& s, const char* name, float peak_db, int prio, int maxi, float jitter, float merge) {
+// A sound, an instrument or a tune defined twice or never by the content files: reported like the errors
+// of the tune texts (AudioStats.parse_errors, audio_music_text).
+static void content_err(const char* what, const char* name) {
+  G.nerr++;
+  const int n = (int)strlen(G.err);
+  if (n < (int)sizeof(G.err) - 80) snprintf(G.err + n, sizeof(G.err) - (size_t)n, "%s: %s\n", name, what);
+}
+
+SDef& defsnd(SDef& s, const char* name, float peak_db, int prio, int maxi, float jitter, float merge) {
+  if (s.name) content_err("definito due volte", s.name);
+  if (&s >= g_snd && &s < g_snd + NSOUNDS && G.norder < NSOUNDS) G.order[G.norder++] = (int16_t)(&s - g_snd);
   memset(&s, 0, sizeof(s));
   s.name = name; s.peak_db = peak_db; s.prio = (uint8_t)prio; s.maxi = (uint8_t)maxi;
   s.jitter = jitter; s.merge = merge; s.duck = 1.0f; s.norm = 1.0f;
@@ -1274,7 +1183,7 @@ static SDef& defsnd(SDef& s, const char* name, float peak_db, int prio, int maxi
   return s;
 }
 
-static LDef& lay(int wave) {
+LDef& lay(int wave) {
   SDef& s = *g_def;
   LDef& l = s.L[s.nl < MAXL ? s.nl++ : MAXL - 1];
   memset(&l, 0, sizeof(l));
@@ -1306,866 +1215,40 @@ static void finish(SDef& s) {
   }
 }
 
-static void define_sounds(void) {
-  SDef* S = g_snd;
-  const float D5 = 587.33f, FS5 = 739.99f, A5 = 880.0f, D6 = 1174.66f, A4 = 440.0f, FS4 = 369.99f, D4 = 293.66f;
-
-  // --- players: normal shots (frequent: low and short) ---
-  // ASTRO, the big gun: bursts of three shots 4 frames apart: short, full-bodied energy shot
-  defsnd(S[SND_BULLET], "blaster", -15.0f, PR_LOW, 4, 0.04f, 0.025f);
-  lay(W_PULSE).width(0.3f).env(0.001f, 0.005f, 0.036f, 2).hz(900.0f, 230.0f, 0.04f, P_FAST).lp(3600.0f, 900.0f, 1.1f, 0.036f)
-      .gain(0.7f);
-  lay(W_SINE).env(0.001f, 0.008f, 0.032f, 2).hz(190.0f, 75.0f, 0.036f, P_OUT).gain(0.85f);
-
-  // MOCHI, five moon crystal shards: a "ting", more random tings (grains: each throw sounds a bit different) and
-  // a swish
-  defsnd(S[SND_SHARD], "cristalli", -15.0f, PR_LOW, 3, 0.05f, 0.03f);
-  lay(W_NOISE).env(0.008f, 0.0f, 0.08f, 2).bp(1400.0f, 3000.0f, 1.5f, 0.08f).gain(0.6f);
-  lay(W_SINE).env(0.001f, 0.0f, 0.08f, 3).hz(2350.0f).gain(0.35f);
-  lay(W_GRAIN).at(0.012f).hz(2400.0f, 3400.0f).grain(70.0f, 0.03f).env(0.002f, 0.04f, 0.045f, 2).gain(0.3f);
-
-  // MARZIO, three dry ice balls: cold puff, a small thud, frost sizzle
-  defsnd(S[SND_FROST], "ghiaccio_secco", -15.0f, PR_LOW, 3, 0.05f, 0.03f);
-  lay(W_NOISE).env(0.006f, 0.01f, 0.065f, 2).lp(5000.0f, 1600.0f, 0.8f, 0.06f).gain(0.75f);
-  lay(W_SINE).env(0.002f, 0.005f, 0.06f, 2).hz(320.0f, 150.0f, 0.06f, P_OUT).gain(0.4f);
-  lay(W_CRACK).hz(500.0f).env(0.003f, 0.01f, 0.06f, 2).bp(3400.0f, 3000.0f, 1.5f).gain(0.8f);
-
-  // flame: a single voice that stays on as long as requests keep coming (every 4-6 frames)
-  defsnd(S[SND_FLAME], "fiamma", -17.0f, PR_LOW, 3, 0.0f, 0.0f);
-  S[SND_FLAME].flags = SF_LOOP; S[SND_FLAME].keep = 0.13f;
-  lay(W_NOISE).env(0.03f, 0.0f, 0.05f, 2).sus(1.0f, 0.16f).lp(1400.0f, 1400.0f, 0.6f);
-  lay(W_NOISE).env(0.04f, 0.0f, 0.05f, 2).sus(1.0f, 0.18f).bp(520.0f, 520.0f, 0.7f).gain(1.3f);
-  lay(W_CRACK).hz(45.0f).env(0.02f, 0.0f, 0.05f, 2).sus(1.0f, 0.12f).bp(2600.0f, 2600.0f, 1.5f).gain(2.2f);
-  lay(W_NOISE).opt(LF_ONESHOT).env(0.01f, 0.02f, 0.14f, 2).bp(500.0f, 1600.0f, 1.2f, 0.12f).gain(0.9f);
-
-  // --- players: specials ---
-  defsnd(S[SND_LAVA], "lava", -14.0f, PR_MID, 4, 0.06f, 0.03f);
-  lay(W_SINE).env(0.003f, 0.03f, 0.05f, 2).hz(170.0f, 520.0f, 0.07f, P_OUT).gain(0.9f);
-  lay(W_SINE).at(0.07f).env(0.004f, 0.01f, 0.12f, 2).hz(500.0f, 240.0f, 0.12f, P_OUT).gain(0.8f);
-  lay(W_FM).env(0.003f, 0.03f, 0.12f, 2).hz(300.0f, 200.0f).fm(0.5f, 2.5f, 0.2f).gain(0.25f);
-  lay(W_NOISE).env(0.002f, 0.0f, 0.04f, 2).lp(1500.0f, 800.0f).gain(0.2f);
-
-  // ASTRO, three mini-rockets: ignition, three whooshes starting one after the other, the sizzle of the engines
-  defsnd(S[SND_ROCKET], "razzi", -12.0f, PR_MID, 2, 0.04f, 0.05f);
-  lay(W_SINE).env(0.002f, 0.01f, 0.09f, 2).hz(140.0f, 55.0f, 0.06f, P_OUT).gain(0.6f);
-  lay(W_NOISE).env(0.001f, 0.01f, 0.07f, 2).lp(3500.0f, 700.0f, 0.8f, 0.06f).gain(0.8f);
-  for (int k = 0; k < 3; ++k)
-    lay(W_NOISE).at(0.02f + 0.05f * (float)k).env(0.03f, 0.02f, 0.25f, 2)
-        .bp(700.0f + 60.0f * (float)k, 2600.0f - 150.0f * (float)k, 2.2f, 0.25f).ccurve(P_OUT).gain(1.4f);
-  lay(W_CRACK).hz(220.0f, 90.0f).env(0.01f, 0.1f, 0.25f, 2).bp(2400.0f, 1500.0f, 1.2f).gain(1.2f);
-
-  // MOCHI, the moon leap: a rising spring, a swish and a "ting" at the top
-  defsnd(S[SND_LEAP], "balzo_lunare", -11.0f, PR_MID, 2, 0.02f, 0.05f);
-  lay(W_TRI).env(0.004f, 0.1f, 0.22f, 2).hz(180.0f, 760.0f, 0.3f, P_IN).vib(11.0f, 1.5f).opt(LF_VIBENV);
-  lay(W_SINE).env(0.004f, 0.1f, 0.22f, 2).hz(360.0f, 1520.0f, 0.3f, P_IN).vib(11.0f, 1.5f).opt(LF_VIBENV).gain(0.25f);
-  lay(W_NOISE).env(0.05f, 0.05f, 0.2f, 2).bp(500.0f, 2500.0f, 1.4f, 0.3f).gain(0.35f);
-  lay(W_FM).at(0.22f).env(0.002f, 0.0f, 0.2f, 3).hz(1760.0f).fm(2.0f, 0.6f, 0.0f).gain(0.25f);
-
-  defsnd(S[SND_SLAM], "schianto", -8.0f, PR_HIGH, 2, 0.03f, 0.05f);
-  lay(W_SINE).env(0.001f, 0.02f, 0.36f, 2).hz(140.0f, 40.0f, 0.12f, P_FAST).gain(0.55f);
-  lay(W_NOISE).env(0.001f, 0.005f, 0.13f, 2).lp(3500.0f, 700.0f, 0.8f, 0.1f).gain(1.4f);
-  lay(W_CRACK).hz(320.0f, 120.0f).env(0.002f, 0.03f, 0.24f, 2).bp(2400.0f, 1800.0f, 1.2f).gain(2.6f);
-  lay(W_SNOISE).hz(130.0f, 80.0f).env(0.005f, 0.05f, 0.34f, 2).gain(0.25f);
-  lay(W_SAW).env(0.001f, 0.02f, 0.3f, 2).hz(130.0f, 50.0f, 0.15f, P_OUT).lp(1000.0f, 300.0f, 1.0f, 0.25f).gain(0.4f);
-  lay(W_NOISE).env(0.002f, 0.04f, 0.25f, 2).bp(420.0f, 300.0f, 0.8f).gain(1.4f);
-  lay(W_FM).at(0.03f).env(0.002f, 0.0f, 0.3f, 3).hz(1567.98f).fm(2.76f, 0.6f, 0.0f).gain(0.2f);   // the ring of shards
-
-  // MARZIO, the frozen sandstorm around him: gusts of wind (the filter follows the envelope) and ice grains
-  defsnd(S[SND_BLIZZARD], "tempesta_gelata", -14.0f, PR_MID, 2, 0.0f, 0.1f);
-  lay(W_NOISE).env(0.35f, 0.3f, 0.9f, 2).bp(450.0f, 1500.0f, 3.5f).opt(LF_CENV).gain(1.4f);
-  lay(W_NOISE).at(0.15f).env(0.5f, 0.2f, 0.8f, 2).bp(900.0f, 2600.0f, 5.0f).opt(LF_CENV).gain(0.6f);
-  lay(W_GRAIN).hz(1800.0f, 4200.0f).grain(60.0f, 0.012f).env(0.2f, 0.5f, 0.6f, 2).gain(0.2f);
-
-  defsnd(S[SND_ERUPT], "eruzione", -10.0f, PR_HIGH, 2, 0.02f, 0.1f);
-  lay(W_SNOISE).hz(95.0f, 60.0f).env(0.04f, 0.15f, 0.4f, 2).gain(0.45f);
-  lay(W_SINE).env(0.02f, 0.1f, 0.45f, 2).hz(70.0f, 45.0f).gain(0.3f);
-  lay(W_NOISE).env(0.03f, 0.12f, 0.4f, 2).bp(420.0f, 300.0f, 0.8f).gain(1.8f);
-  lay(W_CRACK).hz(70.0f, 40.0f).env(0.05f, 0.15f, 0.35f, 2).bp(1400.0f, 1000.0f, 1.2f).gain(2.5f);
-  lay(W_SAW).env(0.03f, 0.15f, 0.4f, 2).hz(85.0f, 60.0f).lp(800.0f, 500.0f, 1.2f).vib(7.0f, 0.5f).gain(0.4f);
-
-  defsnd(S[SND_SPECIAL_READY], "speciale_pronto", -11.0f, PR_HIGH, 2, 0.0f, 0.1f);
-  lay(W_FM).env(0.002f, 0.01f, 0.16f, 3).hz(A5).fm(2.0f, 1.2f, 0.0f);
-  lay(W_FM).at(0.09f).env(0.002f, 0.01f, 0.2f, 3).hz(D6).fm(2.0f, 1.2f, 0.0f);
-
-  // --- players: movement, bombs, life ---
-  defsnd(S[SND_JUMP], "salto", -16.0f, PR_LOW, 3, 0.04f, 0.03f);
-  lay(W_PULSE).width(0.5f).env(0.003f, 0.02f, 0.09f, 2).hz(260.0f, 560.0f, 0.08f, P_OUT).lp(1800.0f, 1800.0f, 0.7f).gain(0.55f);
-  lay(W_SINE).env(0.003f, 0.02f, 0.09f, 2).hz(260.0f, 560.0f, 0.08f, P_OUT).gain(0.6f);
-
-  defsnd(S[SND_LAND], "atterraggio", -22.0f, PR_LOW, 3, 0.05f, 0.03f);
-  lay(W_SINE).env(0.001f, 0.005f, 0.05f, 3).hz(150.0f, 70.0f, 0.04f, P_OUT);
-  lay(W_NOISE).env(0.001f, 0.0f, 0.03f, 2).lp(900.0f, 400.0f).gain(0.9f);
-
-  defsnd(S[SND_TRAMP], "trampolino", -10.0f, PR_MID, 3, 0.03f, 0.05f);
-  lay(W_TRI).env(0.002f, 0.05f, 0.38f, 2).hz(160.0f, 520.0f, 0.22f, P_OUT).vib(13.0f, 1.3f).opt(LF_VIBENV);
-  lay(W_FM).env(0.002f, 0.02f, 0.25f, 2).hz(160.0f, 520.0f, 0.22f, P_OUT).fm(3.01f, 1.6f, 0.0f).gain(0.35f);
-  lay(W_SINE).env(0.001f, 0.0f, 0.06f, 2).hz(120.0f, 70.0f).gain(0.5f);
-
-  defsnd(S[SND_BOMB_DROP], "bomba_giu", -13.0f, PR_MID, 3, 0.03f, 0.05f);
-  lay(W_FM).env(0.001f, 0.005f, 0.12f, 3).hz(330.0f, 300.0f).fm(1.41f, 3.0f, 0.5f).gain(0.9f);
-  lay(W_SINE).env(0.001f, 0.005f, 0.08f, 2).hz(180.0f, 90.0f, 0.06f, P_OUT).gain(0.6f);
-  lay(W_NOISE).at(0.03f).env(0.02f, 0.1f, 0.35f, 2).bp(4000.0f, 3500.0f, 1.5f).gain(0.2f);
-  lay(W_CRACK).at(0.03f).hz(50.0f, 30.0f).env(0.02f, 0.1f, 0.35f, 2).bp(4200.0f, 4200.0f, 2.0f).gain(0.6f);
-
-  defsnd(S[SND_EXPLODE], "esplosione", -6.0f, PR_TOP, 3, 0.04f, 0.05f);
-  lay(W_NOISE).env(0.001f, 0.02f, 0.55f, 2).lp(5000.0f, 350.0f, 0.8f, 0.45f).ccurve(P_OUT).gain(1.6f);
-  lay(W_SINE).env(0.002f, 0.03f, 0.6f, 2).hz(110.0f, 35.0f, 0.35f, P_OUT).gain(0.45f);
-  lay(W_SNOISE).hz(70.0f, 30.0f).env(0.03f, 0.1f, 0.75f, 2).gain(0.3f);
-  lay(W_CRACK).at(0.04f).hz(140.0f, 30.0f).env(0.01f, 0.05f, 0.5f, 2).bp(1800.0f, 900.0f, 1.0f).gain(2.2f);
-  lay(W_SAW).env(0.002f, 0.03f, 0.5f, 2).hz(120.0f, 40.0f, 0.4f, P_OUT).lp(1200.0f, 300.0f, 1.0f, 0.4f).gain(0.45f);
-  lay(W_NOISE).env(0.002f, 0.08f, 0.6f, 2).bp(400.0f, 250.0f, 0.8f).gain(1.6f);
-
-  defsnd(S[SND_EXPLODE_SMALL], "esplosione_piccola", -11.0f, PR_HIGH, 3, 0.05f, 0.04f);
-  lay(W_NOISE).env(0.001f, 0.01f, 0.26f, 2).lp(3500.0f, 450.0f, 0.8f).ccurve(P_OUT).gain(1.5f);
-  lay(W_SINE).env(0.002f, 0.01f, 0.26f, 2).hz(160.0f, 55.0f, 0.2f, P_OUT).gain(0.45f);
-  lay(W_SNOISE).hz(90.0f, 50.0f).env(0.01f, 0.05f, 0.28f, 2).gain(0.25f);
-  lay(W_NOISE).env(0.002f, 0.04f, 0.25f, 2).bp(450.0f, 300.0f, 0.8f).gain(1.2f);
-
-  defsnd(S[SND_PICK_TALISMAN], "talismano", -11.0f, PR_HIGH, 2, 0.0f, 0.08f);
-  {
-    const float f[4] = { D5, FS5, A5, D6 };
-    for (int k = 0; k < 4; ++k) lay(W_FM).at(0.06f * (float)k).env(0.002f, 0.01f, 0.17f, 3).hz(f[k]).fm(2.0f, 1.0f, 0.0f)
-        .gain(0.8f);
-  }
-  lay(W_GRAIN).hz(3000.0f, 6000.0f).grain(35.0f, 0.035f).env(0.01f, 0.2f, 0.12f, 2).gain(0.18f);
-
-  defsnd(S[SND_PICK_BOMB], "bomba_presa", -13.0f, PR_MID, 2, 0.02f, 0.05f);
-  lay(W_NOISE).env(0.001f, 0.005f, 0.04f, 2).bp(900.0f, 700.0f, 2.0f).gain(0.9f);
-  lay(W_SINE).env(0.001f, 0.005f, 0.06f, 2).hz(230.0f, 150.0f, 0.05f, P_OUT).gain(0.7f);
-  lay(W_PULSE).at(0.07f).width(0.5f).env(0.001f, 0.0f, 0.012f, 2).hz(1900.0f).lp(4000.0f, 4000.0f).gain(0.4f);
-  lay(W_NOISE).at(0.07f).env(0.001f, 0.0f, 0.01f, 2).bp(3000.0f, 3000.0f, 1.5f).gain(0.5f);
-
-  // Crate power-ups (0.5.4): each one has its own color in the sound too.
-  defsnd(S[SND_POWER_SPEED], "bonus_velocita", -11.0f, PR_HIGH, 2, 0.0f, 0.1f);   // rising swish and fast arpeggio
-  lay(W_NOISE).env(0.02f, 0.05f, 0.18f, 2).bp(800.0f, 5000.0f, 2.0f, 0.22f).gain(0.6f);
-  {
-    const float f[4] = { 659.25f, 830.61f, 987.77f, 1318.51f };
-    for (int k = 0; k < 4; ++k) lay(W_FM).at(0.04f * (float)k).env(0.002f, 0.01f, 0.12f, 3).hz(f[k]).fm(2.0f, 1.2f, 0.0f).gain(0.7f);
-  }
-
-  defsnd(S[SND_POWER_FURY], "bonus_furia", -10.0f, PR_HIGH, 2, 0.0f, 0.1f);       // low growl and dry chord
-  lay(W_SAW).env(0.005f, 0.08f, 0.25f, 2).hz(110.0f, 82.4f, 0.3f).lp(300.0f, 1800.0f, 2.0f, 0.15f).vib(18.0f, 0.4f).gain(0.8f);
-  lay(W_SAW).at(0.06f).env(0.003f, 0.06f, 0.25f, 2).hz(220.0f).lp(2400.0f, 900.0f, 1.2f, 0.3f).gain(0.5f);
-  lay(W_SAW).at(0.06f).env(0.003f, 0.06f, 0.25f, 2).hz(329.63f).lp(2400.0f, 900.0f, 1.2f, 0.3f).gain(0.4f);
-  lay(W_NOISE).env(0.001f, 0.02f, 0.1f, 2).bp(1200.0f, 600.0f, 1.0f).gain(0.5f);
-
-  defsnd(S[SND_POWER_INVINCIBLE], "bonus_invincibile", -11.0f, PR_HIGH, 2, 0.0f, 0.1f);   // sparkling little bells
-  {
-    const float f[3] = { 783.99f, 987.77f, 1174.66f };
-    for (int k = 0; k < 3; ++k)
-      lay(W_FM).at(0.05f * (float)k).env(0.003f, 0.05f, 0.45f, 3).hz(f[k]).fm(2.0f, 1.3f, 0.2f).vib(6.0f, 0.15f, 0.1f).gain(0.6f);
-  }
-  lay(W_GRAIN).hz(3000.0f, 6000.0f).grain(35.0f, 0.03f).env(0.02f, 0.3f, 0.2f, 2).gain(0.15f);
-
-  defsnd(S[SND_POWER_CHARGE], "bonus_carica", -11.0f, PR_HIGH, 2, 0.0f, 0.1f);    // rising electric discharge
-  lay(W_PULSE).width(0.3f).env(0.005f, 0.15f, 0.12f, 2).hz(220.0f, 1760.0f, 0.25f, P_IN).lp(1200.0f, 6000.0f, 1.5f, 0.25f).gain(0.5f);
-  lay(W_SINE).at(0.25f).env(0.002f, 0.02f, 0.2f, 3).hz(1760.0f).vib(9.0f, 0.3f).gain(0.5f);
-  lay(W_NOISE).env(0.002f, 0.2f, 0.08f, 2).bp(3000.0f, 7000.0f, 3.0f, 0.25f).gain(0.3f);
-
-  defsnd(S[SND_POWER_END], "bonus_finito", -15.0f, PR_MID, 2, 0.0f, 0.1f);        // two falling notes
-  lay(W_FM).env(0.002f, 0.01f, 0.1f, 3).hz(880.0f).fm(2.0f, 0.8f, 0.0f).gain(0.6f);
-  lay(W_FM).at(0.09f).env(0.002f, 0.01f, 0.14f, 3).hz(659.25f).fm(2.0f, 0.8f, 0.0f).gain(0.6f);
-
-  defsnd(S[SND_HURT], "colpito", -11.0f, PR_HIGH, 2, 0.03f, 0.06f);
-  lay(W_PULSE).width(0.35f).env(0.002f, 0.02f, 0.12f, 2).hz(400.0f, 190.0f, 0.12f, P_OUT).lp(2200.0f, 900.0f, 1.5f);
-  lay(W_SINE).env(0.002f, 0.02f, 0.12f, 2).hz(200.0f, 95.0f, 0.12f, P_OUT).gain(0.5f);
-
-  defsnd(S[SND_DOWN], "a_terra", -10.0f, PR_TOP, 2, 0.0f, 0.1f);
-  lay(W_SAW).env(0.025f, 0.08f, 0.07f, 2).hz(466.16f).lp(350.0f, 2200.0f, 2.5f).opt(LF_CENV);
-  lay(W_SAW).at(0.19f).env(0.025f, 0.08f, 0.07f, 2).hz(440.0f).lp(350.0f, 2200.0f, 2.5f).opt(LF_CENV);
-  lay(W_SAW).at(0.38f).env(0.03f, 0.15f, 0.16f, 2).hz(415.3f, 392.0f, 0.3f, P_IN).vib(6.0f, 0.45f, 0.06f)
-      .lp(350.0f, 2200.0f, 2.5f).opt(LF_CENV);
-
-  defsnd(S[SND_REVIVE], "rientro", -11.0f, PR_HIGH, 2, 0.0f, 0.1f);
-  lay(W_SINE).env(0.01f, 0.1f, 0.15f, 2).hz(300.0f, 1200.0f, 0.25f, P_IN).vib(7.0f, 0.3f).gain(0.6f);
-  lay(W_FM).at(0.2f).env(0.002f, 0.02f, 0.2f, 3).hz(D6).fm(3.0f, 1.5f, 0.0f).gain(0.8f);
-  lay(W_FM).at(0.2f).env(0.002f, 0.02f, 0.2f, 3).hz(A5).fm(2.0f, 1.0f, 0.0f).gain(0.5f);
-  lay(W_GRAIN).at(0.15f).hz(3000.0f, 5500.0f).grain(30.0f, 0.04f).env(0.01f, 0.15f, 0.1f, 2).gain(0.15f);
-
-  // --- monsters ---
-  defsnd(S[SND_HIT], "colpo", -18.0f, PR_LOW, 4, 0.06f, 0.03f);
-  lay(W_SINE).env(0.001f, 0.0f, 0.04f, 3).hz(560.0f, 400.0f, 0.015f, P_FAST);
-  lay(W_NOISE).env(0.001f, 0.0f, 0.012f, 2).bp(1600.0f, 1400.0f, 1.5f).gain(0.4f);
-
-  // defeated monster: falling "pop", puff of smoke and two sparks
-  defsnd(S[SND_DEFEAT], "sconfitto", -15.0f, PR_MID, 3, 0.03f, 0.04f);
-  lay(W_SINE).env(0.001f, 0.005f, 0.055f, 2).hz(1100.0f, 200.0f, 0.04f, P_FAST).gain(0.9f);
-  lay(W_NOISE).env(0.01f, 0.02f, 0.18f, 2).lp(2400.0f, 500.0f, 0.7f, 0.17f).ccurve(P_OUT).gain(0.9f);
-  lay(W_FM).at(0.04f).env(0.002f, 0.0f, 0.12f, 3).hz(1174.66f).fm(2.0f, 0.6f, 0.0f).gain(0.25f);
-  lay(W_FM).at(0.09f).env(0.002f, 0.0f, 0.15f, 3).hz(1567.98f).fm(2.0f, 0.6f, 0.0f).gain(0.2f);
-
-  // scorpion (0.5.1, in place of the jackal): it stops and raises its tail before the charge. Two dry snaps of the
-  // claws (chitin: the edges of a narrow wave at 20 Hz, one every 50 ms, in the band-pass filter), a raspy hiss
-  // and the trill of the tail. Dry and short, no note: with 3-4 scorpions it does not become a singsong (and the
-  // jitter changes each copy a bit). Four layers like the jackal: the other sounds' calibration does not change
-  defsnd(S[SND_SCORPION], "scorpione", -12.0f, PR_MID, 2, 0.05f, 0.08f);
-  lay(W_PULSE).width(0.06f).hz(20.0f).env(0.001f, 0.06f, 0.01f, 2).bp(2400.0f, 2400.0f, 3.0f).gain(1.0f);
-  lay(W_SNOISE).at(0.07f).hz(8000.0f).env(0.05f, 0.06f, 0.12f, 2).bp(2000.0f, 3000.0f, 1.6f, 0.2f).gain(0.55f);
-  lay(W_CRACK).at(0.07f).hz(300.0f).env(0.05f, 0.06f, 0.12f, 2).bp(1700.0f, 1700.0f, 2.2f).gain(0.8f);
-  lay(W_PULSE).at(0.2f).width(0.12f).hz(44.0f, 36.0f).env(0.005f, 0.13f, 0.08f, 2).bp(2300.0f, 2300.0f, 4.0f).gain(1.4f);
-
-  // terracotta archer (0.5.1, in place of the llama): the creaking bow (short: the sound starts when the arrow
-  // leaves), the snap and the vibrating string, the limbs, a slow arrow whistling softly
-  defsnd(S[SND_BOW], "arciere", -12.0f, PR_MID, 3, 0.04f, 0.05f);
-  lay(W_CRACK).hz(150.0f, 320.0f).env(0.008f, 0.022f, 0.012f, 2).bp(900.0f, 1300.0f, 3.0f).gain(4.5f);
-  lay(W_NOISE).at(0.04f).env(0.001f, 0.0f, 0.01f, 2).bp(1500.0f, 1500.0f, 1.5f).gain(0.8f);
-  lay(W_SAW).at(0.04f).env(0.001f, 0.0f, 0.16f, 2).hz(262.0f, 247.0f, 0.12f).lp(3500.0f, 700.0f, 1.6f, 0.12f).vib(19.0f, 0.5f)
-      .opt(LF_VIBENV).gain(0.75f);
-  lay(W_SINE).at(0.04f).env(0.001f, 0.0f, 0.035f, 2).hz(320.0f, 160.0f, 0.025f, P_FAST).gain(0.4f);
-  lay(W_NOISE).at(0.05f).env(0.03f, 0.02f, 0.12f, 2).bp(2800.0f, 2000.0f, 6.0f, 0.17f).gain(1.6f);
-
-  // the archer's arrow sticking into the ground near a player: light dull thud, the tip in the earth, the shaft
-  // barely vibrating and a wisp of dust
-  defsnd(S[SND_ARROW_LAND], "freccia_a_terra", -15.0f, PR_LOW, 3, 0.05f, 0.04f);
-  lay(W_SINE).env(0.001f, 0.005f, 0.07f, 2).hz(340.0f, 150.0f, 0.04f, P_OUT).gain(0.8f);
-  lay(W_SNOISE).hz(4000.0f).env(0.001f, 0.0f, 0.035f, 2).lp(2200.0f, 600.0f, 0.8f, 0.035f).gain(0.9f);
-  lay(W_TRI).at(0.006f).env(0.002f, 0.0f, 0.13f, 2).hz(440.0f, 410.0f, 0.12f).vib(26.0f, 1.0f).opt(LF_VIBENV).gain(0.22f);
-  lay(W_SNOISE).at(0.012f).hz(5000.0f).env(0.02f, 0.03f, 0.14f, 2).bp(1400.0f, 800.0f, 0.9f, 0.16f).gain(0.45f);
-
-  // scarabs: buzzing of the wings and the bite
-  defsnd(S[SND_SCARAB], "scarabei", -14.0f, PR_MID, 3, 0.06f, 0.05f);
-  lay(W_PULSE).width(0.18f).env(0.012f, 0.12f, 0.08f, 2).hz(150.0f, 175.0f, 0.15f, P_OUT).vib(32.0f, 0.9f)
-      .bp(1000.0f, 1000.0f, 2.0f);
-  lay(W_SAW).env(0.012f, 0.12f, 0.08f, 2).hz(300.0f, 350.0f, 0.15f, P_OUT).vib(32.0f, 0.9f).bp(2100.0f, 2100.0f, 3.0f)
-      .gain(0.35f);
-  lay(W_NOISE).at(0.17f).env(0.001f, 0.0f, 0.015f, 2).bp(2400.0f, 2400.0f, 2.0f).gain(0.5f);
-
-  // terracotta warrior: the terracotta grates and he grunts while raising the halberd
-  defsnd(S[SND_WARRIOR], "guerriero", -10.0f, PR_HIGH, 2, 0.03f, 0.1f);
-  lay(W_NOISE).env(0.001f, 0.0f, 0.02f, 2).bp(1500.0f, 1500.0f, 2.0f).gain(0.5f);
-  lay(W_CRACK).hz(380.0f, 220.0f).env(0.08f, 0.25f, 0.15f, 2).bp(900.0f, 700.0f, 1.2f).gain(2.2f);
-  lay(W_NOISE).env(0.08f, 0.25f, 0.15f, 2).lp(500.0f, 400.0f).gain(0.8f);
-  lay(W_FM).at(0.05f).env(0.05f, 0.2f, 0.2f, 2).hz(88.0f, 72.0f).fm(1.0f, 5.0f, 3.0f).lp(1300.0f, 900.0f, 1.2f).vib(9.0f, 0.6f)
-      .gain(0.7f);
-  lay(W_SAW).at(0.05f).env(0.05f, 0.2f, 0.2f, 2).hz(88.0f, 72.0f).bp(450.0f, 450.0f, 2.0f).vib(9.0f, 0.6f).gain(0.6f);
-
-  // giant gladiator: roar (formants of an "a"), the arena horn and the crowd
-  defsnd(S[SND_BOSS_ROAR], "gladiatore", -8.0f, PR_TOP, 2, 0.02f, 0.2f);
-  S[SND_BOSS_ROAR].duck = 0.75f;
-  lay(W_SAW).env(0.12f, 0.5f, 0.5f, 2).hz(92.0f, 70.0f, 1.0f).bp(700.0f, 700.0f, 2.5f).vib(6.0f, 0.7f).gain(1.4f);
-  lay(W_SAW).env(0.12f, 0.5f, 0.5f, 2).hz(92.0f, 70.0f, 1.0f).bp(1150.0f, 1150.0f, 3.5f).vib(6.0f, 0.7f).gain(0.7f);
-  lay(W_SAW).at(0.25f).env(0.06f, 0.5f, 0.4f, 2).hz(146.83f).lp(300.0f, 1800.0f, 1.0f).opt(LF_CENV).gain(0.5f);
-  lay(W_SAW).at(0.25f).env(0.06f, 0.5f, 0.4f, 2).hz(220.0f).lp(300.0f, 1800.0f, 1.0f).opt(LF_CENV).gain(0.35f);
-  lay(W_GRAIN).at(0.2f).hz(250.0f, 900.0f).grain(90.0f, 0.06f).env(0.3f, 0.6f, 0.5f, 2).gain(0.35f);
-  lay(W_NOISE).at(0.2f).env(0.3f, 0.6f, 0.5f, 2).bp(900.0f, 900.0f, 0.8f).gain(0.4f);
-
-  // the gladiator's javelin hitting the ground (combat.cpp, when it lands): whistle, dull thud, earth and the
-  // vibrating shaft
-  defsnd(S[SND_JAVELIN], "giavellotto", -10.0f, PR_HIGH, 3, 0.04f, 0.05f);
-  lay(W_NOISE).env(0.03f, 0.0f, 0.03f, 2).bp(2600.0f, 700.0f, 2.0f, 0.06f).gain(1.0f);
-  lay(W_SINE).at(0.03f).env(0.002f, 0.01f, 0.2f, 2).hz(160.0f, 55.0f, 0.08f, P_OUT).gain(0.8f);
-  lay(W_NOISE).at(0.03f).env(0.002f, 0.0f, 0.15f, 2).lp(2000.0f, 400.0f, 0.7f, 0.15f).gain(1.0f);
-  lay(W_NOISE).at(0.03f).env(0.001f, 0.0f, 0.03f, 2).bp(900.0f, 900.0f, 3.0f).gain(0.6f);
-  lay(W_TRI).at(0.04f).env(0.003f, 0.0f, 0.35f, 2).hz(210.0f, 190.0f, 0.3f).vib(17.0f, 1.0f).opt(LF_VIBENV).gain(0.45f);
-
-  // the gladiator's sword blow: slash, the ringing blade, the hit and the ground cracking in a line
-  defsnd(S[SND_SLASH], "spadata", -10.0f, PR_HIGH, 2, 0.04f, 0.1f);
-  lay(W_NOISE).env(0.05f, 0.0f, 0.04f, 2).bp(800.0f, 3000.0f, 1.5f, 0.09f).ccurve(P_IN).gain(1.0f);
-  lay(W_FM).at(0.09f).env(0.001f, 0.0f, 0.35f, 2).hz(680.0f).fm(2.76f, 2.5f, 0.5f).gain(0.35f);
-  lay(W_SINE).at(0.09f).env(0.002f, 0.02f, 0.35f, 2).hz(120.0f, 40.0f, 0.15f, P_OUT).gain(0.7f);
-  lay(W_CRACK).at(0.09f).hz(420.0f, 140.0f).env(0.005f, 0.15f, 0.45f, 2).bp(1300.0f, 800.0f, 1.0f).gain(2.4f);
-  lay(W_NOISE).at(0.09f).env(0.003f, 0.05f, 0.35f, 2).bp(450.0f, 300.0f, 0.8f).gain(1.2f);
-  lay(W_CRACK).at(0.75f).hz(160.0f, 80.0f).env(0.05f, 0.3f, 0.4f, 2).bp(1100.0f, 1100.0f, 1.0f).gain(1.5f);
-
-  // 0.5.1, the gladiator walks and attacks. Step: a thud (almost all above 190 Hz, which the little speaker
-  // plays, with a bit of low end below) and the creaking sand of the arena. Short (0.13 s) and light: it comes back
-  // every 0.4-0.5 s while walking and every 0.15 s in the charge run, never overlapping; the jitter changes every step
-  defsnd(S[SND_BOSS_STEP], "passo_gladiatore", -16.0f, PR_LOW, 2, 0.06f, 0.04f);
-  lay(W_SINE).env(0.002f, 0.01f, 0.12f, 2).hz(110.0f, 55.0f, 0.08f, P_OUT).gain(0.3f);
-  lay(W_SINE).env(0.002f, 0.01f, 0.08f, 2).hz(380.0f, 190.0f, 0.06f, P_OUT).gain(0.75f);
-  lay(W_SNOISE).hz(4000.0f).env(0.003f, 0.01f, 0.07f, 2).lp(2200.0f, 600.0f, 0.8f, 0.07f).gain(1.0f);
-
-  // the gladiator raises the sword for the slash: the blade scraping and "singing" as it rises a little. It ends in
-  // 0.38 s, before the hit even with the shortest wind-up (0.4 s in the third phase)
-  defsnd(S[SND_BOSS_SWEEP_WARN], "spada_alzata", -12.0f, PR_HIGH, 2, 0.02f, 0.1f);
-  lay(W_SNOISE).hz(9000.0f).env(0.02f, 0.02f, 0.07f, 2).bp(2600.0f, 4200.0f, 2.5f, 0.1f).gain(0.8f);
-  lay(W_FM).at(0.03f).env(0.003f, 0.05f, 0.3f, 2).hz(1240.0f, 1300.0f, 0.2f, P_OUT).fm(1.41f, 0.9f, 0.1f).gain(0.5f);
-  lay(W_SINE).at(0.03f).env(0.003f, 0.03f, 0.22f, 2).hz(3170.0f, 3260.0f, 0.2f, P_OUT).gain(0.12f);
-
-  // the slash (at the hit): the air moved by the huge sword rising and falling (as if it passed in front), a
-  // low "vum" and the blade ringing afterwards
-  defsnd(S[SND_BOSS_SWEEP], "fendente", -10.0f, PR_HIGH, 2, 0.03f, 0.1f);
-  lay(W_NOISE).env(0.04f, 0.0f, 0.04f, 2).bp(600.0f, 2600.0f, 1.6f, 0.08f).ccurve(P_IN).gain(1.0f);
-  lay(W_NOISE).at(0.06f).env(0.005f, 0.02f, 0.14f, 2).bp(2400.0f, 700.0f, 1.6f, 0.16f).ccurve(P_OUT).gain(0.9f);
-  lay(W_SINE).at(0.02f).env(0.03f, 0.02f, 0.12f, 2).hz(170.0f, 95.0f, 0.15f, P_OUT).gain(0.5f);
-  lay(W_FM).at(0.08f).env(0.002f, 0.0f, 0.45f, 2).hz(720.0f).fm(2.76f, 1.4f, 0.1f).gain(0.25f);
-  lay(W_SINE).at(0.08f).env(0.002f, 0.0f, 0.35f, 2).hz(1880.0f).gain(0.08f);
-
-  // the wind-up of the shield charge: two sword hits on the bronze shield, the grunt and the rising crowd.
-  // The hits and the grunt fit in the wind-up (0.58-0.8 s depending on the phase), the crowd fades out
-  // during the run
-  defsnd(S[SND_BOSS_RUSH], "carica_scudo", -9.0f, PR_TOP, 1, 0.02f, 0.2f);
-  S[SND_BOSS_RUSH].duck = 0.85f;
-  for (int k = 0; k < 2; ++k) {
-    lay(W_FM).at(0.22f * (float)k).env(0.001f, 0.0f, 0.4f, 3).hz(232.0f).fm(1.41f, 3.0f, 0.4f).gain(0.6f);
-    lay(W_NOISE).at(0.22f * (float)k).env(0.001f, 0.0f, 0.03f, 2).bp(1500.0f, 1100.0f, 1.2f).gain(0.9f);
-  }
-  lay(W_SINE).env(0.002f, 0.01f, 0.15f, 2).hz(150.0f, 70.0f, 0.1f, P_OUT).gain(0.5f);
-  lay(W_SAW).at(0.3f).env(0.04f, 0.15f, 0.15f, 2).hz(98.0f, 84.0f).bp(650.0f, 650.0f, 2.5f).vib(8.0f, 0.6f).gain(1.2f);
-  lay(W_SAW).at(0.3f).env(0.04f, 0.15f, 0.15f, 2).hz(98.0f, 84.0f).bp(1100.0f, 1100.0f, 3.5f).vib(8.0f, 0.6f).gain(0.6f);
-  lay(W_GRAIN).at(0.2f).hz(250.0f, 900.0f).grain(90.0f, 0.06f).env(0.35f, 0.25f, 0.5f, 2).gain(0.3f);
-  lay(W_NOISE).at(0.2f).env(0.35f, 0.25f, 0.5f, 2).bp(900.0f, 900.0f, 0.8f).gain(0.35f);
-
-  // the charge ends against a wall: the shield rings like a bell ("bong", and it wobbles: the gladiator is
-  // stunned), the thud and the falling stones
-  defsnd(S[SND_BOSS_IMPACT], "scudo_contro_muro", -8.0f, PR_TOP, 1, 0.02f, 0.2f);
-  S[SND_BOSS_IMPACT].duck = 0.85f;
-  lay(W_FM).env(0.001f, 0.0f, 0.9f, 2).hz(165.0f).fm(1.41f, 3.5f, 0.3f).vib(4.5f, 0.35f, 0.25f).opt(LF_VIBENV).gain(0.6f);
-  lay(W_SINE).env(0.001f, 0.0f, 0.7f, 2).hz(330.0f, 326.0f, 0.7f).vib(4.5f, 0.35f, 0.25f).opt(LF_VIBENV).gain(0.25f);
-  lay(W_SINE).env(0.002f, 0.02f, 0.3f, 2).hz(110.0f, 40.0f, 0.15f, P_OUT).gain(0.7f);
-  lay(W_SINE).env(0.002f, 0.0f, 0.12f, 2).hz(260.0f, 120.0f, 0.08f, P_OUT).gain(0.5f);
-  lay(W_NOISE).env(0.001f, 0.01f, 0.12f, 2).lp(3000.0f, 600.0f, 0.8f, 0.12f).gain(1.2f);
-  lay(W_CRACK).at(0.03f).hz(260.0f, 60.0f).env(0.01f, 0.08f, 0.4f, 2).bp(1300.0f, 900.0f, 1.2f).gain(1.8f);
-
-  // --- world ---
-  defsnd(S[SND_CRATE_HIT], "cassa_colpita", -15.0f, PR_LOW, 3, 0.05f, 0.03f);
-  lay(W_SINE).env(0.001f, 0.0f, 0.07f, 3).hz(360.0f, 300.0f, 0.03f, P_OUT);
-  lay(W_SINE).env(0.001f, 0.0f, 0.04f, 3).hz(830.0f, 700.0f, 0.03f, P_OUT).gain(0.35f);
-  lay(W_NOISE).env(0.001f, 0.0f, 0.01f, 2).bp(2000.0f, 1800.0f, 1.5f).gain(0.35f);
-
-  defsnd(S[SND_CRATE_BREAK], "cassa_rotta", -11.0f, PR_MID, 3, 0.05f, 0.04f);
-  lay(W_NOISE).env(0.001f, 0.01f, 0.12f, 2).bp(1500.0f, 900.0f, 1.0f).gain(0.8f);
-  lay(W_CRACK).hz(400.0f, 150.0f).env(0.002f, 0.03f, 0.25f, 2).bp(2200.0f, 1600.0f, 1.5f).gain(1.5f);
-  lay(W_SINE).env(0.001f, 0.0f, 0.09f, 3).hz(260.0f, 180.0f, 0.05f, P_OUT).gain(0.7f);
-  lay(W_CRACK).at(0.08f).hz(90.0f, 40.0f).env(0.01f, 0.03f, 0.18f, 2).bp(3000.0f, 2500.0f, 1.5f).gain(1.0f);
-
-  // explorer's capsule hit: hollow metal
-  defsnd(S[SND_CAPSULE_HIT], "capsula", -13.0f, PR_MID, 3, 0.03f, 0.04f);
-  lay(W_FM).env(0.001f, 0.0f, 0.16f, 3).hz(560.0f).fm(2.76f, 2.0f, 0.3f).gain(0.8f);
-  lay(W_FM).env(0.001f, 0.0f, 0.1f, 3).hz(1270.0f).fm(1.41f, 1.5f, 0.2f).gain(0.35f);
-  lay(W_SINE).env(0.001f, 0.0f, 0.12f, 3).hz(310.0f, 290.0f, 0.05f).gain(0.4f);
-  lay(W_NOISE).env(0.001f, 0.0f, 0.01f, 2).bp(2600.0f, 2600.0f, 1.5f).gain(0.4f);
-
-  // the capsule opens: the air venting and a happy music box (D major, like the other fanfares)
-  defsnd(S[SND_RESCUE], "esploratore_salvato", -9.0f, PR_TOP, 2, 0.0f, 0.2f);
-  S[SND_RESCUE].duck = 0.7f;
-  lay(W_NOISE).env(0.005f, 0.08f, 0.3f, 2).bp(3500.0f, 1800.0f, 1.2f, 0.35f).gain(0.7f);
-  lay(W_NOISE).env(0.005f, 0.05f, 0.2f, 2).lp(1500.0f, 900.0f).gain(0.4f);
-  {
-    const float f[4] = { D5, FS5, A5, D6 };
-    for (int k = 0; k < 4; ++k)
-      lay(W_FM).at(0.25f + 0.08f * (float)k).env(0.002f, 0.0f, k == 3 ? 0.6f : 0.35f, 3).hz(f[k]).fm(2.0f, 0.9f, 0.0f).gain(0.6f);
-  }
-  lay(W_TRI).at(0.49f).env(0.01f, 0.2f, 0.4f, 2).hz(D4).gain(0.4f);
-  lay(W_TRI).at(0.49f).env(0.01f, 0.2f, 0.4f, 2).hz(A4).gain(0.3f);
-  lay(W_GRAIN).at(0.5f).hz(2500.0f, 5000.0f).grain(30.0f, 0.03f).env(0.01f, 0.1f, 0.3f, 2).gain(0.12f);
-
-  // the explorer calls for help on the radio: static, beep-beep, static
-  defsnd(S[SND_HELP], "aiuto", -18.0f, PR_MID, 2, 0.02f, 0.2f);
-  lay(W_NOISE).env(0.002f, 0.0f, 0.05f, 2).bp(2000.0f, 2000.0f, 1.2f).gain(0.4f);
-  for (int k = 0; k < 2; ++k) {
-    lay(W_PULSE).width(0.5f).at(0.05f + 0.12f * (float)k).env(0.004f, 0.06f, 0.02f, 2).hz(1250.0f).bp(1500.0f, 1500.0f, 1.5f)
-        .gain(0.8f);
-    lay(W_SINE).at(0.05f + 0.12f * (float)k).env(0.004f, 0.06f, 0.02f, 2).hz(1250.0f).gain(0.4f);
-  }
-  lay(W_NOISE).at(0.27f).env(0.002f, 0.0f, 0.06f, 2).bp(1800.0f, 1800.0f, 1.5f).gain(0.25f);
-
-  // 0.5.4, swing gate starting to turn (it opens in 50 frames, closes in 41 and then
-  // SND_GATE_SHUT): the creaking hinges (friction clicks that speed up and slow down), the groaning
-  // wood, the scraping
-  defsnd(S[SND_GATE], "cancello", -11.0f, PR_HIGH, 2, 0.02f, 0.2f);
-  lay(W_PULSE).width(0.12f).env(0.06f, 0.4f, 0.3f, 2).hz(92.0f, 138.0f, 0.55f, P_LOG).vib(7.0f, 1.1f).bp(1150.0f, 1450.0f, 4.0f).gain(1.1f);
-  lay(W_SAW).at(0.05f).env(0.08f, 0.3f, 0.3f, 2).hz(236.0f, 305.0f, 0.5f).vib(11.0f, 0.7f).bp(2100.0f, 2400.0f, 5.0f).gain(0.3f);
-  lay(W_SAW).env(0.1f, 0.4f, 0.3f, 2).hz(68.0f, 61.0f).lp(520.0f, 420.0f, 2.0f).vib(3.0f, 0.4f).gain(0.4f);
-  lay(W_NOISE).env(0.1f, 0.4f, 0.3f, 2).bp(700.0f, 520.0f, 1.2f).gain(0.5f);
-
-  // ...and slamming shut: the full thud of the gate leaves (with the body in the band that the
-  // little speaker plays), the snap of the wood, the metal latch clicking, the dust; after
-  // 0.38 s the leaf falling back from the small bounce (game.cpp, GATE_BOUNCE)
-  defsnd(S[SND_GATE_SHUT], "cancello_chiuso", -9.0f, PR_HIGH, 2, 0.03f, 0.2f);
-  S[SND_GATE_SHUT].duck = 0.85f;
-  lay(W_SINE).env(0.001f, 0.02f, 0.3f, 2).hz(170.0f, 58.0f, 0.12f, P_OUT).gain(0.9f);
-  lay(W_SINE).env(0.001f, 0.0f, 0.18f, 2).hz(330.0f, 240.0f, 0.08f, P_OUT).gain(0.5f);
-  lay(W_CRACK).hz(300.0f, 90.0f).env(0.002f, 0.03f, 0.2f, 2).bp(1400.0f, 900.0f, 1.2f).gain(1.6f);
-  lay(W_NOISE).env(0.001f, 0.01f, 0.15f, 2).lp(3000.0f, 500.0f, 0.8f, 0.15f).gain(1.1f);
-  lay(W_FM).at(0.012f).env(0.001f, 0.0f, 0.12f, 3).hz(1180.0f).fm(1.41f, 3.0f, 0.2f).gain(0.3f);
-  lay(W_GRAIN).at(0.02f).hz(400.0f, 1200.0f).grain(70.0f, 0.02f).env(0.005f, 0.05f, 0.2f, 2).gain(0.25f);
-  lay(W_SINE).at(0.38f).env(0.001f, 0.0f, 0.1f, 2).hz(230.0f, 125.0f, 0.06f, P_OUT).gain(0.35f);
-  lay(W_CRACK).at(0.38f).hz(200.0f, 100.0f).env(0.002f, 0.01f, 0.08f, 2).bp(1200.0f, 900.0f, 1.2f).gain(0.5f);
-  lay(W_NOISE).at(0.38f).env(0.001f, 0.0f, 0.05f, 2).lp(1500.0f, 400.0f).gain(0.4f);
-
-  // fall into the Chichen Itza cenote (a life is lost): the air rushing away (with the whistle of the fall),
-  // a moment of nothing, then far below the plunge into the water ("plop", the bubble, the spray) and two echoes
-  // between the rock walls, darker and darker. Deep but in the band that the little speaker plays (above 200 Hz)
-  defsnd(S[SND_SPLASH], "cenote", -10.0f, PR_TOP, 2, 0.02f, 0.3f);
-  S[SND_SPLASH].duck = 0.8f;
-  lay(W_NOISE).env(0.25f, 0.15f, 0.3f, 2).bp(1600.0f, 420.0f, 1.6f, 0.7f).ccurve(P_IN).gain(2.0f);
-  lay(W_SINE).env(0.2f, 0.1f, 0.4f, 2).hz(1250.0f, 380.0f, 0.7f, P_IN).vib(7.0f, 0.3f).gain(0.35f);
-  lay(W_SINE).at(0.75f).env(0.002f, 0.02f, 0.3f, 2).hz(300.0f, 110.0f, 0.15f, P_OUT).gain(0.8f);
-  lay(W_SINE).at(0.79f).env(0.004f, 0.0f, 0.09f, 2).hz(180.0f, 420.0f, 0.08f, P_OUT).gain(0.45f);
-  lay(W_SNOISE).at(0.75f).hz(6000.0f).env(0.004f, 0.03f, 0.45f, 2).lp(3000.0f, 700.0f, 0.8f, 0.4f).ccurve(P_OUT).gain(1.1f);
-  lay(W_NOISE).at(0.75f).env(0.003f, 0.02f, 0.35f, 2).bp(900.0f, 500.0f, 0.8f, 0.3f).gain(0.9f);
-  lay(W_SNOISE).at(0.75f).hz(160.0f, 70.0f).env(0.01f, 0.05f, 0.45f, 2).gain(0.3f);
-  lay(W_SINE).at(0.97f).env(0.004f, 0.02f, 0.25f, 2).hz(260.0f, 110.0f, 0.15f, P_OUT).gain(0.4f);
-  lay(W_SNOISE).at(0.97f).hz(4000.0f).env(0.006f, 0.03f, 0.35f, 2).lp(1200.0f, 400.0f, 0.8f, 0.3f).gain(0.6f);
-  lay(W_SNOISE).at(1.2f).hz(3000.0f).env(0.008f, 0.03f, 0.35f, 2).lp(700.0f, 300.0f, 0.8f, 0.3f).gain(0.4f);
-
-  defsnd(S[SND_ZONE_CLEAR], "zona_finita", -9.0f, PR_TOP, 1, 0.0f, 0.3f);
-  S[SND_ZONE_CLEAR].duck = 0.6f;
-  {
-    const float f[4] = { A4, D5, FS5, A5 }, h[4] = { FS4, A4, D5, FS5 }, t[4] = { 0.0f, 0.1f, 0.2f, 0.32f };
-    for (int k = 0; k < 4; ++k) {
-      const bool lastn = k == 3;
-      lay(W_PULSE).width(0.25f).at(t[k]).env(0.004f, lastn ? 0.2f : 0.05f, lastn ? 0.18f : 0.04f, 2).hz(f[k])
-          .lp(3200.0f, 2200.0f).vib(6.0f, lastn ? 0.15f : 0.0f, 0.1f).gain(0.7f);
-      lay(W_TRI).at(t[k]).env(0.004f, lastn ? 0.2f : 0.05f, lastn ? 0.18f : 0.04f, 2).hz(h[k]).gain(0.5f);
-    }
-    lay(W_SINE).at(0.32f).env(0.004f, 0.15f, 0.25f, 2).hz(146.83f).gain(0.6f);
-  }
-
-  defsnd(S[SND_WAVE], "ondata", -10.0f, PR_TOP, 1, 0.0f, 0.3f);
-  S[SND_WAVE].duck = 0.75f;
-  lay(W_SAW).env(0.015f, 0.12f, 0.05f, 2).hz(A4).lp(1600.0f, 1600.0f, 1.0f).vib(5.0f, 0.1f, 0.08f).gain(0.8f);
-  lay(W_SAW).env(0.015f, 0.12f, 0.05f, 2).hz(220.0f).lp(1000.0f, 1000.0f).gain(0.5f);
-  lay(W_SAW).at(0.2f).env(0.015f, 0.2f, 0.1f, 2).hz(D5).lp(1800.0f, 1400.0f).vib(5.5f, 0.18f, 0.1f).gain(0.8f);
-  lay(W_SAW).at(0.2f).env(0.015f, 0.2f, 0.1f, 2).hz(293.66f).lp(1100.0f, 1100.0f).gain(0.5f);
-
-  // star: 1-3 in a row at 0.4 s; each repetition goes up (D, F sharp, A)
-  defsnd(S[SND_STAR], "stella", -11.0f, PR_TOP, 3, 0.0f, 0.05f);
-  S[SND_STAR].flags = SF_STEP;
-  S[SND_STAR].step[1] = 1.2599f; S[SND_STAR].step[2] = 1.4983f;
-  lay(W_FM).env(0.002f, 0.01f, 0.38f, 3).hz(D6).fm(2.0f, 1.0f, 0.0f).gain(0.8f);
-  lay(W_SINE).env(0.002f, 0.02f, 0.35f, 3).hz(2349.3f).gain(0.18f);
-  lay(W_GRAIN).hz(2500.0f, 5000.0f).grain(30.0f, 0.03f).env(0.01f, 0.15f, 0.2f, 2).gain(0.1f);
-
-  // everyone down: sad descent in D minor, the music goes on quieter
-  defsnd(S[SND_WIPE], "tutti_giu", -9.0f, PR_TOP, 1, 0.0f, 0.5f);
-  S[SND_WIPE].duck = 0.35f;
-  {
-    const float f[4] = { A4, 392.0f, 349.23f, 329.63f };
-    for (int k = 0; k < 4; ++k)
-      lay(W_PULSE).width(0.5f).at(0.22f * (float)k).env(0.01f, 0.1f, 0.1f, 2).hz(f[k]).lp(1600.0f, 1200.0f).gain(0.6f);
-    const float c[3] = { D4, 349.23f, A4 };
-    for (int k = 0; k < 3; ++k)
-      lay(W_TRI).at(0.88f).env(0.02f, 0.25f, 0.35f, 2).hz(c[k]).vib(5.0f, 0.2f, 0.15f).gain(0.45f);
-    lay(W_SINE).at(0.88f).env(0.02f, 0.25f, 0.35f, 2).hz(146.83f).gain(0.5f);
-  }
-
-  // --- menu ---
-  defsnd(S[SND_UI_MOVE], "menu_sposta", -18.0f, PR_TOP, 2, 0.0f, 0.02f);
-  lay(W_SINE).env(0.001f, 0.0f, 0.025f, 3).hz(1400.0f, 1200.0f, 0.02f);
-  lay(W_NOISE).env(0.001f, 0.0f, 0.004f, 2).bp(3000.0f, 3000.0f, 1.0f).gain(0.3f);
-
-  defsnd(S[SND_UI_OK], "menu_ok", -12.0f, PR_TOP, 2, 0.0f, 0.03f);
-  lay(W_PULSE).width(0.5f).env(0.002f, 0.03f, 0.01f, 2).hz(A5).lp(3000.0f, 3000.0f).gain(0.6f);
-  lay(W_SINE).env(0.002f, 0.03f, 0.01f, 2).hz(A5).gain(0.4f);
-  lay(W_PULSE).width(0.5f).at(0.04f).env(0.002f, 0.02f, 0.04f, 2).hz(D6).lp(3000.0f, 3000.0f).gain(0.6f);
-  lay(W_SINE).at(0.04f).env(0.002f, 0.02f, 0.04f, 2).hz(D6).gain(0.4f);
-
-  defsnd(S[SND_UI_BACK], "menu_indietro", -13.0f, PR_TOP, 2, 0.0f, 0.03f);
-  lay(W_PULSE).width(0.5f).env(0.002f, 0.03f, 0.01f, 2).hz(D6).lp(3000.0f, 3000.0f).gain(0.6f);
-  lay(W_SINE).env(0.002f, 0.03f, 0.01f, 2).hz(D6).gain(0.4f);
-  lay(W_PULSE).width(0.5f).at(0.04f).env(0.002f, 0.02f, 0.04f, 2).hz(784.0f).lp(3000.0f, 3000.0f).gain(0.6f);
-  lay(W_SINE).at(0.04f).env(0.002f, 0.02f, 0.04f, 2).hz(784.0f).gain(0.4f);
-
-  defsnd(S[SND_CARD_OPEN], "carte", -12.0f, PR_TOP, 1, 0.0f, 0.1f);
-  lay(W_NOISE).env(0.15f, 0.05f, 0.2f, 2).bp(500.0f, 2600.0f, 1.2f, 0.35f).gain(0.6f);
-  lay(W_CRACK).hz(140.0f, 60.0f).env(0.05f, 0.2f, 0.15f, 2).bp(2500.0f, 2500.0f, 1.5f).gain(1.0f);
-  lay(W_SINE).env(0.05f, 0.1f, 0.25f, 2).hz(400.0f, 900.0f, 0.35f, P_IN).gain(0.3f);
-
-  defsnd(S[SND_CARD_PICK], "carta_scelta", -11.0f, PR_TOP, 2, 0.0f, 0.05f);
-  lay(W_NOISE).env(0.001f, 0.005f, 0.03f, 2).bp(2200.0f, 1800.0f, 1.2f).gain(0.7f);
-  lay(W_FM).at(0.03f).env(0.002f, 0.01f, 0.25f, 3).hz(D6).fm(3.0f, 1.2f, 0.0f).gain(0.8f);
-  lay(W_SINE).at(0.03f).env(0.002f, 0.01f, 0.2f, 3).hz(D5).gain(0.4f);
-
-  defsnd(S[SND_PAUSE], "pausa", -13.0f, PR_TOP, 1, 0.0f, 0.1f);
-  lay(W_TRI).env(0.003f, 0.05f, 0.03f, 2).hz(A5).gain(0.8f);
-  lay(W_TRI).at(0.085f).env(0.003f, 0.04f, 0.08f, 2).hz(D5).gain(0.8f);
-
-  // --- 0.6: zone tasks and mini-bosses ---
-  // a task is announced: two horn calls, the second a fourth higher and held (D major like the other
-  // announcements), over a drum roll
-  defsnd(S[SND_TASK], "compito", -10.0f, PR_TOP, 1, 0.0f, 0.3f);
-  S[SND_TASK].duck = 0.7f;
-  lay(W_SAW).env(0.02f, 0.1f, 0.06f, 2).hz(A4).lp(1500.0f, 1500.0f, 1.0f).gain(0.7f);
-  lay(W_TRI).env(0.02f, 0.1f, 0.06f, 2).hz(220.0f).gain(0.5f);
-  lay(W_SAW).at(0.19f).env(0.02f, 0.26f, 0.2f, 2).hz(D5).lp(1700.0f, 1300.0f, 1.0f).vib(5.5f, 0.15f, 0.12f).gain(0.75f);
-  lay(W_SAW).at(0.19f).env(0.02f, 0.26f, 0.2f, 2).hz(FS5).lp(1900.0f, 1400.0f, 1.0f).vib(5.5f, 0.15f, 0.12f).gain(0.4f);
-  lay(W_TRI).at(0.19f).env(0.02f, 0.26f, 0.2f, 2).hz(D4).gain(0.5f);
-  lay(W_GRAIN).hz(180.0f, 320.0f).grain(38.0f, 0.02f).env(0.01f, 0.3f, 0.15f, 2).gain(0.35f);
-
-  // a target comes down: the stone cracks, breaks and falls in pieces, with the dull thud of the
-  // base and a dying hiss of the spell that held it up
-  defsnd(S[SND_TARGET_DOWN], "bersaglio_abbattuto", -8.0f, PR_TOP, 2, 0.03f, 0.2f);
-  S[SND_TARGET_DOWN].duck = 0.85f;
-  lay(W_CRACK).hz(420.0f, 110.0f).env(0.002f, 0.05f, 0.3f, 2).bp(1500.0f, 800.0f, 1.2f).gain(1.5f);
-  lay(W_SINE).env(0.001f, 0.03f, 0.3f, 2).hz(210.0f, 70.0f, 0.18f, P_OUT).gain(0.9f);
-  lay(W_NOISE).env(0.002f, 0.05f, 0.3f, 2).lp(2600.0f, 500.0f, 0.8f, 0.25f).gain(0.9f);
-  lay(W_GRAIN).at(0.08f).hz(300.0f, 900.0f).grain(55.0f, 0.02f).env(0.01f, 0.15f, 0.3f, 2).gain(0.4f);
-  lay(W_CRACK).at(0.22f).hz(180.0f, 80.0f).env(0.004f, 0.03f, 0.2f, 2).bp(1000.0f, 700.0f, 1.2f).gain(0.8f);
-  lay(W_SINE).at(0.02f).env(0.01f, 0.1f, 0.45f, 2).hz(1400.0f, 420.0f, 0.5f, P_OUT).vib(13.0f, 0.5f).gain(0.22f);
-
-  // the cart has arrived: the wheels stop with a wooden knock and the golden idol rings (a little
-  // fanfare of three bells going up)
-  defsnd(S[SND_CART_ARRIVED], "carro_arrivato", -10.0f, PR_TOP, 1, 0.0f, 0.3f);
-  S[SND_CART_ARRIVED].duck = 0.75f;
-  lay(W_SINE).env(0.001f, 0.01f, 0.12f, 2).hz(240.0f, 130.0f, 0.06f, P_OUT).gain(0.7f);
-  lay(W_CRACK).hz(260.0f, 120.0f).env(0.002f, 0.01f, 0.1f, 2).bp(1300.0f, 900.0f, 1.2f).gain(0.9f);
-  {
-    const float f[3] = { A5, D6, 1479.98f };
-    for (int k = 0; k < 3; ++k)
-      lay(W_FM).at(0.1f + 0.09f * (float)k).env(0.002f, 0.01f, k == 2 ? 0.55f : 0.3f, 3).hz(f[k]).fm(2.0f, 1.1f, 0.1f).gain(0.6f);
-  }
-  lay(W_TRI).at(0.28f).env(0.01f, 0.15f, 0.35f, 2).hz(D5).gain(0.35f);
-  lay(W_GRAIN).at(0.28f).hz(2800.0f, 5200.0f).grain(30.0f, 0.03f).env(0.01f, 0.1f, 0.3f, 2).gain(0.1f);
-
-  // the last seconds of the countdown: a dry wooden tick with a small bell on top
-  defsnd(S[SND_TICK], "conto_alla_rovescia", -14.0f, PR_TOP, 2, 0.0f, 0.2f);
-  lay(W_SINE).env(0.001f, 0.0f, 0.05f, 3).hz(1050.0f, 900.0f, 0.03f, P_OUT).gain(0.8f);
-  lay(W_FM).env(0.001f, 0.0f, 0.12f, 3).hz(2100.0f).fm(1.41f, 1.2f, 0.1f).gain(0.3f);
-  lay(W_NOISE).env(0.001f, 0.0f, 0.008f, 2).bp(2400.0f, 2400.0f, 1.5f).gain(0.5f);
-
-  // the mini-boss is coming: three heavy drum beats closer and closer and a low, threatening horn
-  // (D minor, darker than the announcement of a wave)
-  defsnd(S[SND_MINIBOSS], "miniboss", -8.0f, PR_TOP, 1, 0.0f, 0.5f);
-  S[SND_MINIBOSS].duck = 0.6f;
-  for (int k = 0; k < 3; ++k) {
-    const float t = k == 0 ? 0.0f : (k == 1 ? 0.3f : 0.52f);
-    lay(W_SINE).at(t).env(0.002f, 0.02f, 0.22f, 2).hz(190.0f, 75.0f, 0.12f, P_OUT).gain(0.9f);
-    lay(W_NOISE).at(t).env(0.001f, 0.01f, 0.1f, 2).lp(1800.0f, 500.0f, 0.8f, 0.1f).gain(0.6f);
-  }
-  lay(W_SAW).at(0.66f).env(0.04f, 0.4f, 0.3f, 2).hz(146.83f).lp(900.0f, 700.0f, 1.2f).vib(4.5f, 0.2f, 0.2f).gain(0.8f);
-  lay(W_SAW).at(0.66f).env(0.04f, 0.4f, 0.3f, 2).hz(174.61f).lp(1000.0f, 800.0f, 1.2f).vib(4.5f, 0.2f, 0.2f).gain(0.5f);
-  lay(W_SAW).at(0.66f).env(0.04f, 0.4f, 0.3f, 2).hz(D4).lp(1300.0f, 900.0f, 1.0f).vib(4.5f, 0.2f, 0.2f).gain(0.4f);
-
-  // the mini-boss is defeated: it bursts (a thud and the pieces flying) and a short fanfare
-  // going up to the high D, shorter than the one of the zone
-  defsnd(S[SND_MINIBOSS_DOWN], "miniboss_sconfitto", -8.0f, PR_TOP, 1, 0.0f, 0.5f);
-  S[SND_MINIBOSS_DOWN].duck = 0.6f;
-  lay(W_SINE).env(0.001f, 0.03f, 0.3f, 2).hz(200.0f, 60.0f, 0.16f, P_OUT).gain(0.9f);
-  lay(W_NOISE).env(0.002f, 0.04f, 0.3f, 2).lp(3200.0f, 600.0f, 0.8f, 0.2f).gain(0.9f);
-  {
-    const float f[4] = { D5, FS5, A5, D6 }, h[4] = { A4, D5, FS5, A5 }, t[4] = { 0.22f, 0.31f, 0.4f, 0.52f };
-    for (int k = 0; k < 4; ++k) {
-      const bool lastn = k == 3;
-      lay(W_PULSE).width(0.25f).at(t[k]).env(0.004f, lastn ? 0.25f : 0.05f, lastn ? 0.25f : 0.04f, 2).hz(f[k])
-          .lp(3400.0f, 2300.0f).vib(6.0f, lastn ? 0.15f : 0.0f, 0.1f).gain(0.7f);
-      lay(W_TRI).at(t[k]).env(0.004f, lastn ? 0.25f : 0.05f, lastn ? 0.25f : 0.04f, 2).hz(h[k]).gain(0.5f);
+// Every content file in order: its sounds, instruments and tunes, and the calibration rows of its sounds.
+static void define_content(void) {
+  memset(g_snd, 0, sizeof(g_snd));
+  memset(g_ins, 0, sizeof(g_ins));
+  memset(g_songfn, 0, sizeof(g_songfn));
+  for (int k = 0; k < NFILES; ++k) {
+    SoundFile& f = g_files[k];
+    memset(&f, 0, sizeof(f));
+    f.snd = g_snd; f.ins = g_ins; f.song = g_songfn; f.name = "?";
+    SOUND_FILES[k](f);
+    for (int id = 1; id < NSOUNDS; ++id)
+      if (g_snd[id].name && !G.snd_file[id]) G.snd_file[id] = (uint8_t)(k + 1);
+    for (int c = 0; c < f.ncal; ++c) {
+      int id = 1;
+      while (id < NSOUNDS && !(G.snd_file[id] == k + 1 && !strcmp(g_snd[id].name, f.cal[c].name))) ++id;
+      if (id < NSOUNDS) G.cal[id] = &f.cal[c];
+      else G.cal_stray++;   // a row for a sound the file does not define: the table needs writing again
     }
   }
-
-  // 0.6, end-of-map screen. A hero gains a level: a short bright fanfare, three quick rising notes
-  // (D, F sharp, A) and a held D major chord an octave above, with a sparkle on top
-  defsnd(S[SND_LEVEL_UP], "livello", -9.0f, PR_TOP, 1, 0.0f, 0.3f);
-  S[SND_LEVEL_UP].duck = 0.7f;
-  {
-    const float f[3] = { D5, FS5, A5 }, c[3] = { D6, 1479.98f, 1760.0f };
-    for (int k = 0; k < 3; ++k) {
-      lay(W_PULSE).width(0.25f).at(0.07f * (float)k).env(0.004f, 0.04f, 0.04f, 2).hz(f[k]).lp(3600.0f, 2400.0f).gain(0.7f);
-      lay(W_FM).at(0.21f).env(0.004f, 0.18f, 0.4f, 3).hz(c[k]).fm(2.0f, 1.0f, 0.0f).vib(6.0f, 0.12f, 0.12f).gain(k == 0 ? 0.7f : 0.45f);
-    }
-    lay(W_PULSE).width(0.25f).at(0.21f).env(0.004f, 0.18f, 0.25f, 2).hz(D5).lp(3200.0f, 1800.0f).gain(0.5f);
-    lay(W_GRAIN).at(0.21f).hz(3000.0f, 6000.0f).grain(35.0f, 0.03f).env(0.01f, 0.25f, 0.25f, 2).gain(0.15f);
+  char what[24];
+  for (int id = 1; id < NSOUNDS; ++id) {
+    snprintf(what, sizeof(what), "suono %d", id);
+    if (!g_snd[id].name) content_err("nessun file lo definisce", what);
   }
-
-  // ...and the experience being counted while the bars fill: a light tick every few frames
-  defsnd(S[SND_XP], "esperienza", -21.0f, PR_TOP, 2, 0.0f, 0.02f);
-  lay(W_SINE).env(0.001f, 0.0f, 0.03f, 3).hz(1760.0f, 2100.0f, 0.03f);
-  lay(W_TRI).env(0.001f, 0.0f, 0.02f, 2).hz(880.0f).gain(0.3f);
-
-  for (int i = 1; i < NSOUNDS; ++i) finish(S[i]);
-}
-
-// Music instruments: pitches in multiples of the note (LF_REL); drums at a fixed pitch.
-static void define_instruments(void) {
-  SDef* I = g_ins;
-  defsnd(I[I_LEAD], "melodia", 0, 0, 1, 0, 0);
-  lay(W_PULSE).width(0.3f).opt(LF_REL).hz(1.0f).env(0.006f, 0.03f, 0.3f, 2).sus(0.65f, 0.1f).lp(3200.0f, 1800.0f, 0.9f, 0.25f)
-      .key(0.4f).vib(5.6f, 0.14f, 0.2f).gain(0.8f);
-  lay(W_TRI).opt(LF_REL).hz(1.0f).env(0.006f, 0.03f, 0.3f, 2).sus(0.65f, 0.1f).vib(5.6f, 0.14f, 0.2f).gain(0.45f);
-
-  defsnd(I[I_LEAD_SOFT], "melodia_morbida", 0, 0, 1, 0, 0);
-  lay(W_PULSE).width(0.5f).opt(LF_REL).hz(1.0f).env(0.005f, 0.02f, 0.25f, 2).sus(0.55f, 0.09f).lp(2400.0f, 1500.0f, 0.8f, 0.2f)
-      .key(0.3f).vib(5.2f, 0.12f, 0.22f).gain(0.7f);
-  lay(W_SINE).opt(LF_REL).hz(1.0f).env(0.005f, 0.02f, 0.25f, 2).sus(0.55f, 0.09f).vib(5.2f, 0.12f, 0.22f).gain(0.5f);
-
-  defsnd(I[I_LEAD_BOSS], "melodia_boss", 0, 0, 1, 0, 0);
-  lay(W_SAW).opt(LF_REL).hz(1.0f).env(0.008f, 0.02f, 0.3f, 2).sus(0.7f, 0.12f).lp(2600.0f, 1400.0f, 1.2f, 0.3f)
-      .key(0.3f).vib(6.0f, 0.15f, 0.18f).gain(0.6f);
-  lay(W_PULSE).width(0.25f).opt(LF_REL).hz(0.5f).env(0.008f, 0.02f, 0.3f, 2).sus(0.7f, 0.12f).lp(1500.0f, 1000.0f, 0.7f)
-      .vib(6.0f, 0.15f, 0.18f).gain(0.3f);
-
-  defsnd(I[I_HARM], "seconda_voce", 0, 0, 1, 0, 0);
-  lay(W_PULSE).width(0.5f).opt(LF_REL).hz(1.0f).env(0.008f, 0.02f, 0.25f, 2).sus(0.6f, 0.1f).lp(2200.0f, 1400.0f, 0.7f, 0.25f)
-      .vib(5.6f, 0.1f, 0.25f).gain(0.6f);
-
-  defsnd(I[I_BASS], "basso", 0, 0, 1, 0, 0);
-  lay(W_PULSE).width(0.5f).opt(LF_REL).hz(1.0f).env(0.003f, 0.02f, 0.25f, 2).sus(0.55f, 0.05f).lp(1400.0f, 380.0f, 1.1f, 0.15f)
-      .key(0.5f).gain(0.7f);
-  lay(W_SINE).opt(LF_REL).hz(1.0f).env(0.003f, 0.05f, 0.3f, 2).sus(0.7f, 0.05f).gain(0.55f);
-
-  defsnd(I[I_BASS_BOSS], "basso_boss", 0, 0, 1, 0, 0);
-  lay(W_SAW).opt(LF_REL).hz(1.0f).env(0.002f, 0.01f, 0.2f, 2).sus(0.5f, 0.04f).lp(1800.0f, 450.0f, 1.4f, 0.12f).key(0.5f)
-      .gain(0.75f);
-  lay(W_SINE).opt(LF_REL).hz(1.0f).env(0.002f, 0.03f, 0.25f, 2).sus(0.7f, 0.04f).gain(0.7f);
-
-  defsnd(I[I_STAB], "accordi", 0, 0, 1, 0, 0);
-  lay(W_PULSE).width(0.5f).opt(LF_REL).hz(1.0f).env(0.002f, 0.0f, 0.16f, 2).sus(0.0f, 0.03f).lp(2400.0f, 800.0f, 0.8f, 0.12f)
-      .gain(0.8f);
-
-  defsnd(I[I_PAD], "tappeto", 0, 0, 1, 0, 0);
-  lay(W_SAW).opt(LF_REL).hz(1.0f).env(0.15f, 0.1f, 0.6f, 2).sus(0.75f, 0.4f).lp(1000.0f, 1000.0f, 0.6f).key(0.3f)
-      .vib(4.5f, 0.06f).gain(0.6f);
-  lay(W_TRI).opt(LF_REL).hz(1.003f).env(0.15f, 0.1f, 0.6f, 2).sus(0.75f, 0.4f).gain(0.4f);
-
-  defsnd(I[I_ARP], "arpeggio", 0, 0, 1, 0, 0);
-  lay(W_PULSE).width(0.25f).opt(LF_REL).hz(1.0f).env(0.002f, 0.0f, 0.13f, 2).sus(0.0f, 0.03f).lp(3000.0f, 1200.0f, 0.8f, 0.1f)
-      .gain(0.8f);
-
-  defsnd(I[I_KICK], "cassa", 0, 0, 1, 0, 0);
-  lay(W_SINE).hz(165.0f, 48.0f, 0.09f, P_FAST).env(0.001f, 0.015f, 0.3f, 3);
-  lay(W_NOISE).env(0.001f, 0.0f, 0.012f, 2).lp(2500.0f, 1500.0f).gain(0.3f);
-  lay(W_TRI).hz(260.0f, 120.0f, 0.03f, P_OUT).env(0.001f, 0.0f, 0.05f, 2).gain(0.25f);
-
-  defsnd(I[I_SNARE], "rullante", 0, 0, 1, 0, 0);
-  lay(W_NOISE).env(0.001f, 0.005f, 0.17f, 3).bp(1900.0f, 1400.0f, 0.8f).gain(1.45f);
-  lay(W_TRI).hz(220.0f, 170.0f, 0.05f, P_OUT).env(0.001f, 0.005f, 0.09f, 2).gain(0.95f);
-  lay(W_NOISE).env(0.001f, 0.0f, 0.05f, 2).hp(5500.0f, 5500.0f).gain(0.25f);
-
-  defsnd(I[I_HAT], "charleston", 0, 0, 1, 0, 0);
-  lay(W_NOISE).env(0.001f, 0.0f, 0.035f, 2).hp(7500.0f, 7500.0f, 0.7f).gain(1.6f);
-
-  defsnd(I[I_OHAT], "charleston_aperto", 0, 0, 1, 0, 0);
-  lay(W_NOISE).env(0.002f, 0.01f, 0.25f, 2).hp(6800.0f, 6800.0f, 0.7f).gain(1.3f);
-
-  defsnd(I[I_CRASH], "piatto", 0, 0, 1, 0, 0);
-  lay(W_NOISE).env(0.002f, 0.02f, 1.2f, 2).hp(4500.0f, 4500.0f).gain(0.7f);
-  lay(W_NOISE).env(0.002f, 0.0f, 0.4f, 2).bp(5500.0f, 5500.0f, 0.6f).gain(0.4f);
-
-  defsnd(I[I_TOM], "tom", 0, 0, 1, 0, 0);
-  lay(W_SINE).hz(230.0f, 140.0f, 0.15f, P_OUT).env(0.001f, 0.01f, 0.25f, 3);
-  lay(W_NOISE).env(0.001f, 0.0f, 0.03f, 2).lp(1800.0f, 900.0f).gain(0.25f);
-
-  defsnd(I[I_CLAP], "battimani", 0, 0, 1, 0, 0);
-  lay(W_NOISE).env(0.001f, 0.0f, 0.15f, 3).bp(1300.0f, 1100.0f, 1.2f);
-  lay(W_NOISE).env(0.001f, 0.0f, 0.012f, 2).bp(1700.0f, 1700.0f, 1.5f).gain(1.2f);
-
-  // --- 0.5, Earth. The melodic instruments have at most three layers and no harsh highs: the music
-  // must stay below the sound effects. The winds have breath (filtered noise that follows the note, kt 1).
-
-  // Egypt. Lute: warm and slightly nasal pluck that dies away quickly.
-  defsnd(I[I_OUD], "liuto", 0, 0, 1, 0, 0);
-  lay(W_SAW).opt(LF_REL).hz(1.0f).env(0.002f, 0.0f, 0.9f, 3).sus(0.0f, 0.08f).lp(2600.0f, 650.0f, 1.1f, 0.25f).key(0.5f)
-      .gain(0.55f);
-  lay(W_TRI).opt(LF_REL).hz(1.0f).env(0.002f, 0.0f, 0.75f, 3).sus(0.0f, 0.08f).gain(0.5f);
-  lay(W_NOISE).env(0.001f, 0.0f, 0.012f, 2).bp(2000.0f, 2000.0f, 1.5f).key(0.5f).gain(0.3f);
-
-  defsnd(I[I_OUD_BASS], "liuto_basso", 0, 0, 1, 0, 0);
-  lay(W_TRI).opt(LF_REL).hz(1.0f).env(0.003f, 0.02f, 0.45f, 2).sus(0.35f, 0.06f).gain(0.45f);
-  lay(W_SAW).opt(LF_REL).hz(1.0f).env(0.003f, 0.0f, 0.3f, 3).sus(0.2f, 0.06f).lp(1500.0f, 450.0f, 1.0f, 0.15f).key(0.4f)
-      .gain(0.6f);
-
-  // reed flute: slow attack, breath, wide vibrato that comes in later
-  defsnd(I[I_NEY], "flauto_canna", 0, 0, 1, 0, 0);
-  lay(W_TRI).opt(LF_REL).hz(1.0f).env(0.07f, 0.0f, 0.3f, 2).sus(0.8f, 0.14f).vib(5.0f, 0.2f, 0.25f).gain(0.62f);
-  lay(W_NOISE).env(0.03f, 0.0f, 0.18f, 2).sus(0.4f, 0.1f).bp(523.0f, 523.0f, 3.0f).key(1.0f).gain(0.8f);
-
-  // zither: bright pluck with two slightly detuned strings
-  defsnd(I[I_QANUN], "cetra", 0, 0, 1, 0, 0);
-  lay(W_SAW).opt(LF_REL).hz(1.0f).env(0.001f, 0.0f, 0.55f, 3).sus(0.0f, 0.1f).lp(4000.0f, 1300.0f, 0.9f, 0.15f).key(0.3f)
-      .gain(0.4f);
-  lay(W_TRI).opt(LF_REL).hz(1.004f).env(0.001f, 0.0f, 0.6f, 3).sus(0.0f, 0.1f).gain(0.45f);
-
-  // drone: comes in softly and stays (triangles: it costs little and is always on)
-  defsnd(I[I_DRONE], "bordone", 0, 0, 1, 0, 0);
-  lay(W_TRI).opt(LF_REL).hz(1.0f).env(0.9f, 0.0f, 1.0f, 2).sus(0.85f, 0.7f).vib(4.2f, 0.07f).gain(0.7f);
-
-  // goblet drum: low stroke in the center, dry stroke on the rim, light stroke of the other hand
-  defsnd(I[I_DOUM], "calice_grave", 0, 0, 1, 0, 0);
-  lay(W_SINE).hz(108.0f, 74.0f, 0.08f, P_OUT).env(0.001f, 0.01f, 0.32f, 3);
-  lay(W_SINE).hz(270.0f, 195.0f, 0.05f, P_OUT).env(0.001f, 0.0f, 0.12f, 3).gain(0.35f);
-  lay(W_NOISE).env(0.001f, 0.0f, 0.02f, 2).lp(1300.0f, 700.0f).gain(0.4f);
-
-  defsnd(I[I_TEK], "calice_bordo", 0, 0, 1, 0, 0);
-  lay(W_NOISE).env(0.001f, 0.0f, 0.035f, 3).bp(2900.0f, 2600.0f, 1.8f).gain(1.5f);
-  lay(W_SINE).hz(930.0f, 800.0f, 0.03f, P_OUT).env(0.001f, 0.0f, 0.05f, 3).gain(0.55f);
-
-  defsnd(I[I_KA], "calice_leggero", 0, 0, 1, 0, 0);
-  lay(W_NOISE).env(0.001f, 0.0f, 0.028f, 3).bp(2300.0f, 2100.0f, 1.5f).gain(1.1f);
-  lay(W_SINE).hz(800.0f, 700.0f, 0.03f, P_OUT).env(0.001f, 0.0f, 0.035f, 3).gain(0.35f);
-
-  // tambourine with jingles: jingles filtered below 6 kHz and a hint of metal
-  defsnd(I[I_RIQ], "tamburello", 0, 0, 1, 0, 0);
-  lay(W_SNOISE).hz(7000.0f).env(0.002f, 0.0f, 0.09f, 2).bp(3300.0f, 3000.0f, 1.0f).gain(1.4f);
-
-  // finger cymbals: "ting" that lingers in the air
-  defsnd(I[I_ZILLS], "cimbalini", 0, 0, 1, 0, 0);
-  lay(W_FM).hz(1850.0f).fm(1.47f, 0.8f, 0.1f).env(0.001f, 0.0f, 0.9f, 2).gain(0.45f);
-  lay(W_SINE).hz(2770.0f).env(0.001f, 0.0f, 0.5f, 2).gain(0.15f);
-
-  // frame drum with snare strings
-  defsnd(I[I_BENDIR], "cornice", 0, 0, 1, 0, 0);
-  lay(W_SINE).hz(88.0f, 63.0f, 0.1f, P_OUT).env(0.002f, 0.01f, 0.38f, 3).gain(0.9f);
-  lay(W_SINE).hz(230.0f, 170.0f, 0.05f, P_OUT).env(0.002f, 0.0f, 0.1f, 3).gain(0.25f);
-  lay(W_NOISE).env(0.002f, 0.0f, 0.15f, 2).bp(450.0f, 380.0f, 1.2f).gain(0.6f);
-
-  // wooden rim stroke
-  defsnd(I[I_BOMBO_RIM], "bordo_legno", 0, 0, 1, 0, 0);
-  lay(W_SINE).hz(1100.0f, 900.0f, 0.01f, P_OUT).env(0.001f, 0.0f, 0.03f, 3).gain(0.55f);
-  lay(W_NOISE).env(0.001f, 0.0f, 0.02f, 3).bp(1800.0f, 1800.0f, 2.5f).gain(1.1f);
-
-  // Chichen Itza. Terracotta ocarina: almost a sine (the vessel resonates), a hint of the second harmonic, the
-  // breath narrow on the note (stronger at the attack) and a light vibrato that comes in late
-  defsnd(I[I_OCARINA], "ocarina", 0, 0, 1, 0, 0);
-  lay(W_SINE).opt(LF_REL).hz(1.0f).env(0.035f, 0.0f, 0.3f, 2).sus(0.85f, 0.1f).vib(5.2f, 0.16f, 0.28f).gain(0.62f);
-  lay(W_SINE).opt(LF_REL).hz(2.0f).env(0.03f, 0.0f, 0.2f, 2).sus(0.45f, 0.08f).vib(5.2f, 0.16f, 0.28f).gain(0.07f);
-  lay(W_NOISE).env(0.015f, 0.0f, 0.08f, 2).sus(0.22f, 0.06f).bp(262.0f, 262.0f, 4.5f).key(1.0f).gain(1.0f);
-
-  // marimba: the wooden bar with its resonator (the fundamental that lingers), the second mode two octaves up that
-  // dies away at once and the mallet hit. The bars ring until they die away by themselves: the release is long
-  defsnd(I[I_MARIMBA], "marimba", 0, 0, 1, 0, 0);
-  lay(W_SINE).opt(LF_REL).hz(1.0f).env(0.002f, 0.0f, 0.7f, 3).sus(0.0f, 0.2f).gain(0.75f);
-  lay(W_SINE).opt(LF_REL).hz(3.98f).env(0.001f, 0.0f, 0.1f, 3).sus(0.0f, 0.04f).gain(0.2f);
-  lay(W_NOISE).env(0.001f, 0.0f, 0.01f, 2).bp(1500.0f, 1500.0f, 1.2f).key(0.6f).gain(0.3f);
-
-  // low marimba: long bars; the octave (triangle) and the second mode (4 times) make it audible even on
-  // the little speaker, which does not play below 200 Hz
-  defsnd(I[I_MARIMBA_BASS], "marimba_bassa", 0, 0, 1, 0, 0);
-  lay(W_SINE).opt(LF_REL).hz(1.0f).env(0.003f, 0.0f, 1.0f, 3).sus(0.0f, 0.12f).gain(0.7f);
-  lay(W_TRI).opt(LF_REL).hz(2.0f).env(0.003f, 0.0f, 0.45f, 3).sus(0.0f, 0.08f).gain(0.2f);
-  lay(W_SINE).opt(LF_REL).hz(4.0f).env(0.002f, 0.0f, 0.3f, 3).sus(0.0f, 0.05f).gain(0.3f);
-
-  // deep drum struck by hand (huehuetl, pax): low "dum", the skin and the slap of the hand
-  defsnd(I[I_HUEHUETL], "tamburo_profondo", 0, 0, 1, 0, 0);
-  lay(W_SINE).hz(80.0f, 52.0f, 0.12f, P_OUT).env(0.003f, 0.01f, 0.5f, 3);
-  lay(W_SINE).hz(250.0f, 175.0f, 0.06f, P_OUT).env(0.002f, 0.0f, 0.13f, 3).gain(0.4f);
-  lay(W_NOISE).env(0.002f, 0.0f, 0.04f, 2).lp(700.0f, 250.0f).gain(0.5f);
-
-  // turtle shell struck with a deer antler: dry "tock" with two shell resonances
-  defsnd(I[I_TURTLE], "guscio_tartaruga", 0, 0, 1, 0, 0);
-  lay(W_SINE).hz(780.0f, 730.0f, 0.01f, P_OUT).env(0.001f, 0.0f, 0.035f, 3).gain(0.55f);
-  lay(W_SINE).hz(1290.0f).env(0.001f, 0.0f, 0.02f, 3).gain(0.25f);
-  lay(W_NOISE).env(0.001f, 0.0f, 0.012f, 3).bp(2000.0f, 2000.0f, 2.0f).gain(0.8f);
-
-  // gourd rattle with seeds: a soft rustle, no metal
-  defsnd(I[I_SONAJA], "sonaglio", 0, 0, 1, 0, 0);
-  lay(W_SNOISE).hz(6500.0f).env(0.006f, 0.0f, 0.07f, 2).bp(3000.0f, 2600.0f, 1.1f).gain(1.3f);
-
-  // conch (the priests' call, in A): comes in flat, the filter opens with the breath
-  defsnd(I[I_CONCH], "conchiglia", 0, 0, 1, 0, 0);
-  lay(W_SAW).hz(196.0f, 220.0f, 0.12f, P_OUT).env(0.1f, 0.45f, 0.4f, 2).lp(280.0f, 1500.0f, 1.2f).opt(LF_CENV)
-      .vib(5.0f, 0.15f, 0.25f).gain(0.7f);
-  lay(W_SINE).hz(196.0f, 220.0f, 0.12f, P_OUT).env(0.1f, 0.45f, 0.4f, 2).gain(0.35f);
-  lay(W_NOISE).env(0.08f, 0.4f, 0.4f, 2).bp(700.0f, 700.0f, 2.0f).gain(0.3f);
-
-  // rain stick: the seeds falling through the thorns (dense grains) and their rustle, it swells and fades slowly
-  defsnd(I[I_RAINSTICK], "bastone_pioggia", 0, 0, 1, 0, 0);
-  lay(W_GRAIN).hz(1600.0f, 4200.0f).grain(400.0f, 0.003f).env(0.35f, 0.25f, 0.9f, 2).gain(0.5f);
-  lay(W_SNOISE).hz(5000.0f).env(0.4f, 0.2f, 0.8f, 2).bp(2800.0f, 2800.0f, 1.0f).gain(0.25f);
-
-  // slit drum (tunkul, teponaztli): hollow log with two wooden tongues struck with rubber; in A, the other pitches
-  // from the three tom tones
-  defsnd(I[I_TUNKUL], "tamburo_fessura", 0, 0, 1, 0, 0);
-  lay(W_SINE).hz(232.0f, 220.0f, 0.03f, P_OUT).env(0.001f, 0.004f, 0.28f, 3).gain(0.85f);
-  lay(W_SINE).hz(612.0f, 596.0f, 0.02f, P_OUT).env(0.001f, 0.0f, 0.06f, 3).gain(0.22f);
-  lay(W_NOISE).env(0.001f, 0.0f, 0.012f, 2).bp(900.0f, 700.0f, 1.4f).gain(0.4f);
-
-  // handclaps in front of the Castillo staircase: the echo comes back from the steps like the call of the quetzal
-  // (a falling "chirp", made of many small reflections)
-  defsnd(I[I_CLAP_ECO], "battimani_eco", 0, 0, 1, 0, 0);
-  lay(W_NOISE).env(0.001f, 0.0f, 0.06f, 3).bp(1300.0f, 1100.0f, 1.2f).gain(1.2f);
-  lay(W_NOISE).env(0.001f, 0.0f, 0.01f, 2).bp(1800.0f, 1800.0f, 1.5f).gain(1.0f);
-  lay(W_SINE).at(0.07f).hz(1150.0f, 520.0f, 0.14f, P_OUT).env(0.004f, 0.02f, 0.12f, 2).gain(0.3f);
-  lay(W_PULSE).at(0.07f).width(0.15f).hz(1150.0f, 520.0f, 0.14f, P_OUT).env(0.004f, 0.02f, 0.12f, 2)
-      .bp(1000.0f, 700.0f, 1.0f, 0.14f).gain(0.12f);
-
-  // China. Flute with the buzzing membrane; nasal two-string fiddle; long-ringing zither
-  defsnd(I[I_DIZI], "flauto_bambu", 0, 0, 1, 0, 0);
-  lay(W_TRI).opt(LF_REL).hz(1.0f).env(0.03f, 0.0f, 0.25f, 2).sus(0.85f, 0.08f).vib(6.0f, 0.2f, 0.2f).gain(0.5f);
-  lay(W_PULSE).width(0.15f).opt(LF_REL).hz(1.0f).env(0.03f, 0.0f, 0.25f, 2).sus(0.85f, 0.08f).lp(2500.0f, 2500.0f, 1.0f)
-      .key(0.5f).vib(6.0f, 0.2f, 0.2f).gain(0.08f);
-  lay(W_NOISE).env(0.015f, 0.0f, 0.1f, 2).sus(0.25f, 0.06f).bp(1046.0f, 1046.0f, 3.0f).key(1.0f).gain(0.55f);
-
-  defsnd(I[I_ERHU], "violino_cinese", 0, 0, 1, 0, 0);
-  lay(W_SAW).opt(LF_REL).hz(1.0f).env(0.06f, 0.0f, 0.3f, 2).sus(0.85f, 0.12f).lp(1250.0f, 1250.0f, 2.4f)
-      .vib(6.2f, 0.28f, 0.15f).gain(0.5f);
-
-  defsnd(I[I_GUZHENG], "cetra_cinese", 0, 0, 1, 0, 0);
-  lay(W_TRI).opt(LF_REL).hz(1.0f).env(0.001f, 0.0f, 1.2f, 3).sus(0.0f, 0.3f).gain(0.55f);
-  lay(W_SAW).opt(LF_REL).hz(1.0f).env(0.001f, 0.0f, 0.6f, 3).sus(0.0f, 0.2f).lp(4500.0f, 1100.0f, 0.8f, 0.3f).key(0.3f)
-      .gain(0.4f);
-
-  // wood block (high and low from the three tom tones), small rising gong, big gong, cymbals, drum
-  defsnd(I[I_BLOCK], "blocco", 0, 0, 1, 0, 0);
-  lay(W_SINE).hz(1350.0f, 1240.0f, 0.01f, P_OUT).env(0.001f, 0.0f, 0.05f, 3).gain(0.7f);
-  lay(W_NOISE).env(0.001f, 0.0f, 0.012f, 3).bp(2400.0f, 2400.0f, 3.0f).gain(0.6f);
-
-  defsnd(I[I_GONG], "gong_piccolo", 0, 0, 1, 0, 0);
-  lay(W_FM).hz(520.0f, 575.0f, 0.25f, P_OUT).fm(1.41f, 1.5f, 0.3f).env(0.002f, 0.0f, 0.6f, 2).gain(0.5f);
-  lay(W_SINE).hz(1340.0f, 1420.0f, 0.25f, P_OUT).env(0.002f, 0.0f, 0.3f, 2).gain(0.15f);
-
-  defsnd(I[I_GONG_BIG], "gong_grande", 0, 0, 1, 0, 0);
-  lay(W_FM).hz(176.0f, 150.0f, 0.8f, P_OUT).fm(1.47f, 2.5f, 0.4f).env(0.01f, 0.0f, 2.2f, 2).gain(0.6f);
-  lay(W_NOISE).env(0.005f, 0.0f, 0.4f, 2).bp(650.0f, 450.0f, 1.4f).gain(0.4f);
-  lay(W_SINE).hz(96.0f).env(0.01f, 0.0f, 1.4f, 2).gain(0.3f);
-
-  defsnd(I[I_BO], "piatti_cinesi", 0, 0, 1, 0, 0);
-  lay(W_SNOISE).hz(6500.0f).env(0.002f, 0.0f, 0.32f, 2).bp(2700.0f, 2300.0f, 1.0f).gain(1.1f);
-  lay(W_FM).hz(1180.0f).fm(2.76f, 2.0f, 0.6f).env(0.001f, 0.0f, 0.22f, 2).gain(0.18f);
-
-  defsnd(I[I_TANGGU], "tamburo_cinese", 0, 0, 1, 0, 0);
-  lay(W_SINE).hz(82.0f, 56.0f, 0.1f, P_OUT).env(0.002f, 0.01f, 0.5f, 3);
-  lay(W_NOISE).env(0.002f, 0.0f, 0.08f, 2).lp(1100.0f, 350.0f).gain(0.45f);
-  lay(W_SINE).hz(210.0f, 140.0f, 0.06f, P_OUT).env(0.002f, 0.0f, 0.15f, 3).gain(0.35f);
-
-  // Rome. Horn: the filter opens with the breath (LF_CENV) and the note enters slightly flat, like brass
-  defsnd(I[I_BUCCINA], "corno", 0, 0, 1, 0, 0);
-  lay(W_SAW).opt(LF_REL | LF_CENV).hz(0.985f, 1.0f, 0.04f, P_OUT).env(0.03f, 0.05f, 0.25f, 2).sus(0.7f, 0.1f)
-      .lp(560.0f, 2200.0f, 1.2f).key(0.5f).vib(5.5f, 0.12f, 0.25f).gain(0.62f);
-
-  defsnd(I[I_HORN], "corni", 0, 0, 1, 0, 0);
-  lay(W_SAW).opt(LF_REL | LF_CENV).hz(1.0f).env(0.04f, 0.02f, 0.3f, 2).sus(0.6f, 0.15f).lp(420.0f, 1500.0f, 0.8f).key(0.3f).gain(0.6f);
-
-  defsnd(I[I_TUBA], "tuba", 0, 0, 1, 0, 0);
-  lay(W_SAW).opt(LF_REL | LF_CENV).hz(1.0f).env(0.02f, 0.02f, 0.2f, 2).sus(0.65f, 0.08f).lp(230.0f, 1000.0f, 1.1f).key(0.3f).gain(0.8f);
-
-  // staccato strings for the ostinato, "ah" choir (the main formant of the vowel)
-  defsnd(I[I_STRINGS], "archi", 0, 0, 1, 0, 0);
-  lay(W_SAW).opt(LF_REL).hz(1.0f).env(0.004f, 0.02f, 0.14f, 2).sus(0.0f, 0.04f).lp(2300.0f, 1200.0f, 0.8f, 0.1f).key(0.3f).gain(0.6f);
-
-  defsnd(I[I_CHOIR], "coro", 0, 0, 1, 0, 0);
-  lay(W_SAW).opt(LF_REL).hz(1.0f).env(0.25f, 0.0f, 0.5f, 2).sus(0.85f, 0.4f).bp(780.0f, 780.0f, 2.2f).vib(5.0f, 0.1f, 0.3f).gain(1.5f);
-
-  // war drum, military snare drum, timpani (tuned by the three tom tones), anvil, cymbal
-  defsnd(I[I_WARDRUM], "tamburo_guerra", 0, 0, 1, 0, 0);
-  lay(W_SINE).hz(72.0f, 45.0f, 0.12f, P_OUT).env(0.002f, 0.01f, 0.55f, 3);
-  lay(W_NOISE).env(0.002f, 0.0f, 0.08f, 2).lp(1400.0f, 350.0f).gain(0.55f);
-
-
-  defsnd(I[I_SNARE_MIL], "rullante_militare", 0, 0, 1, 0, 0);
-  lay(W_SNOISE).hz(8000.0f).env(0.001f, 0.005f, 0.14f, 3).bp(2100.0f, 1700.0f, 0.8f).gain(1.5f);
-  lay(W_TRI).hz(205.0f, 165.0f, 0.04f, P_OUT).env(0.001f, 0.0f, 0.06f, 2).gain(0.7f);
-  lay(W_CRACK).hz(2200.0f).env(0.001f, 0.0f, 0.1f, 2).bp(2500.0f, 2500.0f, 1.2f).gain(0.3f);
-
-  defsnd(I[I_TIMPANI], "timpani", 0, 0, 1, 0, 0);
-  lay(W_SINE).hz(123.47f, 121.0f, 0.3f).env(0.002f, 0.02f, 0.6f, 2).gain(0.8f);
-  lay(W_SINE).hz(185.0f).env(0.002f, 0.0f, 0.3f, 2).gain(0.32f);
-  lay(W_NOISE).env(0.001f, 0.0f, 0.03f, 2).lp(700.0f, 400.0f).gain(0.35f);
-
-  defsnd(I[I_ANVIL], "incudine", 0, 0, 1, 0, 0);
-  lay(W_FM).hz(940.0f).fm(2.76f, 1.4f, 0.2f).env(0.001f, 0.0f, 0.35f, 2).gain(0.45f);
-  lay(W_SINE).hz(2350.0f).env(0.001f, 0.0f, 0.2f, 2).gain(0.1f);
-  lay(W_NOISE).env(0.001f, 0.0f, 0.01f, 2).bp(2400.0f, 2400.0f, 1.5f).gain(0.3f);
-
-  defsnd(I[I_CYMBAL], "piatto_scuro", 0, 0, 1, 0, 0);
-  lay(W_SNOISE).hz(7500.0f).env(0.002f, 0.02f, 1.3f, 2).bp(3200.0f, 2600.0f, 0.7f).gain(0.8f);
-  lay(W_SNOISE).hz(5000.0f).env(0.002f, 0.0f, 0.3f, 2).bp(1800.0f, 1800.0f, 0.9f).gain(0.4f);
-
-  // title and victory: FM bell, soft pad (triangles), glass arpeggio, soft bass
-  defsnd(I[I_BELL], "campana", 0, 0, 1, 0, 0);
-  lay(W_FM).opt(LF_REL).hz(1.0f).fm(3.5f, 1.4f, 0.1f).env(0.002f, 0.0f, 1.6f, 2).sus(0.0f, 0.4f).gain(0.55f);
-
-  defsnd(I[I_WARM], "tappeto_caldo", 0, 0, 1, 0, 0);
-  lay(W_TRI).opt(LF_REL).hz(1.0f).env(0.45f, 0.0f, 1.0f, 2).sus(0.8f, 0.6f).vib(4.0f, 0.09f).gain(0.65f);
-
-  defsnd(I[I_GLASS], "cristallo", 0, 0, 1, 0, 0);
-  lay(W_FM).opt(LF_REL).hz(1.0f).fm(2.0f, 1.3f, 0.0f).env(0.002f, 0.0f, 0.4f, 3).sus(0.0f, 0.15f).gain(0.52f);
-
-  defsnd(I[I_BASS_SOFT], "basso_morbido", 0, 0, 1, 0, 0);
-  lay(W_SINE).opt(LF_REL).hz(1.0f).env(0.004f, 0.03f, 0.4f, 2).sus(0.6f, 0.08f).gain(0.7f);
-  lay(W_SAW).opt(LF_REL).hz(1.0f).env(0.004f, 0.03f, 0.3f, 2).sus(0.4f, 0.08f).lp(800.0f, 800.0f, 0.7f).key(0.3f).gain(0.3f);
-
-  for (int i = 0; i < NINST; ++i) finish(I[i]);
+  for (int i = 0; i < NINST; ++i) {
+    snprintf(what, sizeof(what), "strumento %d", i);
+    if (!g_ins[i].name) content_err("nessun file lo definisce", what);
+  }
+  for (int i = 1; i < NMUSIC; ++i) {
+    snprintf(what, sizeof(what), "brano %d", i);
+    if (!g_songfn[i]) content_err("nessun file lo definisce", what);
+  }
+  for (int i = 1; i < NSOUNDS; ++i) finish(g_snd[i]);
+  for (int i = 0; i < NINST; ++i) finish(g_ins[i]);
 }
 
 // A voice has passed its peak when every layer has finished, or has already started, has no sustain and
@@ -2234,119 +1317,71 @@ static uint32_t def_hash(const SDef& d) {
   return h;
 }
 
-// Calibrations already done: hash and peak of each sound at 48 kHz. audio_init takes the peak from here when the
-// hash matches and measures only the changed sounds: startup synthesizes nothing (on the console the calibration
-// cost 0.4 s). The table is written by audio_calibration_table; tests/test_audio.cpp checks it and prints it when
-// it needs redoing.
-struct CalEntry { uint32_t hash; float peak; };
-static const CalEntry CAL_TAB[NSOUNDS] = {
-  { 0u, 0.0f },
-  { 0xA3D58577u, 2.106737f },   // blaster
-  { 0x272EE1B3u, 0.4665188f },   // cristalli
-  { 0x9B7867C3u, 0.8556951f },   // ghiaccio_secco
-  { 0x7597CC58u, 1.181021f },   // fiamma
-  { 0x58317832u, 1.144408f },   // lava
-  { 0xCAFA245Fu, 0.9936234f },   // razzi
-  { 0xF4C3FD1Fu, 1.075351f },   // balzo_lunare
-  { 0x07A3317Du, 1.905933f },   // schianto
-  { 0x5D5EBDE6u, 0.5978668f },   // tempesta_gelata
-  { 0xB9036192u, 1.270514f },   // eruzione
-  { 0x87B23D66u, 1.112329f },   // speciale_pronto
-  { 0x378F5571u, 1.15189f },   // salto
-  { 0xE035D013u, 1.075755f },   // atterraggio
-  { 0x9E2CDEA7u, 1.558477f },   // trampolino
-  { 0xF13E5739u, 1.493134f },   // bomba_giu
-  { 0xD9EE4A5Eu, 2.059417f },   // esplosione
-  { 0x47F28F20u, 1.426952f },   // esplosione_piccola
-  { 0x584AFCC4u, 1.201616f },   // talismano
-  { 0xD888526Eu, 0.7959376f },   // bomba_presa
-  { 0x3E9A202Bu, 2.099108f },   // colpito
-  { 0x368A165Au, 1.875233f },   // a_terra
-  { 0xE7D0ED77u, 1.453423f },   // rientro
-  { 0x179BA63Cu, 0.9644304f },   // colpo
-  { 0x483112E4u, 1.095479f },   // sconfitto
-  { 0xD358D8EDu, 0.5973368f },   // scorpione
-  { 0x9ADBDF8Au, 1.371025f },   // arciere
-  { 0x1FB19E26u, 0.726403f },   // scarabei
-  { 0x51C545EEu, 1.283243f },   // guerriero
-  { 0xEC1425B3u, 1.879649f },   // gladiatore
-  { 0x900C371Eu, 1.210488f },   // giavellotto
-  { 0x4D799111u, 1.613693f },   // spadata
-  { 0xFDE25BD8u, 1.241967f },   // cassa_colpita
-  { 0x40FAC7DDu, 1.083091f },   // cassa_rotta
-  { 0x68F7DEE3u, 1.408267f },   // capsula
-  { 0x803154AFu, 1.314319f },   // esploratore_salvato
-  { 0xC1EAF2D5u, 1.321921f },   // aiuto
-  { 0x8AA9ADBDu, 1.205914f },   // cancello
-  { 0xE37A4A0Fu, 2.187463f },   // zona_finita
-  { 0xB0EE1A56u, 1.181561f },   // ondata
-  { 0xBB69EC78u, 1.053066f },   // stella
-  { 0x4FF43264u, 1.654689f },   // tutti_giu
-  { 0x641E7B99u, 0.9857377f },   // menu_sposta
-  { 0x5A7A0DC5u, 1.051399f },   // menu_ok
-  { 0x600E338Du, 1.051399f },   // menu_indietro
-  { 0x71D14BDFu, 0.6216326f },   // carte
-  { 0x64256DD6u, 1.134715f },   // carta_scelta
-  { 0x895783DBu, 0.7999992f },   // pausa
-  { 0x930B7071u, 1.304864f },   // freccia_a_terra
-  { 0x1EBAD247u, 1.964726f },   // cenote
-  { 0x53AF0F1Bu, 1.701895f },   // passo_gladiatore
-  { 0xD7C4E013u, 1.022414f },   // spada_alzata
-  { 0xD35FF708u, 0.9007424f },   // fendente
-  { 0x1B4B11BCu, 1.291694f },   // carica_scudo
-  { 0x78654C85u, 2.251131f },   // scudo_contro_muro
-  { 0xA06D3FDBu, 1.103541f },   // bonus_velocita
-  { 0xE32B9208u, 2.413066f },   // bonus_furia
-  { 0x1EEC3B03u, 1.677627f },   // bonus_invincibile
-  { 0xB98E3747u, 1.114341f },   // bonus_carica
-  { 0x1A4F8159u, 0.6028065f },   // bonus_finito
-  { 0xAB0BC025u, 1.800599f },   // cancello_chiuso
-  { 0xF2CB56FDu, 1.708014f },   // compito
-  { 0x5F5A144Du, 1.553351f },   // bersaglio_abbattuto
-  { 0x416830A4u, 1.139751f },   // carro_arrivato
-  { 0x86EEA730u, 1.075674f },   // conto_alla_rovescia
-  { 0xF01440EFu, 2.104426f },   // miniboss
-  { 0x248AD346u, 1.606973f },   // miniboss_sconfitto
-  { 0x460F6363u, 2.514153f },   // livello
-  { 0x6F7D2720u, 1.070894f },   // esperienza
-};
+// Calibrations already done (CalEntry, audio_int.h): each content file keeps those of its own sounds.
+// audio_init takes the peak from there when the hash matches and measures only the changed sounds:
+// startup synthesizes nothing (on the console the calibration cost 0.4 s). The tables are written by
+// audio_calibration_table; tests/test_audio.cpp checks them and prints them when they need redoing.
 
-// Calibration: norm brings each sound's peak to the target (peak_db, sound effects at 8, centered).
+// Measures a sound from its own point of the random generator (CalEntry.skip): the measure of a sound
+// does not depend on which sounds were measured before it.
+static float measure_from(int id, int skip) {
+  G.rng = RNG_SEED;
+  for (int k = 0; k < skip; ++k) xs32(G.rng);
+  return measure_peak(id);
+}
+
+// Calibration: norm brings each sound's peak to the target (peak_db, sound effects at 8, centered). The
+// generator of the sound effects is left as it was: startup draws nothing from it, measuring or not.
 static void calibrate(bool table) {
   const float center = 0.70710678f, sfx8 = vcurve(8);
+  const uint32_t rng = G.rng;
   for (int id = 1; id < NSOUNDS; ++id) {
     SDef& d = g_snd[id];
     if (!d.nl) continue;
     const uint32_t h = def_hash(d);
-    const bool known = table && G.fs == 48000.0f && CAL_TAB[id].hash == h && CAL_TAB[id].peak > 0.0f;
-    const float pk = known ? CAL_TAB[id].peak : measure_peak(id);
+    const CalEntry* e = G.cal[id];
+    const bool known = table && G.fs == 48000.0f && e && e->hash == h && e->peak > 0.0f;
+    const float pk = known ? e->peak : measure_from(id, e ? e->skip : 0);
     G.cal_hash[id] = h;
     G.cal_peak[id] = pk;
     d.norm = pk > 1e-6f ? powf(10.0f, d.peak_db * 0.05f) / (pk * center * sfx8) : 0.0f;
   }
+  G.rng = rng;
   memset(G.sv, 0, sizeof(G.sv));
 }
 
+// The first line lists the sounds to redo, each with its file; then one table per content file, to copy
+// over the CAL table of that file.
 int audio_calibration_table(char* buf, int size) {
   if (!G.ready) return -1;
-  G.rng = RNG_SEED;   // as at startup: the measurement comes out the same on every test
   calibrate(false);
-  int diff = 0, n = 0;
-  char changed[400] = "";
+  int diff = G.cal_stray, n = 0;
+  char changed[600] = "";
+  if (G.cal_stray) snprintf(changed, sizeof(changed), " (%d righe di suoni che non esistono piu')", G.cal_stray);
   for (int id = 1; id < NSOUNDS; ++id) {
-    const bool same = CAL_TAB[id].hash == G.cal_hash[id] && CAL_TAB[id].peak > 0.0f &&
-                      fabsf(G.cal_peak[id] / CAL_TAB[id].peak - 1.0f) < 1e-4f;
+    const CalEntry* e = G.cal[id];
+    const bool same = e && e->hash == G.cal_hash[id] && e->peak > 0.0f && fabsf(G.cal_peak[id] / e->peak - 1.0f) < 1e-4f;
     if (same) continue;
     diff++;
     const int c = (int)strlen(changed);
-    if (c < (int)sizeof(changed) - 40) snprintf(changed + c, sizeof(changed) - (size_t)c, " %s", g_snd[id].name);
+    const char* file = G.snd_file[id] ? g_files[G.snd_file[id] - 1].name : "?";
+    if (c < (int)sizeof(changed) - 60) snprintf(changed + c, sizeof(changed) - (size_t)c, " %s (%s)", g_snd[id].name, file);
   }
   if (!buf || size <= 0) return diff;
   buf[0] = 0;
-  n += snprintf(buf + n, (size_t)(size - n), "// da rifare:%s\n  { 0u, 0.0f },\n", diff ? changed : " niente");
-  for (int id = 1; id < NSOUNDS && n < size; ++id)
-    n += snprintf(buf + n, (size_t)(size - n), "  { 0x%08Xu, %.7gf },   // %s\n", (unsigned)G.cal_hash[id], (double)G.cal_peak[id],
-                  g_snd[id].name);
+  n += snprintf(buf + n, (size_t)(size - n), "// da rifare:%s\n", diff ? changed : " niente");
+  for (int k = 0; k < NFILES && n < size; ++k) {
+    n += snprintf(buf + n, (size_t)(size - n), "// %s\n", g_files[k].name);
+    for (int i = 0; i < G.norder && n < size; ++i) {
+      const int id = G.order[i];
+      if (G.snd_file[id] != k + 1) continue;
+      char name[32], pk[24];
+      snprintf(name, sizeof(name), "\"%s\",", g_snd[id].name);
+      snprintf(pk, sizeof(pk), "%.7gf,", (double)G.cal_peak[id]);
+      n += snprintf(buf + n, (size_t)(size - n), "  { %-22s 0x%08Xu, %-11s %3d },\n", name, (unsigned)G.cal_hash[id], pk,
+                    G.cal[id] ? G.cal[id]->skip : 0);
+    }
+  }
   return diff;
 }
 
@@ -2608,14 +1643,14 @@ static void build_song(Song& s, const SongSrc& src) {
   if (s.dly1 > s.dly2) s.dly1 = s.dly2;
 }
 
-static TrackCfg tcfg(int inst, float vol, float pan, float send, float gate, int lo) {
+TrackCfg tcfg(int inst, float vol, float pan, float send, float gate, int lo) {
   TrackCfg t;
   memset(&t, 0, sizeof(t));
   t.inst = (uint8_t)inst; t.vol = vol; t.pan = pan; t.send = send; t.gate = gate; t.lo = lo;
   return t;
 }
 
-static void src_defaults(SongSrc& s) {
+void src_defaults(SongSrc& s) {
   memset(&s, 0, sizeof(s));
   s.tc[T_LEAD] = tcfg(I_LEAD, 0.5f, 0.0f, 0.22f, 0.9f, 0);
   s.tc[T_HARM] = tcfg(I_HARM, 0.4f, -0.3f, 0.15f, 0.9f, 0);
@@ -2635,453 +1670,13 @@ static void src_defaults(SongSrc& s) {
   s.dly_fb = 0.3f; s.dly_mix = 0.3f; s.gain = 1.0f; s.swing = 0.5f;
 }
 
-// --- the tunes (original compositions) --------------------------------------------------------------
-// Drum rows: K kick, S snare, H hi-hat, O open hi-hat, C cymbal, T tom (1 2 3), P handclaps;
-// x normal, X accent, o light. Patterns: bass with the chord degrees (1 3 5 7 8, b 2 4 6; < > ^ approach
-// notes to the next chord), chords and pad with x (plays) and - (holds), arpeggio with the indices 0-9
-// of the chord notes from the bottom. The schemes say which pattern (a, b, c...) to use in each bar.
-
-static void song_title(SongSrc& s) {
-  // C major, 96 BPM: adventure in space. Intro with the bell over the suspended chords of the Lydian mode
-  // (D major over C: the F sharp), A (soft melody), B (rising toward the fifth, the bell in thirds),
-  // A' (the bell in unison), coda like the intro that leads back to A. 32 bars, loop from bar 5.
-  src_defaults(s);
-  s.name = "titolo"; s.bpm = 96.0f; s.swing = 0.5f; s.loop = 4; s.key = 0; s.mode = M_MAJ; s.gain = 0.72f;
-  s.chords =
-    "Cmaj7 | D/C | Cmaj7 | D/C |"
-    "C | G/B | Am7 | Fmaj7 | C | G/B | Fmaj7 | G |"
-    "Am | Em | F | C | Dm7 | Em7 | Fmaj7 | Gsus4 G |"
-    "C | G/B | Am7 | Fmaj7 | C | G/B | Fmaj7 G | C |"
-    "Cmaj7 | D/C | Cmaj7 | D/C |";
-  s.lead =
-    // intro: the bell
-    "r:4 G4:2 C5:2 E5:8 | F#5:6 E5:2 D5:8 | r:4 G4:2 C5:2 E5:4 G5:4 | F#5:4 A5:4 D5:8 |"
-    // A
-    "E5:4 G5:4 C6:6 B5:2 | B5:4 A5:2 G5:2 D5:8 | C6:4 B5:2 A5:2 E5:4 G5:4 | A5:12 r:4 |"
-    "E5:4 G5:4 C6:4 D6:4 | E6:6 D6:2 B5:4 G5:4 | A5:4 C6:4 E6:4 C6:4 | D6:8 B5:4 G5:4 |"
-    // B
-    "A5:6 B5:2 C6:4 A5:4 | G5:6 A5:2 B5:4 G5:4 | F5:4 A5:4 C6:6 A5:2 | G5:8 E5:8 |"
-    "F5:4 A5:4 C6:4 D6:4 | E6:4 D6:2 B5:2 G5:8 | A5:4 C6:4 E6:8 | D6:8 B5:4 D6:4 |"
-    // A'
-    "E5:4 G5:4 C6:6 B5:2 | B5:4 A5:2 G5:2 D5:8 | C6:4 B5:2 A5:2 E5:4 G5:4 | A5:12 r:4 |"
-    "E5:4 G5:4 C6:4 E6:4 | D6:6 B5:2 G5:4 D5:4 | A5:4 C6:4 B5:4 D6:4 | C6:12 r:4 |"
-    // coda
-    "r:4 G4:2 C5:2 E5:8 | F#5:6 E5:2 D5:8 | r:4 G4:2 C5:2 E5:4 G5:4 | F#5:4 A5:4 D5:4 B4:2 D5:2 |";
-  s.tc[T_LEAD] = tcfg(I_LEAD_SOFT, 0.36f, 0.0f, 0.25f, 0.9f, 0);
-  s.tl2 = tcfg(I_BELL, 0.42f, 0.1f, 0.3f, 0.95f, 0);
-  s.larr = "xxxx ........ ........ ........ xxx.";   // the last bar of the coda: the melody leads back to A
-  s.tc[T_HARM] = tcfg(I_BELL, 0.24f, -0.25f, 0.3f, 0.95f, 0);
-  s.harm = ".... ........ tttttttt uuuuuuuu ....";
-  s.tc[T_BASS] = tcfg(I_BASS_SOFT, 0.34f, 0.0f, 0.0f, 0.9f, 36);
-  s.pat[0][0] = "1------- 5---8---";
-  s.pat[0][1] = "1---------------";
-  s.pat[0][2] = "1------- 1-------";       // two chords in the bar
-  s.arr[0] = "bbbb aaaaaaaa aaaaaaac aaaaaaca bbba";
-  s.tc[T_PAD] = tcfg(I_WARM, 0.15f, -0.15f, 0.2f, 1.0f, 55);
-  s.pat[2][0] = "x---------------";
-  s.arr[2] = "aaaa aaaaaaaa aaaaaaaa aaaaaaaa aaaa";
-  s.tc[T_ARP] = tcfg(I_GLASS, 0.17f, 0.3f, 0.35f, 0.9f, 67);
-  s.pat[3][0] = "0-1-2-3-1-2-3-4-";
-  s.arr[3] = "aaaa ........ aaaaaaaa ........ aaaa";
-  // kick, wooden rim, hi-hat, open hi-hat, finger cymbals (the stars), timpani in C, handclaps
-  const int dk[ND] = { I_KICK, I_BOMBO_RIM, I_HAT, I_OHAT, I_ZILLS, I_TIMPANI, I_CLAP };
-  const float dv[ND] = { 0.35f, 0.3f, 0.12f, 0.1f, 0.16f, 0.36f, 0.2f };
-  memcpy(s.dk, dk, sizeof(dk)); memcpy(s.dvol, dv, sizeof(dv));
-  s.tom[0] = 1.059f; s.tom[1] = 0.794f; s.tom[2] = 0.891f;   // C, G, A
-  s.drum[0][DK_KICK] = "x... .... x... ...."; s.drum[0][DK_SNARE] = ".... x... .... x..."; s.drum[0][DK_HAT] = "o.o. o.o. o.o. o.o.";
-  s.drum[1][DK_KICK] = "x... ..x. x... ...."; s.drum[1][DK_SNARE] = ".... x... .... x..."; s.drum[1][DK_HAT] = "o.o. o.oo o.o. o.o.";
-  s.drum[2][DK_CRASH] = "x... .... .... ...."; s.drum[2][DK_TOM] = "1... .... .... ....";
-  s.drum[3][DK_KICK] = "x... .... x... ...."; s.drum[3][DK_SNARE] = ".... x... .... ...."; s.drum[3][DK_TOM] = ".... .... aaaa aaaa";
-  s.drum[4][DK_TOM] = "1... .... 2... 2.2."; s.drum[4][DK_CRASH] = "x... .... .... ....";
-  s.drum[5][DK_KICK] = "x... .... x.x. x.x."; s.drum[5][DK_SNARE] = ".... x... ..x. x.xx"; s.drum[5][DK_HAT] = "o.o. o.o. o.o. o.o.";
-  s.drum[5][DK_TOM] = "1... .... .... ....";   // end of the coda: it starts again with A
-  s.darr = "ccce aaaaaaaa bbbbbbbd aaaaaaaa cccf";
-  s.dly_mix = 0.28f; s.dly_fb = 0.35f;
-}
-
-static void song_piramidi(SongSrc& s) {
-  // D hijaz (D, E flat, F sharp, G, A, B flat, C), 116 BPM. Free intro of the reed flute over the drone,
-  // A (flute), A' (lute an octave below, the zither doubles it above), B (G minor: the highest point, flute and
-  // zither in octaves, strummed lute), percussion break with the lute's answers, A'' (flute and zither in
-  // unison, handclaps). 40 bars, loop from bar 5. Goblet drum: maqsum, saidi in B.
-  src_defaults(s);
-  s.name = "piramidi"; s.bpm = 116.0f; s.swing = 0.52f; s.loop = 4; s.key = 2; s.mode = M_HIJAZ; s.gain = 0.83f;
-  s.chords =
-    "D | D | Cm | D |"
-    "D | D | Cm | D | D | Gm | Cm D | D |"
-    "D | D | Cm | D | D | Gm | Cm D | D |"
-    "Gm | Gm | Cm | D | Gm | Bb | Eb | D |"
-    "D | D | Eb | D |"
-    "D | D | Cm | D | D | Gm | Cm D | D |";
-  s.lead =
-    // intro
-    "r:4 /A4:8 _Bb4:2 _A4:2 | ^G4:4 F#4:2 Eb4:2 _F#4:8 | r:2 G4:2 A4:2 C5:2 ~Bb4:6 A4:2 | G4:2 F#4:2 Eb4:2 F#4:2 D4:8 |"
-    // A
-    "A4:2 D5:2 Eb5:2 F#5:6 Eb5:2 D5:2 | ^Eb5:3 D5:1 C5:2 D5:2 A4:8 | G5:3 F#5:1 Eb5:2 F#5:2 G5:4 A5:4 |"
-    "~A5:4 G5:2 F#5:2 Eb5:2 F#5:2 D5:4 |"
-    "A4:2 D5:2 Eb5:2 F#5:6 Eb5:2 D5:2 | G5:4 Bb5:2 A5:2 G5:2 F#5:2 G5:4 | C6:3 Bb5:1 A5:2 G5:2 ~F#5:4 Eb5:4 |"
-    "D5:10 r:2 A4:2 D5:2 |"
-    // A': the lute
-    "A3:2 D4:2 Eb4:2 F#4:4 F#4:2 Eb4:2 D4:2 | Eb4:2 Eb4:1 D4:1 C4:2 D4:2 A3:4 A3:2 C4:2 |"
-    "G4:2 G4:1 F#4:1 Eb4:2 F#4:2 G4:2 A4:2 Bb4:2 A4:2 | A4:4 G4:2 F#4:2 Eb4:2 F#4:2 D4:4 |"
-    "A3:2 D4:2 Eb4:2 F#4:4 F#4:2 G4:2 A4:2 | Bb4:4 A4:2 G4:2 A4:2 Bb4:2 C5:2 Bb4:2 |"
-    "C5:3 Bb4:1 A4:2 G4:2 F#4:2 G4:2 Eb4:4 | D4:8 r:4 A4:2 C5:2 |"
-    // B
-    "D5:4 G5:4 A5:2 Bb5:2 A5:4 | /G5:6 F#5:2 G5:2 A5:2 Bb5:4 | C6:4 Bb5:2 A5:2 G5:4 Eb5:4 | ~F#5:6 Eb5:2 D5:8 |"
-    "D5:4 G5:4 A5:2 Bb5:2 C6:4 | !D6:4 C6:2 Bb5:2 A5:4 Bb5:4 | G5:3 A5:1 Bb5:2 A5:2 G5:2 F#5:2 Eb5:4 | D5:8 r:8 |"
-    // break: the lute answers the percussion
-    "r:8 A3:1 C4:1 Eb4:2 F#4:2 A4:2 | r:16 | r:8 Bb3:1 C4:1 Eb4:2 G4:2 Bb4:2 | A4:2 G4:2 F#4:2 Eb4:2 D4:4 r:4 |"
-    // A''
-    "A4:2 D5:2 Eb5:2 F#5:6 Eb5:2 D5:2 | ^Eb5:3 D5:1 C5:2 D5:2 A4:8 | G5:3 F#5:1 Eb5:2 F#5:2 G5:4 A5:4 |"
-    "~A5:4 G5:2 F#5:2 Eb5:2 F#5:2 D5:4 |"
-    "A4:2 D5:2 Eb5:2 F#5:4 G5:2 A5:2 Bb5:2 | D6:4 C6:2 Bb5:2 A5:2 Bb5:2 G5:4 | C6:3 Bb5:1 A5:2 G5:2 ~F#5:4 Eb5:4 |"
-    "D5:8 r:4 F#4:2 G4:2 |";
-  s.tc[T_LEAD] = tcfg(I_NEY, 0.45f, 0.0f, 0.25f, 0.92f, 0);
-  s.tc[T_LEAD].glide = 0.09f;
-  s.tl2 = tcfg(I_OUD, 0.5f, 0.1f, 0.12f, 0.95f, 0);
-  s.tl2.glide = 0.06f;
-  s.larr = ".... ........ xxxxxxxx ........ xxxx ........";
-  s.tc[T_HARM] = tcfg(I_QANUN, 0.28f, -0.3f, 0.2f, 0.95f, 0);
-  s.harm = ".... ........ OOOOOOOO oooooooo .... uuuuuuuu";
-  s.tc[T_BASS] = tcfg(I_OUD_BASS, 0.36f, 0.0f, 0.0f, 0.85f, 38);
-  s.pat[0][0] = "1-.. ..1- 8-.. 5-..";      // on the maqsum: tonic, octave, fifth
-  s.pat[0][1] = "1-.. ..1- 1-.. 5-..";
-  s.pat[0][2] = "1-.. ..1- 8-.. b-..";      // with the E flat going back to D
-  s.pat[0][3] = "1..1 ..1. 1..1 ..1.";      // break: with the drum
-  s.pat[0][4] = "1-.. ..1- 5-.. <-..";      // closing with an approach note
-  s.arr[0] = "..aa acacaaae acacaaae bbbcbbbe dddd acacaaae";
-  s.tc[T_CHORD] = tcfg(I_OUD, 0.17f, 0.3f, 0.12f, 0.9f, 57);
-  s.tc[T_CHORD].strum = 0.012f;
-  s.pat[1][0] = "..x. ..o. ..x. ..o.";      // lute strummed on the offbeat
-  s.arr[1] = ".... ........ ........ aaaaaaaa .... ........";
-  s.tc[T_PAD] = tcfg(I_DRONE, 0.13f, -0.15f, 0.08f, 1.0f, 50);
-  s.tc[T_PAD].pedal = 1;
-  s.pat[2][0] = "x---------------";
-  s.arr[2] = "aaaa aaaaaaaa aaaaaaaa aaaaaaaa aaaa aaaaaaaa";
-  // goblet low stroke, rim, light stroke, tambourine, finger cymbals, frame drum (three tones), claps
-  const int dk[ND] = { I_DOUM, I_TEK, I_KA, I_RIQ, I_ZILLS, I_BENDIR, I_CLAP };
-  const float dv[ND] = { 0.5f, 0.5f, 0.35f, 0.26f, 0.22f, 0.4f, 0.3f };
-  const float dp[ND] = { 0.0f, 0.12f, -0.12f, 0.3f, -0.3f, -0.15f, 0.15f };
-  memcpy(s.dk, dk, sizeof(dk)); memcpy(s.dvol, dv, sizeof(dv)); memcpy(s.dpan, dp, sizeof(dp));
-  s.choke = false;
-  s.tom[0] = 1.25f; s.tom[1] = 1.0f; s.tom[2] = 0.8f;
-  s.drum[0][DK_KICK] = "x... .... x... ...."; s.drum[0][DK_SNARE] = "..x. ..x. .... x..."; // maqsum
-  s.drum[0][DK_HAT] = ".... o... ..o. ..o."; s.drum[0][DK_OHAT] = "o.o. o.o. o.o. o.o.";
-  s.drum[1][DK_KICK] = "x... .... x... ...."; s.drum[1][DK_SNARE] = "..x. ..x. .... x.o.";
-  s.drum[1][DK_HAT] = "o... o.o. o.o. ..o."; s.drum[1][DK_OHAT] = "o.x. o.o. o.x. o.o."; s.drum[1][DK_TOM] = "2... .... 2... ....";
-  s.drum[2][DK_KICK] = "x... ..x. x... ...."; s.drum[2][DK_SNARE] = "..x. .... .... x.x."; // saidi
-  s.drum[2][DK_HAT] = ".... o.o. ..o. ...."; s.drum[2][DK_OHAT] = "o.o. o.o. o.o. o.o."; s.drum[2][DK_TOM] = "2... ..2. 2... ....";
-  s.drum[3][DK_KICK] = "x... .... x... ...."; s.drum[3][DK_SNARE] = "..x. ..x. ..rr x.R.";  // closing with the roll
-  s.drum[3][DK_HAT] = ".... o... .... ...."; s.drum[3][DK_OHAT] = "o.o. o.o. o... ...."; s.drum[3][DK_CRASH] = ".... .... .... ..x.";
-  s.drum[4][DK_KICK] = "x... .... .... ...."; s.drum[4][DK_TOM] = ".... .... 3... ..2."; // intro
-  s.drum[4][DK_CRASH] = "x... .... .... ....";
-  s.drum[5][DK_KICK] = "x..x ..x. x... ..x."; s.drum[5][DK_SNARE] = "..x. x.rr ..x. rrrr"; // percussion solo
-  s.drum[5][DK_HAT] = "o..o .o.. o..o .o.."; s.drum[5][DK_CLAP] = ".... x... .... x..."; s.drum[5][DK_TOM] = "1... .... 1... ....";
-  s.drum[6][DK_KICK] = "x... .... x... ...."; s.drum[6][DK_SNARE] = "..x. ..x. .... x.o."; // A'' with handclaps
-  s.drum[6][DK_HAT] = "o... o.o. o.o. ..o."; s.drum[6][DK_OHAT] = "o.x. o.o. o.x. o.o."; s.drum[6][DK_TOM] = "2... .... 2... ....";
-  s.drum[6][DK_CLAP] = ".... x... .... x...";
-  s.drum[7][DK_KICK] = "x... .... x.x. x..."; s.drum[7][DK_SNARE] = "rrrr rrrr RRRR X..."; // end of the break
-  s.drum[7][DK_CRASH] = ".... .... .... x..."; s.drum[7][DK_TOM] = "1... 2... 3... ....";
-  s.darr = "eeed aaabaaad bbbbbbbd cccccccd fffh gggggggd";
-  s.dly_mix = 0.2f; s.dly_fb = 0.28f;
-}
-
-static void song_chichenitza(SongSrc& s) {
-  // A phrygian (A, B flat, C, D, E, F, G; the melody almost always on the minor pentatonic), 108 BPM:
-  // Yucatan jungle. Intro: the conch calls twice over the drone, the ocarina answers with the phrygian
-  // sigh (B flat going back to A), the rain stick. A (ocarina over the marimba arpeggios), A' (the
-  // marimba takes the melody, the other marimba accompanies on the offbeat), B (the climb to the Castillo:
-  // each bar one step higher, two ocarinas in thirds like the double flutes; then the feathered serpent
-  // slithers down to A), percussion break (tunkul, handclaps with the echo of the staircase, the marimba
-  // answers), A'' (marimba with the ocarina an octave above). 40 bars, loop from bar 5.
-  src_defaults(s);
-  s.name = "chichenitza"; s.bpm = 108.0f; s.swing = 0.53f; s.loop = 4; s.key = 9; s.mode = M_PHR; s.gain = 0.745f;
-  s.chords =
-    "Am | Am | Am | Am |"
-    "Am | C | Dm | Bb | Am | C | Dm Bb | Am |"
-    "Am | C | Dm | Bb | Am | C | Dm Bb | Am |"
-    "F | G | Am | Am | C | Dm | Bb | Am |"
-    "Am | Am | Bb | Am |"
-    "Am | C | Dm | Bb | Am | C | Dm Bb | Am |";
-  s.lead =
-    // intro: the ocarina answers the conch
-    "r:8 /E5:4 _A5:4 | -:2 _Bb5:2 _A5:4 G5:2 E5:2 D5:4 | r:4 D5:2 E5:2 G5:4 ~A5:4 | G5:3 E5:1 D5:4 r:4 C5:2 D5:2 |"
-    // A: ocarina
-    "/E5:6 D5:2 E5:2 G5:2 A5:4 | G5:2 A5:2 G5:2 E5:2 D5:4 C5:4 | A5:3 G5:1 F5:2 E5:2 D5:2 C5:2 D5:4 |"
-    "D5:4 F5:2 E5:2 ~D5:8 |"
-    "/E5:6 D5:2 E5:2 G5:2 A5:4 | C6:2 A5:2 G5:2 E5:2 G5:4 ^A5:4 | D6:3 C6:1 A5:2 F5:2 Bb5:2 _A5:2 F5:4 |"
-    "E5:3 D5:1 C5:2 D5:2 A4:8 |"
-    // A': the marimba, with repeated notes
-    "E5:2 E5:2 E5:1 E5:1 D5:2 E5:2 G5:2 A5:2 A5:2 | G5:2 A5:2 G5:2 E5:2 D5:2 D5:1 E5:1 C5:4 |"
-    "A5:2 A5:1 G5:1 F5:2 E5:2 D5:2 C5:2 D5:2 D5:2 | D5:2 D5:1 D5:1 F5:2 E5:2 D5:2 F5:2 Bb5:4 |"
-    "E5:2 E5:2 E5:1 E5:1 D5:2 E5:2 G5:2 A5:2 A5:2 | C6:2 C6:1 A5:1 G5:2 E5:2 G5:2 G5:1 A5:1 G5:2 E5:2 |"
-    "D6:2 C6:1 A5:1 F5:2 A5:2 F5:2 E5:1 D5:1 F5:2 D5:2 | E5:2 D5:1 C5:1 D5:2 C5:2 A4:6 r:2 |"
-    // B: the climb (each bar one step), the top, the descending serpent
-    "A4:2 C5:2 F5:2 A5:6 G5:2 F5:2 | B4:2 D5:2 G5:2 B5:6 A5:2 G5:2 | C5:2 E5:2 A5:2 C6:6 B5:2 A5:2 |"
-    "D6:2 C6:2 A5:2 C6:2 !E6:8 |"
-    "E6:3 D6:1 C6:2 G5:2 C6:4 G5:4 | D6:3 C6:1 A5:2 F5:2 A5:4 D5:4 | F5:2 _E5:1 _F5:1 D5:2 _C5:2 Bb4:4 _A4:4 |"
-    "~A4:12 r:4 |"
-    // break: the marimba answers the percussion
-    "r:12 E5:1 D5:1 C5:1 A4:1 | r:8 A4:1 C5:1 D5:1 E5:1 G5:2 E5:2 | r:12 F5:1 D5:1 Bb4:1 F4:1 |"
-    "A4:2 G4:1 E4:1 G4:2 A4:2 G4:2 E4:2 C4:2 D4:2 |"
-    // A'': the marimba, the ocarina an octave above
-    "E4:6 D4:2 E4:2 G4:2 A4:4 | G4:2 A4:2 G4:2 E4:2 D4:4 C4:4 | A4:3 G4:1 F4:2 E4:2 D4:2 C4:2 D4:4 | D4:4 F4:2 E4:2 D4:8 |"
-    "E4:6 D4:2 E4:2 G4:2 A4:4 | C5:2 D5:2 E5:2 D5:2 C5:2 A4:2 G4:4 | D5:3 C5:1 A4:2 F4:2 F4:2 E4:1 D4:1 F4:4 |"
-    "E4:3 D4:1 C4:2 D4:2 A3:4 C4:2 D4:2 |";
-  s.tc[T_LEAD] = tcfg(I_OCARINA, 0.42f, 0.0f, 0.28f, 0.92f, 0);
-  s.tc[T_LEAD].glide = 0.08f;
-  s.tl2 = tcfg(I_MARIMBA, 0.42f, 0.1f, 0.18f, 0.95f, 0);
-  s.larr = ".... ........ xxxxxxxx ........ xxxx xxxxxxxx";
-  s.tc[T_HARM] = tcfg(I_OCARINA, 0.26f, -0.3f, 0.25f, 0.9f, 0);
-  s.tc[T_HARM].glide = 0.08f;
-  s.harm = ".... ........ ........ tttttttt .... OOOOOOOO";
-  s.tc[T_BASS] = tcfg(I_MARIMBA_BASS, 0.34f, 0.0f, 0.0f, 0.9f, 40);
-  s.pat[0][0] = "1-.. ..1- .... 5-..";      // with the deep drum (3 + 3 + 2)
-  s.pat[0][1] = "1-.. ..1- .... <-..";      // closing with an approach note
-  s.pat[0][2] = "1------- 5-------";        // the climb
-  s.pat[0][3] = "1-.. 5-.. 1-.. 5-..";      // the serpent
-  s.pat[0][4] = "1--- .... .... ....";      // break
-  s.pat[0][5] = "1---------------";         // intro
-  s.arr[0] = "..ff aaaaaaab aaaaaaab ccccdddb eeee aaaaaaab";
-  s.tc[T_CHORD] = tcfg(I_MARIMBA, 0.16f, 0.25f, 0.1f, 0.8f, 60);
-  s.tc[T_CHORD].ring = 1;
-  s.pat[1][0] = "..x. .ox. ..x. .ox.";      // the second marimba on the offbeat
-  s.arr[1] = ".... ........ aaaaaaaa ........ .... aaaaaaaa";
-  s.tc[T_PAD] = tcfg(I_DRONE, 0.13f, -0.1f, 0.08f, 1.0f, 52);
-  s.tc[T_PAD].pedal = 1;
-  s.pat[2][0] = "x---------------";
-  s.arr[2] = "aaaa ........ ........ ........ aaaa ........";
-  s.tc[T_ARP] = tcfg(I_MARIMBA, 0.19f, -0.25f, 0.2f, 0.9f, 55);
-  s.tc[T_ARP].ring = 1;
-  s.pat[3][0] = "0-2-13-20-2-13-2";
-  s.pat[3][1] = "0-1-2-3-4-3-2-1-";         // the climb
-  s.pat[3][2] = "5-4-3-2-1-2-3-4-";         // the descent
-  s.arr[3] = ".... aaaaaaaa ........ bbbbcccc .... ........";
-  // deep drum, turtle shell, rattle, conch, rain stick, tunkul (C, A, E), handclaps with the echo
-  const int dk[ND] = { I_HUEHUETL, I_TURTLE, I_SONAJA, I_CONCH, I_RAINSTICK, I_TUNKUL, I_CLAP_ECO };
-  const float dv[ND] = { 0.38f, 0.6f, 0.34f, 0.5f, 0.28f, 0.26f, 0.7f };
-  const float dp[ND] = { 0.0f, 0.15f, 0.3f, -0.05f, -0.25f, -0.15f, 0.1f };
-  memcpy(s.dk, dk, sizeof(dk)); memcpy(s.dvol, dv, sizeof(dv)); memcpy(s.dpan, dp, sizeof(dp));
-  s.choke = false;
-  s.tom[0] = 1.189f; s.tom[1] = 1.0f; s.tom[2] = 0.749f;
-  s.drum[0][DK_KICK] = "X... ..x. .... x..."; s.drum[0][DK_SNARE] = ".... x... .... x..."; // A
-  s.drum[0][DK_HAT] = "x.o. x.ox x.o. x.ox"; s.drum[0][DK_TOM] = "..1. 2..1 ..1. 2.2.";
-  s.drum[1][DK_KICK] = "X... ..x. x.x. x..."; s.drum[1][DK_SNARE] = ".... x... .... ...."; // phrase end
-  s.drum[1][DK_HAT] = "x.o. x.ox x.o. ...."; s.drum[1][DK_TOM] = "..1. 2..1 1212 3.3."; s.drum[1][DK_CRASH] = ".... .... x... ....";
-  s.drum[2][DK_KICK] = "X... ..x. ..x. x..."; s.drum[2][DK_SNARE] = ".... x..o .... x..."; // A' and A''
-  s.drum[2][DK_HAT] = "xoxo xoxo xoxo xoxo"; s.drum[2][DK_TOM] = "1.2. .12. 1.2. .21.";
-  s.drum[3][DK_KICK] = "X... .... x... ...."; s.drum[3][DK_SNARE] = ".... .... x... ...."; // the climb
-  s.drum[3][DK_HAT] = "x... x... x... x..."; s.drum[3][DK_TOM] = "3.3. 2.2. 1.1. 1.1.";
-  s.drum[4][DK_KICK] = "x... .... .... ...."; s.drum[4][DK_OHAT] = "x... .... .... ...."; // intro
-  s.drum[4][DK_TOM] = ".... .... 2... 2.1."; s.drum[4][DK_CRASH] = ".... .... x... ....";
-  s.drum[5][DK_KICK] = "X... ..x. ..x. x.x."; s.drum[5][DK_HAT] = ".... x.o. x.o. xoxo"; // restart
-  s.drum[5][DK_TOM] = "2.1. 2.1. 2.12 1212"; s.drum[5][DK_CRASH] = ".... .... x... ....";
-  s.drum[6][DK_KICK] = "X... .... x... ...."; s.drum[6][DK_HAT] = "..o. ..o. ..o. ..o."; // break
-  s.drum[6][DK_TOM] = "..1. 2.2. ..1. 2.1."; s.drum[6][DK_CLAP] = "x... .... x... ....";
-  s.drum[7][DK_KICK] = "X... .... .... ...."; s.drum[7][DK_TOM] = "1.2. 3... .... ...."; // the serpent reaches A
-  s.drum[7][DK_OHAT] = ".... .... x... ...."; s.drum[7][DK_CRASH] = "x... .... .... ....";
-  s.darr = "eeff aaaaaaab cccccccb dddddddh gggf cccccccb";
-  s.dly_mix = 0.22f; s.dly_fb = 0.3f;
-}
-
-static void song_muraglia(SongSrc& s) {
-  // G pentatonic (gong mode: G A B D E), 104 BPM. Intro with the zither and the big gong, A (two-string
-  // fiddle), A' (bamboo flute with the zither an octave below), B (E, the yu mode: fiddle and flute answer
-  // each other every two bars, the zither plays arpeggios), drums and gongs break, A'' (fiddle with the zither).
-  // 40 bars, loop from bar 5.
-  src_defaults(s);
-  s.name = "muraglia"; s.bpm = 104.0f; s.swing = 0.5f; s.loop = 4; s.key = 7; s.mode = M_MAJ; s.gain = 0.92f;
-  s.chords =
-    "G6 | G6 | Em7 | D |"
-    "G6 | Em7 | Cmaj7 | D | G6 | Em7 | Am7 D | G6 |"
-    "G6 | Em7 | Cmaj7 | D | G6 | Em7 | Am7 D | G6 |"
-    "Em | Em | Am7 | D | Em | Cmaj7 | Bm7 | Em |"
-    "G6 | Em7 | Cmaj7 | D |"
-    "G6 | Em7 | Cmaj7 | D | G6 | Em7 | Am7 D | G6 |";
-  s.lead =
-    // intro
-    "r:8 /D5:8 | _E5:4 D5:4 B4:8 | /E5:6 G5:2 A5:4 G5:4 | ^A5:8 r:4 A4:2 B4:2 |"
-    // A: fiddle
-    "D5:3 E5:1 G5:2 E5:2 D5:4 B4:4 | /E5:4 G5:2 A5:2 G5:2 E5:2 D5:4 | E5:3 G5:1 A5:2 G5:2 E5:4 G5:4 |"
-    "A5:6 _B5:2 A5:4 D5:4 |"
-    "D5:3 E5:1 G5:2 A5:2 B5:4 A5:2 G5:2 | E6:4 D6:2 B5:2 A5:4 G5:4 | A5:2 G5:2 E5:2 G5:2 ^A5:4 D5:4 |"
-    "G5:10 r:2 A4:2 B4:2 |"
-    // A': bamboo flute
-    "D5:2 D5:1 E5:1 G5:2 E5:2 D5:2 B4:2 D5:4 | E5:2 E5:1 G5:1 A5:2 G5:2 E5:2 D5:2 E5:4 |"
-    "G5:3 A5:1 G5:2 E5:2 D5:2 E5:2 G5:4 | ~A5:8 B5:2 A5:2 F#5:2 E5:2 |"
-    "D5:2 G5:2 A5:2 B5:2 D6:4 B5:2 A5:2 | E6:3 D6:1 B5:2 D6:2 E6:4 G5:4 |"
-    "A5:2 B5:2 A5:2 G5:2 E5:2 G5:2 A5:4 | G5:8 r:8 |"
-    // B: fiddle and flute answer each other
-    "B4:4 E5:4 G5:3 A5:1 G5:4 | /B5:6 A5:2 G5:2 E5:2 D5:4 | A5:3 B5:1 D6:2 E6:2 D6:4 B5:4 | D6:3 B5:1 A5:4 D5:8 |"
-    "G5:4 E5:2 G5:2 A5:4 B5:4 | ^E6:4 D6:2 B5:2 G5:4 E5:4 | D6:3 B5:1 A5:2 B5:2 D6:4 B5:4 | ~E6:8 B5:4 E5:4 |"
-    // break
-    "r:16 | r:16 | r:16 | r:12 A4:2 B4:2 |"
-    // A''
-    "D5:3 E5:1 G5:2 E5:2 D5:4 B4:4 | /E5:4 G5:2 A5:2 G5:2 E5:2 D5:4 | E5:3 G5:1 A5:2 G5:2 E5:4 G5:4 |"
-    "A5:6 _B5:2 A5:4 D5:4 |"
-    "D5:3 E5:1 G5:2 A5:2 B5:4 D6:4 | E6:4 D6:2 B5:2 A5:2 B5:2 G5:4 | A5:2 G5:2 E5:2 G5:2 A5:3 B5:1 A5:2 F#5:2 |"
-    "G5:10 r:2 A4:2 B4:2 |";
-  s.tc[T_LEAD] = tcfg(I_ERHU, 0.4f, 0.0f, 0.25f, 0.92f, 0);
-  s.tc[T_LEAD].glide = 0.1f;
-  s.tl2 = tcfg(I_DIZI, 0.36f, 0.12f, 0.25f, 0.88f, 0);
-  s.tl2.glide = 0.06f;
-  s.larr = ".... ........ xxxxxxxx ..xx..xx .... ........";
-  s.tc[T_HARM] = tcfg(I_GUZHENG, 0.3f, -0.3f, 0.25f, 0.95f, 0);
-  s.harm = ".... ........ oooooooo ........ .... oooooooo";
-  s.tc[T_BASS] = tcfg(I_BASS_SOFT, 0.28f, 0.0f, 0.0f, 0.9f, 43);
-  s.pat[0][0] = "1------. 5------.";
-  s.pat[0][1] = "1-----.. 5---1-..";
-  s.pat[0][2] = "1-..1-.. 1-..5-..";
-  s.pat[0][3] = "1------. 1------.";      // two chords in the bar
-  s.arr[0] = "..aa aaaaaada aaaaaada bbbbbbbb cccc aaaaaada";
-  s.tc[T_ARP] = tcfg(I_GUZHENG, 0.27f, 0.25f, 0.3f, 0.95f, 55);
-  s.tc[T_ARP].ring = 1;
-  s.pat[3][0] = "0-1-2-3-4-3-2-1-";
-  s.pat[3][1] = "0123 4567 8765 4321";     // glissando up and down
-  s.pat[3][2] = "0-2-4-2-1-3-5-3-";
-  s.arr[3] = "baab aaaaaaaa ........ cccccccc bbbb ........";
-  s.tc[T_PAD] = tcfg(I_WARM, 0.1f, -0.2f, 0.15f, 1.0f, 52);
-  s.pat[2][0] = "x---------------";
-  s.arr[2] = ".... ........ ........ aaaaaaaa .... ........";
-  // drum, small gong, wood block, cymbals, big gong, tuned blocks, wooden beater
-  const int dk[ND] = { I_TANGGU, I_GONG, I_BLOCK, I_BO, I_GONG_BIG, I_BLOCK, I_BOMBO_RIM };
-  const float dv[ND] = { 0.3f, 0.28f, 0.4f, 0.22f, 0.35f, 0.38f, 0.3f };
-  const float dp[ND] = { 0.0f, 0.2f, -0.25f, 0.3f, -0.1f, 0.1f, -0.15f };
-  memcpy(s.dk, dk, sizeof(dk)); memcpy(s.dvol, dv, sizeof(dv)); memcpy(s.dpan, dp, sizeof(dp));
-  s.choke = false;
-  s.tom[0] = 1.0f; s.tom[1] = 0.8f; s.tom[2] = 0.62f;
-  s.drum[0][DK_KICK] = "x... .... x.x. ...."; s.drum[0][DK_HAT] = "o.o. o.o. o.o. o.o."; s.drum[0][DK_SNARE] = ".... .... .... x...";
-  s.drum[1][DK_KICK] = "x... .... x.x. ...."; s.drum[1][DK_HAT] = "o.o. o.o. o.o. o.o."; s.drum[1][DK_SNARE] = ".... .... .... x...";
-  s.drum[1][DK_CLAP] = "..x. ..x. ..x. ..x.";
-  s.drum[2][DK_KICK] = "x... .... .... ...."; s.drum[2][DK_TOM] = "1... 2... 1.1. 2..."; s.drum[2][DK_SNARE] = ".... .... .... x...";
-  s.drum[3][DK_KICK] = "x.x. x... x.x. x..."; s.drum[3][DK_SNARE] = ".... x... .... x..."; s.drum[3][DK_OHAT] = ".... x... .... x...";
-  s.drum[3][DK_TOM] = "1.2. 1.2. 1.2. 3.3.";
-  s.drum[4][DK_CRASH] = "x... .... .... ...."; s.drum[4][DK_KICK] = ".... .... .... x.x.";
-  s.drum[5][DK_KICK] = "x... x... rrrr RRRR"; s.drum[5][DK_OHAT] = ".... .... .... ..x.";
-  s.drum[6][DK_KICK] = "x... .... x.x. ...."; s.drum[6][DK_HAT] = "o.o. o.o. o.o. o.o."; s.drum[6][DK_CRASH] = "x... .... .... ....";
-  s.drum[6][DK_OHAT] = "x... .... .... ....";
-  s.drum[7][DK_KICK] = "x.x. x.x. xxxx XXXX"; s.drum[7][DK_SNARE] = ".... x... .... x..."; s.drum[7][DK_OHAT] = "x... x... x.x. X...";
-  s.drum[7][DK_TOM] = "1.2. 1.2. 3333 ....";
-  s.darr = "eccf gaaaaaaf gbbbbbbf cccccccf dddh gbbbbbbf";
-  s.dly_mix = 0.25f; s.dly_fb = 0.32f;
-}
-
-static void song_colosseo(SongSrc& s) {
-  // B minor (harmonic minor: A sharp over F sharp), 142 BPM. Horn call over the timpani, A (horn fanfare over
-  // the string ostinato), A' (with the horns in thirds and the crowd's handclaps), B (the choir sings, darker),
-  // "arena" break (drums, handclaps, anvil), A'' (horns in octaves and the choir). 40 bars, loop from bar 5:
-  // tense but cheerful.
-  src_defaults(s);
-  s.name = "colosseo"; s.bpm = 142.0f; s.swing = 0.5f; s.loop = 4; s.key = 11; s.mode = M_HMIN; s.gain = 0.75f;
-  s.chords =
-    "Bm | Bm | G | F# |"
-    "Bm | G | A | F# | Bm | G | Em F# | Bm |"
-    "Bm | G | A | F# | Bm | G | Em F# | Bm |"
-    "G | A | Bm | Bm | G | A | F# | F#7 |"
-    "Bm | Bm | G | F# |"
-    "Bm | G | A | F# | Bm | G | Em F# | Bm |";
-  s.lead =
-    // call
-    "r:8 F#4:1 F#4:1 F#4:2 B4:4 | D5:6 C#5:2 B4:4 F#4:4 | r:8 G4:1 G4:1 G4:2 D5:4 | C#5:8 A#4:4 F#4:4 |"
-    // A
-    "!B4:2 B4:1 B4:1 D5:2 F#5:6 E5:2 D5:2 | E5:3 D5:1 B4:2 G4:2 B4:4 D5:4 | C#5:2 C#5:1 C#5:1 E5:2 A5:6 G5:2 F#5:2 |"
-    "F#5:4 E5:2 C#5:2 A#4:4 F#4:4 |"
-    "!B4:2 B4:1 B4:1 D5:2 F#5:6 E5:2 D5:2 | G5:3 F#5:1 E5:2 D5:2 B4:4 G5:4 | E5:2 F#5:2 G5:2 E5:2 F#5:3 E5:1 C#5:2 A#4:2 |"
-    "B4:12 r:4 |"
-    // A'
-    "!B4:2 B4:1 B4:1 D5:2 F#5:6 E5:2 D5:2 | E5:3 D5:1 B4:2 G4:2 B4:4 D5:4 | C#5:2 C#5:1 C#5:1 E5:2 A5:6 G5:2 F#5:2 |"
-    "F#5:4 E5:2 C#5:2 A#4:4 F#4:4 |"
-    "!B4:2 B4:1 B4:1 D5:2 F#5:4 A5:2 B5:4 | B5:3 A5:1 G5:2 F#5:2 G5:4 D5:4 | E5:2 G5:2 B5:2 G5:2 F#5:4 C#5:4 |"
-    "B4:8 r:4 F#4:2 A#4:2 |"
-    // B: the choir
-    "D5:8 B4:8 | C#5:8 E5:8 | F#5:12 E5:4 | D5:16 | G5:8 F#5:4 E5:4 | E5:8 A5:8 | A#5:8 C#6:4 A#5:4 | F#5:16 |"
-    // arena break
-    "r:16 | r:16 | r:8 G4:1 G4:1 G4:2 D5:4 | C#5:4 A#4:4 F#4:2 F#4:1 F#4:1 A#4:2 C#5:2 |"
-    // A''
-    "!B4:2 B4:1 B4:1 D5:2 F#5:6 E5:2 D5:2 | E5:3 D5:1 B4:2 G4:2 B4:4 D5:4 | C#5:2 C#5:1 C#5:1 E5:2 A5:6 G5:2 F#5:2 |"
-    "F#5:4 E5:2 C#5:2 A#4:4 F#4:4 |"
-    "!B4:2 B4:1 B4:1 D5:2 F#5:4 A5:2 B5:4 | B5:3 A5:1 G5:2 F#5:2 G5:4 D5:4 | E5:2 G5:2 B5:2 G5:2 F#5:4 C#5:4 |"
-    "B4:8 r:4 F#4:2 A#4:2 |";
-  s.tc[T_LEAD] = tcfg(I_BUCCINA, 0.42f, 0.0f, 0.2f, 0.85f, 0);
-  s.tl2 = tcfg(I_CHOIR, 0.4f, 0.0f, 0.25f, 0.95f, 0);
-  s.larr = ".... ........ ........ xxxxxxxx .... ........";
-  s.tc[T_HARM] = tcfg(I_HORN, 0.3f, -0.3f, 0.15f, 0.85f, 0);
-  s.harm = ".... ........ tttttttt ........ .... oooooooo";
-  s.tc[T_BASS] = tcfg(I_TUBA, 0.3f, 0.0f, 0.0f, 0.85f, 40);
-  s.pat[0][0] = "1--- ..1- 5--- ..1-";
-  s.pat[0][1] = "1------- 5-------";
-  s.pat[0][2] = "1-1- 1-1- 1-1- 1-1-";
-  s.pat[0][3] = "1--- ..1- 1--- ..1-";      // two chords in the bar
-  s.arr[0] = "aaaa aaaaaada aaaaaada bbbbbbbb cccc aaaaaada";
-  s.tc[T_CHORD] = tcfg(I_HORN, 0.2f, 0.25f, 0.12f, 0.6f, 59);
-  s.pat[1][0] = "x... ..x. .... x...";
-  s.pat[1][1] = "x------- x-------";
-  s.arr[1] = ".... ........ aaaaaaaa bbbbbbbb .... aaaaaaaa";
-  s.tc[T_PAD] = tcfg(I_CHOIR, 0.14f, -0.2f, 0.2f, 1.0f, 54);
-  s.pat[2][0] = "x---------------";
-  s.arr[2] = ".... ........ ........ ........ aaaa aaaaaaaa";
-  s.tc[T_ARP] = tcfg(I_STRINGS, 0.2f, 0.3f, 0.1f, 0.9f, 59);
-  s.pat[3][0] = "0102 0201 0102 0201";      // string ostinato
-  s.pat[3][1] = "0-1-2-1-0-1-2-1-";
-  s.pat[3][2] = "0-0-1-0-2-0-1-0-";
-  s.arr[3] = "..cc cccccccc aaaaaaaa bbbbbbbb aaaa aaaaaaaa";
-  // war drum, military snare drum, tambourine, anvil, cymbal, timpani (B, F sharp, D), handclaps
-  const int dk[ND] = { I_WARDRUM, I_SNARE_MIL, I_RIQ, I_ANVIL, I_CYMBAL, I_TIMPANI, I_CLAP };
-  const float dv[ND] = { 0.4f, 0.5f, 0.16f, 0.25f, 0.28f, 0.32f, 0.3f };
-  const float dp[ND] = { 0.0f, 0.1f, 0.3f, -0.25f, -0.2f, -0.1f, 0.15f };
-  memcpy(s.dk, dk, sizeof(dk)); memcpy(s.dvol, dv, sizeof(dv)); memcpy(s.dpan, dp, sizeof(dp));
-  s.choke = false;
-  s.tom[0] = 1.0f; s.tom[1] = 0.749f; s.tom[2] = 1.189f;
-  s.drum[0][DK_KICK] = "x... ..x. x... ..x."; s.drum[0][DK_SNARE] = ".... x... .... x..."; s.drum[0][DK_TOM] = "1... .... 2... ....";
-  s.drum[1][DK_KICK] = "x... ..x. x... ..x."; s.drum[1][DK_SNARE] = ".... x..o .... x..."; s.drum[1][DK_TOM] = "1... .... 2... ....";
-  s.drum[1][DK_CLAP] = ".... x... .... x...";
-  s.drum[2][DK_KICK] = "x... .... x... ...."; s.drum[2][DK_TOM] = "1... ..1. 2... ....";
-  s.drum[3][DK_KICK] = "x.x. .... x.x. ...."; s.drum[3][DK_CLAP] = ".... x... .... x..."; s.drum[3][DK_OHAT] = "x... .... .... ....";
-  s.drum[4][DK_KICK] = "x... .... .... ...."; s.drum[4][DK_TOM] = "1... .... .... ....";
-  s.drum[5][DK_KICK] = "x... ..x. x... x..."; s.drum[5][DK_SNARE] = "..x. ..x. rrrr RRRR"; s.drum[5][DK_TOM] = "1... .... .... ....";
-  s.drum[6][DK_KICK] = "x... ..x. x... ..x."; s.drum[6][DK_SNARE] = ".... x... .... x..."; s.drum[6][DK_TOM] = "1... .... 2... ....";
-  s.drum[6][DK_CRASH] = "x... .... .... ...."; s.drum[6][DK_CLAP] = ".... x... .... x...";
-  s.drum[7][DK_KICK] = "x... .... .... x..."; s.drum[7][DK_TOM] = "aaaa aaaa aaaa aaaa"; s.drum[7][DK_OHAT] = ".... .... .... x...";
-  s.darr = "eeeh gaaaaaaf gbbbbbbf cccccccf dddh gbbbbbbf";
-  s.dly_mix = 0.16f; s.dly_fb = 0.25f;
-}
-
-static void song_victory(SongSrc& s) {
-  // C major, 120 BPM: three-bar fanfare (horn with the horns in thirds, bell, timpani), plays once.
-  src_defaults(s);
-  s.name = "vittoria"; s.bpm = 120.0f; s.swing = 0.5f; s.loop = -1; s.key = 0; s.mode = M_MAJ; s.gain = 1.25f;
-  s.chords = "C | F G | C |";
-  s.lead = "G4:1 G4:1 G4:1 r:1 C5:4 E5:2 G5:6 | A5:4 F5:4 B5:4 D6:4 | C6:16 |";
-  s.tc[T_LEAD] = tcfg(I_BUCCINA, 0.45f, 0.0f, 0.25f, 0.92f, 0);
-  s.tc[T_HARM] = tcfg(I_HORN, 0.32f, -0.25f, 0.2f, 0.9f, 0);
-  s.harm = "ttt";
-  s.tc[T_BASS] = tcfg(I_BASS_SOFT, 0.36f, 0.0f, 0.0f, 0.9f, 36);
-  s.pat[0][0] = "1-.. 1-.. 1-.. 1-..";
-  s.pat[0][1] = "1------- 1-------";
-  s.pat[0][2] = "1---------------";
-  s.arr[0] = "abc";
-  s.tc[T_PAD] = tcfg(I_WARM, 0.16f, -0.15f, 0.2f, 1.0f, 55);
-  s.pat[2][0] = "x---------------";
-  s.arr[2] = "..a";
-  s.tc[T_ARP] = tcfg(I_GLASS, 0.2f, 0.3f, 0.35f, 0.9f, 67);
-  s.pat[3][0] = "01234567--------";
-  s.arr[3] = "..a";
-  const int dk[ND] = { I_KICK, I_SNARE_MIL, I_HAT, I_OHAT, I_CYMBAL, I_TIMPANI, I_CLAP };
-  const float dv[ND] = { 0.5f, 0.4f, 0.2f, 0.15f, 0.3f, 0.45f, 0.3f };
-  memcpy(s.dk, dk, sizeof(dk)); memcpy(s.dvol, dv, sizeof(dv));
-  s.tom[0] = 1.059f; s.tom[1] = 0.794f; s.tom[2] = 0.707f;   // C, G, F
-  s.drum[0][DK_TOM] = "1... .... .... ...."; s.drum[0][DK_SNARE] = ".... .... ..x. x...";
-  s.drum[1][DK_TOM] = "3... .... 2... ...."; s.drum[1][DK_SNARE] = ".... .... rrrr RRRR";
-  s.drum[2][DK_KICK] = "x... .... .... ...."; s.drum[2][DK_CRASH] = "x... .... .... ...."; s.drum[2][DK_TOM] = "1... .... .... ....";
-  s.darr = "abc";
-}
-
+// The tunes are texts in the content files (sounds/*.cpp): each one sets the functions of its own.
 static SongSrc g_src;
 
 static void build_songs(void) {
-  void (*const fn[NMUSIC])(SongSrc&) = { 0, song_title, song_piramidi, song_chichenitza, song_muraglia, song_colosseo, song_victory };
   for (int i = 1; i < NMUSIC; ++i) {
-    fn[i](g_src);
+    if (!g_songfn[i]) continue;   // reported by define_content
+    g_songfn[i](g_src);
     build_song(g_song[i], g_src);
   }
 }
@@ -3112,8 +1707,7 @@ void audio_init(int rate) {
   G.st.lim_min = 1.0f;
   for (int p = 0; p < NPLAYER; ++p) g_pl[p].pending = -1;
   for (int i = 0; i < NSOUNDS; ++i) G.step_last[i] = 0x80000000u;   // long ago
-  define_sounds();
-  define_instruments();
+  define_content();
   calibrate(true);
   build_songs();
   G.ready = true;

@@ -207,9 +207,11 @@ test: native tools tests
 	./build/native/test_levels
 	./build/native/host build/native/pupazzi_libretro.so --frames 120 --quiet
 
-# Sound tests: every effect and every tune in build/wav (levels, peaks, time per frame).
-build/native/test_audio: tests/test_audio.cpp src/engine/audio.cpp $(TEST_DEPS)
-	$(CXX) $(TESTFLAGS) -o $@ tests/test_audio.cpp src/engine/audio.cpp $(TEST_MAIN) -lm
+# Sound tests: every effect and every tune in build/wav (levels, peaks, time per frame). The synthesizer
+# with the sounds and tunes of every planet (engine/sounds/).
+AUDIO_SRC := src/engine/audio.cpp $(sort $(wildcard src/engine/sounds/*.cpp))
+build/native/test_audio: tests/test_audio.cpp $(AUDIO_SRC) $(TEST_DEPS)
+	$(CXX) $(TESTFLAGS) -o $@ tests/test_audio.cpp $(AUDIO_SRC) $(TEST_MAIN) -lm
 
 test-audio: build/native/test_audio
 	@mkdir -p build/wav
