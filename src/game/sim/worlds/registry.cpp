@@ -21,14 +21,19 @@ const WorldDef WORLDS[NWORLDS] = {
   { "nettuno",   N_("NETTUNO"),  22.0f },
 };
 
-// Map styles (STYLE_*). The targets of the task "abbatti" are cursed obelisks in the Piramidi maps
-// and totems in the others (what level_mesh.cpp draws).
-const StyleDef STYLES[NSTYLES] = {
-  // word          planet       default for      hinge  gate dust  targets
-  { "piramidi",    WORLD_TERRA, STYLE_DEF_MAP,   0.18f, PC_SAND,   TM_OBELISKS },
-  { "chichenitza", WORLD_TERRA, STYLE_DEF_NONE,  0.22f, PC_EARTH,  TM_TOTEMS },
-  { "muraglia",    WORLD_TERRA, STYLE_DEF_NONE,  0.34f, PC_STONE,  TM_TOTEMS },    // its turret reaches further into the passage
-  { "colosseo",    WORLD_TERRA, STYLE_DEF_ARENA, 0.12f, PC_SAND,   TM_TOTEMS },    // ...and its pillar less
+// Map styles (STYLE_*): word, planet, the default of which maps, gates (hinge, dust), the
+// announcement of the task "abbatti". Its targets are cursed obelisks in the Piramidi maps and
+// totems in the others (what level_mesh.cpp draws). The turret of Muraglia reaches further into the
+// passage of a gate, the pillar of Colosseo less.
+const MapStyleDef MAP_STYLES[NSTYLES] = {
+  { "piramidi",    WORLD_TERRA, STYLE_DEF_MAP,   0.18f, PC_SAND,
+    { N_("ABBATTETE GLI OBELISCHI!"), N_("chiamano i mostri finché restano in piedi") } },
+  { "chichenitza", WORLD_TERRA, STYLE_DEF_NONE,  0.22f, PC_EARTH,
+    { N_("ABBATTETE I TOTEM!"), N_("chiamano i mostri finché restano in piedi") } },
+  { "muraglia",    WORLD_TERRA, STYLE_DEF_NONE,  0.34f, PC_STONE,
+    { N_("ABBATTETE I TOTEM!"), N_("chiamano i mostri finché restano in piedi") } },
+  { "colosseo",    WORLD_TERRA, STYLE_DEF_ARENA, 0.12f, PC_SAND,
+    { N_("ABBATTETE I TOTEM!"), N_("chiamano i mostri finché restano in piedi") } },
 };
 
 // Monsters (MO_*). Every row, in the order of MonDef:
@@ -37,7 +42,8 @@ const StyleDef STYLES[NSTYLES] = {
 //   defeated: experience, power-up chance (hundredths), colour of the pieces, screen shake; push factor;
 //   frames to the next spawn of the wave; first pause, plus up to this many frames at random;
 //   bots: weight among the monsters around, distance they keep from it; its step;
-//   mini-boss: health factor (0: none), name, messages when announced and when beaten, its step.
+//   mini-boss: health factor (0: none), name, its announcement (big and small line), the big line
+//   when it is beaten, its step.
 // The experience is a tenth of the health, rounded.
 const MonDef MONS[MO_NTYPES] = {
   // The Earth. Since 0.5.1 the runner is the scorpion and the shooter the terracotta archer: the
@@ -47,25 +53,28 @@ const MonDef MONS[MO_NTYPES] = {
     7, 5, PC_SCORPION, 0.0f, 1.0f,
     14, 30, 0,
     1, 3.5f, terra::scorpion,
-    14.0f, N_("SCORPIONE REALE"), TM_MB_SCORPION, TM_WON_SCORPION, terra::royal_scorpion },
+    14.0f, N_("SCORPIONE REALE"), { N_("ARRIVA LO SCORPIONE REALE!"), N_("battetelo per finire la mappa") },
+    N_("SCORPIONE REALE SCONFITTO!"), terra::royal_scorpion },
   { "arciere di terracotta", "arciere", "arcieri", { "lama", 0 }, WORLD_TERRA,
     50.0f, 2.3f, 14.0f, 0.42f, 0.8f, false,
     5, 5, PC_CLAY, 0.0f, 1.0f,
     14, 50, 40,
     1, 0.0f, terra::archer,
-    0.0f, 0, 0, 0, 0 },
+    0.0f, 0, { 0, 0 }, 0, 0 },
   { "scarabeo", "scarabeo", "scarabei", { 0, 0 }, WORLD_TERRA,
     18.0f, 4.4f, 6.0f, 0.26f, 0.5f, true,
     2, 2, PC_SCARAB, 0.0f, 1.6f,
     6, 30, 0,
     1, 0.0f, terra::scarab,
-    40.0f, N_("SCARABEO D'ORO"), TM_MB_SCARAB, TM_WON_SCARAB, terra::golden_scarab },
+    40.0f, N_("SCARABEO D'ORO"), { N_("ARRIVA LO SCARABEO D'ORO!"), N_("battetelo per finire la mappa") },
+    N_("SCARABEO D'ORO SCONFITTO!"), terra::golden_scarab },
   { "guerriero di terracotta", "guerriero", "guerrieri", { 0, 0 }, WORLD_TERRA,
     280.0f, 2.1f, 28.0f, 0.48f, 1.8f, false,
     28, 12, PC_CLAY, 0.12f, 0.35f,
     14, 30, 0,
     2, 0.0f, terra::warrior,
-    6.0f, N_("GENERALE DI TERRACOTTA"), TM_MB_GENERAL, TM_WON_GENERAL, terra::general },
+    6.0f, N_("GENERALE DI TERRACOTTA"), { N_("ARRIVA IL GENERALE!"), N_("battetelo per finire la mappa") },
+    N_("GENERALE SCONFITTO!"), terra::general },
 };
 
 // Bosses (BOSS_*). Every row, in the order of BossDef: word of the "boss:" line; name for the log;
@@ -84,7 +93,7 @@ int world_by_word(const char* s) {
 
 int style_by_word(const char* s) {
   for (int k = 0; k < NSTYLES; ++k)
-    if (!strcmp(s, STYLES[k].word)) return k;
+    if (!strcmp(s, MAP_STYLES[k].word)) return k;
   return -1;
 }
 
@@ -92,7 +101,7 @@ int style_default(int world, bool arena) {
   const int want = arena ? STYLE_DEF_ARENA : STYLE_DEF_MAP;
   for (int pass = 0; pass < 2; ++pass)                 // the one of its planet, otherwise the Earth's
     for (int k = 0; k < NSTYLES; ++k)
-      if (STYLES[k].dflt == want && STYLES[k].world == (pass == 0 ? world : (int)WORLD_TERRA)) return k;
+      if (MAP_STYLES[k].dflt == want && MAP_STYLES[k].world == (pass == 0 ? world : (int)WORLD_TERRA)) return k;
   return 0;
 }
 
@@ -122,13 +131,13 @@ const char* registry_words(char* out, int n, int what, int world) {
     case REG_WORLDS:                                   // the planets in the game: those that have a map style
       for (int w = 0; w < NWORLDS; ++w) {
         bool in = false;
-        for (int k = 0; k < NSTYLES; ++k) in |= STYLES[k].world == w;
+        for (int k = 0; k < NSTYLES; ++k) in |= MAP_STYLES[k].world == w;
         if (in) add(WORLDS[w].word);
       }
       break;
     case REG_STYLES:
       for (int k = 0; k < NSTYLES; ++k)
-        if (STYLES[k].world == world) add(STYLES[k].word);
+        if (MAP_STYLES[k].world == world) add(MAP_STYLES[k].word);
       break;
     case REG_MONSTERS:
     case REG_MINIBOSSES:

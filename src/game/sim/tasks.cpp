@@ -32,23 +32,26 @@ const int TASK_MSG_FRAMES = 170;
 
 const ZoneDef& zone_def(const Game& g) { return g.L.zones[g.zone]; }
 bool last_zone(const Game& g) { return g.zone == g.L.nzones - 1; }
-// What the targets of "abbatti" are in the style of this map: "obelischi" in the Piramidi maps,
-// "totem" in the others (StyleDef::targets_msg; what level_mesh.cpp draws).
-int targets_msg(const Game& g) { return STYLES[g.L.style >= 0 && g.L.style < NSTYLES ? g.L.style : 0].targets_msg; }
+const MapStyleDef& style_of(const Game& g) { return MAP_STYLES[g.L.style >= 0 && g.L.style < NSTYLES ? g.L.style : 0]; }
 
 Vec3 target_center(const Game& g, int d) { return cell_center(&g.L, g.L.dyn[d].cx, g.L.dyn[d].cz); }
 
-// One of the big messages of the tasks (TM_*), with its small line.
-void say(Game& g, int tm, uint32_t rgb, int frames, int number = 0) {
+// A big message with its small line ("" or NULL: none), N_ texts translated here.
+void say_text(Game& g, const char* big, const char* small, uint32_t rgb, int frames, int number = 0) {
   char sub[224] = "";
-  if (TASK_MSG[tm][1][0]) snprintf(sub, sizeof(sub), tr(TASK_MSG[tm][1]), number);      // only "resisti" has a number in it
-  show_msg(g, tr(TASK_MSG[tm][0]), sub, rgb, 2, frames);
+  if (small && small[0]) snprintf(sub, sizeof(sub), tr(small), number);      // only "resisti" has a number in it
+  show_msg(g, tr(big), sub, rgb, 2, frames);
 }
+
+// One of the big messages of the tasks (TM_*), with its small line.
+void say(Game& g, int tm, uint32_t rgb, int frames, int number = 0) { say_text(g, TASK_MSG[tm][0], TASK_MSG[tm][1], rgb, frames, number); }
 
 void announce(Game& g) {
   const ZoneDef& zd = zone_def(g);
   switch (zd.task) {
-    case TASK_ABBATTI: say(g, targets_msg(g), TASK_RGB, TASK_MSG_FRAMES); break;
+    case TASK_ABBATTI:                     // naming the targets as they are in this style
+      say_text(g, style_of(g).targets_come[0], style_of(g).targets_come[1], TASK_RGB, TASK_MSG_FRAMES);
+      break;
     case TASK_RESISTI: say(g, TM_HOLD, TASK_RGB, TASK_MSG_FRAMES, zd.task_secs); break;
     case TASK_SCORTA: say(g, TM_ESCORT, TASK_RGB, TASK_MSG_FRAMES); break;
     default: return;
@@ -184,7 +187,7 @@ void cart_update(Game& g) {
 
 // The mini-boss is announced: it arrives when the announcement is over.
 void miniboss_announce(Game& g) {
-  say(g, MONS[g.L.miniboss].elite_msg, 0xFF8A5C, MB_WARN_FRAMES + 60);
+  say_text(g, MONS[g.L.miniboss].elite_come[0], MONS[g.L.miniboss].elite_come[1], 0xFF8A5C, MB_WARN_FRAMES + 60);
   ev_sound_ui(g, SND_MINIBOSS);
   add_shake(g, 0.2f);
   plat_log("mappa %d: arriva il mini-boss (%s, fotogramma %u)", g.map_idx + 1, MONS[g.L.miniboss].name, g.tick);
@@ -193,18 +196,10 @@ void miniboss_announce(Game& g) {
 }  // namespace
 
 const char* const TASK_MSG[TM_COUNT][2] = {
-  { N_("ABBATTETE GLI OBELISCHI!"), N_("chiamano i mostri finché restano in piedi") },
-  { N_("ABBATTETE I TOTEM!"), N_("chiamano i mostri finché restano in piedi") },
   { N_("RESISTETE!"), N_("tenete duro per %d secondi") },
   { N_("SCORTATE IL CARRO!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
   { N_("TUTTI ABBATTUTI!"), N_("ora i mostri rimasti") },
   { N_("IL CARRO È ARRIVATO!"), N_("ora i mostri rimasti") },
-  { N_("ARRIVA LO SCORPIONE REALE!"), N_("battetelo per finire la mappa") },
-  { N_("ARRIVA IL GENERALE!"), N_("battetelo per finire la mappa") },
-  { N_("ARRIVA LO SCARABEO D'ORO!"), N_("battetelo per finire la mappa") },
-  { N_("SCORPIONE REALE SCONFITTO!"), "" },
-  { N_("GENERALE SCONFITTO!"), "" },
-  { N_("SCARABEO D'ORO SCONFITTO!"), "" },
 };
 
 void tasks_reset(Game& g) {
@@ -408,7 +403,7 @@ void task_miniboss_down(Game& g, int k, int owner) {
   }
   add_shake(g, 0.5f);
   ev_sound_ui(g, SND_MINIBOSS_DOWN);
-  say(g, MONS[m.type].elite_won, 0x7CF29A, MB_DONE_FRAMES + 20);
+  say_text(g, MONS[m.type].elite_won, "", 0x7CF29A, MB_DONE_FRAMES + 20);
   xp_add(g, XP_MINIBOSS);
   plat_log("mini-boss sconfitto: %s (mappa %d, fotogramma %u)", MONS[m.type].name, g.map_idx + 1, g.tick);
 }

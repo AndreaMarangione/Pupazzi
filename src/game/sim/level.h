@@ -71,7 +71,7 @@ enum { WORLD_TERRA = 0, WORLD_LUNA, WORLD_MARTE, WORLD_VENERE, WORLD_MERCURIO, W
        WORLD_URANO, WORLD_NETTUNO, NWORLDS };
 // Map style ("stile:" line of the file): colours, walls, objects, scenery and music. The order
 // stays that of 0.5 (game.cpp picks the music by index): Chichen Itza (0.5.1) took the place of
-// Machu Picchu. What the rules know of each style is its row in STYLES (game/sim/registry.h).
+// Machu Picchu. What the rules know of each style is its row in MAP_STYLES (game/sim/registry.h).
 enum { STYLE_PIRAMIDI = 0, STYLE_CHICHENITZA, STYLE_MURAGLIA, STYLE_COLOSSEO, NSTYLES };
 // Map items: talisman (heals), bomb to pick up, power-up hidden in an 'x' crate (0.5.4: which one
 // is decided when the crate breaks, see PW_* in game_int.h).

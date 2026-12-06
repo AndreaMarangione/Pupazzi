@@ -537,11 +537,12 @@ void golden_scarab(Game& g, Monster& m, int k) {
 // At 2/3 and at 1/3 of his health he roars (meanwhile he takes little damage) and calls the
 // reinforcements from the trapdoors; at every phase he walks faster and prepares attacks quicker.
 
+// His health is in his row of BOSSES: 4200 alone in round 1, times (0.5 + 0.5 per player) and times
+// the round (diff_hp). In 0.5 it was 2600 times (0.6 + 0.4 per player): standing still, it was over
+// in less than a minute.
+
 namespace {
 
-// Health (BossDef::hp, his row in BOSSES): 4200 alone in round 1, times (0.5 + 0.5 per player) and
-// times the round (diff_hp). In 0.5 it was 2600 times (0.6 + 0.4 per player): standing still, it
-// was over in less than a minute.
 const float SPEED[3] = { 2.4f, 2.7f, 3.0f };      // walking (the heroes go at 4.7-5)
 const float WIND_K[3] = { 1.0f, 0.85f, 0.72f };   // shorter windups at every phase
 const int PAUSE[3] = { 58, 46, 34 };              // pause between attacks (plus up to 17 frames)

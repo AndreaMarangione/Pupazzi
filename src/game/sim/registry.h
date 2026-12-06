@@ -4,7 +4,7 @@
 // game/sim switches on a kind: the map loader takes the words of the map files from here, the game
 // takes values and functions, the bots take what they need to know to keep away.
 //  - a planet: its row in WORLDS (the id is WORLD_* in level.h);
-//  - a map style: an id STYLE_* in level.h and its row in STYLES;
+//  - a map style: an id STYLE_* in level.h and its row in MAP_STYLES;
 //  - a monster: an id MO_* in level.h, its row in MONS and its functions in the planet's file;
 //  - a boss: an id BOSS_* in level.h, its row in BOSSES and its functions in the planet's file.
 // How to add the rules of a planet: docs/pianeti/regole.md.
@@ -32,7 +32,7 @@ inline constexpr WorldNames WORLD_NAMES{};
 // A map without a "stile:" line takes the style of its planet marked STYLE_DEF_MAP, an arena the
 // one marked STYLE_DEF_ARENA (style_default).
 enum { STYLE_DEF_NONE = 0, STYLE_DEF_MAP, STYLE_DEF_ARENA };
-struct StyleDef {
+struct MapStyleDef {
   const char* word;        // "stile:" line of the map files
   uint8_t world;           // its planet (WORLD_*)
   uint8_t dflt;            // STYLE_DEF_*
@@ -40,9 +40,11 @@ struct StyleDef {
   // clear of the pillar next to the gate (build_gate_frame in level_mesh.cpp).
   float gate_hinge;
   uint8_t gate_dust;       // PC_*: the dust raised by a gate that slams
-  uint8_t targets_msg;     // TM_*: what the targets of the task "abbatti" are here, as the task is announced
+  // The task "abbatti" is announced naming its targets as they are in this style (cursed obelisks,
+  // totems...): big line and small line (N_).
+  const char* targets_come[2];
 };
-extern const StyleDef STYLES[NSTYLES];
+extern const MapStyleDef MAP_STYLES[NSTYLES];
 int style_by_word(const char* s);          // STYLE_* of that word, -1 if there is none
 int style_default(int world, bool arena);  // without a "stile:" line (a planet with no styles yet: those of the Earth)
 
@@ -73,11 +75,12 @@ struct MonDef {
   float bot_keep;
   void (*update)(Game& g, Monster& m, int k);     // one step of monster k (it is alive and has risen)
   // Mini-boss, the giant version that ends a map ("miniboss:" line). elite_hp_k: its health as a
-  // multiple of the monster's (0: this kind has no mini-boss); its name (N_); TM_* of the messages
-  // when it is announced and when it is beaten; one step of it.
+  // multiple of the monster's (0: this kind has no mini-boss); its name, its announcement (big line
+  // and small line) and the big line when it is beaten (N_); one step of it.
   float elite_hp_k;
   const char* elite_name;
-  uint8_t elite_msg, elite_won;
+  const char* elite_come[2];
+  const char* elite_won;
   void (*elite_update)(Game& g, Monster& m, int k);
 };
 extern const MonDef MONS[MO_NTYPES];
@@ -106,7 +109,8 @@ struct BossDef {
 extern const BossDef BOSSES[NBOSSES];
 int boss_by_word(const char* s);           // BOSS_* of that word, BOSS_NONE if there is none
 
-// The words of a planet's rows, for the messages of the map loader ("scorpione, arciere..."): what
-// REG_*. Returns out.
+// The words of the map files, for the messages of the map loader ("scorpione, arciere..."): what
+// (REG_*) of planet world: its styles, its monsters, those with a mini-boss, its bosses; REG_WORLDS
+// the planets that already have a map style. Returns out.
 enum { REG_WORLDS = 0, REG_STYLES, REG_MONSTERS, REG_MINIBOSSES, REG_BOSSES };
 const char* registry_words(char* out, int n, int what, int world);

@@ -1,0 +1,103 @@
+# Le regole di un pianeta
+
+Come si aggiungono le regole di un pianeta nuovo: mostri, mini-boss, boss, stili delle mappe,
+gravità. Dalla 0.7 quello che è di un pianeta sta in tabelle (il *registro*,
+`src/game/sim/registry.h`) e in un file suo (`src/game/sim/worlds/<pianeta>.cpp`): chi lavora alle
+regole di un pianeta non tocca i file degli altri, e nel resto di `src/game/sim` non c'è nessuno
+`switch` sul tipo di mostro, di boss o di stile. Valgono sempre le regole di `docs/LAVORARE.md`.
+
+## Dove sta cosa
+
+| File | Cosa c'è |
+|---|---|
+| `src/game/sim/level.h` | gli identificativi: `WORLD_*`, `STYLE_*`, `MO_*`, `BOSS_*` |
+| `src/game/sim/registry.h` | le righe: `WorldDef`, `MapStyleDef`, `MonDef`, `BossDef` (ogni campo è commentato) |
+| `src/game/sim/worlds/registry.cpp` | le tabelle `WORLDS`, `MAP_STYLES`, `MONS`, `BOSSES` |
+| `src/game/sim/worlds/<pianeta>.cpp` e `.h` | le funzioni dei mostri, dei mini-boss e del boss del pianeta, nel namespace del pianeta (`terra::scorpion`...) |
+| `src/game/sim/monsters_int.h` | gli attrezzi comuni a tutti i pianeti (namespace `mon`, sotto) |
+| `src/game/sim/monsters.cpp` | la macchina comune: comparsa, passo di ogni mostro, percorsi dei grandi, mini-boss, boss della mappa |
+
+Il Makefile compila da solo ogni `src/game/sim/worlds/*.cpp`. Esempio completo: la Terra
+(`worlds/terra.cpp`, le sue righe in `worlds/registry.cpp`).
+
+## Passo per passo
+
+1. **Identificativi** (nel commit di "contratto" del pianeta, prima dei lavori in parallelo), in
+   `level.h`, sempre in fondo: l'ordine fa parte della partita e dei salvataggi. `MO_PULCE`... prima
+   di `MO_NTYPES`, `BOSS_VERME` prima di `NBOSSES`, `STYLE_MARE`... prima di `NSTYLES`. I pianeti
+   (`WORLD_*`) ci sono già tutti.
+2. **Righe** in `worlds/registry.cpp`, nell'ordine degli identificativi (una riga dimenticata resta
+   piena di zeri: la prova 14e di `test_rules` se ne accorge):
+   - `WORLDS[w]`: la gravità in m/s² (la Terra 22; finché un pianeta non ha la sua, quella della
+     Terra). Il gioco usa `grav(g)`, la gravità del pianeta della mappa: salti, colpi a parabola,
+     bombe, scintille.
+   - `MAP_STYLES`: la parola della riga `stile:`, il pianeta, `STYLE_DEF_MAP` per lo stile delle mappe
+     senza riga `stile:` e `STYLE_DEF_ARENA` per quello dell'arena, i cancelli (cardine, polvere),
+     l'annuncio del compito "abbatti" (cosa sono i bersagli in quello stile).
+   - `MONS`: parole delle mappe (singolare, plurale, al massimo due vecchie), pianeta, vita,
+     velocità, danno, raggio, altezza, se vola; quando cade: esperienza (un decimo della vita),
+     probabilità di un bonus, colore dei pezzi, scossa; spinta dei colpi; cadenza nelle ondate; prima
+     pausa (con `cd_rand` > 0 costa un numero del generatore in più alla comparsa); per i giocatori
+     automatici quanto pesa tra i mostri vicini e da che distanza ci si allontana; il passo. Per il
+     mini-boss (se c'è): fattore della vita, nome, annuncio, messaggio della sconfitta, passo.
+   - `BOSSES`: la parola della riga `boss:`, il nome per il registro, pianeta, raggio, altezza fin
+     dove lo trovano i colpi, vita (da soli, al giro 1), le funzioni: `start`, `update`, `force_act`
+     (prove), `hurt` (il danno che prende davvero), `on_lane` (sta correndo lungo la sua corsia).
+3. **Funzioni** nel file del pianeta, con le firme di `registry.h`:
+   - un mostro: `void nome(Game& g, Monster& m, int k)`, un passo del mostro `k` (vivo e già uscito
+     da terra: i contatori comuni li ha già fatti `monsters_update`);
+   - un mini-boss: la stessa firma; arriva con `miniboss_spawn` (comune) e i suoi valori dalla riga;
+   - un boss: `start` trova `g.boss` azzerato con tipo, vita e `alive` già messi (`boss_start`) e
+     sceglie dove parte (`boss_spot`) e il resto; `update` gira a ogni passo della mappa, anche dopo
+     la sconfitta; alla sconfitta: `boss_sweep_away`, messaggio, `xp_add(g, XP_BOSS)`.
+
+## Attrezzi comuni (`monsters_int.h`, namespace `mon`)
+
+- **Bersaglio e strada**: `pick_target`, `goal_of`, `steer` (dritto o lungo il campo dei percorsi),
+  `move` (ostacoli, spinte, boss), `face_to`, `face_yaw`, `body_of`; gli stati `S_APPROACH`,
+  `S_WINDUP`, `S_CHARGE`, `S_RECOVER` di `Monster::state`.
+- **Colpi**: `touch_damage`, `lob` (colpo a parabola con la gravità del pianeta e il cerchio rosso
+  dove cade), `shoot_scale` (pause più corte a ogni giro).
+- **Grandi a piedi** (boss, mini-boss): `fits`, `line_ok`, `lane_free`, `grid_build`, `node_at`,
+  `node_pos`, `field_build`, `field_way`, `crates_whole`, `boss_spot`, `boss_sweep_away`.
+- **Mini-boss**: `elite_slow`, `elite_part`, `elite_reaches`, `elite_target`, `elite_steer`,
+  `elite_call` (rinforzi), `lane_begin`, `lane_run`, `lane_marks_off` (cariche e picchiate segnate a
+  terra).
+- Fuori da `mon` (`game_int.h`): `monster_spawn`, `monster_r`, `monster_h`, `monster_center`,
+  `hurt_player`, `shot_new`, `marker_new`, `burst`, `puff`, `add_shake`, `ev_sound`, `grav`,
+  `diff_hp`, `diff_dmg`, `diff_speed`, `count_monsters`, `show_msg`.
+
+Un colpo nuovo: un `SK_*` in `game_int.h` e la sua riga in `SHOTS` (`combat.cpp`): spinta, colore e
+come si muove (dritto, a parabola, freccia, razzo; oppure una funzione nuova).
+
+## Cose da non dimenticare
+
+- **Partita identica**: passi fissi, `dmath.h`, una chiamata al generatore per istruzione, mai
+  tempo vero (`LAVORARE.md`). Il disegno non entra nelle regole: suoni con `ev_sound`, misure
+  condivise con i modelli in `shapes.h`.
+- **Stato**: un mostro usa i campi di `Monster` (`state`, `state_t`, `cd`, `windup`, `cdx`, `cdz`,
+  `hitmask`, `strafe`; i mini-boss `el_*`, `calls`), che `monster_spawn` e `miniboss_spawn`
+  azzerano. Un boss che non si accontenta di `Boss` tiene il suo stato in una struttura sua dentro
+  `Game`, azzerata dal suo `start` (e da `game_init`, che azzera tutto).
+- **Impronta** (`game_state_hash` in `game.cpp`): posizione e vita dei mostri, i campi dei mini-boss
+  e posizione, faccia, vita, azione e bersaglio del boss ci sono già. Uno stato nuovo che cambia la
+  partita (un campo nuovo di `Monster`, lo stato di un boss nuovo) va aggiunto lì, in un blocco con
+  il nome del pianeta, solo quando è diverso da zero (così la Terra resta con la stessa impronta).
+- **Giocatori automatici**: non sanno di che tipo è un mostro, leggono le righe (`threat`,
+  `bot_keep`) e i segni a terra: `MK_LOB` (dove cade un colpo), `MK_SWEEP` (fendente), `MK_LANE`
+  (corsia di una carica), `MK_ROOT` (crepa). Una mossa che fa male va segnata a terra con uno di
+  questi, prima di colpire, o i giocatori automatici non la schivano.
+- **Testi**: con `N_()` nelle righe e tradotti in `lang/testi.txt` (`tools/make_lang.py`); il
+  registro (`plat_log`) in italiano senza `tr`.
+
+## Cosa provare
+
+- `tests/test_rules.cpp`, caso 14e: controlla da solo ogni riga (parole che riportano alla riga,
+  valori, funzioni, messaggi, stili e boss, gravità).
+- `tests/test_tasks.cpp`, caso 14: i messaggi delle righe (bersagli, mini-boss) stanno al loro
+  posto in tutte le lingue.
+- Una prova per ogni mossa di mostri e mini-boss (come `test_tasks` per i mini-boss della Terra) e
+  per il boss (come `test_boss`, con `boss_force_act`); le mappe del pianeta con `test_maps` e, se
+  hanno un mini-boss a piedi, il controllo dei passaggi di `level_parse`.
+- La Terra non deve cambiare: `tools/verifica/riferimento.sh` contro la versione di prima e
+  `tools/verifica/stessa_partita.sh`.

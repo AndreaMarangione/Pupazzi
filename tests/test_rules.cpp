@@ -2,8 +2,9 @@
 // back in after 5 seconds, out of lives: out, all down together: map restarted), who leaves and
 // comes back, VITA EXTRA, third star, planet rounds unlocked with the stars, difficulty of the
 // round, maps unlocked per planet and the 0.4 save; since 0.5.4 the power-ups in the crates; since
-// 0.5.6 the game chosen when two consoles offer the same saved game in the LAN. Uses
-// the game without a frontend (like test_aim) and a save in a temporary directory.
+// 0.5.6 the game chosen when two consoles offer the same saved game in the LAN; since 0.7 the
+// tables of the registry of the planets. Uses the game without a frontend (like test_aim) and a
+// save in a temporary directory.
 //   make build/native/test_rules && ./build/native/test_rules [--immagini DIR]
 // With --immagini it also writes the HUD screens (PPM at 640x480, software renderer): player
 // icons with one down and one out of lives, arena, maps menu, end of the arena.
@@ -966,6 +967,128 @@ TEST_CASE("14d) (0.5.6) rete: la stessa partita offerta da due console, si entra
   snprintf(buf, sizeof(buf), "se la partita scelta non c'e' piu', non si entra nell'altra con la stessa identita' (richiesta %d)", req);
   EXPECT(asked && req == NR_NONE && !g.lobby_pop, buf);
   go_screen(g, SC_TITLE);
+}
+
+// (0.7) The registry of the planets (game/sim/registry.h): every row has what the game asks of it, and
+// the words of the map files lead back to their rows. A new monster, mini-boss, boss, style or planet
+// that forgets something fails here.
+static bool g_reg_ok;
+static char g_reg_why[200];
+static void reg_check(bool ok, const char* what, int k) {
+  if (ok || !g_reg_ok) return;
+  g_reg_ok = false;
+  snprintf(g_reg_why, sizeof(g_reg_why), " (il primo: %s, riga %d)", what, k);
+}
+
+TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pianeti hanno tutto quello che serve") {
+  // Monsters: words of the maps (they lead back to the row, the old ones too), planet, values, step.
+  g_reg_ok = true;
+  g_reg_why[0] = 0;
+  for (int k = 0; k < MO_NTYPES; ++k) {
+    const MonDef& d = MONS[k];
+    reg_check(d.name && d.name[0] && d.word && d.plural && monster_by_word(d.word) == k && monster_by_word(d.plural) == k, "parole", k);
+    for (const char* a : d.alias) reg_check(!a || monster_by_word(a) == k, "parole di una volta", k);
+    reg_check(d.world < NWORLDS, "pianeta", k);
+    reg_check(d.hp > 0.0f && d.speed > 0.0f && d.dmg > 0.0f && d.r > 0.0f && d.h > 0.0f, "vita, velocita', danno, misure", k);
+    reg_check(d.xp == (int)(d.hp / 10.0f + 0.5f), "esperienza: un decimo della vita", k);
+    reg_check(d.drop_pct >= 0 && d.drop_pct <= 100 && d.col < NPCOL && d.shake >= 0.0f && d.push >= 0.0f, "bonus, colore, scossa", k);
+    reg_check(d.spawn_cd > 0 && d.cd >= 0 && d.cd_rand >= 0 && d.threat >= 1 && d.bot_keep >= 0.0f, "ondate, pausa, automatici", k);
+    reg_check(d.update != 0, "passo", k);
+  }
+  snprintf(buf, sizeof(buf), "%d mostri: parole delle mappe, pianeta, valori e passo%s", (int)MO_NTYPES, g_reg_why);
+  EXPECT(g_reg_ok, buf);
+  const bool words = monster_by_word("scorpioni") == MO_SCORPIONE && monster_by_word("sciacalli") == MO_SCORPIONE &&
+                     monster_by_word("lama") == MO_ARCIERE && monster_by_word("guerrieri") == MO_GUERRIERO && monster_by_word("drago") < 0;
+  EXPECT(words, "le parole delle mappe della Terra, anche sciacallo e lama di una volta; una parola che non c'e': nessuno");
+
+  // Mini-bosses: name, arrival and defeat, step; the kinds without one have none of these.
+  g_reg_ok = true;
+  g_reg_why[0] = 0;
+  int elites = 0;
+  for (int k = 0; k < MO_NTYPES; ++k) {
+    const MonDef& d = MONS[k];
+    if (!monster_elite_ok(k)) {
+      reg_check(!d.elite_name && !d.elite_come[0] && !d.elite_won && !d.elite_update, "niente mini-boss, niente nome", k);
+      continue;
+    }
+    elites++;
+    reg_check(d.elite_name && d.elite_name[0] && MINIBOSS_NAME[k] == d.elite_name, "nome", k);
+    reg_check(d.elite_come[0] && d.elite_come[0][0] && d.elite_come[1] && d.elite_come[1][0], "annuncio", k);
+    reg_check(d.elite_won && d.elite_won[0], "messaggio della sconfitta", k);
+    reg_check(d.elite_update != 0, "passo", k);
+  }
+  snprintf(buf, sizeof(buf), "%d mini-boss: nome, annuncio, sconfitta e passo%s", elites, g_reg_why);
+  EXPECT(g_reg_ok && elites == 3 && !monster_elite_ok(MO_ARCIERE) && !monster_elite_ok(-1) && !monster_elite_ok(MO_NTYPES), buf);
+
+  // Bosses: the word of the "boss:" line, name, planet, values and functions.
+  g_reg_ok = true;
+  g_reg_why[0] = 0;
+  for (int k = 0; k < NBOSSES; ++k) {
+    const BossDef& d = BOSSES[k];
+    reg_check(d.word && boss_by_word(d.word) == k && d.name && d.name[0] && d.world < NWORLDS, "parola, nome, pianeta", k);
+    reg_check(d.r > 0.0f && d.h > 0.0f && d.hp > 0.0f, "misure e vita", k);
+    reg_check(d.start && d.update, "inizio e passo", k);
+  }
+  snprintf(buf, sizeof(buf), "%d boss: parola delle mappe, nome, pianeta, valori, inizio e passo%s", (int)NBOSSES, g_reg_why);
+  EXPECT(g_reg_ok && boss_by_word("gladiatore") == BOSS_GLADIATORE && boss_by_word("drago") == BOSS_NONE &&
+             boss_r() == BOSSES[BOSS_GLADIATORE].r,
+         buf);
+
+  // Map styles: word, planet, gates, the announcement of "abbatti"; the default ones.
+  g_reg_ok = true;
+  g_reg_why[0] = 0;
+  for (int k = 0; k < NSTYLES; ++k) {
+    const MapStyleDef& d = MAP_STYLES[k];
+    reg_check(d.word && style_by_word(d.word) == k && d.world < NWORLDS && d.dflt <= STYLE_DEF_ARENA, "parola, pianeta", k);
+    reg_check(d.gate_hinge > 0.0f && d.gate_hinge < 0.5f && d.gate_dust < NPCOL, "cancelli", k);
+    reg_check(d.targets_come[0] && d.targets_come[0][0] && d.targets_come[1] && d.targets_come[1][0], "annuncio di \"abbatti\"", k);
+  }
+  for (int w = 0; w < NWORLDS; ++w)
+    for (int arena = 0; arena < 2; ++arena) {
+      const int s = style_default(w, arena != 0);
+      reg_check(s >= 0 && s < NSTYLES && MAP_STYLES[s].dflt == (arena ? STYLE_DEF_ARENA : STYLE_DEF_MAP), "stile di serie", w);
+    }
+  snprintf(buf, sizeof(buf), "%d stili: parola delle mappe, pianeta, cancelli, annuncio dei bersagli; senza la riga \"stile:\" "
+           "piramidi e colosseo%s", (int)NSTYLES, g_reg_why);
+  EXPECT(g_reg_ok && style_default(WORLD_TERRA, false) == STYLE_PIRAMIDI && style_default(WORLD_TERRA, true) == STYLE_COLOSSEO &&
+             style_default(WORLD_LUNA, false) == STYLE_PIRAMIDI && style_by_word("giungla") < 0,
+         buf);
+
+  // Planets: word, name, gravity. The Earth's is 22, the value of GRAVITY until 0.6; for now the
+  // others too (each gets its own when it arrives). The game takes the one of the map's planet.
+  g_reg_ok = true;
+  g_reg_why[0] = 0;
+  for (int w = 0; w < NWORLDS; ++w) {
+    reg_check(WORLDS[w].word && world_by_word(WORLDS[w].word) == w && WORLDS[w].name && WORLD_NAMES[w] == WORLDS[w].name, "nome", w);
+    reg_check(WORLDS[w].gravity == 22.0f, "gravita' (per ora quella della Terra)", w);
+  }
+  fresh(0, 1, "0");
+  const float gt = grav(g);
+  const int was = g.L.world;
+  g.L.world = WORLD_LUNA;
+  const float gl = grav(g);
+  g.L.world = was;
+  snprintf(buf, sizeof(buf), "%d pianeti: parola, nome e gravita'; Terra %.1f, nella prima mappa %.1f, con la mappa sulla Luna "
+           "quella della Luna%s", (int)NWORLDS, (double)WORLDS[WORLD_TERRA].gravity, (double)gt, g_reg_why);
+  EXPECT(g_reg_ok && WORLDS[WORLD_TERRA].gravity == 22.0f && gt == 22.0f && gl == WORLDS[WORLD_LUNA].gravity &&
+             world_by_word("plutone") < 0,
+         buf);
+
+  // Shots: each kind moves in its own way (SHOTS, combat.cpp).
+  bool shots = true;
+  for (int k = 0; k < NSHOTKINDS; ++k) shots &= SHOTS[k].update != 0 && SHOTS[k].knock >= 0.0f && SHOTS[k].col < NPCOL;
+  EXPECT(shots, "ogni tipo di colpo ha il suo modo di muoversi, la sua spinta e il suo colore");
+
+  // The map loader takes its words from the registry: what it lists when a word is unknown.
+  static Level lv;
+  char err[200];
+  const bool m1 = !level_parse(&lv, "zona 1: draghi 3\n", err, sizeof(err)) && strstr(err, "(scorpione, arciere, scarabeo, guerriero)");
+  const bool m2 = !level_parse(&lv, "miniboss: arciere\n", err, sizeof(err)) && strstr(err, "mini-boss sconosciuto") &&
+                  strstr(err, "(scorpione, scarabeo, guerriero)");
+  const bool m3 = !level_parse(&lv, "stile: giungla\n", err, sizeof(err)) && strstr(err, "(piramidi, chichenitza, muraglia, colosseo)");
+  const bool m4 = !level_parse(&lv, "boss: drago\n", err, sizeof(err)) && strstr(err, "(gladiatore)");
+  const bool m5 = !level_parse(&lv, "mondo: plutone\n", err, sizeof(err)) && strstr(err, "(terra;");
+  EXPECT(m1 && m2 && m3 && m4 && m5, "le mappe: per una parola sconosciuta l'elenco viene dal registro (mostri, mini-boss, stili...)");
 }
 
 int main(int argc, char** argv) {

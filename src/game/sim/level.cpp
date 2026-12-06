@@ -64,7 +64,8 @@ bool parse_waves(ZoneDef* z, char* s, int world, int line, char* err, int errlen
         const int type = monster_by_word(name);
         if (type < 0) {
           char known[128];
-          fail(err, errlen, "riga %d: mostro sconosciuto \"%s\" (%s)", line, name, registry_words(known, sizeof(known), REG_MONSTERS, world));
+          fail(err, errlen, "riga %d: mostro sconosciuto \"%s\" (%s)", line, name,
+               registry_words(known, sizeof(known), REG_MONSTERS, world));
           return false;
         }
         if (wd.nkinds >= LV_MAX_WAVE_KINDS) {
@@ -561,7 +562,8 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         L->style = style_by_word(val);
         if (L->style < 0) {
           char known[128];
-          fail(err, errlen, "riga %d: stile sconosciuto \"%s\" (%s)", line, val, registry_words(known, sizeof(known), REG_STYLES, L->world));
+          fail(err, errlen, "riga %d: stile sconosciuto \"%s\" (%s)", line, val,
+               registry_words(known, sizeof(known), REG_STYLES, L->world));
           return false;
         }
       } else if (!strcmp(key, "boss")) {
@@ -578,7 +580,8 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         const int type = monster_by_word(val);
         if (!monster_elite_ok(type)) {                 // not a monster, or one that has no giant version
           char known[128];
-          fail(err, errlen, "riga %d: mini-boss sconosciuto \"%s\" (%s)", line, val, registry_words(known, sizeof(known), REG_MINIBOSSES, L->world));
+          fail(err, errlen, "riga %d: mini-boss sconosciuto \"%s\" (%s)", line, val,
+               registry_words(known, sizeof(known), REG_MINIBOSSES, L->world));
           return false;
         }
         L->miniboss = type;
@@ -1199,8 +1202,8 @@ void level_reset_dynamic(Level* L, int z) {
 
 // From the end of the passage to the hinge: the leaf, even when open, stays clear of the pillar
 // next to the gate (build_gate_frame in level_mesh.cpp), which changes with the style of the map
-// (StyleDef::gate_hinge).
-static float gate_hinge_in(const Level* L) { return STYLES[L->style >= 0 && L->style < NSTYLES ? L->style : 0].gate_hinge; }
+// (MapStyleDef::gate_hinge).
+static float gate_hinge_in(const Level* L) { return MAP_STYLES[L->style >= 0 && L->style < NSTYLES ? L->style : 0].gate_hinge; }
 
 void level_gate_leaf(const Level* L, int gi, int side, float theta, Vec3* hinge, Vec3* dir, float* len, Vec3* closed) {
   const Gate& gt = L->gates[gi];

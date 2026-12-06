@@ -231,7 +231,7 @@ struct Monster {
 // general are the moves of their kind (Monster::state), marked on the ground.
 enum { EM_NONE = 0, EM_SLAM, EM_DIVE };
 
-// Giant gladiator (0.5.1): chases the target and fights. Actions (monsters.cpp; the poses are in
+// Giant gladiator (0.5.1): chases the target and fights. Actions (worlds/terra.cpp; the poses are in
 // game_draw.cpp): lobbed javelins, ground slam (the crack along a line), reinforcements from the
 // trapdoors, slash in front of itself, shield charge, stunned after a charge into an obstacle.
 enum { BA_NONE = -1, BA_JAVELIN = 0, BA_SLAM, BA_SUMMON, BA_SWEEP, BA_RUSH, BA_STUN, BA_COUNT };
@@ -452,8 +452,8 @@ struct GameSession {
   // flow.cpp: blocked cells (1 blocked, 2 free but next to an obstacle, 0 free) and grid size
   uint8_t flow_blk[FLOW_W * FLOW_H];
   int flow_w, flow_h;
-  // monsters.cpp: distance field towards the players, and the gladiator's (free cells, steps to the
-  // target, Dijkstra heap)
+  // monsters.cpp: distance field towards the players, and the one of the big walkers (the gladiator,
+  // the mini-bosses on foot: free cells, steps to the target, Dijkstra heap)
   uint16_t mon_flow[FLOW_W * FLOW_H];
   bool mon_flow_ok;
   int mon_flow_t;
@@ -844,9 +844,10 @@ const int FLEE_FRAMES = 40;                      // countdown over: the monsters
 enum { MB_NONE = 0, MB_WARN, MB_FIGHT, MB_DEAD };
 const int MB_WARN_FRAMES = 90, MB_DONE_FRAMES = 100;   // announcement; from its defeat to "MAPPA COMPLETATA!"
 const float MB_SPAWN_MIN = 3.0f;                       // (0.6) the mini-boss never appears nearer than this to a hero
-// Big messages of the tasks and of the mini-bosses, each with its small line ("": none): N_, translated when shown.
-enum { TM_OBELISKS = 0, TM_TOTEMS, TM_HOLD, TM_ESCORT, TM_ALL_DOWN, TM_CART, TM_MB_SCORPION, TM_MB_GENERAL, TM_MB_SCARAB,
-       TM_WON_SCORPION, TM_WON_GENERAL, TM_WON_SCARAB, TM_COUNT };
+// Big messages of the tasks, each with its small line ("": none): N_, translated when shown. Those
+// that change with the planet are in its rows of the registry (0.7): the targets of "abbatti"
+// (MapStyleDef::targets_come), the arrival and the defeat of a mini-boss (MonDef::elite_come, elite_won).
+enum { TM_HOLD = 0, TM_ESCORT, TM_ALL_DOWN, TM_CART, TM_COUNT };
 extern const char* const TASK_MSG[TM_COUNT][2];
 void tasks_reset(Game& g);                       // new map (or the map from the start): no task done, no mini-boss called
 void task_zone_start(Game& g);                   // a zone starts (begin_zone): its task from scratch

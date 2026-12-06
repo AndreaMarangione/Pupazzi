@@ -961,7 +961,7 @@ TEST_CASE("8) mini-boss: arriva solo a zona finita, piu' grande e piu' forte; la
     memset(g_snd, 0, sizeof(g_snd));
     step(2);
     const bool warned = g.mb_state == MB_WARN && g.phase == PH_FIGHT && miniboss_find(g) < 0 && g_snd[SND_MINIBOSS] == 1 &&
-                        !strcmp(g.msg, TASK_MSG[TM_MB_SCORPION + map][0]);
+                        !strcmp(g.msg, d.elite_come[0]);
     step(MB_WARN_FRAMES - 4);
     const bool not_yet = miniboss_find(g) < 0;
     // Where it must appear: the spawn point farthest from the players.
@@ -1011,7 +1011,7 @@ TEST_CASE("8) mini-boss: arriva solo a zona finita, piu' grande e piu' forte; la
     damage_monster(g, k, 1.0f, 0, v3(0, 0, 1), 0.0f, false);
     damage_monster(g, k, 1000000.0f, 1, v3(0, 0, 1), 0.0f, false);
     const bool down = miniboss_find(g) < 0 && g.mb_state == MB_DEAD && g.pl[1].kills == kills1 + 1 && g.kills == total + 1 &&
-                      g_snd[SND_MINIBOSS_DOWN] == 1 && !strcmp(g.msg, TASK_MSG[TM_WON_SCORPION + map][0]);
+                      g_snd[SND_MINIBOSS_DOWN] == 1 && !strcmp(g.msg, d.elite_won);
     int fled = 0;
     for (int j = 0; j < MAX_MONSTERS; ++j) fled += g.mo[j].alive && g.mo[j].flee > 0;
     // Even if the last hero falls now, the map is won.
@@ -1572,6 +1572,40 @@ TEST_CASE("13) la stessa partita due volte: compiti e mini-boss fotogramma per f
   }
 }
 
+// (0.7) The big messages that come from the rows of the registry (the targets of "abbatti" of every
+// style, the arrival and the defeat of every mini-boss), measured as task_layout_ok measures those of
+// TASK_MSG: each line within the 600 pixels of the band in the middle.
+static bool registry_msgs_ok(char* why, int n) {
+  const char* msg[NSTYLES + 2 * MO_NTYPES][2];
+  int nm = 0;
+  for (int k = 0; k < NSTYLES; ++k) {
+    msg[nm][0] = MAP_STYLES[k].targets_come[0];
+    msg[nm++][1] = MAP_STYLES[k].targets_come[1];
+  }
+  for (int k = 0; k < MO_NTYPES; ++k) {
+    if (!monster_elite_ok(k)) continue;
+    msg[nm][0] = MONS[k].elite_come[0];
+    msg[nm++][1] = MONS[k].elite_come[1];
+    msg[nm][0] = MONS[k].elite_won;
+    msg[nm++][1] = "";
+  }
+  for (int k = 0; k < nm; ++k) {
+    float w = hud_text_w(HF_T32, tr(msg[k][0]), 3.0f);
+    if (w > 600.0f) {
+      snprintf(why, (size_t)n, "messaggio grande \"%s\": %.0f pixel su 600", tr(msg[k][0]), (double)w);
+      return false;
+    }
+    if (!msg[k][1][0]) continue;
+    w = hud_text_w(HF_S15, tr(msg[k][1]), 0.5f);
+    if (w > 600.0f) {
+      snprintf(why, (size_t)n, "riga sotto il messaggio \"%s\": %.0f pixel su 600", tr(msg[k][1]), (double)w);
+      return false;
+    }
+  }
+  if (n > 0) why[0] = 0;
+  return true;
+}
+
 TEST_CASE("14) i testi dei compiti e dei mini-boss stanno al loro posto in ogni lingua") {
   for (int l = 0; l < NLANGS; ++l) {
     lang_set(l);
@@ -1579,6 +1613,9 @@ TEST_CASE("14) i testi dei compiti e dei mini-boss stanno al loro posto in ogni 
     const bool ok = task_layout_ok(g, why, sizeof(why));
     snprintf(what, sizeof(what), "%s: %s", save_lang_id(l), ok ? "riga del compito, barra del mini-boss, messaggi grandi" : why);
     EXPECT(ok, what);
+    const bool reg = registry_msgs_ok(why, sizeof(why));
+    snprintf(what, sizeof(what), "%s: %s", save_lang_id(l), reg ? "messaggi grandi dal registro (bersagli degli stili, mini-boss)" : why);
+    EXPECT(reg, what);
   }
   lang_set(LANG_IT);
 }

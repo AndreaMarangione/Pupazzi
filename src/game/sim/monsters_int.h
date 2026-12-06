@@ -21,7 +21,7 @@ Vec3 goal_of(Game& g, const Monster& m);        // where to go: the target, or w
 // Wanted velocity towards `to` at spd: in a straight line if possible, otherwise along the path
 // field of the monsters (towards the players).
 void steer(Game& g, Monster& m, Vec3 to, float spd, float* dvx, float* dvz);
-int body(const Monster& m);                     // BODY_* for the collisions (walkers avoid the cenote unless thrown in)
+int body_of(const Monster& m);                  // BODY_* for the collisions (walkers avoid the cenote unless thrown in)
 // Applies the wanted velocity and the pushes, respecting obstacles and the boss; face: it turns
 // where it goes. Returns how far it moved.
 float move(Game& g, Monster& m, float dvx, float dvz, float accel, bool face);

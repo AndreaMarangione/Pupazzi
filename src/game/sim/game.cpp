@@ -366,7 +366,7 @@ void gate_slam(Game& g, int gi) {
   const Vec3 mid = gate_mid(g, gt), m = v3(gt.mx, 0.0f, gt.mz);
   const Vec3 eu = gt.horiz ? v3(1, 0, 0) : v3(0, 0, 1);
   const float half = 0.5f * (float)(gt.horiz ? gt.x1 - gt.x0 + 1 : gt.z1 - gt.z0 + 1);
-  const int col = STYLES[g.L.style >= 0 && g.L.style < NSTYLES ? g.L.style : 0].gate_dust;
+  const int col = MAP_STYLES[g.L.style >= 0 && g.L.style < NSTYLES ? g.L.style : 0].gate_dust;
   for (int k = 0; k < 14; ++k) {
     // One call to the generator per statement: the order stays the same with every compiler.
     const float r0 = rng_f(g);
