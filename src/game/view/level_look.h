@@ -11,6 +11,7 @@
 // compared bit by bit between versions): changing it changes the pictures.
 #pragma once
 #include "game/view/level_mesh.h"
+#include <stddef.h>   // NULL: a hook left to the common default
 
 namespace mapstyle {
 
