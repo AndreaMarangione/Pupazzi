@@ -168,3 +168,11 @@ più veloce e si scelgono le carte, come col gladiatore.
   commit locale e riprendere con un messaggio all'agente); un comando in background dura al massimo
   due ore (`tutto.sh` si riprende da un passo); agli script di verifica vanno bene anche cartelle
   relative.
+- 6/12/2026: registro dei pianeti fatto (quattro lavori in parallelo: regole, aspetto delle mappe,
+  aspetto delle creature, suoni/testi/caratteri; unione con due nomi uguali da separare). Verificato
+  sull'unione: nessun avviso con gcc, clang e zig; tutte le prove; confronto con la 0.6.0 identico in
+  tutti i 14 scenari (impronte, immagini software e GPU, sonoro, registri, salvataggi); stessa partita
+  identica con gcc, clang, PC, ARM32 e ARM64. Le prove di rete con la macchina carica vanno date con
+  `TEMPO=60` (una volta la terza prova ha visto finire prima la seconda console). Atlante dei caratteri:
+  con 60 testi a pianeta si arriva a circa 3.800 righe su 4.096 alla fine: gli aloni dei titoli sono
+  dove risparmiare se serve. Avviato il contratto della Luna.
