@@ -206,27 +206,33 @@ const char* registry_words(char* out, int n, int what, int world) {
   auto add = [&](const char* word) {
     if (len < n) len += snprintf(out + len, (size_t)(n - len), "%s%s", len ? ", " : "", word);
   };
-  switch (what) {
-    case REG_WORLDS:                                   // the planets in the game: those that have a map style
-      for (int w = 0; w < NWORLDS; ++w) {
-        bool in = false;
-        for (int k = 0; k < NSTYLES; ++k) in |= MAP_STYLES[k].world == w;
-        if (in) add(WORLDS[w].word);
-      }
-      break;
-    case REG_STYLES:
-      for (int k = 0; k < NSTYLES; ++k)
-        if (MAP_STYLES[k].world == world) add(MAP_STYLES[k].word);
-      break;
-    case REG_MONSTERS:
-    case REG_MINIBOSSES:
-      for (int k = 0; k < MO_NTYPES; ++k)
-        if (MONS[k].world == world && (what == REG_MONSTERS || monster_elite_ok(k))) add(MONS[k].word);
-      break;
-    default:
-      for (int k = 0; k < NBOSSES; ++k)
-        if (BOSSES[k].world == world) add(BOSSES[k].word);
-      break;
+  if (what == REG_WORLDS) {                            // the planets in the game: those that have a map style
+    for (int w = 0; w < NWORLDS; ++w) {
+      bool in = false;
+      for (int k = 0; k < NSTYLES; ++k) in |= MAP_STYLES[k].world == w;
+      if (in) add(WORLDS[w].word);
+    }
+    return out;
+  }
+  // The planet's own words; a planet that has none yet (its maps take those of the Earth: Marte...)
+  // or no planet (world < 0), the words of every planet (0.7 review: the list came out empty).
+  for (int pass = 0; pass < 2 && len == 0; ++pass) {
+    auto mine = [&](int w) { return pass == 1 || w == world; };
+    switch (what) {
+      case REG_STYLES:
+        for (int k = 0; k < NSTYLES; ++k)
+          if (mine(MAP_STYLES[k].world)) add(MAP_STYLES[k].word);
+        break;
+      case REG_MONSTERS:
+      case REG_MINIBOSSES:
+        for (int k = 0; k < MO_NTYPES; ++k)
+          if (mine(MONS[k].world) && (what == REG_MONSTERS || monster_elite_ok(k))) add(MONS[k].word);
+        break;
+      default:
+        for (int k = 0; k < NBOSSES; ++k)
+          if (mine(BOSSES[k].world)) add(BOSSES[k].word);
+        break;
+    }
   }
   return out;
 }

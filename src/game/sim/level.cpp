@@ -33,6 +33,35 @@ void lower(char* s) {
   for (; *s; ++s) *s = (char)tolower((unsigned char)*s);
 }
 
+// The planet of the whole header (its "mondo:" line, wherever it is, the last one if more; the Earth
+// without one; -1 for a word that is no planet): the words listed when a style, a monster or a boss is
+// not known are those of this planet even when its line comes after (0.7 review: "stile:" before
+// "mondo:" listed the Earth's).
+int header_world(const char* text) {
+  int world = WORLD_TERRA;
+  for (const char* p = text; *p;) {
+    const char* e = p;
+    while (*e && *e != '\n') e++;
+    char t[256];
+    const int n = (int)(e - p) < (int)sizeof(t) - 1 ? (int)(e - p) : (int)sizeof(t) - 1;
+    memcpy(t, p, (size_t)n);
+    t[n] = 0;
+    p = *e ? e + 1 : e;
+    trim(t);
+    if (!strcmp(t, "---")) break;
+    char* colon = strchr(t, ':');
+    if (!t[0] || t[0] == '#' || !colon) continue;
+    *colon = 0;
+    char* val = colon + 1;
+    trim(t);
+    trim(val);
+    lower(t);
+    lower(val);
+    if (!strcmp(t, "mondo")) world = world_by_word(val);
+  }
+  return world;
+}
+
 // "scorpione 3, scarabei 4 | guerriero 1": waves separated by |, groups separated by commas. The
 // words of the monsters are those of MONS (singular, plural, and the old ones of hand-made maps:
 // monster_by_word); world: the planet of the map, for the words listed when one is not known.
@@ -567,6 +596,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
   int task_line[LV_MAX_ZONES] = { 0, 0, 0, 0, 0, 0 };   // line of "compito N" (0: none)
   int miniboss_line = 0;
   L->miniboss = -1;
+  const int words = header_world(text);                  // the planet whose words the messages list
   const char* p = text;
   while (*p) {
     const char* e = p;
@@ -616,7 +646,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         if (L->style < 0) {
           char known[128];
           fail(err, errlen, "riga %d: stile sconosciuto \"%s\" (%s)", line, val,
-               registry_words(known, sizeof(known), REG_STYLES, L->world));
+               registry_words(known, sizeof(known), REG_STYLES, words));
           return false;
         }
       } else if (!strcmp(key, "boss")) {
@@ -624,7 +654,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         L->boss = boss_by_word(val);
         if (L->boss == BOSS_NONE) {
           char known[128];
-          fail(err, errlen, "riga %d: boss sconosciuto \"%s\" (%s)", line, val, registry_words(known, sizeof(known), REG_BOSSES, L->world));
+          fail(err, errlen, "riga %d: boss sconosciuto \"%s\" (%s)", line, val, registry_words(known, sizeof(known), REG_BOSSES, words));
           return false;
         }
       } else if (!strcmp(key, "miniboss")) {
@@ -634,7 +664,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         if (!monster_elite_ok(type)) {                 // not a monster, or one that has no giant version
           char known[128];
           fail(err, errlen, "riga %d: mini-boss sconosciuto \"%s\" (%s)", line, val,
-               registry_words(known, sizeof(known), REG_MINIBOSSES, L->world));
+               registry_words(known, sizeof(known), REG_MINIBOSSES, words));
           return false;
         }
         L->miniboss = type;
@@ -644,7 +674,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
           fail(err, errlen, "riga %d: le zone vanno da 1 a %d", line, LV_MAX_ZONES);
           return false;
         }
-        if (!parse_waves(&L->zones[zn - 1], val, L->world, line, err, errlen)) return false;
+        if (!parse_waves(&L->zones[zn - 1], val, words, line, err, errlen)) return false;
         zone_given[zn - 1] = true;
       } else if (sscanf(key, "compito %d %c", &zn, &junk) >= 1) {
         // (0.6) Task of the zone: "abbatti", "resisti S" (seconds), "scorta". Nothing else on the

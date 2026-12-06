@@ -130,7 +130,8 @@ extern const BossDef BOSSES[NBOSSES];
 int boss_by_word(const char* s);           // BOSS_* of that word, BOSS_NONE if there is none
 
 // The words of the map files, for the messages of the map loader ("scorpione, arciere..."): what
-// (REG_*) of planet world: its styles, its monsters, those with a mini-boss, its bosses; REG_WORLDS
-// the planets that already have a map style. Returns out.
+// (REG_*) of planet world: its styles, its monsters, those with a mini-boss, its bosses (a planet that
+// has none of them yet, or world < 0: those of every planet); REG_WORLDS the planets that already have
+// a map style. Returns out.
 enum { REG_WORLDS = 0, REG_STYLES, REG_MONSTERS, REG_MINIBOSSES, REG_BOSSES };
 const char* registry_words(char* out, int n, int what, int world);

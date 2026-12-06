@@ -210,6 +210,31 @@ TEST_CASE("1) mappe di serie e mappe sbagliate") {
     snprintf(buf, sizeof(buf), "accettata: mappa con un angolo fuori chiuso dai muri (%s)", ok ? "ok" : err);
     EXPECT(ok, buf);
   }
+  // (0.7 review) A word that is not known: the message lists those of the planet of the map, even when
+  // its "mondo:" line comes after; a planet with none of its own yet (Marte: its maps take those of the
+  // Earth) lists those of every planet, never an empty list.
+  {
+    struct Words { const char* header; const char* want; const char* not_want; };
+    static const Words CASES[] = {
+      { "mondo: marte\nstile: deserto\n", "tranquillita", "()" },
+      { "mondo: marte\nzona 1: draghi 2\n", "golem", "()" },
+      { "mondo: marte\nminiboss: drago\n", "talpa", "()" },
+      { "mondo: marte\nboss: drago\n", "verme", "()" },
+      { "stile: tranquilita\nmondo: luna\n", "tranquillita", "piramidi" },
+      { "zona 1: draghi 2\nmondo: luna\n", "sputasassi", "scorpione" },
+      { "miniboss: drago\nmondo: luna\n", "golem", "guerriero" },
+      { "boss: drago\nmondo: luna\n", "verme", "gladiatore" },
+      { "stile: deserto\nmondo: terra\n", "piramidi", "tranquillita" },
+      { "stile: deserto\n", "colosseo", "tana" },
+    };
+    for (const Words& c : CASES) {
+      char text[512], err[200] = "";
+      snprintf(text, sizeof(text), "nome: prova\n%s---\n#####\n#.1.#\n#####\n", c.header);
+      const bool ok = level_parse(&g_lv, text, err, sizeof(err));
+      snprintf(buf, sizeof(buf), "parole che si possono usare: [%s] (devono esserci \"%s\", non \"%s\")", ok ? "accettata!" : err, c.want, c.not_want);
+      EXPECT(!ok && strstr(err, c.want) && !strstr(err, c.not_want), buf);
+    }
+  }
   // Swing gates (0.5.4): the leaves open towards the zone that opens the gate, also in north-south
   // gates and in one-cell ones; a rock in front stops the leaf that would bang into it (the other
   // one opens fully).
