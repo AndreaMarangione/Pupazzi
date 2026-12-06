@@ -128,7 +128,7 @@ void dish_bowl(MeshBuilder* mb, float rr, float dep, int seg, uint32_t inside, u
   }
 }
 
-// Boot prints: three steps along yaw from "at", left and right.
+// Boot prints: n steps along yaw from "at", left and right.
 void footprints(MeshBuilder* mb, Vec3 at, float yaw, int n, uint32_t col) {
   const Vec3 f = v3(d_sin(yaw), 0, d_cos(yaw)), s = v3(f.z, 0, -f.x);
   for (int k = 0; k < n; ++k) {
@@ -212,8 +212,21 @@ void instrument(MeshBuilder* mb, const Style& S, Vec3 at, uint32_t h) {
 }
 
 // The light a crystal throws on the dark ground around it: a pool a little lighter and colder than the
-// floor (unlit), a brighter ring close to it.
+// floor (unlit), a brighter ring close to it. It stops short of a crevasse, a den or water next to it
+// (it would float over the hole).
 void light_pool(MeshBuilder* mb, const Style& S, Vec3 at, float r) {
+  const Level* L = B.L;
+  int cx, cz;
+  if (level_cell(L, at.x, at.z, &cx, &cz))
+    for (int z = cz - 3; z <= cz + 3; ++z)
+      for (int x = cx - 3; x <= cx + 3; ++x) {
+        const int t = cell_or_void(L, x, z);
+        if (t != C_PIT && t != C_DEN && t != C_WATER) continue;
+        const Vec3 c = cell_center(L, x, z);
+        const float dx = fmaxf(fabsf(at.x - c.x) - 0.5f, 0.0f), dz = fmaxf(fabsf(at.z - c.z) - 0.5f, 0.0f);
+        r = fminf(r, sqrtf(dx * dx + dz * dz) - 0.05f);
+      }
+  if (r < 0.3f) return;
   unlit(mb, true);
   mb_disc(mb, at + v3(0, 0.008f, 0), r, 10, mix(S.floor, GLOW_TEAL, 0.16f));
   mb_disc(mb, at + v3(0, 0.011f, 0), r * 0.62f, 9, mix(S.floor, GLOW_TEAL, 0.27f));
@@ -332,7 +345,16 @@ void luna_deco(MeshBuilder* mb, const Style& S, Vec3 at, uint32_t h, int ccell) 
     else if (v < 3) pebble(mb, at, 0.8f, lighten(S.path, -0.15f));
     return;
   }
-  if (v < 4) crater_decal(mb, at, 0.2f + 0.22f * hf((int)h, 3, 7), S.floor, 8);
+  const float r = 0.2f + 0.22f * hf((int)h, 3, 7);
+  int cx, cz;
+  bool open = level_cell(B.L, at.x, at.z, &cx, &cz);         // the crater stays on this cell's ground
+  if (open)
+    for (int k = 0; k < 9; ++k) {
+      const Vec3 c = cell_center(B.L, cx + k % 3 - 1, cz + k / 3 - 1);
+      const bool near = fabsf(at.x - c.x) < 0.5f + r && fabsf(at.z - c.z) < 0.5f + r;
+      if (near && level_type_at(B.L, c.x, c.z) != C_FLOOR && level_type_at(B.L, c.x, c.z) != C_PATH) open = false;
+    }
+  if (v < 4 && open) crater_decal(mb, at, r, S.floor, 8);
   else if (v < 6) {
     pebble(mb, at, 1.1f, S.rock_dark);
     pebble(mb, at + v3(0.22f, 0, 0.12f), 0.7f, S.rock);
