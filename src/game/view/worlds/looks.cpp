@@ -17,6 +17,12 @@ const MonsterLook MONSTER_LOOKS[] = {   // (one row less or more than MO_NTYPES:
   { build_mole,     build_mole_elite,     draw_mole,      0.85f, 24.0f, 1,      1 },   // MO_TALPA (giant mole)
   { build_spitter,  0,                    draw_spitter,   1.1f,  24.0f, 1,      0 },   // MO_SPUTASASSI
   { build_golem,    build_golem_elite,    draw_golem,     2.05f, 40.0f, 2,      2 },   // MO_GOLEM (ancient golem)
+  // Mars (0.8): the devil flies (its bar follows it); the giant spider calls at half health, the great
+  // dust devil on a timer, the armoured rover at 2/3 and 1/3.
+  { build_spider,   build_spider_elite,   draw_spider,    0.75f, 24.0f, 1,      1 },   // MO_RAGNO (giant spider)
+  { build_sand_spitter, 0,                draw_sand_spitter, 1.1f, 24.0f, 1,    0 },   // MO_SPUTASABBIA
+  { build_devil,    build_devil_elite,    draw_devil,     0.6f,  20.0f, 0,      0 },   // MO_DIAVOLETTO (great dust devil)
+  { build_rover,    build_rover_elite,    draw_rover,     1.65f, 40.0f, 2,      2 },   // MO_ROVER (armoured rover)
 };
 
 static_assert(sizeof(MONSTER_LOOKS) / sizeof(MONSTER_LOOKS[0]) == MO_NTYPES, "a row for every MO_* id of game/sim/level.h");
@@ -25,6 +31,7 @@ const BossLook BOSS_LOOKS[] = {
   // build          draw             dead_frames  bar_notches
   { build_gladiator, draw_gladiator, 72,          2 },   // BOSS_GLADIATORE
   { build_worm,      draw_worm,      100,         2 },   // BOSS_VERME (0.7): it screams, collapses and sinks
+  { build_moons,     draw_moons,     100,         2 },   // BOSS_FOBOS_DEIMOS (0.8): both moons crumble into the dust
 };
 const int NBOSS_LOOKS = (int)(sizeof(BOSS_LOOKS) / sizeof(BOSS_LOOKS[0]));
 static_assert(sizeof(BOSS_LOOKS) / sizeof(BOSS_LOOKS[0]) == NBOSSES, "a row for every BOSS_* id of game/sim/level.h");
@@ -40,6 +47,8 @@ const ShotLook SHOT_LOOKS[] = {
   { build_arrow,    draw_arrow,   0.0f },   // SK_ARROW    (terracotta archer: its shadow is in draw_arrow)
   { build_javelin,  draw_javelin, 0.6f },   // SK_JAVELIN  (Gladiator)
   { build_stone,    draw_stone,   0.0f },   // SK_STONE    (0.7, the Moon: its shadow is in draw_stone)
+  { build_meteor,   draw_meteor,  0.0f },   // SK_METEOR   (0.8, Phobos and Deimos: its shadow is in draw_meteor)
+  { 0,              draw_splinter, 0.4f },  // SK_SPLINTER (0.8, Deimos's ring: its mesh is built with the meteorite's)
 };
 static_assert(sizeof(SHOT_LOOKS) / sizeof(SHOT_LOOKS[0]) == NSHOTKINDS, "a row for every SK_* id of game/sim/game_int.h");
 

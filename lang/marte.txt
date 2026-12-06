@@ -1,0 +1,269 @@
+# Testi di Marte (0.8): nomi delle mappe, dei mini-boss e delle due lune, messaggi propri delle sue
+# mappe (tempeste di sabbia, nidi dei ragni, sonda, burroni). Stesse regole di lang/testi.txt (vedi
+# lassu' le regole e docs/pianeti/suoni_testi.md); i testi comuni a tutti i pianeti restano in testi.txt.
+# SEGNAPOSTO del contratto di Marte (docs/pianeti/marte.md, fetta M4): M4 li rivede tutti.
+
+# Mappe di Marte: nomi nel menu delle mappe e messaggio grande all'inizio della mappa (T32).
+@T32
+it Le Dune Rosse
+en The Red Dunes
+es Las Dunas Rojas
+pt As Dunas Vermelhas
+zh 红色沙丘
+ja 赤い砂丘
+hi लाल टीले
+
+@T32
+it Valles Marineris
+en Valles Marineris
+es Valles Marineris
+pt Valles Marineris
+zh 水手号峡谷
+ja マリネリス峡谷
+hi वैलेस मेरिनेरिस
+
+@T32
+it Il Polo Nord
+en The North Pole
+es El Polo Norte
+pt O Polo Norte
+zh 北极
+ja 北極
+hi उत्तरी ध्रुव
+
+@T32
+it La Caldera del Monte Olimpo
+en The Caldera of Olympus Mons
+es La Caldera del Monte Olimpo
+pt A Caldeira do Monte Olimpo
+zh 奥林帕斯山火山口
+ja オリンポス山のカルデラ
+hi ओलंपस पर्वत का काल्डेरा
+
+# La riga piccola del messaggio grande all'inizio delle mappe di Marte (S15), al posto di
+# "pronti... via!" (non nell'arena del boss).
+it tempeste di sabbia: al riparo dietro i muri
+en sandstorms: take cover behind the walls
+es tormentas de arena: ponte a cubierto tras los muros
+pt tempestades de areia: abriga-te atrás dos muros
+zh 沙尘暴：躲到墙后面
+ja 砂あらし：かべのうしろにかくれよう
+hi रेत के तूफ़ान: दीवारों के पीछे छिपो
+
+# La tempesta di sabbia: l'annuncio (T32) e la riga sotto (S15).
+@T32
+it ARRIVA LA TEMPESTA!
+en SANDSTORM INCOMING!
+es ¡LLEGA LA TORMENTA!
+pt AÍ VEM A TEMPESTADE!
+zh 沙尘暴来了！
+ja 砂あらしが来る！
+hi तूफ़ान आ रहा है!
+
+it il vento spinge: al riparo dietro i muri
+en the wind pushes: take cover behind the walls
+es el viento empuja: ponte a cubierto tras los muros
+pt o vento empurra: abriga-te atrás dos muros
+zh 狂风会推着你走：躲到墙后面
+ja 風におされる：かべのうしろにかくれよう
+hi हवा धकेलती है: दीवारों के पीछे छिपो
+
+# Il boss di Marte, Fobos e Deimos: sconfitti (T32, con la riga sotto in S15), quando cambiano fase
+# (T32: sono due, al plurale; le lune sono femminili) e la riga sotto (S15).
+@T32
+it FOBOS E DEIMOS SCONFITTI!
+en PHOBOS AND DEIMOS DEFEATED!
+es ¡FOBOS Y DEIMOS DERROTADOS!
+pt FOBOS E DEIMOS DERROTADOS!
+zh 火卫一和火卫二被击败！
+ja フォボスとダイモスを倒した！
+hi फ़ोबोस और डीमोस हार गए!
+
+it il cielo di Marte torna sereno
+en the sky of Mars is clear again
+es el cielo de Marte vuelve a estar despejado
+pt o céu de Marte volta a estar limpo
+zh 火星的天空又放晴了
+ja 火星の空が晴れわたった
+hi मंगल का आसमान फिर साफ़ है
+
+@T32
+it SI ARRABBIANO!
+en THEY'RE GETTING ANGRY!
+es ¡SE ENFADAN!
+pt FICARAM ZANGADAS!
+zh 它们生气了！
+ja 怒りだした！
+hi उन्हें ग़ुस्सा आ गया!
+
+@T32
+it SONO FURIOSE!
+en THEY'RE FURIOUS!
+es ¡ESTÁN FURIOSAS!
+pt ESTÃO FURIOSAS!
+zh 它们暴怒了！
+ja 激怒した！
+hi वे आग-बबूला हैं!
+
+it le lune vanno più veloci
+en the moons get faster
+es las lunas van más rápido
+pt as luas ficam mais rápidas
+zh 两颗卫星变快了
+ja 月たちのスピードが上がった
+hi चाँद और तेज़ हो गए
+
+# Caduta in un burrone di Marte (T32, come "G%d È CADUTO NEL CENOTE!" in terra.txt; la scritta che
+# vola dove si cade, GIÙ!, e' quella della Luna).
+@T32
+it G%d È CADUTO NEL BURRONE!
+en P%d FELL INTO THE RAVINE!
+es ¡J%d CAYÓ AL BARRANCO!
+pt J%d CAIU NA RAVINA!
+zh P%d掉进了峡谷！
+ja %dPががけから落ちた！
+hi P%d खाई में गिर गया!
+
+# Compito "abbattete" su Marte: i nidi dei ragni (annuncio T32 con la riga sotto in S15; riga del
+# compito in alto, B13). In giapponese "クモの巣" e' la ragnatela: i nidi sono tane (巣穴).
+@T32
+it ABBATTETE I NIDI!
+en DESTROY THE NESTS!
+es ¡DERRIBA LOS NIDOS!
+pt DESTRÓI OS NINHOS!
+zh 摧毁巢穴！
+ja 巣穴をこわせ！
+hi घोंसले तोड़ दो!
+
+it i nidi dei ragni chiamano i mostri
+en the spiders' nests call the monsters
+es los nidos de araña llaman a los monstruos
+pt os ninhos das aranhas chamam os monstros
+zh 蜘蛛巢穴会召唤怪物
+ja クモの巣穴がモンスターを呼ぶぞ
+hi मकड़ियों के घोंसले राक्षसों को बुलाते हैं
+
+it NIDI %d/%d
+en NESTS %d/%d
+es NIDOS %d/%d
+pt NINHOS %d/%d
+zh 巢穴 %d/%d
+ja 巣穴 %d/%d
+hi घोंसले %d/%d
+
+# Compito "scorta" su Marte: la sonda (annuncio e arrivo T32, le righe sotto sono in testi.txt; nome
+# nella riga del compito in alto, B13).
+@T32
+it SCORTATE LA SONDA!
+en ESCORT THE PROBE!
+es ¡ESCOLTA LA SONDA!
+pt ESCOLTA A SONDA!
+zh 护送探测器！
+ja 探査機を守れ！
+hi प्रोब की रक्षा करो!
+
+@T32
+it LA SONDA È ARRIVATA!
+en THE PROBE HAS ARRIVED!
+es ¡LA SONDA HA LLEGADO!
+pt A SONDA CHEGOU!
+zh 探测器到达了！
+ja 探査機がついた！
+hi प्रोब पहुँच गया!
+
+it SONDA
+en PROBE
+es SONDA
+pt SONDA
+zh 探测器
+ja 探査機
+hi प्रोब
+
+# Mini-boss di Marte a fine mappa: annuncio (T32, la riga sotto in S15: "battetelo" per il diavolo e il
+# rover in testi.txt; per il ragno una riga sua, perche' in spagnolo e portoghese il ragno e'
+# femminile), nome accanto alla barra della vita in alto (B13), sconfitta (T32).
+@T32
+it ARRIVA IL RAGNO GIGANTE!
+en GIANT SPIDER INCOMING!
+es ¡LLEGA LA ARAÑA GIGANTE!
+pt CHEGA A ARANHA GIGANTE!
+zh 巨型蜘蛛来了！
+ja 巨大グモが来る！
+hi विशाल मकड़ी आ रही है!
+
+@T32
+it ARRIVA IL DIAVOLO DI POLVERE!
+en DUST DEVIL INCOMING!
+es ¡LLEGA EL DIABLO DE POLVO!
+pt CHEGA O DIABO DE POEIRA!
+zh 沙尘恶魔来了！
+ja 砂ぼこりの悪魔が来る！
+hi धूल का शैतान आ रहा है!
+
+@T32
+it ARRIVA IL ROVER CORAZZATO!
+en ARMORED ROVER INCOMING!
+es ¡LLEGA EL RÓVER BLINDADO!
+pt CHEGA O ROVER BLINDADO!
+zh 装甲漫游车来了！
+ja 装甲ローバーが来る！
+hi बख़्तरबंद रोवर आ रहा है!
+
+it battete il ragno per finire la mappa
+en beat the spider to finish the map
+es derrota a la araña para terminar el mapa
+pt derrota a aranha para acabar o mapa
+zh 打败蜘蛛才能完成地图
+ja クモを倒せばマップクリアだ
+hi मैप पूरा करने के लिए मकड़ी को हराओ
+
+it RAGNO GIGANTE
+en GIANT SPIDER
+es ARAÑA GIGANTE
+pt ARANHA GIGANTE
+zh 巨型蜘蛛
+ja 巨大グモ
+hi विशाल मकड़ी
+
+it DIAVOLO DI POLVERE
+en DUST DEVIL
+es DIABLO DE POLVO
+pt DIABO DE POEIRA
+zh 沙尘恶魔
+ja 砂ぼこりの悪魔
+hi धूल का शैतान
+
+it ROVER CORAZZATO
+en ARMORED ROVER
+es RÓVER BLINDADO
+pt ROVER BLINDADO
+zh 装甲漫游车
+ja 装甲ローバー
+hi बख़्तरबंद रोवर
+
+@T32
+it RAGNO GIGANTE SCONFITTO!
+en GIANT SPIDER DEFEATED!
+es ¡ARAÑA GIGANTE DERROTADA!
+pt ARANHA GIGANTE DERROTADA!
+zh 巨型蜘蛛被击败！
+ja 巨大グモを倒した！
+hi विशाल मकड़ी हार गई!
+
+@T32
+it DIAVOLO DI POLVERE SCONFITTO!
+en DUST DEVIL DEFEATED!
+es ¡DIABLO DE POLVO DERROTADO!
+pt DIABO DE POEIRA DERROTADO!
+zh 沙尘恶魔被击败！
+ja 砂ぼこりの悪魔を倒した！
+hi धूल का शैतान हार गया!
+
+@T32
+it ROVER CORAZZATO SCONFITTO!
+en ARMORED ROVER DEFEATED!
+es ¡RÓVER BLINDADO DERROTADO!
+pt ROVER BLINDADO DERROTADO!
+zh 装甲漫游车被击败！
+ja 装甲ローバーを倒した！
+hi बख़्तरबंद रोवर हार गया!

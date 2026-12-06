@@ -198,4 +198,23 @@ void draw_worm(const Game& g, const Boss& b, uint8_t flash, uint8_t dim);
 void build_stone(void);
 void draw_stone(const Game& g, const Shot& s);
 
+// --- Marte (0.8): worlds/marte.cpp (monsters, slice M1), worlds/marte_lune.cpp (Phobos and Deimos and
+// their shots SK_METEOR and SK_SPLINTER, slice M2) ---------------------------------------------------
+void build_spider(void);
+void build_spider_elite(void);
+void draw_spider(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_sand_spitter(void);
+void draw_sand_spitter(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_devil(void);
+void build_devil_elite(void);
+void draw_devil(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_rover(void);
+void build_rover_elite(void);
+void draw_rover(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_moons(void);
+void draw_moons(const Game& g, const Boss& b, uint8_t flash, uint8_t dim);
+void build_meteor(void);
+void draw_meteor(const Game& g, const Shot& s);
+void draw_splinter(const Game& g, const Shot& s);
+
 }  // namespace look

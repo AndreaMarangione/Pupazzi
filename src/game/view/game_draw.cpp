@@ -726,6 +726,13 @@ void push_markers(const Game& g) {
         }
         break;
       }
+      case MK_WEB: {
+        // (0.8) Cobweb: it spreads in the first frames and shrinks away in the last second.
+        const int left = m.life - m.t;
+        const float k = clampf((float)(m.t + 1) / 8.0f, 0.0f, 1.0f) * clampf((float)left / 60.0f, 0.0f, 1.0f);
+        if (k > 0.02f) push(&M.mark_web, xf_mul(at(m.pos.x, m.pos.y, m.pos.z, (float)i * 0.7f), xf_scale(m.r * k, 1.0f, m.r * k)));
+        break;
+      }
       case MK_BLAST: {
         if (m.t < 5) {
           const float k = m.r * (0.35f + 0.13f * (float)m.t);
@@ -777,6 +784,44 @@ void push_particles(const Game& g) {
         break;
       }
     }
+  }
+}
+
+// (0.8) How strong the storm looks now, from 0 (none) to 1 (the wind at full): while it is announced the
+// sky turns orange and a light veil comes; the wind brings it to full in 40 frames and it calms down in its
+// last second.
+const uint32_t STORM_HAZE_TOP = 0xC0743E, STORM_HAZE_BOT = 0xDCA066;   // the veil: ochre far away, lighter nearer
+
+float storm_look(const Game& g) {
+  if (g.screen != SC_PLAY || g.storm == STORM_NONE) return 0.0f;
+  if (g.storm == STORM_WARN) return 0.35f * clampf((float)g.storm_t / (float)STORM_WARN_FRAMES, 0.0f, 1.0f);
+  const int len = g.L.storm_len * 60;
+  return clampf(0.35f + 0.65f * (float)g.storm_t / 40.0f, 0.0f, 1.0f) * clampf((float)(len - g.storm_t) / 60.0f, 0.0f, 1.0f);
+}
+
+// (0.8) The sand that runs in the wind of a storm: streaks in the air around the framing, going where the
+// wind blows (k: how strong, storm_look). Where each one is comes from its number and from the frame
+// number of this console (ui_tick), never from the game's generator.
+void push_sand(const View& v, const Game& g, float k) {
+  if (k <= 0.0f) return;
+  const Vec3 d = dir_yaw(g.storm_yaw);
+  const float yaw = g.storm_yaw, t = (float)g.ui_tick / 60.0f;
+  const int n = (int)((g_low ? 40.0f : 80.0f) * k);
+  const float SX = 32.0f, SZ = 26.0f;                          // the box around the framed point, metres
+  for (int i = 0; i < n; ++i) {
+    uint32_t h = (uint32_t)i * 2654435761u + 0x9E3779B9u;
+    h ^= h >> 15;
+    h *= 2246822519u;
+    h ^= h >> 13;
+    const float u = (float)(h & 1023u) / 1023.0f, w = (float)((h >> 10) & 1023u) / 1023.0f, y = (float)((h >> 20) & 255u) / 255.0f;
+    const float speed = 9.0f + 5.0f * y, run = t * speed;
+    // A point of the box that moves with the wind and comes back in on the other side.
+    float x = (u - 0.5f) * SX + d.x * run, z = (w - 0.5f) * SZ + d.z * run;
+    x -= SX * floorf(x / SX + 0.5f);
+    z -= SZ * floorf(z / SZ + 0.5f);
+    const Vec3 p = v3(g_view.x + x, 0.15f + 2.2f * y * y, g_view.z + z - 3.0f);
+    const float len = 0.8f + 1.4f * (1.0f - y);
+    push(&M.sand_streak, scaled(at(p, yaw), 1.0f, 1.0f, len * (0.6f + 0.4f * k)));
   }
 }
 
@@ -1269,6 +1314,34 @@ void center_msg(const Game& g, Hud* h) {
   if (g.msg2[0]) stext(h, 320, cy + 32.0f, HF_S15, ui::TX, ui::fit(sub, sizeof(sub), g.msg2, HF_S15, 0.5f, 600.0f), 0.5f, 0);
 }
 
+// (0.8) A storm announced or blowing (Mars): two arrows on the edge of the screen where the wind comes from,
+// pointing where it blows (they blink while it is announced).
+void wind_arrows(const Game& g, Hud* h, const Camera& cam) {
+  if (g.storm == STORM_NONE || (g.storm == STORM_WARN && blink(g, 8))) return;
+  const Vec3 c = g_view, d = dir_yaw(g.storm_yaw);
+  float ax0, ay0, ax1, ay1;
+  if (!to_px(cam, c, &ax0, &ay0) || !to_px(cam, c + d * 2.0f, &ax1, &ay1)) return;
+  float dx = ax1 - ax0, dy = ay1 - ay0;
+  const float l = sqrtf(dx * dx + dy * dy);
+  if (l < 1e-3f) return;
+  dx /= l;
+  dy /= l;
+  const float X0 = 40.0f, X1 = 600.0f, Y0 = 110.0f, Y1 = 428.0f, CX = 320.0f, CY = 262.0f;
+  float t = 1e30f;                                    // from the middle towards where the wind comes from
+  if (-dx > 1e-4f) t = fminf(t, (X1 - CX) / -dx);
+  if (-dx < -1e-4f) t = fminf(t, (X0 - CX) / -dx);
+  if (-dy > 1e-4f) t = fminf(t, (Y1 - CY) / -dy);
+  if (-dy < -1e-4f) t = fminf(t, (Y0 - CY) / -dy);
+  int k = (int)floorf(atan2f(dy, dx) / (3.14159265f / 4.0f) + 0.5f);
+  k = ((k % 8) + 8) % 8;
+  const float sway = 4.0f * d_sin((float)g.ui_tick * 0.25f);
+  for (int s = -1; s <= 1; s += 2) {
+    const float ax = CX - dx * (t - 4.0f + sway) - dy * 16.0f * (float)s, ay = CY - dy * (t - 4.0f + sway) + dx * 16.0f * (float)s;
+    hud_icon(h, HI_ARW0 + k, ax - 10.0f + 1.0f, ay - 10.0f + 1.0f, A(ui::SCRIM, 0.9f));
+    hud_icon(h, HI_ARW0 + k, ax - 10.0f, ay - 10.0f, O(0xFFB060));
+  }
+}
+
 void build_play_hud(const Game& g, Hud* h, const Camera& cam) {
   char buf[64];
   // Above the monsters that were hit: how much health is left.
@@ -1349,6 +1422,7 @@ void build_play_hud(const Game& g, Hud* h, const Camera& cam) {
   if (!g.paused && !g.cards_open) {
     task_arrows(g, h, cam);
     mate_arrows(g, h, cam);
+    wind_arrows(g, h, cam);      // (0.8) a storm
     net_wait_badge(g, h);
   }
   if (g.cards_open) cards_hud(g, h);      // card choice instead of the pause and the windows for joining
@@ -1431,6 +1505,11 @@ void view_build_frame(View& v, const Game& g, FrameDesc* fd, int w, int h, Hud* 
   g_low = v.low_detail;
   g_n = 0;
   g_view = v.cam_target;
+  // (0.8) A sand storm (Mars): the veil over the world, with the marks on the ground and the running sand
+  // drawn over it (they come last: haze_from); without a storm everything as before.
+  const float storm = g.level_ok ? storm_look(g) : 0.0f;
+  fd->haze_top = fd->haze_bot = 0;
+  fd->haze_from = 0;
   if (g.level_ok) {
     push_world(v, g);
     if (g.screen == SC_PLAY) {
@@ -1439,13 +1518,22 @@ void view_build_frame(View& v, const Game& g, FrameDesc* fd, int w, int h, Hud* 
       push_explorer(v, g);
       push_boss(g);
       push_shots(v, g);
-      push_markers(g);
+      if (storm > 0.0f) {
+        push_particles(g);
+        fd->haze_from = g_n;
+        fd->haze_top = hud_a(STORM_HAZE_TOP, 0.62f * storm);
+        fd->haze_bot = hud_a(STORM_HAZE_BOT, 0.34f * storm);
+        push_markers(g);
+        push_sand(v, g, storm);
+      } else {
+        push_markers(g);
+      }
     } else if (g.screen == SC_STATS) {
       push_stats_chars(g);
     } else {
       push_menu_chars(g);
     }
-    push_particles(g);
+    if (storm <= 0.0f) push_particles(g);
   }
   Vec3 target = v.cam_target;
   if (g.shake > 0.0f) {
@@ -1461,6 +1549,11 @@ void view_build_frame(View& v, const Game& g, FrameDesc* fd, int w, int h, Hud* 
   fd->light = normalize(v3(0.35f, 0.85f, 0.40f));
   fd->sky_top = 0x6FB8F0;
   fd->sky_bot = 0xDCF0FF;
+  if (storm > 0.0f) {                       // (0.8) an orange sky in a storm
+    const float k = clampf(storm * 1.6f, 0.0f, 1.0f);
+    fd->sky_top = mix_rgb(0x6FB8F0, 0xC0703A, k);
+    fd->sky_bot = mix_rgb(0xDCF0FF, 0xF2B67A, k);
+  }
   fd->hud = hud;
   if (!hud) return;
   hud_reset(hud);

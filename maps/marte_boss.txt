@@ -1,0 +1,38 @@
+# Marte, arena del boss: La Caldera del Monte Olimpo. Legenda dei caratteri in LEGGIMI.txt
+# SEGNAPOSTO del contratto di Marte (docs/pianeti/marte.md, fetta M3): la griglia e' quella della Tana
+# del Verme della Luna, senza le tane. Una conca rotonda in fondo alla caldera: una luna giu' nell'arena
+# (B, Fobos all'inizio), l'altra su nel cielo. Pochi ripari, tutti con il passaggio libero attorno.
+# Nella caldera niente tempeste.
+nome: La Caldera del Monte Olimpo
+mondo: marte
+stile: olimpo
+boss: fobos_deimos
+---
+               ######
+          ######....######
+        ###m............m###
+      ###..................###
+     ##..........B....b......##
+    ##..........X.............##
+   ##..........................##
+  ##............................##
+ ##....oo..................oo....##
+ #m..............................m#
+ #................................#
+ #.......b................+.......#
+##................................##
+#...x...........PQP............b...#
+#...............PPP................#
+##.......+................b.......##
+ #p...............................#
+ #................................#
+ #................................#
+ ##m............................m##
+  ##............................##
+   ##o...x...............x....o##
+    ##..........,,,,..........##
+     ##.........,12,.........##
+      ###.......,34,.......###
+        ###......,,......###
+          ######....######
+               ######

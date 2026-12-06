@@ -395,6 +395,41 @@ void update_stone(Game& g, Shot& s, int) {
   ev_sound(g, SND_STONE_LAND, p);
 }
 
+// (0.8) Meteorites of Mars (the moon in the sky of Phobos and Deimos): like the stones, with a trail of
+// sparks and red dust; where they land they hurt whoever is in their red circle (radius s.r), down a
+// ravine they fall without hurting anybody.
+void update_meteor(Game& g, Shot& s, int) {
+  s.vel.y -= grav(g) * DT;
+  s.pos = s.pos + s.vel * DT;
+  int cx, cz;
+  float top = 0.0f;
+  if (level_cell(&g.L, s.pos.x, s.pos.z, &cx, &cz)) top = fmaxf(0.0f, level_solid_top(&g.L, cx, cz));
+  if (s.pos.y > top) {
+    if ((s.life & 1) == 0) puff(g, s.pos, (s.life & 2) ? PK_FLAME : PK_PUFF, (s.life & 2) ? PC_FIRE : PC_MARS_DUST, v3(0, 0, 0), 0.3f + 0.2f * s.r, 14);
+    return;
+  }
+  s.alive = false;
+  const Vec3 p = v3(s.pos.x, top, s.pos.z);
+  if (level_hole_at(&g.L, p.x, p.z)) {
+    puff(g, p + v3(0, 0.2f, 0), PK_PUFF, PC_MARS_DUST, v3(0, 1.2f, 0), 0.8f, 20);
+    return;
+  }
+  for (int j = 0; j < MAX_PLAYERS; ++j) {
+    const Player& q = g.pl[j];
+    if (!q.active || !q.alive) continue;
+    if (dist2d(q.pos, p) > s.r + PL_R || q.pos.y > p.y + 1.2f) continue;
+    hurt_player(g, j, s.dmg, p, 3.0f + 1.5f * s.r);
+  }
+  burst(g, p + v3(0, 0.2f, 0), 4 + (int)(4.0f * s.r), PC_BASALT, 2.5f + s.r);
+  for (int k = 0; k < 4; ++k) {
+    const float a = D_TWO_PI * (float)k / 4.0f + 0.4f;
+    puff(g, p + v3(0, 0.2f, 0), PK_PUFF, PC_MARS_DUST, v3(d_cos(a) * 1.5f * s.r, 0.8f, d_sin(a) * 1.5f * s.r), 0.7f + 0.3f * s.r, 26);
+  }
+  marker_new(g, MK_BLAST, p, s.r, 12);
+  add_shake(g, 0.05f * s.r);
+  ev_sound(g, SND_METEOR, p);
+}
+
 }  // namespace
 
 // The kinds of shot, in the order of ShotKind: push on the monster hit, colour of the sparks, how
@@ -409,6 +444,8 @@ const ShotDef SHOTS[NSHOTKINDS] = {
   { 0.0f,  PC_WOOD,   update_arrow },       // SK_ARROW
   { 0.0f,  PC_BRONZE, update_lob },         // SK_JAVELIN
   { 0.0f,  PC_BASALT, update_stone },       // SK_STONE (0.7, the Moon)
+  { 0.0f,  PC_BASALT, update_meteor },      // SK_METEOR (0.8, Mars: Phobos and Deimos)
+  { 0.0f,  PC_STONE,  update_straight },    // SK_SPLINTER (0.8, Mars: the ring of Deimos)
 };
 
 // --- effects --------------------------------------------------------------------
@@ -571,6 +608,18 @@ Marker* wave_new(Game& g, Vec3 c, float r, int frames, float dmg) {
   return m;
 }
 
+Marker* web_new(Game& g, Vec3 c, float r, int frames) {
+  return marker_new(g, MK_WEB, v3(c.x, level_ground(&g.L, c.x, c.z, 0.0f, PL_STEP), c.z), r, frames > 1 ? frames : 1);
+}
+
+bool web_at(const Game& g, Vec3 p) {
+  for (int i = 0; i < MAX_MARKERS; ++i) {
+    const Marker& m = g.mk[i];
+    if (m.alive && m.kind == MK_WEB && p.y <= m.pos.y + 0.3f && dist2d(m.pos, p) <= m.r) return true;
+  }
+  return false;
+}
+
 namespace {
 
 // (0.7) Shock waves: whoever is on the ground (feet within WAVE_TOP of the wave's level) while the
@@ -685,6 +734,7 @@ void damage_monster(Game& g, int k, float dmg, int owner, Vec3 dir, float knock,
   // with its experience and its power-up, and then it would be back).
   if (m.elite && g.phase == PH_WIPE) return;
   dmg = fury(g, dmg, owner);
+  if (MONS[m.type].hurt) dmg = MONS[m.type].hurt(g, m, dmg);   // (0.8) what it really takes (Mars's rover stunned: more)
   m.hp -= dmg;
   const int hurt = dmg >= 4.0f ? 8 : 2;      // small, continuous damage (blizzard): just a twitch
   if (m.hurt < hurt) m.hurt = hurt;

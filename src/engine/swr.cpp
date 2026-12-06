@@ -62,6 +62,8 @@ int g_band_start[SWR_MAX_BANDS + 1];
 int g_band_px[SWR_MAX_BANDS];
 const Hud* g_hud;      // interface of the current frame (or none)
 uint32_t* g_row_color;
+uint32_t* g_row_haze;  // (0.8) the veil over the world, row by row (alpha 0: none)
+int g_haze_tri;        // ...drawn before the triangle with this index (-1: no veil in this frame)
 uint8_t* g_row_band;
 int g_W, g_H, g_band_h, g_nbands;
 float g_Wf, g_Hf, g_zn;
@@ -193,6 +195,24 @@ inline void raster_rows(const RTri& t, int ys, int ye, int& px) {
   }
 }
 
+// (0.8) The veil over rows y0..y1 of the picture: every pixel towards the colour of its row by its alpha.
+void haze_rows(int y0, int y1) {
+  const int W = g_W;
+  for (int y = y0; y < y1; ++y) {
+    const uint32_t h = g_row_haze[y];
+    const int a = (int)(h >> 24);
+    if (a == 0) continue;
+    const int hr = (int)((h >> 16) & 255u), hg = (int)((h >> 8) & 255u), hb = (int)(h & 255u);
+    uint32_t* p = g_color + (size_t)y * W;
+    for (int x = 0; x < W; ++x) {
+      const uint32_t c = p[x];
+      const int r = (int)((c >> 16) & 255u), gr = (int)((c >> 8) & 255u), bl = (int)(c & 255u);
+      const uint32_t nr = (uint32_t)(r + (((hr - r) * a) >> 8)), ng = (uint32_t)(gr + (((hg - gr) * a) >> 8)), nb = (uint32_t)(bl + (((hb - bl) * a) >> 8));
+      p[x] = 0xFF000000u | (nr << 16) | (ng << 8) | nb;
+    }
+  }
+}
+
 void raster_band(int b) {
   const int W = g_W;
   const int y0 = b * g_band_h;
@@ -211,13 +231,20 @@ void raster_band(int b) {
   int px = 0;
   const uint32_t* idx = g_bin + g_band_start[b];
   const int n = g_band_start[b + 1] - g_band_start[b];
+  bool hazed = false;
   for (int i = 0; i < n; ++i) {
+    // (0.8) The veil, once, before the first triangle that goes over it (the bins keep the order).
+    if (g_haze_tri >= 0 && !hazed && (int)idx[i] >= g_haze_tri) {
+      hazed = true;
+      if (!g_count) haze_rows(y0, y1);
+    }
     const RTri& t = g_tris[idx[i]];
     const int ys = t.iy0 > y0 ? t.iy0 : y0;
     const int ye = t.iy2 < y1 ? t.iy2 : y1;
     raster_rows(t, ys, ye, px);
   }
   g_band_px[b] = px;
+  if (g_haze_tri >= 0 && !hazed && !g_count) haze_rows(y0, y1);
   // The interface on top, in the same strip (the strips run in parallel).
   if (g_hud && !g_count) hud_draw_sw(g_hud, g_color, W, g_H, y0, y1);
 }
@@ -478,8 +505,9 @@ bool swr_init(int max_w, int max_h) {
   g_depth = (float*)alloc_aligned(sizeof(float) * (size_t)max_w * max_h, false);
   g_tris = (RTri*)alloc_aligned(sizeof(RTri) * SWR_MAX_TRIS);
   g_row_color = (uint32_t*)alloc_aligned(sizeof(uint32_t) * (size_t)max_h);
+  g_row_haze = (uint32_t*)alloc_aligned(sizeof(uint32_t) * (size_t)max_h);
   g_row_band = (uint8_t*)alloc_aligned((size_t)max_h);
-  if (!g_color || !g_depth || !g_tris || !g_row_color || !g_row_band) return false;
+  if (!g_color || !g_depth || !g_tris || !g_row_color || !g_row_haze || !g_row_band) return false;
   g_W = g_H = 0;
   g_count = false;
   // Count the CPUs present, not the ones online right now: some kernels switch the cores off
@@ -516,6 +544,7 @@ void swr_shutdown(void) {
   free(g_depth); g_depth = 0;
   free(g_tris); g_tris = 0;
   free(g_row_color); g_row_color = 0;
+  free(g_row_haze); g_row_haze = 0;
   free(g_row_band); g_row_band = 0;
   free(g_bin); g_bin = 0; g_bin_cap = 0;
   free(g_sv); g_sv = 0;
@@ -550,13 +579,30 @@ const uint32_t* swr_render(const FrameDesc* f, RenderStats* st) {
     const uint32_t b = (uint32_t)(tb + (((bb - tb) * k) >> 8));
     g_row_color[y] = 0xFF000000u | (r << 16) | (g << 8) | b;
   }
+  // (0.8) The veil over the world, if there is one: its colour row by row, and from which triangle on.
+  g_haze_tri = -1;
+  const bool haze = ((f->haze_top | f->haze_bot) >> 24) != 0;
+  if (haze)
+    for (int y = 0; y < H; ++y) {
+      const int k = H > 1 ? y * 256 / (H - 1) : 0;
+      uint32_t c = 0;
+      for (int sh = 0; sh <= 24; sh += 8) {
+        const int a = (int)((f->haze_top >> sh) & 255u), b = (int)((f->haze_bot >> sh) & 255u);
+        c |= (uint32_t)(a + (((b - a) * k) >> 8)) << sh;
+      }
+      g_row_haze[y] = c;
+    }
   g_zn = f->cam.znear;
   frustum_planes(f->cam.vp, g_zn, g_fr);
   g_ntris = 0;
   g_overflow = 0;
   g_clipped = 0;
   st->items_in += f->nitems;
-  for (int i = 0; i < f->nitems; ++i) draw_item(f->items[i], *f, st);
+  for (int i = 0; i < f->nitems; ++i) {
+    if (haze && i == f->haze_from) g_haze_tri = g_ntris;
+    draw_item(f->items[i], *f, st);
+  }
+  if (haze && g_haze_tri < 0) g_haze_tri = g_ntris;
   bin_tris();
   const double t1 = plat_now_ms();
   g_hud = f->hud;

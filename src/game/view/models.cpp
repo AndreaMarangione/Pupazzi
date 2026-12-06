@@ -14,7 +14,9 @@ const uint32_t PARTICLE_RGB[NPCOL] = { 0xE8463C, 0x3C82E8, 0x3FC04A, 0xF2C230, 0
                                        0xD5EFA2, 0xE8892A, 0xC67C4E, 0x22B8A0, 0xF7EED9, 0xE6C68A, 0xA89A88, 0xD9A040,
                                        0xD9CBFF, 0x6FEAFF, 0xFFF07A,
                                        // (0.7) the Moon: regolith dust, basalt, the fleas' chitin, alien green
-                                       0xC9C3B6, 0x5E6270, 0xC08AC8, 0x9AF5D8 };
+                                       0xC9C3B6, 0x5E6270, 0xC08AC8, 0x9AF5D8,
+                                       // (0.8) Mars: red dust, rust, the pink white of the polar ice
+                                       0xC8693E, 0x9A4A2A, 0xF4E4EC };
 
 uint32_t rgb_mix(uint32_t a, uint32_t b, float t) {
   uint32_t o = 0;
@@ -936,6 +938,25 @@ void build_items(void) {
   skip_outline();
   M.mark_wave = end();
   M.mark_wave_edge = flat_ring(0.96f, 1.0f, 40, 0xFF9A3A, 0.03f);
+  // (0.8) Cobweb (MK_WEB, Mars): a flat white disc with its threads, radius 1 (it is scaled), unlit.
+  begin();
+  unlit(true);
+  mb_disc(&B, v3(0, 0.02f, 0), 1.0f, 20, 0xE4E0D6);
+  for (int k = 0; k < 3; ++k) {
+    const float r = 0.32f + 0.31f * (float)k;
+    mb_ring(&B, v3(0, 0.03f, 0), r - 0.035f, r, 20, 0xA8A296);
+  }
+  for (int k = 0; k < 8; ++k) {
+    const float a = D_TWO_PI * (float)k / 8.0f, ca = d_cos(a), sa = d_sin(a), w = 0.022f;
+    flat_quad(v3(-sa * w, 0.032f, ca * w), v3(ca - sa * w, 0.032f, sa + ca * w), v3(ca + sa * w, 0.032f, sa - ca * w), v3(sa * w, 0.032f, -ca * w),
+              0xA8A296);
+  }
+  M.mark_web = end();
+  // (0.8) A streak of sand running in a storm's wind: thin, light, unlit, 1 long along +Z (it is scaled).
+  begin();
+  unlit(true);
+  bbox(-0.025f, -0.02f, -0.5f, 0.025f, 0.02f, 0.5f, 0.0f, 0xF2CFA0);
+  M.sand_streak = end();
   build_boss_marks();
   // Crack in the ground along Z (the marks of the sword blow are 0.8 m apart: the pieces touch and
   // make a single crack), with the glowing line inside; then the pointed stones.
@@ -1393,7 +1414,7 @@ void models_free(void) {
   Mesh* rest[] = { &M.bullet, &M.rocket, &M.rocket_fire, &M.shard, &M.frost, &M.frost_mist, &M.lava, &M.talisman, &M.talisman_glow,
                    &M.bomb, &M.bomb_spark,
                    &M.mark_lob, &M.mark_fill, &M.mark_crack, &M.mark_crack_glow, &M.rock_spikes, &M.mark_rise, &M.mark_blast,
-                   &M.mark_wave, &M.mark_wave_edge,
+                   &M.mark_wave, &M.mark_wave_edge, &M.mark_web, &M.sand_streak,
                    &M.mark_sector, &M.mark_sector_fill, &M.mark_sector_hit, &M.mark_swoosh, &M.mark_lane_fill, &M.mark_lane_edge,
                    &M.mark_lane_end, &M.mark_chevron, &M.mark_impact,
                    &M.blast, &M.muzzle, &M.alert, &M.snow_ring, &M.stars, &M.smoke,

@@ -7,6 +7,7 @@ namespace mapstyle {
 
 extern const Style LOOK_PIRAMIDI, LOOK_CHICHENITZA, LOOK_MURAGLIA, LOOK_COLOSSEO;   // worlds/terra_styles.cpp
 extern const Style LOOK_TRANQUILLITA, LOOK_CRATERI, LOOK_LATO_NASCOSTO, LOOK_TANA;  // worlds/luna_styles.cpp (0.7)
+extern const Style LOOK_DUNE, LOOK_CANYON, LOOK_POLO, LOOK_OLIMPO;                  // worlds/marte_styles.cpp (0.8)
 
 namespace {
 
@@ -19,6 +20,10 @@ const Style* const STYLES[] = {
   &LOOK_CRATERI,       // STYLE_CRATERI
   &LOOK_LATO_NASCOSTO, // STYLE_LATO_NASCOSTO
   &LOOK_TANA,          // STYLE_TANA
+  &LOOK_DUNE,          // STYLE_DUNE
+  &LOOK_CANYON,        // STYLE_CANYON
+  &LOOK_POLO,          // STYLE_POLO
+  &LOOK_OLIMPO,        // STYLE_OLIMPO
 };
 static_assert(sizeof(STYLES) / sizeof(STYLES[0]) == NSTYLES, "a row for every STYLE_* id of game/sim/level.h");
 

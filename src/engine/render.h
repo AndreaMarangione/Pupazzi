@@ -22,6 +22,11 @@ struct FrameDesc {
   const DrawItem* items; int nitems;
   Vec3 light;                    // unit direction from the surface toward the light
   uint32_t sky_top, sky_bot;     // sky gradient
+  // (0.8) A veil over the world (haze, a sand storm): over what the items before haze_from have drawn, a
+  // colour from haze_top at the top of the picture to haze_bot at the bottom (0xAARRGGBB: alpha 0, no
+  // veil); the items from haze_from on are drawn over it (the marks on the ground stay clear).
+  uint32_t haze_top = 0, haze_bot = 0;
+  int haze_from = 0;
   const Hud* hud;                // HUD and menus, in pixels at 640x480 (hud.h)
   int aa = 0;                    // antialiasing samples: 0 (none), 4 or 8 (GPU renderer only, as far as the GPU goes)
 };

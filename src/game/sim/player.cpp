@@ -54,6 +54,7 @@ void reset_body(Player& p, Vec3 pos) {
   p.blizzard_t = p.flame_t = p.tramp_t = 0;
   p.amp = 0.0f;
   p.sq = p.sq_v = 0.0f;
+  p.pull_x = p.pull_z = 0.0f;
 }
 
 // Does the player's circle fit at (x, z) without touching obstacles, in the right zone (and not
@@ -491,6 +492,18 @@ void push_player(Game& g, int i, float vx, float vz, int frames) {
   p.kz += vz;
 }
 
+void pull_players(Game& g, Vec3 c, float r, float speed) {
+  for (int i = 0; i < MAX_PLAYERS; ++i) {
+    Player& p = g.pl[i];
+    if (!p.active || !p.alive || !p.grounded || p.leap_n > 0) continue;
+    const float dx = c.x - p.pos.x, dz = c.z - p.pos.z, d = sqrtf(dx * dx + dz * dz);
+    if (d > r || d < 0.05f) continue;
+    const float v = fminf(speed, d / DT);          // never past the point
+    p.pull_x += dx / d * v;
+    p.pull_z += dz / d * v;
+  }
+}
+
 void heal_player(Game& g, int i, float amount) {
   Player& p = g.pl[i];
   if (p.hp >= p.hp_max) return;
@@ -773,7 +786,8 @@ void player_update(Game& g, int i, const Pad& raw) {
   const bool jump = (pad.btn & (1u << PAD_R2)) != 0;   // jump: R2 (held, higher)
   const bool fire = (pad.btn & (1u << PAD_R)) != 0;
   const CharDef& cd = CHARS[p.ch];
-  const float run = pl_speed(p);        // PASSO SVELTO
+  float run = pl_speed(p);              // PASSO SVELTO
+  if (p.grounded && web_at(g, p.pos)) run *= 0.5f;   // (0.8) in a cobweb (Mars), feet on the ground: half speed
 
   // Movement: speed that reaches the requested one almost immediately (no sliding).
   if (p.tramp_t > 0) {
@@ -786,6 +800,18 @@ void player_update(Game& g, int i, const Pad& raw) {
     if (fabsf(p.vz) < 0.01f) p.vz = 0.0f;
   }
   float mvx = (p.vx + p.kx) * DT, mvz = (p.vz + p.kz) * DT;
+  // (0.8) Mars: the wind of a storm (not in the lee of a windbreak) and the pull towards a point, through
+  // the same movement: never into a wall, a den or an obstacle; into a ravine yes, as a fall.
+  float wx, wz;
+  if (storm_push(g, p.pos, &wx, &wz)) {
+    mvx += wx * DT;
+    mvz += wz * DT;
+  }
+  if (p.pull_x != 0.0f || p.pull_z != 0.0f) {
+    mvx += p.pull_x * DT;
+    mvz += p.pull_z * DT;
+    p.pull_x = p.pull_z = 0.0f;
+  }
   const float mv = sqrtf(mvx * mvx + mvz * mvz);
   if (mv > 0.22f) { mvx *= 0.22f / mv; mvz *= 0.22f / mv; }
   p.kx *= 0.82f;

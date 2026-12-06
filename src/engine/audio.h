@@ -43,6 +43,15 @@ enum SoundId {
   SND_FLEA_HOP, SND_FLEA_POUNCE, SND_MOLE_DIG, SND_MOLE_OUT, SND_SPIT, SND_STONE_LAND,                           // luna
   SND_GOLEM_STOMP, SND_SHOCKWAVE, SND_BOULDER,                                                                    // luna
   SND_WORM_RUMBLE, SND_WORM_OUT, SND_WORM_DIVE, SND_WORM_ROAR, SND_WORM_SLAM, SND_CREVASSE,                       // luna
+  // 0.8, Mars (sounds/marte.cpp). Dune spider: the hiss as it rears up, the leap; a cobweb laid on the
+  // ground; sand spitter: digging under the sand (it repeats while the mound moves) and the jet of sand;
+  // dust devil: its whirl (it repeats); mad rover: the engine (it repeats), crashing into a wall, the
+  // drill. The storm: its announcement, the gusts (they repeat while the wind blows). Phobos and Deimos:
+  // the moon falling from the sky into the arena, the other one rising into it, a meteorite that lands,
+  // the roar of the two moons
+  SND_SPIDER_HISS, SND_SPIDER_LEAP, SND_WEB, SND_SAND_DIG, SND_SAND_JET, SND_DEVIL_WHIRL,                        // marte
+  SND_ROVER_ENGINE, SND_ROVER_CRASH, SND_DRILL, SND_STORM_COME, SND_STORM_GUST,                                  // marte
+  SND_MOON_FALL, SND_MOON_RISE, SND_METEOR, SND_MOONS_ROAR,                                                       // marte
   NSOUNDS
 };
 // Tunes: title and menus, one for each map of the Earth (map style), the Colosseo boss, the victory.
@@ -54,6 +63,7 @@ enum MusicId {
   MUS_VICTORY,
   // --- from 0.7: one block per planet (its three maps and its boss arena) ---
   MUS_TRANQUILLITA, MUS_CRATERI, MUS_LATO_NASCOSTO, MUS_TANA,   // luna (0.7)
+  MUS_DUNE, MUS_CANYON, MUS_POLO, MUS_OLIMPO,                   // marte (0.8)
   NMUSIC
 };
 void audio_init(int rate);                       // once at startup (48000)

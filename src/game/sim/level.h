@@ -79,6 +79,7 @@ enum { WORLD_TERRA = 0, WORLD_LUNA, WORLD_MARTE, WORLD_VENERE, WORLD_MERCURIO, W
 // A new planet adds its styles at the end (0.7: the Moon's four, "stile: tranquillita"...).
 enum { STYLE_PIRAMIDI = 0, STYLE_CHICHENITZA, STYLE_MURAGLIA, STYLE_COLOSSEO,
        STYLE_TRANQUILLITA, STYLE_CRATERI, STYLE_LATO_NASCOSTO, STYLE_TANA,      // 0.7, the Moon
+       STYLE_DUNE, STYLE_CANYON, STYLE_POLO, STYLE_OLIMPO,                      // 0.8, Mars
        NSTYLES };
 // Map items: talisman (heals), bomb to pick up, power-up hidden in an 'x' crate (0.5.4: which one
 // is decided when the crate breaks, see PW_* in game_int.h).
@@ -91,9 +92,11 @@ enum { IT_TALISMAN = 0, IT_BOMB = 1, IT_POWER = 2 };
 // for its size: 0.6, level_fits and the functions after it).
 enum { MO_SCORPIONE = 0, MO_ARCIERE, MO_SCARABEO, MO_GUERRIERO,
        MO_PULCE, MO_TALPA, MO_SPUTASASSI, MO_GOLEM,                              // 0.7, the Moon
+       MO_RAGNO, MO_SPUTASABBIA, MO_DIAVOLETTO, MO_ROVER,                        // 0.8, Mars
        MO_NTYPES };
 enum { BOSS_NONE = -1, BOSS_GLADIATORE = 0,
        BOSS_VERME,                                                               // 0.7, the Moon: the worm of the craters
+       BOSS_FOBOS_DEIMOS,                                                        // 0.8, Mars: Phobos and Deimos, one boss with two bodies
        NBOSSES };
 // The step whoever walks climbs without jumping (PL_STEP in the game).
 constexpr float LV_WALK_STEP = 0.36f;
@@ -194,6 +197,10 @@ struct Level {
   Vec3 boss_pos;
   int ndens;                           // (0.7) dens 'V', in the order of the grid (the first cell from the north-west)
   Den dens[LV_MAX_DENS];
+  // (0.8) Sand storms of the map ("tempesta: OGNI DURATA" line, or the default of its style, MapStyleDef):
+  // one every storm_every seconds (+-5, the first one after half of it), the wind blowing for storm_len
+  // seconds after the 3 seconds of the announcement; 0: none (the Earth, the Moon, the arenas).
+  int storm_every, storm_len;
 };
 
 // Reads a map from the text. false (with the reason in err) if the text is not valid.

@@ -117,6 +117,10 @@ enum ShotKind {
   // Shot::r is the radius of its red circle: whoever is in it when it lands is hurt; the stone is
   // drawn as big as 0.3 r (a boulder: a bigger r).
   SK_STONE,
+  // (0.8) Mars: a meteorite dropped by the moon in the sky (Fobos and Deimos): lobbed with lob_time, Shot::r
+  // the radius of its red circle (whoever is in it when it lands is hurt, as with SK_STONE); a slow
+  // splinter of Deimos's ring (a straight shot that hurts the heroes it touches).
+  SK_METEOR, SK_SPLINTER,
   NSHOTKINDS
 };
 struct Shot;
@@ -203,6 +207,9 @@ struct Player {
   bool out;                   // out of lives: down until the end of the map (or until it restarts)
   // Crate power-ups (0.5.4): frames left of VELOCITA', FURIA, INVINCIBILE (0: none).
   int pw_t[NPW_TIMED];
+  // (0.8) Pulled towards a point (pull_players: Mars, the great dust devil), m/s: added to the next step
+  // of their movement, then cleared.
+  float pull_x, pull_z;
 };
 
 struct Monster {
@@ -234,6 +241,9 @@ struct Monster {
   int el_cd, el_swarm;        // mini-boss: frames before the next extra move; golden scarab: before the next swarm
   float el_yaw, el_len, el_run;   // mini-boss: direction of the move; lane of the charge or dive: metres, metres covered
   Vec3 way;                   // mini-boss on foot: where its own path field takes it
+  // (0.8) In this step it holds its ground against the wind of a storm (mon::brace: a move marked on the
+  // ground, which must stay on its mark): cleared before every step of the monster (monsters_update).
+  uint8_t braced;
 };
 // Extra moves of the mini-bosses (Monster::el_act): tail slam of the royal scorpion (ring around it),
 // dive of the golden scarab (lane). The charge of the royal scorpion and the swing of the terracotta
@@ -290,6 +300,13 @@ struct Boss {
   bool under;
   int den, shots;
   Vec3 aim;
+  // (0.8) Bosses with two bodies (Mars: Phobos and Deimos, one health): which body is down in the arena
+  // (form), its size when it is not that of the row (body_r, body_h: the radius and the height of
+  // boss_r and boss_h; 0: BossDef::r, h) and where the other one is, up in the sky (sky: nothing hits
+  // it; the view draws it there and the meteorites start from there). Cleared by boss_start.
+  int form;
+  float body_r, body_h;
+  Vec3 sky;
 };
 
 struct Shot {
@@ -340,7 +357,10 @@ struct Particle {
 // radius r in `life` frames; whoever is on the ground when its front passes under them takes dmg,
 // once per wave (hitmask), and is pushed away from pos; jumping over it, it passes below. Made with
 // wave_new; the bots jump over it.
-enum { MK_LOB = 0, MK_ROOT, MK_RING, MK_BLAST, MK_SWEEP, MK_LANE, MK_WAVE };
+// (0.8) MK_WEB: a cobweb on the ground (Mars: the spiders), a circle of radius r at pos for `life` frames:
+// whoever has their feet on the ground inside it walks at half speed (player.cpp), the monsters do not
+// care. Made with web_new.
+enum { MK_LOB = 0, MK_ROOT, MK_RING, MK_BLAST, MK_SWEEP, MK_LANE, MK_WAVE, MK_WEB };
 struct Marker {
   bool alive;
   uint8_t kind;
@@ -641,6 +661,15 @@ struct Game {
   int planet_sel;
   int hero_cur[MAX_PLAYERS];
 
+  // --- 0.8: Mars, the sand storm (storm.cpp) --------------------------------------------------------
+  // Only on the maps with storms (Level::storm_every > 0; elsewhere all of this stays zero): the phase
+  // (STORM_*), frames since it began, frames before the next announcement (it counts down in every
+  // phase: one storm every storm_every seconds, +-5), where the wind pushes (a yaw: its direction on the
+  // ground) and, worked out when the wind starts, the cells in the lee of a windbreak (bit cx of row cz).
+  int storm, storm_t, storm_next;
+  float storm_yaw;
+  uint8_t storm_lee[LV_MAX_H][(LV_MAX_W + 7) / 8];
+
   GameSession session;          // keep it last: game_init clears everything before it
 };
 
@@ -820,6 +849,9 @@ bool hurt_player(Game& g, int i, float dmg, Vec3 from, float knock);
 void player_launch(Game& g, int i, float height, float vx, float vz);
 void heal_player(Game& g, int i, float amount);
 void push_player(Game& g, int i, float vx, float vz, int frames);
+// (0.8) Every hero on the ground within r of c is pulled towards c at `speed` m/s in this step (call it at
+// every step of the pull): through their normal movement, so never into a wall (Player::pull_x, pull_z).
+void pull_players(Game& g, Vec3 c, float r, float speed);
 // --- combat.cpp ---
 Shot* shot_new(Game& g, int kind, int owner, Vec3 pos, Vec3 vel);
 void shots_update(Game& g);
@@ -845,6 +877,9 @@ void add_shake(Game& g, float a);
 Marker* marker_new(Game& g, int kind, Vec3 pos, float r, int life);
 // (0.7) A shock wave (MK_WAVE) from c (on the ground) out to radius r in `frames` frames, carrying dmg.
 Marker* wave_new(Game& g, Vec3 c, float r, int frames, float dmg);
+// (0.8) A cobweb (MK_WEB) of radius r at c, for `frames` frames; is the point p (on the ground) inside one?
+Marker* web_new(Game& g, Vec3 c, float r, int frames);
+bool web_at(const Game& g, Vec3 p);
 // The cracks (MK_ROOT) of every planet whose stones spring up now hit, with the damage they carry
 // (until the 0.7 review it was the gladiator's step that did it, with his damage). Every step of play,
 // right before the boss's.
@@ -857,7 +892,7 @@ void monsters_clear(Game& g);
 float monster_r(const Monster& m);
 float monster_h(const Monster& m);
 Vec3 monster_center(const Monster& m);
-bool monster_drawn(const Game& g, const Monster& m);   // hidden in the tall grass far from the players?
+bool monster_drawn(const Game& g, const Monster& m);   // hidden in the tall grass (0.8: or in a storm) far from the players?
 // The boss of the map (0.7: each one is a row of BOSSES in registry.h, with its functions in the
 // file of its planet; these pass to the one of g.boss.type).
 void boss_start(Game& g);
@@ -916,6 +951,26 @@ void task_miniboss_down(Game& g, int k, int owner);   // the mini-boss (monster 
 bool task_nudge_player(Game& g, int i, float nx, float nz);   // moves a player aside with the care of the gates; true if moved
 void task_test_finish(Game& g);                  // tests: the task of the current zone done at once, and no mini-boss to come
 bool task_layout_ok(Game& g, char* why, int n);  // tests: task line and mini-boss bar fit in their places in the current language
+// --- storm.cpp (0.8, Mars): the sand storms ---
+// On the maps with storms (Level::storm_every > 0) one storm every storm_every seconds (+-5: one number
+// of the game's generator, in a statement of its own, when a storm is announced; the first one of a map
+// after half of it): STORM_WARN for STORM_WARN_FRAMES (the big message, the arrow), then STORM_WIND for
+// storm_len seconds. The wind pushes whoever walks at STORM_PUSH m/s, unless they are in the lee of a
+// windbreak (walls, rocks, trees, blocks and whatever is at least 1 m high, up to STORM_LEE cells upwind),
+// and during it the monsters see the heroes, and the heroes the monsters, only within STORM_SIGHT.
+enum { STORM_NONE = 0, STORM_WARN, STORM_WIND };
+const int STORM_WARN_FRAMES = 180, STORM_LEE = 3;
+const float STORM_PUSH = 1.5f, STORM_SIGHT = 7.0f;
+void storm_reset(Game& g);                       // no storm at all (map preview, LAN game from scratch)
+void storm_start(Game& g);                       // a map starts or a zone is replayed: no storm, the next one after half the period
+void storm_update(Game& g);                      // every step of play
+static inline bool storm_on(const Game& g) { return g.storm == STORM_WIND; }    // the wind blows
+Vec3 storm_dir(const Game& g);                   // where the wind pushes (on the ground, length 1)
+bool storm_lee_at(const Game& g, float x, float z);   // during the wind: is (x, z) in the lee of a windbreak?
+// The wind's push at p in m/s: false (and nothing) without wind or in the lee.
+bool storm_push(const Game& g, Vec3 p, float* wx, float* wz);
+// During the wind: are a and b too far apart to see each other (more than STORM_SIGHT)?
+static inline bool storm_hides(const Game& g, Vec3 a, Vec3 b) { return storm_on(g) && dist2d(a, b) > STORM_SIGHT; }
 // --- flow.cpp ---
 // Distance field on a grid of half-metre cells: the monsters follow it to reach the players
 // going around the obstacles, the bots to go where they want.

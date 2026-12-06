@@ -35,6 +35,14 @@ void touch_damage(Game& g, Monster& m, float dmg, float knock, int cd);
 // time on the Earth; on the other planets it flies for lob_time(g, T), so that it rises as high
 // (game_int.h). NULL if there is no room for another shot.
 Shot* lob(Game& g, int kind, int owner, Vec3 from, Vec3 dest, float T, float dmg, float r, float mark_r);
+// (0.8) In this step the monster holds its ground against the wind of a storm: move() does not add the
+// wind's push. For the steps of a move marked on the ground (a lane, a leap): the wind would take it
+// off its mark. (The wind never pushes flyers, mini-bosses, bosses nor who is under the ground.)
+static inline void brace(Monster& m) { m.braced = 1; }
+// (0.8) A blow along a lane (the sand jet of Mars's spitters): whoever is on the ground in the lane that
+// starts at `from` towards yaw, len long and 2 * half_w wide, takes dmg and is pushed along it (knock, as
+// in hurt_player). Mark the lane on the ground first (MK_LANE). Returns how many it hit.
+int lane_blow(Game& g, Vec3 from, float yaw, float len, float half_w, float dmg, float knock);
 
 // --- big walkers: the grid where a boss or a mini-boss on foot fits, and its paths ----------------
 // One grid and one path field at a time (GameSession::boss_*): the arenas have no mini-boss.

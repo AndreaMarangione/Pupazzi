@@ -500,6 +500,19 @@ void quads_flush(int w, int h, GLuint prog, GLint u_xf, GLint u_tex, GLuint tex)
 
 void hud_flush(int w, int h) { quads_flush(w, h, g_prog_hud, g_u_xf, g_u_tex, g_tex_font); }
 
+// (0.8) The veil over the world (FrameDesc::haze_*): a rectangle with the colour and the alpha
+// (0xAARRGGBB) of its top edge and of its bottom one.
+void haze_quad(float x0, float y0, float x1, float y1, uint32_t top, uint32_t bot) {
+  hv_reserve(6);
+  const uint8_t at = (uint8_t)(top >> 24), ab = (uint8_t)(bot >> 24);
+  hv_push(x0, y0, SOLID_U, SOLID_V, top, at);
+  hv_push(x0, y1, SOLID_U, SOLID_V, bot, ab);
+  hv_push(x1, y1, SOLID_U, SOLID_V, bot, ab);
+  hv_push(x0, y0, SOLID_U, SOLID_V, top, at);
+  hv_push(x1, y1, SOLID_U, SOLID_V, bot, ab);
+  hv_push(x1, y0, SOLID_U, SOLID_V, top, at);
+}
+
 // --- interface --------------------------------------------------------------------------------
 
 inline void uv_reserve(int extra) {
@@ -1047,21 +1060,46 @@ void glr_render(const FrameDesc* f, unsigned fbo, RenderStats* st, bool finish) 
     st->tris_in += it.mesh->nt;
     st->tris_drawn += e->count / 3;
   }
-  g_wv_n = 0;
-  for (int i = 0; i < f->nitems; ++i) {
-    const DrawItem& it = f->items[i];
-    if (it.flags & ITEM_STATIC) continue;
-    if (sphere_outside(fr, xf_point(it.xf, it.mesh->center), it.mesh->radius * xf_max_scale(it.xf))) continue;
-    st->items_drawn++;
-    emit_item(it, *f, true, st);
-  }
-  if (g_wv_n > 0) {
-    gl.BindBuffer(GL_ARRAY_BUFFER, g_vbo_dyn);
-    gl.BufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(sizeof(WV) * (size_t)g_wv_n), g_wv, GL_STREAM_DRAW);
-    world_pointers();
-    gl.DrawArrays(GL_TRIANGLES, 0, g_wv_n);
-    st->draw_calls++;
-    st->tris_drawn += g_wv_n / 3;
+  // (0.8) With a veil over the world (FrameDesc::haze_*): the moving items before haze_from, the veil, then
+  // the others over it, still behind what is nearer. Without one: all of them in one draw, as before.
+  const bool haze = ((f->haze_top | f->haze_bot) >> 24) != 0;
+  const int split = haze && f->haze_from < f->nitems ? f->haze_from : f->nitems;
+  for (int pass = 0; pass < (haze ? 2 : 1); ++pass) {
+    if (pass == 1) {
+      gl.Disable(GL_DEPTH_TEST);
+      gl.Disable(GL_CULL_FACE);
+      gl.DepthMask(0);
+      g_hv_n = 0;
+      haze_quad(0, 0, (float)w, (float)h, f->haze_top, f->haze_bot);
+      gl.Enable(GL_BLEND);
+      gl.BlendEquation(GL_FUNC_ADD);
+      gl.BlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+      hud_flush(w, h);
+      gl.Disable(GL_BLEND);
+      gl.DepthMask(1);
+      gl.UseProgram(g_prog_world);
+      gl.UniformMatrix4fv(g_u_vp, 1, 0, f->cam.vp.m);
+      gl.Enable(GL_DEPTH_TEST);
+      gl.Enable(GL_CULL_FACE);
+      gl.EnableVertexAttribArray(0);
+      gl.EnableVertexAttribArray(1);
+    }
+    g_wv_n = 0;
+    for (int i = pass == 0 ? 0 : split; i < (pass == 0 ? split : f->nitems); ++i) {
+      const DrawItem& it = f->items[i];
+      if (it.flags & ITEM_STATIC) continue;
+      if (sphere_outside(fr, xf_point(it.xf, it.mesh->center), it.mesh->radius * xf_max_scale(it.xf))) continue;
+      st->items_drawn++;
+      emit_item(it, *f, true, st);
+    }
+    if (g_wv_n > 0) {
+      gl.BindBuffer(GL_ARRAY_BUFFER, g_vbo_dyn);
+      gl.BufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(sizeof(WV) * (size_t)g_wv_n), g_wv, GL_STREAM_DRAW);
+      world_pointers();
+      gl.DrawArrays(GL_TRIANGLES, 0, g_wv_n);
+      st->draw_calls++;
+      st->tris_drawn += g_wv_n / 3;
+    }
   }
   gl.Disable(GL_DEPTH_TEST);
   gl.Disable(GL_CULL_FACE);

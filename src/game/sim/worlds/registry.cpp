@@ -4,17 +4,19 @@
 #include "game/sim/game_int.h"
 #include "game/sim/worlds/terra.h"
 #include "game/sim/worlds/luna.h"
+#include "game/sim/worlds/marte.h"
 #include <stdio.h>
 #include <string.h>
 
 // Planets, in the order of the journey (WORLD_*). Until a planet arrives with its own rules its
 // gravity is the Earth's. (0.7) The Moon's gravity is 2/5 of the Earth's in the game (the real one
 // would be 1/6: with it a jump would last 4 seconds): jumps 2.5 times as high and as long (2.9 m, 1.6 s).
+// (0.8) Mars keeps the Earth's (its novelty is the wind: the sand storms).
 const WorldDef WORLDS[NWORLDS] = {
   // word        name            gravity  what is special there (start of its maps)
   { "terra",     N_("TERRA"),    22.0f,   "" },
   { "luna",      N_("LUNA"),     8.8f,    N_("gravità bassa: i salti vanno più in alto") },
-  { "marte",     N_("MARTE"),    22.0f,   "" },
+  { "marte",     N_("MARTE"),    22.0f,   N_("tempeste di sabbia: al riparo dietro i muri") },
   { "venere",    N_("VENERE"),   22.0f,   "" },
   { "mercurio",  N_("MERCURIO"), 22.0f,   "" },
   { "giove",     N_("GIOVE"),    22.0f,   "" },
@@ -26,7 +28,7 @@ const WorldDef WORLDS[NWORLDS] = {
 // Map styles (STYLE_*). Every row, in the order of MapStyleDef: word, planet, the default of which
 // maps, gates (hinge, dust); the announcement of the task "abbatti"; the escort of the task "scorta"
 // (its announcement, its arrival); the pits 'O' (water at the bottom, dust, sound, the word that
-// rises, the big line). The targets of "abbatti" are cursed obelisks in the Piramidi maps and totems
+// rises, the big line); (0.8) the sand storms of its maps (every how many seconds, for how many: 0 none). The targets of "abbatti" are cursed obelisks in the Piramidi maps and totems
 // in the others (what level_mesh.cpp draws). The turret of Muraglia reaches further into the passage
 // of a gate, the pillar of Colosseo less. On the Earth the escort is the cart and the pits are
 // cenotes; on the Moon (0.7) the targets are alien antennas, the escort is the rover and the pits
@@ -36,22 +38,22 @@ const MapStyleDef MAP_STYLES[NSTYLES] = {
     { N_("ABBATTETE GLI OBELISCHI!"), N_("chiamano i mostri finché restano in piedi") },
     { N_("SCORTATE IL CARRO!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
     { N_("IL CARRO È ARRIVATO!"), N_("ora i mostri rimasti") },
-    true, PC_EARTH, SND_SPLASH, N_("SPLASH!"), N_("G%d È CADUTO NEL CENOTE!") },
+    true, PC_EARTH, SND_SPLASH, N_("SPLASH!"), N_("G%d È CADUTO NEL CENOTE!"), 0, 0 },
   { "chichenitza", WORLD_TERRA, STYLE_DEF_NONE,  0.22f, PC_EARTH,
     { N_("ABBATTETE I TOTEM!"), N_("chiamano i mostri finché restano in piedi") },
     { N_("SCORTATE IL CARRO!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
     { N_("IL CARRO È ARRIVATO!"), N_("ora i mostri rimasti") },
-    true, PC_EARTH, SND_SPLASH, N_("SPLASH!"), N_("G%d È CADUTO NEL CENOTE!") },
+    true, PC_EARTH, SND_SPLASH, N_("SPLASH!"), N_("G%d È CADUTO NEL CENOTE!"), 0, 0 },
   { "muraglia",    WORLD_TERRA, STYLE_DEF_NONE,  0.34f, PC_STONE,
     { N_("ABBATTETE I TOTEM!"), N_("chiamano i mostri finché restano in piedi") },
     { N_("SCORTATE IL CARRO!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
     { N_("IL CARRO È ARRIVATO!"), N_("ora i mostri rimasti") },
-    true, PC_EARTH, SND_SPLASH, N_("SPLASH!"), N_("G%d È CADUTO NEL CENOTE!") },
+    true, PC_EARTH, SND_SPLASH, N_("SPLASH!"), N_("G%d È CADUTO NEL CENOTE!"), 0, 0 },
   { "colosseo",    WORLD_TERRA, STYLE_DEF_ARENA, 0.12f, PC_SAND,
     { N_("ABBATTETE I TOTEM!"), N_("chiamano i mostri finché restano in piedi") },
     { N_("SCORTATE IL CARRO!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
     { N_("IL CARRO È ARRIVATO!"), N_("ora i mostri rimasti") },
-    true, PC_EARTH, SND_SPLASH, N_("SPLASH!"), N_("G%d È CADUTO NEL CENOTE!") },
+    true, PC_EARTH, SND_SPLASH, N_("SPLASH!"), N_("G%d È CADUTO NEL CENOTE!"), 0, 0 },
   // The Moon (0.7): the airlock doors of the old base between two pylons (the hinge as on the Earth:
   // the pylons end where the passage begins), regolith dust (basalt on the far side), the alien
   // antennas, the rover, the dry crevasses. The texts are in lang/luna.txt.
@@ -59,22 +61,46 @@ const MapStyleDef MAP_STYLES[NSTYLES] = {
     { N_("ABBATTETE LE ANTENNE!"), N_("le antenne aliene chiamano i mostri") },
     { N_("SCORTATE IL ROVER!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
     { N_("IL ROVER È ARRIVATO!"), N_("ora i mostri rimasti") },
-    false, PC_REGOLITH, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL CREPACCIO!") },
+    false, PC_REGOLITH, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL CREPACCIO!"), 0, 0 },
   { "crateri",      WORLD_LUNA, STYLE_DEF_NONE,  0.18f, PC_REGOLITH,
     { N_("ABBATTETE LE ANTENNE!"), N_("le antenne aliene chiamano i mostri") },
     { N_("SCORTATE IL ROVER!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
     { N_("IL ROVER È ARRIVATO!"), N_("ora i mostri rimasti") },
-    false, PC_REGOLITH, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL CREPACCIO!") },
+    false, PC_REGOLITH, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL CREPACCIO!"), 0, 0 },
   { "lato_nascosto", WORLD_LUNA, STYLE_DEF_NONE, 0.18f, PC_BASALT,
     { N_("ABBATTETE LE ANTENNE!"), N_("le antenne aliene chiamano i mostri") },
     { N_("SCORTATE IL ROVER!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
     { N_("IL ROVER È ARRIVATO!"), N_("ora i mostri rimasti") },
-    false, PC_BASALT, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL CREPACCIO!") },
+    false, PC_BASALT, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL CREPACCIO!"), 0, 0 },
   { "tana",         WORLD_LUNA, STYLE_DEF_ARENA, 0.18f, PC_REGOLITH,
     { N_("ABBATTETE LE ANTENNE!"), N_("le antenne aliene chiamano i mostri") },
     { N_("SCORTATE IL ROVER!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
     { N_("IL ROVER È ARRIVATO!"), N_("ora i mostri rimasti") },
-    false, PC_REGOLITH, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL CREPACCIO!") },
+    false, PC_REGOLITH, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL CREPACCIO!"), 0, 0 },
+  // Mars (0.8): the targets of "abbatti" are the spiders' nests, the escort is a little probe that walks,
+  // the pits 'O' are dry ravines of red dust (the Moon's sound of the fall). A storm every 40 seconds
+  // (+-5), the wind blowing for 8, on the three maps; none in the caldera of the arena. The texts are in
+  // lang/marte.txt.
+  { "dune",         WORLD_MARTE, STYLE_DEF_MAP,   0.18f, PC_MARS_DUST,
+    { N_("ABBATTETE I NIDI!"), N_("i nidi dei ragni chiamano i mostri") },
+    { N_("SCORTATE LA SONDA!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
+    { N_("LA SONDA È ARRIVATA!"), N_("ora i mostri rimasti") },
+    false, PC_MARS_DUST, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL BURRONE!"), 40, 8 },
+  { "canyon",       WORLD_MARTE, STYLE_DEF_NONE,  0.18f, PC_MARS_DUST,
+    { N_("ABBATTETE I NIDI!"), N_("i nidi dei ragni chiamano i mostri") },
+    { N_("SCORTATE LA SONDA!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
+    { N_("LA SONDA È ARRIVATA!"), N_("ora i mostri rimasti") },
+    false, PC_MARS_DUST, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL BURRONE!"), 40, 8 },
+  { "polo",         WORLD_MARTE, STYLE_DEF_NONE,  0.18f, PC_POLAR,
+    { N_("ABBATTETE I NIDI!"), N_("i nidi dei ragni chiamano i mostri") },
+    { N_("SCORTATE LA SONDA!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
+    { N_("LA SONDA È ARRIVATA!"), N_("ora i mostri rimasti") },
+    false, PC_MARS_DUST, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL BURRONE!"), 40, 8 },
+  { "olimpo",       WORLD_MARTE, STYLE_DEF_ARENA, 0.18f, PC_MARS_DUST,
+    { N_("ABBATTETE I NIDI!"), N_("i nidi dei ragni chiamano i mostri") },
+    { N_("SCORTATE LA SONDA!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
+    { N_("LA SONDA È ARRIVATA!"), N_("ora i mostri rimasti") },
+    false, PC_MARS_DUST, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL BURRONE!"), 0, 0 },
 };
 
 // Monsters (MO_*). Every row, in the order of MonDef:
@@ -84,7 +110,7 @@ const MapStyleDef MAP_STYLES[NSTYLES] = {
 //   frames to the next spawn of the wave; first pause, plus up to this many frames at random;
 //   bots: weight among the monsters around, distance they keep from it; its step;
 //   mini-boss: health factor (0: none), name, its announcement (big and small line), the big line
-//   when it is beaten, its step.
+//   when it is beaten, its step; (0.8) the damage it really takes (0: all of it).
 // The experience is a tenth of the health, rounded.
 const MonDef MONS[MO_NTYPES] = {
   // The Earth. Since 0.5.1 the runner is the scorpion and the shooter the terracotta archer: the
@@ -95,27 +121,27 @@ const MonDef MONS[MO_NTYPES] = {
     14, 30, 0,
     1, 3.5f, terra::scorpion,
     14.0f, N_("SCORPIONE REALE"), { N_("ARRIVA LO SCORPIONE REALE!"), N_("battetelo per finire la mappa") },
-    N_("SCORPIONE REALE SCONFITTO!"), terra::royal_scorpion },
+    N_("SCORPIONE REALE SCONFITTO!"), terra::royal_scorpion, 0 },
   { "arciere di terracotta", "arciere", "arcieri", { "lama", 0 }, WORLD_TERRA,
     50.0f, 2.3f, 14.0f, 0.42f, 0.8f, false,
     5, 5, PC_CLAY, 0.0f, 1.0f,
     14, 50, 40,
     1, 0.0f, terra::archer,
-    0.0f, 0, { 0, 0 }, 0, 0 },
+    0.0f, 0, { 0, 0 }, 0, 0, 0 },
   { "scarabeo", "scarabeo", "scarabei", { 0, 0 }, WORLD_TERRA,
     18.0f, 4.4f, 6.0f, 0.26f, 0.5f, true,
     2, 2, PC_SCARAB, 0.0f, 1.6f,
     6, 30, 0,
     1, 0.0f, terra::scarab,
     40.0f, N_("SCARABEO D'ORO"), { N_("ARRIVA LO SCARABEO D'ORO!"), N_("battetelo per finire la mappa") },
-    N_("SCARABEO D'ORO SCONFITTO!"), terra::golden_scarab },
+    N_("SCARABEO D'ORO SCONFITTO!"), terra::golden_scarab, 0 },
   { "guerriero di terracotta", "guerriero", "guerrieri", { 0, 0 }, WORLD_TERRA,
     280.0f, 2.1f, 28.0f, 0.48f, 1.8f, false,
     28, 12, PC_CLAY, 0.12f, 0.35f,
     14, 30, 0,
     2, 0.0f, terra::warrior,
     6.0f, N_("GENERALE DI TERRACOTTA"), { N_("ARRIVA IL GENERALE!"), N_("battetelo per finire la mappa") },
-    N_("GENERALE SCONFITTO!"), terra::general },
+    N_("GENERALE SCONFITTO!"), terra::general, 0 },
   // The Moon (0.7, docs/PIANO.md). The flea hops (its row flies: crevasses, dens and low walls pass
   // under it) and its damage is that of its pounce; the mole's is that of springing out under a hero
   // (its scratch a share of it); the spitter keeps its distance and lobs stones (SK_STONE, damage dmg
@@ -129,27 +155,62 @@ const MonDef MONS[MO_NTYPES] = {
     6, 30, 0,
     1, 0.0f, luna::flea,
     45.0f, N_("PULCE REGINA"), { N_("ARRIVA LA PULCE REGINA!"), N_("battetela per finire la mappa") },
-    N_("PULCE REGINA SCONFITTA!"), luna::flea_queen },
+    N_("PULCE REGINA SCONFITTA!"), luna::flea_queen, 0 },
   { "talpa dei crateri", "talpa", "talpe", { 0, 0 }, WORLD_LUNA,
     75.0f, 3.2f, 18.0f, 0.42f, 0.8f, false,
     8, 5, PC_REGOLITH, 0.0f, 1.0f,
     14, 30, 0,
     1, 3.5f, luna::mole,
     13.0f, N_("TALPA GIGANTE"), { N_("ARRIVA LA TALPA GIGANTE!"), N_("battetela per finire la mappa") },
-    N_("TALPA GIGANTE SCONFITTA!"), luna::giant_mole },
+    N_("TALPA GIGANTE SCONFITTA!"), luna::giant_mole, 0 },
   { "sputasassi", "sputasassi", "sputasassi", { 0, 0 }, WORLD_LUNA,
     60.0f, 2.2f, 14.0f, 0.42f, 0.9f, false,
     6, 5, PC_ALIEN, 0.0f, 1.0f,
     14, 50, 40,
     1, 0.0f, luna::spitter,
-    0.0f, 0, { 0, 0 }, 0, 0 },
+    0.0f, 0, { 0, 0 }, 0, 0, 0 },
   { "golem di regolite", "golem", "golem", { 0, 0 }, WORLD_LUNA,
     300.0f, 1.9f, 28.0f, 0.48f, 2.0f, false,
     30, 12, PC_BASALT, 0.14f, 0.3f,
     14, 30, 0,
     2, 0.0f, luna::golem,
     5.6f, N_("GOLEM ANTICO"), { N_("ARRIVA IL GOLEM ANTICO!"), N_("battetelo per finire la mappa") },
-    N_("GOLEM ANTICO SCONFITTO!"), luna::ancient_golem },
+    N_("GOLEM ANTICO SCONFITTO!"), luna::ancient_golem, 0 },
+  // Mars (0.8, docs/PIANO.md). PLACEHOLDER rows of the contract (docs/pianeti/marte.md, slice M1: it
+  // sets its own values). The spider's damage is that of its leap, the sand spitter's that of its jet of
+  // sand (lane_blow); the dust devils fly (ravines and low walls pass under them) and in the wind they go
+  // faster; the rover's is its charge (whoever touches it takes half), stunned against a wall it takes
+  // more (marte::rover_hurt). Mini-bosses with about the health of the others: the great dust devil that
+  // of the golden scarab, the giant spider of the royal scorpion, the armoured rover of the general. The
+  // giant spider and the armoured rover are as wide as the giant mole and the ancient golem: the maps of
+  // Mars are checked for them (level_parse).
+  { "ragno delle dune", "ragno", "ragni", { 0, 0 }, WORLD_MARTE,
+    60.0f, 3.8f, 14.0f, 0.42f, 0.7f, false,
+    6, 5, PC_SAND, 0.0f, 1.0f,
+    14, 30, 0,
+    1, 3.5f, marte::spider,
+    16.0f, N_("RAGNO GIGANTE"), { N_("ARRIVA IL RAGNO GIGANTE!"), N_("battete il ragno per finire la mappa") },
+    N_("RAGNO GIGANTE SCONFITTO!"), marte::giant_spider, 0 },
+  { "verme sputasabbia", "sputasabbia", "sputasabbia", { 0, 0 }, WORLD_MARTE,
+    55.0f, 3.0f, 16.0f, 0.42f, 0.8f, false,
+    6, 5, PC_MARS_DUST, 0.0f, 1.0f,
+    14, 50, 40,
+    1, 0.0f, marte::sand_spitter,
+    0.0f, 0, { 0, 0 }, 0, 0, 0 },
+  { "diavoletto di polvere", "diavoletto", "diavoletti", { 0, 0 }, WORLD_MARTE,
+    14.0f, 4.4f, 5.0f, 0.28f, 0.6f, true,
+    1, 2, PC_MARS_DUST, 0.0f, 1.6f,
+    6, 30, 0,
+    1, 0.0f, marte::devil,
+    50.0f, N_("DIAVOLO DI POLVERE"), { N_("ARRIVA IL DIAVOLO DI POLVERE!"), N_("battetelo per finire la mappa") },
+    N_("DIAVOLO DI POLVERE SCONFITTO!"), marte::dust_devil, 0 },
+  { "rover impazzito", "rover", "rover", { 0, 0 }, WORLD_MARTE,
+    300.0f, 1.9f, 28.0f, 0.48f, 1.4f, false,
+    30, 12, PC_RUST, 0.14f, 0.3f,
+    14, 30, 0,
+    2, 0.0f, marte::rover,
+    5.6f, N_("ROVER CORAZZATO"), { N_("ARRIVA IL ROVER CORAZZATO!"), N_("battetelo per finire la mappa") },
+    N_("ROVER CORAZZATO SCONFITTO!"), marte::armored_rover, marte::rover_hurt },
 };
 
 // Bosses (BOSS_*). Every row, in the order of BossDef: word of the "boss:" line; name for the log;
@@ -162,6 +223,11 @@ const BossDef BOSSES[NBOSSES] = {
   // less health than the gladiator; the bots beat it in about as long (1 to 3 minutes, tests/test_luna_boss).
   { "verme", "verme dei crateri", WORLD_LUNA, 1.3f, 4.2f, 3800.0f,
     luna::worm_start, luna::worm_update, luna::worm_force_act, luna::worm_hurt, luna::worm_on_lane },
+  // Phobos and Deimos (0.8, worlds/marte_lune.cpp): one boss with one health and two bodies, one down in the
+  // arena and the other up in the sky; the radius and the height of the row are Phobos's (the big one),
+  // Deimos's are in Boss::body_r, body_h while it is down. PLACEHOLDER row of the contract (slice M2).
+  { "fobos_deimos", "fobos e deimos", WORLD_MARTE, 1.5f, 3.2f, 4200.0f,
+    marte::moons_start, marte::moons_update, marte::moons_force_act, marte::moons_hurt, marte::moons_on_lane },
 };
 
 int world_by_word(const char* s) {

@@ -254,6 +254,44 @@ void boss_orbit(Game& g, const Player& p, Bot& b, int i, float range, float* mx,
   }
 }
 
+// (0.8) In a storm's wind (wx, wz m/s, see storm_push): the stick (mx, mz, length 1 or 0) is turned so that
+// stick * speed + wind goes the way the bot wants, at full speed; standing still, it leans into the wind as
+// much as it takes to stay. First, a ravine within 1.8 m pushes it away (the wind would take it there).
+void wind_lean(Game& g, const Player& p, float wx, float wz, float* mx, float* mz) {
+  const float R = 1.8f;
+  float ax = 0.0f, az = 0.0f;
+  int cx0, cz0;
+  if (level_cell(&g.L, p.pos.x, p.pos.z, &cx0, &cz0))
+    for (int cz = cz0 - 2; cz <= cz0 + 2; ++cz)
+      for (int cx = cx0 - 2; cx <= cx0 + 2; ++cx) {
+        if (cx < 0 || cz < 0 || cx >= g.L.W || cz >= g.L.H || g.L.cell[cz][cx] != C_PIT) continue;
+        const Vec3 c = cell_center(&g.L, cx, cz);
+        const float dx = p.pos.x - c.x, dz = p.pos.z - c.z, d = sqrtf(dx * dx + dz * dz);
+        if (d >= R + 0.5f || d < 1e-3f) continue;
+        const float k = (R + 0.5f - d) / R;
+        ax += dx / d * k;
+        az += dz / d * k;
+      }
+  float ux = *mx + ax, uz = *mz + az;
+  float ul = sqrtf(ux * ux + uz * uz);
+  const float run = pl_speed(p);
+  if (ul < 1e-3f) {                                   // standing still: just against the wind
+    *mx = -wx / run;
+    *mz = -wz / run;
+    return;
+  }
+  ux /= ul;
+  uz /= ul;
+  // stick = (u * a - w) / run with |stick| = 1: a = u.w + sqrt((u.w)^2 - |w|^2 + run^2)
+  const float uw = ux * wx + uz * wz, ww = wx * wx + wz * wz;
+  const float a = uw + sqrtf(fmaxf(0.0f, uw * uw - ww + run * run));
+  float sx = (ux * a - wx) / run, sz = (uz * a - wz) / run;
+  const float sl = sqrtf(sx * sx + sz * sz);
+  if (sl > 1.0f) { sx /= sl; sz /= sl; }
+  *mx = sx;
+  *mz = sz;
+}
+
 // The controls of bot i in this frame.
 void bot_one(Game& g, int i, Pad& pad) {
   {
@@ -480,6 +518,10 @@ void bot_one(Game& g, int i, Pad& pad) {
         }
       }
     }
+    // (0.8) Mars, in a storm's wind: away from the edges of the ravines (within 1.8 m), and the stick
+    // leaning into the wind so that they go where they want (or stay where they are).
+    float wx, wz;
+    if (storm_push(g, p.pos, &wx, &wz)) wind_lean(g, p, wx, wz, &mx, &mz);
     pad.lx = mx;
     pad.ly = mz;
 

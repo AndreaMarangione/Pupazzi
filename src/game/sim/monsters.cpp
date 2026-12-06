@@ -29,14 +29,27 @@ namespace mon {
 
 float shoot_scale(Game& g) { return 1.0f + 0.12f * (float)g.loop; }
 
+}  // namespace mon
+
+namespace {
+
+// Can a monster at `from` see hero j? Not if they hide in a bush (player_visible_from) and, in a storm's
+// wind (0.8), not farther than STORM_SIGHT: no new target beyond it, and the old one is followed to where it
+// was seen last (Monster::last_seen, goal_of).
+bool sees(Game& g, int j, Vec3 from) { return player_visible_from(g, j, from) && !storm_hides(g, g.pl[j].pos, from); }
+
+}  // namespace
+
+namespace mon {
+
 // Target: the nearest standing player that the monster can see.
 void pick_target(Game& g, Monster& m, int k) {
-  if (m.target >= 0 && g.pl[m.target].alive && (g.tick + (unsigned)k) % 20u != 0u && player_visible_from(g, m.target, m.pos)) return;
+  if (m.target >= 0 && g.pl[m.target].alive && (g.tick + (unsigned)k) % 20u != 0u && sees(g, m.target, m.pos)) return;
   m.target = -1;
   float bd = 1e30f;
   for (int j = 0; j < MAX_PLAYERS; ++j) {
     const Player& p = g.pl[j];
-    if (!p.active || !p.alive || !player_visible_from(g, j, m.pos)) continue;
+    if (!p.active || !p.alive || !sees(g, j, m.pos)) continue;
     const float d = dist2d(p.pos, m.pos);
     if (d < bd) { bd = d; m.target = (int8_t)j; }
   }
@@ -71,6 +84,14 @@ float move(Game& g, Monster& m, float dvx, float dvz, float accel, bool face) {
   m.vz += (dvz - m.vz) * accel;
   // Never more than 0.2 m per frame, pushes included: no jumping through obstacles.
   float mvx = (m.vx + m.kx) * DT, mvz = (m.vz + m.kz) * DT;
+  // (0.8) Mars: the wind of a storm pushes whoever walks (not the flyers, the mini-bosses, whoever is under
+  // the ground or braced in a marked move, nor in the lee of a windbreak). It faces where it walks.
+  float wx, wz;
+  const bool windy = !m.braced && !m.elite && !m.under && !MONS[m.type].flying && storm_push(g, m.pos, &wx, &wz);
+  if (windy) {
+    mvx += wx * DT;
+    mvz += wz * DT;
+  }
   const float mv = sqrtf(mvx * mvx + mvz * mvz);
   if (mv > 0.2f) { mvx *= 0.2f / mv; mvz *= 0.2f / mv; }
   const int body = body_of(m);
@@ -80,7 +101,12 @@ float move(Game& g, Monster& m, float dvx, float dvz, float accel, bool face) {
   level_push_out(&g.L, &nx, &nz, 0.0f, monster_r(m), PL_STEP, body);
   level_body_guard(&g.L, m.pos.x, m.pos.z, &nx, &nz, 0.0f, monster_r(m), PL_STEP, body);   // never inside an obstacle
   const float moved = sqrtf((nx - m.pos.x) * (nx - m.pos.x) + (nz - m.pos.z) * (nz - m.pos.z));
-  if (face && moved > 1e-3f) {
+  if (windy) {
+    if (face && m.vx * m.vx + m.vz * m.vz > 0.04f) {
+      const float diff = d_wrap_pi(yaw_of(m.vx, m.vz) - m.yaw);
+      m.yaw = d_wrap_pi(m.yaw + clampf(diff, -10.0f * DT, 10.0f * DT));
+    }
+  } else if (face && moved > 1e-3f) {
     const float diff = d_wrap_pi(yaw_of(nx - m.pos.x, nz - m.pos.z) - m.yaw);
     m.yaw = d_wrap_pi(m.yaw + clampf(diff, -10.0f * DT, 10.0f * DT));
   }
@@ -257,6 +283,11 @@ Vec3 monster_center(const Monster& m) {
 }
 
 bool monster_drawn(const Game& g, const Monster& m) {
+  if (storm_on(g)) {                     // (0.8) in a storm's wind: only within STORM_SIGHT of a hero
+    bool near = false;
+    for (int j = 0; j < MAX_PLAYERS && !near; ++j) near = g.pl[j].active && g.pl[j].alive && dist2d(g.pl[j].pos, m.pos) <= STORM_SIGHT;
+    if (!near) return false;
+  }
   if (MONS[m.type].flying || m.reveal > 0 || m.hurt > 0 || m.rise > 0) return true;
   if (level_type_at(&g.L, m.pos.x, m.pos.z) != C_GRASS) return true;
   for (int j = 0; j < MAX_PLAYERS; ++j)
@@ -370,6 +401,7 @@ void monsters_update(Game& g) {
     m.sq += m.sq_v * DT;
     m.sq = clampf(m.sq, -0.4f, 0.4f);
     if (m.target >= 0) m.last_seen = g.pl[m.target].pos;
+    m.braced = 0;                       // (0.8) its step says again whether it holds against the wind (mon::brace)
     const MonDef& d = MONS[m.type];
     if (m.elite && d.elite_update) d.elite_update(g, m, k);     // (0.6) mini-boss
     else d.update(g, m, k);
@@ -716,12 +748,12 @@ bool elite_reaches(Game& g, Vec3 p) { return level_fit_near(&g.L, g.session.boss
 // those it can get near come first (0.6): with one hero up on the platforms or in a corner too
 // narrow for it and another one in the open, it goes for the one in the open.
 void elite_target(Game& g, Monster& m, int k) {
-  if (m.target >= 0 && g.pl[m.target].alive && (g.tick + (unsigned)k) % 20u != 0u && player_visible_from(g, m.target, m.pos)) return;
+  if (m.target >= 0 && g.pl[m.target].alive && (g.tick + (unsigned)k) % 20u != 0u && sees(g, m.target, m.pos)) return;
   m.target = -1;
   float bd = 1e30f;
   for (int j = 0; j < MAX_PLAYERS; ++j) {
     const Player& p = g.pl[j];
-    if (!p.active || !p.alive || !player_visible_from(g, j, m.pos)) continue;
+    if (!p.active || !p.alive || !sees(g, j, m.pos)) continue;
     const float d = dist2d(p.pos, m.pos) + (elite_reaches(g, p.pos) ? 0.0f : 1000.0f);
     if (d < bd) { bd = d; m.target = (int8_t)j; }
   }
@@ -832,6 +864,22 @@ bool lane_run(Game& g, Monster& m, float speed, float dmg, float top) {
     add_shake(g, 0.12f);
   }
   return true;
+}
+
+int lane_blow(Game& g, Vec3 from, float yaw, float len, float half_w, float dmg, float knock) {
+  const Vec3 d = dir_yaw(yaw);
+  int n = 0;
+  for (int j = 0; j < MAX_PLAYERS; ++j) {
+    const Player& p = g.pl[j];
+    if (!p.active || !p.alive || p.pos.y > from.y + 0.4f) continue;     // in the air it passes below
+    const float vx = p.pos.x - from.x, vz = p.pos.z - from.z;
+    const float along = vx * d.x + vz * d.z, across = vx * d.z - vz * d.x;
+    if (along < -PL_R || along > len + PL_R || fabsf(across) > half_w + PL_R) continue;
+    if (!hurt_player(g, j, dmg, p.pos - d, 0.0f)) continue;
+    push_player(g, j, d.x * knock, d.z * knock, 0);
+    n++;
+  }
+  return n;
 }
 
 }  // namespace mon
@@ -988,8 +1036,9 @@ void monster_flee(Game& g, int k, int frames) {
 
 static const BossDef& boss_def(const Game& g) { return BOSSES[g.boss.type >= 0 && g.boss.type < NBOSSES ? g.boss.type : 0]; }
 
-float boss_r(const Game& g) { return boss_def(g).r; }
-float boss_h(const Game& g) { return boss_def(g).h; }
+// (0.8) A boss with two bodies (Phobos and Deimos) says its size now in Boss::body_r, body_h.
+float boss_r(const Game& g) { return g.boss.body_r > 0.0f ? g.boss.body_r : boss_def(g).r; }
+float boss_h(const Game& g) { return g.boss.body_h > 0.0f ? g.boss.body_h : boss_def(g).h; }
 float boss_hurt(const Game& g, float dmg) { return boss_def(g).hurt ? boss_def(g).hurt(g, dmg) : dmg; }
 bool boss_on_lane(const Game& g) { return g.boss.alive && !g.boss.under && boss_def(g).on_lane && boss_def(g).on_lane(g); }
 bool boss_force_act(Game& g, int act) { return g.boss.alive && boss_def(g).force_act && boss_def(g).force_act(g, act); }

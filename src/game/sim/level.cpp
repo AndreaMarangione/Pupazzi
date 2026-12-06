@@ -596,6 +596,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
   int task_line[LV_MAX_ZONES] = { 0, 0, 0, 0, 0, 0 };   // line of "compito N" (0: none)
   int miniboss_line = 0;
   L->miniboss = -1;
+  bool storm_given = false;                              // (0.8) a "tempesta:" line
   const int words = header_world(text);                  // the planet whose words the messages list
   const char* p = text;
   while (*p) {
@@ -719,8 +720,26 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
           return false;
         }
         task_line[zn - 1] = line;
+      } else if (!strcmp(key, "tempesta")) {
+        // (0.8) Sand storms: "tempesta: OGNI DURATA" (seconds: one every OGNI, +-5, the wind blowing for
+        // DURATA after the 3 seconds of the announcement) or "tempesta: no". Without the line, those of
+        // the style (MapStyleDef::storm_every, storm_len).
+        lower(val);
+        int every = 0, len = 0;
+        char extra[32] = "";
+        const int nw = sscanf(val, "%d %d %31s", &every, &len, extra);
+        if (!strcmp(val, "no")) {
+          every = len = 0;
+        } else if (nw != 2 || every < 20 || every > 120 || len < 3 || len > 20 || every < len + 13) {
+          fail(err, errlen, "riga %d: tempesta vuole ogni quanti secondi (da 20 a 120) e quanto dura il vento (da 3 a 20; ogni almeno 13 "
+               "piu' della durata), oppure no (per esempio: tempesta: 40 8)", line);
+          return false;
+        }
+        L->storm_every = every;
+        L->storm_len = len;
+        storm_given = true;
       } else {
-        fail(err, errlen, "riga %d: voce sconosciuta \"%s\" (nome, mondo, stile, boss, miniboss, zona N, compito N)", line, key);
+        fail(err, errlen, "riga %d: voce sconosciuta \"%s\" (nome, mondo, stile, boss, miniboss, zona N, compito N, tempesta)", line, key);
         return false;
       }
       continue;
@@ -1224,6 +1243,10 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
     }
   }
   if (L->style < 0) L->style = style_default(L->world, L->boss != BOSS_NONE);   // without a "stile:" line
+  if (!storm_given) {                                    // (0.8) without a "tempesta:" line, the style's storms
+    L->storm_every = MAP_STYLES[L->style].storm_every;
+    L->storm_len = MAP_STYLES[L->style].storm_len;
+  }
   for (int gi = 0; gi < L->ngates; ++gi) {
     Gate& gt = L->gates[gi];
     gt.open = gt.vel = 0.0f;

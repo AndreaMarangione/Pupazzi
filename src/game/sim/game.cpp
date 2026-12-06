@@ -111,6 +111,7 @@ void restart_zone(Game& g) {
     else snprintf(sub, sizeof(sub), tr("zona %d - ancora %d vite"), g.zone + 1, lives);
     show_msg(g, tr("SI RIPARTE!"), sub, 0xFFFFFF, 2, 110);
   }
+  storm_start(g);     // (0.8) no storm in progress: the next one after half the period (only on the maps with storms)
   plat_log("si riparte dalla zona %d della mappa %d (vite %d)", g.zone + 1, g.map_idx + 1, lives);
   ev_camera(g, CAM_CUT);
 }
@@ -476,6 +477,7 @@ void begin_map(Game& g, bool again) {
   g.screen = SC_PLAY;
   g.screen_t = 0;
   g.paused = false;
+  storm_start(g);     // (0.8) the sand storms of the map (only where it has them: one number of the generator)
   map_start_msg(g, again);
   ev_camera(g, CAM_CUT_PLAY);
   cards_offer(g);     // before the first wave; the map's message is shown after the cards
@@ -516,6 +518,7 @@ void play_update(Game& g, const Pad pads[MAX_PLAYERS]) {
     return;
   }
   g.tick++;
+  storm_update(g);    // (0.8) the sand storms (only on the maps that have them)
   for (int i = 0; i < MAX_PLAYERS; ++i) player_update(g, i, pads[i]);
   monsters_update(g);
   cracks_update(g);   // (0.7 review) the cracks of every planet, where the gladiator's step had them
@@ -746,6 +749,7 @@ bool load_map_preview(Game& g, int idx) {
   memset(&g.boss, 0, sizeof(g.boss));
   g.zone = 0;
   tasks_reset(g);
+  storm_reset(g);     // (0.8) the menus' preview: no storm
   return true;
 }
 
@@ -1062,6 +1066,32 @@ uint64_t game_state_hash(Game& g) {
       mix(wi, sizeof(wi));
       mix(&g.mk[i].pos, sizeof(Vec3));
     }
+
+  // --- 0.8: Mars. Only what is not zero: on the Earth and on the Moon (no storm, no cobweb, nobody pulled,
+  // a boss with one body) the hash is the one of 0.7. ---
+  if (g.storm != 0 || g.storm_t != 0 || g.storm_next != 0) {
+    const int si[3] = { g.storm, g.storm_t, g.storm_next };
+    mix(si, sizeof(si));
+    mix(&g.storm_yaw, sizeof(float));
+    if (g.storm == STORM_WIND) mix(g.storm_lee, sizeof(g.storm_lee));
+  }
+  for (int i = 0; i < MAX_PLAYERS; ++i)
+    if (g.pl[i].pull_x != 0.0f || g.pl[i].pull_z != 0.0f) {
+      const float pf[3] = { (float)i, g.pl[i].pull_x, g.pl[i].pull_z };
+      mix(pf, sizeof(pf));
+    }
+  for (int i = 0; i < MAX_MARKERS; ++i)
+    if (g.mk[i].alive && g.mk[i].kind == MK_WEB) {
+      const int wi[3] = { i, g.mk[i].t, g.mk[i].life };
+      mix(wi, sizeof(wi));
+      mix(&g.mk[i].pos, sizeof(Vec3));
+      mix(&g.mk[i].r, sizeof(float));
+    }
+  if (g.boss.alive && (g.boss.form != 0 || g.boss.body_r != 0.0f || g.boss.body_h != 0.0f || g.boss.sky.y != 0.0f)) {
+    const float bm[3] = { (float)g.boss.form, g.boss.body_r, g.boss.body_h };
+    mix(bm, sizeof(bm));
+    mix(&g.boss.sky, sizeof(Vec3));
+  }
 
   // The explorer of the capsule.
   const uint8_t pf = g.explorer_free;

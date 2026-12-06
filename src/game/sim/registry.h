@@ -59,6 +59,10 @@ struct MapStyleDef {
   int pit_sound;
   const char* pit_word;
   const char* pit_fall;
+  // (0.8) Sand storms on the maps of this style that have no "tempesta:" line (Level::storm_every,
+  // storm_len): one every storm_every seconds (+-5), the wind blowing for storm_len seconds; 0: none
+  // (the Earth, the Moon; on Mars the dunes, the canyon and the pole have them, the arena does not).
+  int storm_every, storm_len;
 };
 extern const MapStyleDef MAP_STYLES[NSTYLES];
 int style_by_word(const char* s);          // STYLE_* of that word, -1 if there is none
@@ -100,6 +104,9 @@ struct MonDef {
   const char* elite_come[2];
   const char* elite_won;
   void (*elite_update)(Game& g, Monster& m, int k);
+  // (0.8) The damage it really takes from a hit of dmg (0: all of it): Mars's rover stunned against a
+  // wall takes more. Called by damage_monster for the monster and for its mini-boss.
+  float (*hurt)(const Game& g, const Monster& m, float dmg);
 };
 extern const MonDef MONS[MO_NTYPES];
 int monster_by_word(const char* s);        // MO_* of that word (singular, plural or old), -1 if there is none
