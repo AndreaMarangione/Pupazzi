@@ -181,16 +181,18 @@ const MonDef MONS[MO_NTYPES] = {
   // dust devils fly (ravines and low walls pass under them), their damage is their touch, and in the wind
   // they go faster; the rover's is its charge (whoever touches it takes half, its drill 0.8), stunned
   // against a wall it takes more (marte::rover_hurt). Mini-bosses with about the health of the others: the
-  // great dust devil that of the golden scarab, the giant spider of the royal scorpion, the armoured rover
-  // of the general (its two charges hit 3/4 of its damage, its drill all round 0.8: with the sand spitters
-  // it calls, two heroes went down together under the whole of it). The giant spider and the armoured rover
+  // great dust devil that of the golden scarab, the armoured rover that of the general (its two charges hit
+  // 3/4 of its damage, its drill all round 0.8: with the sand spitters it calls, two heroes went down
+  // together under the whole of it); the giant spider half as much again as the royal scorpion (x24, 1440:
+  // it stands still a while in every leap, and with x16 the automatic players beat it in 14-18 s, against
+  // the 21-41 of the others; tests/test_marte_mostri 15). The giant spider and the armoured rover
   // are as wide as the giant mole and the ancient golem: the maps of Mars are checked for them (level_parse).
   { "ragno delle dune", "ragno", "ragni", { 0, 0 }, WORLD_MARTE,
     60.0f, 4.2f, 14.0f, 0.42f, 0.7f, false,
     6, 5, PC_SAND, 0.0f, 1.0f,
     14, 30, 0,
     1, 3.5f, marte::spider,
-    16.0f, N_("RAGNO GIGANTE"), { N_("ARRIVA IL RAGNO GIGANTE!"), N_("battete il ragno per finire la mappa") },
+    24.0f, N_("RAGNO GIGANTE"), { N_("ARRIVA IL RAGNO GIGANTE!"), N_("battete il ragno per finire la mappa") },
     N_("RAGNO GIGANTE SCONFITTO!"), marte::giant_spider, 0 },
   { "verme sputasabbia", "sputasabbia", "sputasabbia", { 0, 0 }, WORLD_MARTE,
     55.0f, 3.0f, 16.0f, 0.42f, 0.8f, false,

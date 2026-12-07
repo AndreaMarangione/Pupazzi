@@ -91,8 +91,9 @@ controlla in tutte le lingue). Se M3 o M4 vogliono la caldera nel nome, deve sta
 
 Numeri di adesso (righe di `MONS`/`BOSSES`): ragno vita 60, danno 14 (raggio 0,42, 4,2 m/s);
 sputasabbia 55/16 (getto lungo 7 m, esce a 6–7,2 m); diavoletto 14/5 (vola); rover 300/28 (raggio 0,48,
-come il guerriero). Mini-boss: diavolo di polvere ×50 (700), ragno gigante ×16 (960, largo 1,6 m come la
-talpa gigante), rover corazzato ×5,6 (1680, largo 1,8 m come il golem antico): le mappe di Marte sono
+come il guerriero). Mini-boss: diavolo di polvere ×50 (700), ragno gigante ×24 (1440, largo 1,6 m come la
+talpa gigante; con ×16 i giocatori automatici lo battevano in 14–18 s, gli altri mini-boss ne durano 21–41),
+rover corazzato ×5,6 (1680, largo 1,8 m come il golem antico): le mappe di Marte sono
 controllate per loro (`level_parse`). Fobos raggio 1,5 e altezza 3,2 (la riga), Deimos 0,9 e 2,0
 (`marte_lune.cpp`); vita 4200; la luna in cielo a 5 m. Tempeste ogni 40 s ±5 per 8 s.
 

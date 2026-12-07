@@ -29,7 +29,8 @@
 // --immagini: also pictures of every monster and mini-boss in action on the maps of Mars (PPM 640x480,
 //   software renderer; the scenes of the moves are on their stretch of bare ground, which the pictures
 //   do not show: the map is drawn as it was loaded). --vicino: with the camera of GRAFICA as near as it gets.
-// --durate: no tests, the maps of the Moon and of Mars played by 1, 2 and 4 automatic players (heroes with
+// --durate: no tests, the maps of the Moon and of Mars played by 1, 2 and 4 automatic players, with how long
+//   their mini-boss lasted from its arrival to its defeat (heroes with
 //   EROI1=..., EROI2=...: their numbers, e.g. EROI1=3 EROI2=12; TRACCIA_DANNI=1: every hit they take, with
 //   who is around; TRACCIA_ZONE=1: when each zone, its task and its mini-boss start and end; TEMPESTE=0:
 //   without the sand storms, to see how much of the time is theirs).
@@ -1574,10 +1575,12 @@ TEST_CASE("13) (con --immagini) tutti i mostri di Marte insieme sulle tre mappe,
 
 // A whole map played by n automatic players from its start (a new game: heroes of level 1; the cards
 // on, as in the game), until it is completed or `limit` frames: how long, falls, zones replayed, maps
-// restarted from the start. With TRACCIA_DANNI every hit they take, with who is around.
-struct MapRun { bool won; int frames, deaths, wipes, restarts; };
+// restarted from the start, and how long its mini-boss lasted, from its arrival to its defeat (the last
+// time it came; -1: it never came). With TRACCIA_DANNI every hit they take, with who is around.
+struct MapRun { bool won; int frames, deaths, wipes, restarts, mb_frames; };
 static MapRun map_run(int idx, int n, const char* chars, int limit) {
-  MapRun r = { false, 0, 0, 0, 0 };
+  MapRun r = { false, 0, 0, 0, 0, -1 };
+  int mb_from = -1;
   save_slot_new(0);
   game_init(g);
   memset(g_pads, 0, sizeof(g_pads));
@@ -1612,6 +1615,12 @@ static MapRun map_run(int idx, int n, const char* chars, int limit) {
           printf(" %s%s s%d a%d %.1f", MONS[m.type].word, m.elite ? "*" : "", m.state, m.el_act, (double)dist2d(m.pos, p.pos));
       }
       printf("%s\n", storm_on(g) ? " | vento" : "");
+    }
+    const bool mb = miniboss_find(g) >= 0;
+    if (mb && mb_from < 0) mb_from = f;
+    if (!mb && mb_from >= 0) {
+      r.mb_frames = f - mb_from;
+      mb_from = -1;
     }
     r.frames = f + 1;
     if (g.screen == SC_PLAY && g.phase == PH_MAP_DONE) {
@@ -1652,27 +1661,42 @@ TEST_CASE("14) i giocatori automatici battono i mini-boss di Marte, in due, con 
   }
 }
 
-TEST_CASE("15) i giocatori automatici finiscono le tre mappe di Marte in 1, 2 e 4, senza cadere mai tutti insieme (le durate accanto a quelle della Luna)") {
+TEST_CASE("15) i giocatori automatici finiscono le tre mappe di Marte in 1, 2 e 4, senza cadere mai tutti insieme (le durate accanto a quelle della Luna, "
+          "mini-boss compresi)") {
   static const char* const CH[3] = { "0", "01", "0123" };
   static const int N[3] = { 1, 2, 4 };
   game_set_cards_enabled(g, true);
-  int moon[2] = { 1 << 30, 0 };
+  game_init(g);                 // (it reads the maps: also when this case runs alone)
+  int moon[2] = { 1 << 30, 0 }, moon_mb[3][2];
+  for (int p = 0; p < 3; ++p) {
+    moon_mb[p][0] = 1 << 30;
+    moon_mb[p][1] = 0;
+  }
   for (int i = 0; i < maps_count(); ++i) {                // the Moon, measured in the same way: for the comparison
     if (maps_world(i) != WORLD_LUNA || maps_is_boss(i)) continue;
     for (int p = 0; p < 3; ++p) {
       const MapRun r = map_run(i, N[p], CH[p], 40000);
       moon[0] = r.frames < moon[0] ? r.frames : moon[0];
       moon[1] = r.frames > moon[1] ? r.frames : moon[1];
+      moon_mb[p][0] = r.mb_frames < moon_mb[p][0] ? r.mb_frames : moon_mb[p][0];
+      moon_mb[p][1] = r.mb_frames > moon_mb[p][1] ? r.mb_frames : moon_mb[p][1];
     }
   }
+  int spider = 0;
   for (int k = 0; k < 3; ++k)
     for (int p = 0; p < 3; ++p) {
       const MapRun r = map_run(marte_map(k), N[p], CH[p], 40000);
       snprintf(buf, sizeof(buf), "%s con %d giocatori automatici: %s in %d fotogrammi (%.1f minuti; la Luna da %d a %d), cadute %d, zone rifatte %d, "
-               "mappe da capo %d", g.L.name, N[p], r.won ? "finita" : "NON finita", r.frames, (double)r.frames / 3600.0, moon[0], moon[1], r.deaths, r.wipes,
-               r.restarts);
-      EXPECT(r.won && r.wipes == 0 && r.restarts == 0 && r.frames < 24000, buf);
+               "mappe da capo %d; il mini-boss %.0f s (la Luna da %.0f a %.0f)", g.L.name, N[p], r.won ? "finita" : "NON finita", r.frames,
+               (double)r.frames / 3600.0, moon[0], moon[1], r.deaths, r.wipes, r.restarts, (double)r.mb_frames / 60.0, (double)moon_mb[p][0] / 60.0,
+               (double)moon_mb[p][1] / 60.0);
+      EXPECT(r.won && r.wipes == 0 && r.restarts == 0 && r.frames < 24000 && r.mb_frames > 0, buf);
+      if (g.L.miniboss == MO_RAGNO) spider += r.mb_frames;
     }
+  // The giant spider stands still a while in every leap (rearing up, the great leap, landing): with the health of
+  // the royal scorpion (x16) it lasted 14, 18 and 17 s against the 21-41 of the others (revision of 0.8).
+  snprintf(buf, sizeof(buf), "il ragno gigante resiste in media %.1f s con 1, 2 e 4 giocatori automatici (almeno 20)", (double)spider / 3.0 / 60.0);
+  EXPECT(spider >= 3 * 20 * 60, buf);
   game_set_cards_enabled(g, false);
 }
 
@@ -1688,8 +1712,9 @@ static void durations(void) {
     if ((maps_world(i) != WORLD_LUNA && maps_world(i) != WORLD_MARTE) || maps_is_boss(i)) continue;
     for (int p = 0; p < 3; ++p) {
       const MapRun r = map_run(i, N[p], CH[p], 40000);
-      printf("  mappa %2d (%s), %d giocatori (%s): %s in %5d fotogrammi (%.1f minuti), cadute %d, zone rifatte %d, mappe da capo %d\n", i + 1, g.L.name, N[p],
-             CH[p], r.won ? "finita" : "NON finita", r.frames, (double)r.frames / 3600.0, r.deaths, r.wipes, r.restarts);
+      printf("  mappa %2d (%s), %d giocatori (%s): %s in %5d fotogrammi (%.1f minuti), cadute %d, zone rifatte %d, mappe da capo %d, mini-boss %.0f s\n", i + 1,
+             g.L.name, N[p], CH[p], r.won ? "finita" : "NON finita", r.frames, (double)r.frames / 3600.0, r.deaths, r.wipes, r.restarts,
+             (double)r.mb_frames / 60.0);
       fflush(stdout);
     }
   }
