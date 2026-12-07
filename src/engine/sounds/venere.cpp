@@ -16,7 +16,7 @@ static void define_sounds(SDef* S) {
   // and as the lava boils where the dragon is about to come out): thick bubbles rising and bursting one after the
   // other ("blop... blub-blop"), each a short note that jumps up as it pops, a soft "plop" under the first, the
   // gurgle of the thick lava and a few random little ones (grains: never twice the same). Low and round
-  defsnd(S[SND_LAVA_BUBBLE], "lava_bolle", -17.0f, PR_LOW, 2, 0.08f, 0.15f);
+  defsnd(S[SND_LAVA_BUBBLE], "lava_bolle", -16.0f, PR_LOW, 2, 0.08f, 0.15f);
   lay(W_NOISE).env(0.06f, 0.12f, 0.3f, 2).lp(460.0f, 320.0f, 1.2f).gain(0.55f);
   lay(W_SINE).env(0.002f, 0.01f, 0.08f, 3).hz(105.0f, 70.0f, 0.06f, P_OUT).gain(0.45f);
   {
@@ -82,7 +82,7 @@ static void define_sounds(SDef* S) {
 
   // the acid spitter spits: its bulb squeezes (a wet squelch), the mouth pops ("PTOO") and the drop flies off with a
   // gurgle and a little rising "fwip". Short: the acid flower spits three at once
-  defsnd(S[SND_ACID_SPIT], "sputacido_sputo", -14.0f, PR_MID, 3, 0.05f, 0.08f);
+  defsnd(S[SND_ACID_SPIT], "sputacido_sputo", -12.0f, PR_MID, 3, 0.05f, 0.08f);
   lay(W_SAW).env(0.012f, 0.025f, 0.06f, 2).hz(140.0f, 100.0f, 0.08f).bp(600.0f, 900.0f, 3.0f).gain(1.5f);
   lay(W_SINE).at(0.05f).env(0.001f, 0.005f, 0.07f, 3).hz(650.0f, 220.0f, 0.04f, P_OUT).gain(0.9f);
   lay(W_SINE).at(0.05f).env(0.002f, 0.0f, 0.06f, 2).hz(160.0f, 90.0f, 0.05f).gain(0.4f);
