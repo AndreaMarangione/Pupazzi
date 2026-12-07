@@ -24,7 +24,7 @@ boss: drago
 #......lLLLLLLLLL..LLLLLLLLl.......#
 #......lLL..LLLLLLLLLLL..LLl.......#
 #..o...lLL..LLLLLLLLLLL..Lll....o..#
-#......lLLLLLLLLLBLLLLLLLLLl.......#
+#p.....lLLLLLLLLLBLLLLLLLLLl.......#
 #......llLLLLLLLLLLLLLLLLLll.......#
 #...+...llLLLLLLLLLLLLLLLll........#
 ##.......lllLLLLLLLLLLLlll.....b..##

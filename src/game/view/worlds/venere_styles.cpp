@@ -1255,12 +1255,12 @@ void venus_grass(MeshBuilder* mb, const Style& S) {
 void venera(MeshBuilder* mb, const Style& S, bool tal) {
   const uint32_t mark = CRATE_MARK;
   const Part p = part(mb);
-  mb_cylinder(mb, v3(0, 0, 0), 0.42f, 0.36f, 0.14f, 10, METAL_DARK);           // the landing ring
-  mb_ellipsoid(mb, v3(0, 0.42f, 0), v3(0.34f, 0.32f, 0.34f), 10, 5, FOIL);   // the pressure vessel
-  mb_cylinder(mb, v3(0, 0.62f, 0), 0.44f, 0.44f, 0.05f, 10, PAINT);           // the airbrake
-  mb_cylinder(mb, v3(0, 0.67f, 0), 0.12f, 0.08f, 0.16f, 8, METAL);
+  mb_cylinder(mb, v3(0, 0, 0), 0.42f, 0.36f, 0.14f, 8, METAL_DARK);            // the landing ring
+  mb_ellipsoid(mb, v3(0, 0.42f, 0), v3(0.34f, 0.32f, 0.34f), 8, 4, FOIL);     // the pressure vessel
+  mb_cylinder(mb, v3(0, 0.62f, 0), 0.44f, 0.44f, 0.05f, 8, PAINT);            // the airbrake
+  mb_cylinder(mb, v3(0, 0.67f, 0), 0.12f, 0.08f, 0.16f, 6, METAL);
   outline(mb, p, 0.035f, S.outline);
-  pipe(mb, v3(0, 0.38f, 0), v3(0, 0.5f, 0), 0.352f, 0.344f, 10, tal ? mark : FOIL_DARK);
+  pipe(mb, v3(0, 0.38f, 0), v3(0, 0.5f, 0), 0.352f, 0.344f, 8, tal ? mark : FOIL_DARK);
   pipe(mb, v3(0.06f, 0.82f, 0), v3(0.08f, 1.02f, 0), 0.012f, 0.01f, 3, METAL_DARK);
   if (tal) {
     unlit(mb, true);
