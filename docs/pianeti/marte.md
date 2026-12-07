@@ -59,7 +59,8 @@ controlla in tutte le lingue). Se M3 o M4 vogliono la caldera nel nome, deve sta
   - HUD: "ARRIVA LA TEMPESTA!" con la riga "il vento spinge: al riparo dietro i muri" e due frecce al
     bordo da dove soffia (lampeggiano durante l'annuncio); vista: cielo e luce più arancioni, foschia
     (`FrameDesc::haze_*`: un velo dopo il mondo e prima dei segni a terra, uguale nei due renderer),
-    sabbia che corre (dal numero del fotogramma, mai dal generatore della partita); i segni a terra
+    sabbia che corre (dal tempo della partita, `Game::tick`: ferma in pausa e con le carte; mai dal generatore
+    della partita); i segni a terra
     sempre sopra la foschia; suoni `SND_STORM_COME` e `SND_STORM_GUST`;
   - giocatori automatici: si piegano contro il vento (`wind_lean` in `bot.cpp`) e si tengono lontani
     dall'orlo dei burroni.

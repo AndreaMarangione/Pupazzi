@@ -825,12 +825,13 @@ uint32_t veil_over(uint32_t under, uint32_t rgb, float a) {
 }
 
 // (0.8) The sand that runs in the wind of a storm: streaks in the air around the framing, going where the
-// wind blows (k: how strong, storm_look). Where each one is comes from its number and from the frame
-// number of this console (ui_tick), never from the game's generator.
+// wind blows (k: how strong, storm_look). Where each one is comes from its number and from the time of the
+// game (Game::tick: it stands still with the game, in the pause and while the cards are chosen), never from
+// the game's generator.
 void push_sand(const View& v, const Game& g, float k) {
   if (k <= 0.0f) return;
   const Vec3 d = dir_yaw(g.storm_yaw);
-  const float yaw = g.storm_yaw, t = (float)g.ui_tick / 60.0f;
+  const float yaw = g.storm_yaw, t = (float)g.tick / 60.0f;
   const int n = (int)((g_low ? 40.0f : 80.0f) * k);
   const float SX = 32.0f, SZ = 26.0f;                          // the box around the framed point, metres
   for (int i = 0; i < n; ++i) {

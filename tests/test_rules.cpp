@@ -14,6 +14,7 @@
 #include "game/sim/monsters_int.h"
 #include "game/view/view.h"
 #include "game/view/level_mesh.h"
+#include "game/view/models.h"
 #include "game/sim/maps.h"
 #include "platform/plat.h"
 #include "game/save.h"
@@ -1704,6 +1705,42 @@ TEST_CASE("14h) (0.8) Marte: tempeste di sabbia (calendario, vento, riparo, vist
   snprintf(buf, sizeof(buf), "nel vento: un ragno a 5 m vede gli eroi ed e' visto (%d), uno a 9 m no (%d); con la calma quello a 9 m si' (%d)", wind_near, wind_far,
            calm_far);
   EXPECT(wind_near && wind_far && calm_far, buf);
+
+  // The sand that runs in the wind (the view: streaks in the air around the framing) goes with the time of the game:
+  // it runs while one plays and stands still in the pause, as the game does (and while the cards are chosen: the
+  // game's time stops there too). Revision of 0.8: it ran on with the frames drawn. The streaks of a frame (the
+  // camera on the heroes, who stand still), as one number; how many.
+  quiet();
+  wind_now(D_HALF_PI);
+  step(60);
+  int streaks = 0;
+  auto sand = [&]() {
+    view_camera(v, g, CAM_CUT_PLAY);
+    FrameDesc fd{};
+    view_build_frame(v, g, &fd, 640, 480, 0);
+    uint64_t h = 1469598103934665603ull;
+    streaks = 0;
+    for (int i = 0; i < fd.nitems; ++i) {
+      if (fd.items[i].mesh != &M.sand_streak) continue;
+      const uint8_t* b = (const uint8_t*)&fd.items[i].xf;
+      for (size_t s = 0; s < sizeof(Xform); ++s) h = (h ^ b[s]) * 1099511628211ull;
+      streaks++;
+    }
+    return h;
+  };
+  hold(0, c);
+  hold(1, c + v3(0.5f, 0.0f, 0.0f));
+  const uint64_t sand0 = sand();
+  step(5);
+  const uint64_t sand1 = sand();
+  const int streaks_on = streaks;
+  g.paused = true;
+  step(5);
+  const uint64_t sand2 = sand();
+  g.paused = false;
+  snprintf(buf, sizeof(buf), "la sabbia che corre nel vento (%d strisce): giocando si muove (%d), in pausa resta ferma (%d)", streaks_on, sand1 != sand0,
+           sand2 == sand1);
+  EXPECT(storm_on(g) && streaks_on > 0 && sand1 != sand0 && sand2 == sand1, buf);
 
   // e) The hash: the storm, a cobweb, a pull are in it.
   fresh(m1, 1, "0");
