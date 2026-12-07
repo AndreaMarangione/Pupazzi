@@ -31,7 +31,8 @@
 //   do not show: the map is drawn as it was loaded). --vicino: with the camera of GRAFICA as near as it gets.
 // --durate: no tests, the maps of the Moon and of Mars played by 1, 2 and 4 automatic players (heroes with
 //   EROI1=..., EROI2=...: their numbers, e.g. EROI1=3 EROI2=12; TRACCIA_DANNI=1: every hit they take, with
-//   who is around).
+//   who is around; TRACCIA_ZONE=1: when each zone, its task and its mini-boss start and end; TEMPESTE=0:
+//   without the sand storms, to see how much of the time is theirs).
 #include "game/sim/game_int.h"
 #include "game/sim/worlds/marte.h"
 #include "game/view/view.h"
@@ -1414,7 +1415,19 @@ static MapRun map_run(int idx, int n, const char* chars, int limit) {
   memset(g_pads, 0, sizeof(g_pads));
   game_quick_start(g, idx, n, chars);
   const bool trace = getenv("TRACCIA_DANNI") != 0;
+  const bool no_storms = getenv("TEMPESTE") && !strcmp(getenv("TEMPESTE"), "0");
+  const bool zones = getenv("TRACCIA_ZONE") != 0;
+  int zone = -1, phase = -1, boss = -1, storm_frames = 0;
   for (int f = 0; f < limit; ++f) {
+    if (no_storms) calm();
+    if (zones && (g.zone != zone || g.phase != phase || (miniboss_find(g) >= 0) != (boss >= 0))) {
+      printf("    f%6d zona %d fase %d mini-boss %s, vento finora %d fotogrammi, vita %.0f\n", f, g.zone + 1, g.phase,
+             miniboss_find(g) >= 0 ? "si" : "no", storm_frames, (double)g.pl[0].hp);
+      zone = g.zone;
+      phase = g.phase;
+      boss = miniboss_find(g);
+    }
+    if (storm_on(g)) storm_frames++;
     Pad pads[MAX_PLAYERS];
     memset(pads, 0, sizeof(pads));
     game_bot_pads(g, pads, n);
