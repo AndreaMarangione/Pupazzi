@@ -215,7 +215,7 @@ Meccaniche comuni nate con Marte (0.8):
   foschia (`FrameDesc::haze_*`, un velo dei due renderer dopo il mondo e prima dei segni a terra),
   sabbia che corre e frecce al bordo; i giocatori automatici si piegano contro il vento;
 - ragnatele (`web_new`, segno `MK_WEB`): gli eroi a metà velocità;
-- risucchio verso un punto (`pull_players`, `Player::pull_x`, `pull_z`);
+- risucchio verso un punto (`pull_players`, `Player::pull_x`, `pull_z`; mai in un burrone sulla strada);
 - colpo lungo una corsia (`mon::lane_blow`);
 - il danno che un mostro prende davvero (`MonDef::hurt`);
 - un boss con due corpi (`Boss::form`, `body_r`, `body_h`, `sky`; `boss_r` e `boss_h` del corpo giù) e

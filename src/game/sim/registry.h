@@ -53,12 +53,14 @@ struct MapStyleDef {
   const char* escort_done[2];
   // (0.7) The pits 'O' of this style: the cenote has water at the bottom (whoever falls in splashes),
   // a crevasse is dry (dust of colour pit_dust, PC_*). The sound (SoundId), the word that rises
-  // where one falls in and the big line of the message (with "%d", the player: N_).
+  // where one falls in and the big line of the message (with "%d", the player: N_); (0.8) its name in
+  // the log, in Italian and never translated ("caduto nel ...": cenote, crepaccio, burrone).
   bool pit_water;
   uint8_t pit_dust;
   int pit_sound;
   const char* pit_word;
   const char* pit_fall;
+  const char* pit_name;
   // (0.8) Sand storms on the maps of this style that have no "tempesta:" line (Level::storm_every,
   // storm_len): one every storm_every seconds (+-5), the wind blowing for storm_len seconds; 0: none
   // (the Earth, the Moon; on Mars the dunes, the canyon and the pole have them, the arena does not).

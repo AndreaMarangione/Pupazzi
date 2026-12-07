@@ -579,7 +579,7 @@ static void player_fall(Game& g, int i) {
   burst(g, p.pos + v3(0.0f, -0.4f, 0.0f), 8, st.pit_water ? (int)PC_SNOW : (int)PC_BASALT, 3.0f);
   add_float_text(g, v3(p.pos.x, 1.6f, p.pos.z), 0xBFEFFF, st.pit_word);
   ev_sound(g, st.pit_sound, p.pos);   // the cenote: the plop in the water comes after 0.75 s (no SND_DOWN on top)
-  plat_log("giocatore %d caduto nel %s", i + 1, st.pit_water ? "cenote" : "crepaccio");
+  plat_log("giocatore %d caduto nel %s", i + 1, st.pit_name);
   p.hp = 0.0f;
   p.kx = p.kz = p.vx = p.vz = 0.0f;
   player_down(g, i, true);

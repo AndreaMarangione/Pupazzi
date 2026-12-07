@@ -36,7 +36,8 @@ Il Makefile compila da solo ogni `src/game/sim/worlds/*.cpp`. Esempio completo: 
      senza riga `stile:` e `STYLE_DEF_ARENA` per quello dell'arena, i cancelli (cardine, polvere),
      l'annuncio del compito "abbatti" (cosa sono i bersagli in quello stile); (0.7) la scorta del
      compito "scorta" (annuncio e arrivo: il carro, il rover) e i buchi `O` (con l'acqua come i cenote
-     o asciutti come i crepacci: polvere, suono, parola che sale, messaggio grande).
+     o asciutti come i crepacci: polvere, suono, parola che sale, messaggio grande; (0.8) il loro nome nel
+     registro, in italiano: "cenote", "crepaccio", "burrone").
    - `MONS`: parole delle mappe (singolare, plurale, al massimo due vecchie), pianeta, vita,
      velocità, danno, raggio, altezza, se vola; quando cade: esperienza (un decimo della vita),
      probabilità di un bonus, colore dei pezzi, scossa; spinta dei colpi; cadenza nelle ondate; prima

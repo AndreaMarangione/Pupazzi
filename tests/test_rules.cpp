@@ -1063,6 +1063,8 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
                   strstr(d.pit_fall, "%d"),
               "cenote o crepaccio", k);
     reg_check(d.pit_water == (d.world == WORLD_TERRA), "acqua sul fondo: i cenote della Terra si', i crepacci della Luna e i burroni di Marte no", k);
+    reg_check(d.pit_name && !strcmp(d.pit_name, d.world == WORLD_TERRA ? "cenote" : (d.world == WORLD_LUNA ? "crepaccio" : "burrone")),
+              "nel registro: cenote sulla Terra, crepaccio sulla Luna, burrone su Marte", k);
     // (0.8) The sand storms: on the maps of Mars every 40 seconds for 8, none in the caldera nor on the other planets.
     const bool storms = d.world == WORLD_MARTE && d.dflt != STYLE_DEF_ARENA;
     reg_check(storms ? d.storm_every == 40 && d.storm_len == 8 : d.storm_every == 0 && d.storm_len == 0, "tempeste di sabbia", k);
@@ -1460,6 +1462,12 @@ static void cell_at(Vec3 p, int type) {
   if (level_cell(&g.L, p.x, p.z, &cx, &cz)) g.L.cell[cz][cx] = (uint8_t)type;
 }
 
+// The last line of the log that says who fell into a pit (with plat_set_sink(fell_sink)).
+static char g_fell_line[200];
+static void fell_sink(const char* line) {
+  if (strstr(line, "caduto nel")) snprintf(g_fell_line, sizeof(g_fell_line), "%s", line);
+}
+
 // The wind of a storm blowing towards yaw from the next step (its lee worked out then).
 static void wind_now(float yaw) {
   g.storm = STORM_WARN;
@@ -1633,16 +1641,21 @@ TEST_CASE("14h) (0.8) Marte: tempeste di sabbia (calendario, vento, riparo, vist
   hold(1, c + v3(-1.0f, 0.0f, 3.0f));
   g.msg[0] = 0;
   bool inside = false, fell = false;
+  g_fell_line[0] = 0;
+  plat_set_sink(fell_sink);                               // (revision of 0.8: the log said "crepaccio" on Mars too)
   for (int f = 0; f < 90; ++f) {
     g.pl[0].hp = g.pl[0].hp_max;
     step();
     inside |= !level_body_ok(&g.L, g.pl[0].pos.x, g.pl[0].pos.z, 0.0f, PL_R - 0.02f, PL_STEP, BODY_WALK);
     fell |= strstr(g.msg, "BURRONE") != 0;
   }
+  plat_set_sink(0);
   snprintf(buf, sizeof(buf), "il vento spinge chi sta fermo: all'aperto %.2f m in un secondo, al riparo %.2f m; contro un muro si ferma (dentro: %d, "
-           "a %.2f m dal centro della casella del muro); in un burrone ci cade (\"%s\")", (double)went_open, (double)went_lee, inside,
-           (double)(c.z + 2.0f - g.pl[0].pos.z), g.msg);
-  EXPECT(went_open > 1.4f && went_open < 1.6f && went_lee < 0.01f && !inside && g.pl[0].pos.z < c.z + 2.0f - 0.5f - PL_R + 0.05f && fell, buf);
+           "a %.2f m dal centro della casella del muro); in un burrone ci cade (\"%s\"; nel registro \"%s\")", (double)went_open, (double)went_lee, inside,
+           (double)(c.z + 2.0f - g.pl[0].pos.z), g.msg, g_fell_line);
+  EXPECT(went_open > 1.4f && went_open < 1.6f && went_lee < 0.01f && !inside && g.pl[0].pos.z < c.z + 2.0f - 0.5f - PL_R + 0.05f && fell &&
+             !strcmp(g_fell_line, "giocatore 2 caduto nel burrone"),
+         buf);
 
   // The monsters that walk are pushed too, the mini-bosses and those that fly are not (monsters that do not
   // walk themselves, speed 0, with no hero in sight).

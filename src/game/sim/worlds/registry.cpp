@@ -28,7 +28,8 @@ const WorldDef WORLDS[NWORLDS] = {
 // Map styles (STYLE_*). Every row, in the order of MapStyleDef: word, planet, the default of which
 // maps, gates (hinge, dust); the announcement of the task "abbatti"; the escort of the task "scorta"
 // (its announcement, its arrival); the pits 'O' (water at the bottom, dust, sound, the word that
-// rises, the big line); (0.8) the sand storms of its maps (every how many seconds, for how many: 0 none). The targets of "abbatti" are cursed obelisks in the Piramidi maps and totems
+// rises, the big line, (0.8) the name in the log); (0.8) the sand storms of its maps (every how many
+// seconds, for how many: 0 none). The targets of "abbatti" are cursed obelisks in the Piramidi maps and totems
 // in the others (what level_mesh.cpp draws). The turret of Muraglia reaches further into the passage
 // of a gate, the pillar of Colosseo less. On the Earth the escort is the cart and the pits are
 // cenotes; on the Moon (0.7) the targets are alien antennas, the escort is the rover and the pits
@@ -38,22 +39,22 @@ const MapStyleDef MAP_STYLES[NSTYLES] = {
     { N_("ABBATTETE GLI OBELISCHI!"), N_("chiamano i mostri finché restano in piedi") },
     { N_("SCORTATE IL CARRO!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
     { N_("IL CARRO È ARRIVATO!"), N_("ora i mostri rimasti") },
-    true, PC_EARTH, SND_SPLASH, N_("SPLASH!"), N_("G%d È CADUTO NEL CENOTE!"), 0, 0 },
+    true, PC_EARTH, SND_SPLASH, N_("SPLASH!"), N_("G%d È CADUTO NEL CENOTE!"), "cenote", 0, 0 },
   { "chichenitza", WORLD_TERRA, STYLE_DEF_NONE,  0.22f, PC_EARTH,
     { N_("ABBATTETE I TOTEM!"), N_("chiamano i mostri finché restano in piedi") },
     { N_("SCORTATE IL CARRO!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
     { N_("IL CARRO È ARRIVATO!"), N_("ora i mostri rimasti") },
-    true, PC_EARTH, SND_SPLASH, N_("SPLASH!"), N_("G%d È CADUTO NEL CENOTE!"), 0, 0 },
+    true, PC_EARTH, SND_SPLASH, N_("SPLASH!"), N_("G%d È CADUTO NEL CENOTE!"), "cenote", 0, 0 },
   { "muraglia",    WORLD_TERRA, STYLE_DEF_NONE,  0.34f, PC_STONE,
     { N_("ABBATTETE I TOTEM!"), N_("chiamano i mostri finché restano in piedi") },
     { N_("SCORTATE IL CARRO!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
     { N_("IL CARRO È ARRIVATO!"), N_("ora i mostri rimasti") },
-    true, PC_EARTH, SND_SPLASH, N_("SPLASH!"), N_("G%d È CADUTO NEL CENOTE!"), 0, 0 },
+    true, PC_EARTH, SND_SPLASH, N_("SPLASH!"), N_("G%d È CADUTO NEL CENOTE!"), "cenote", 0, 0 },
   { "colosseo",    WORLD_TERRA, STYLE_DEF_ARENA, 0.12f, PC_SAND,
     { N_("ABBATTETE I TOTEM!"), N_("chiamano i mostri finché restano in piedi") },
     { N_("SCORTATE IL CARRO!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
     { N_("IL CARRO È ARRIVATO!"), N_("ora i mostri rimasti") },
-    true, PC_EARTH, SND_SPLASH, N_("SPLASH!"), N_("G%d È CADUTO NEL CENOTE!"), 0, 0 },
+    true, PC_EARTH, SND_SPLASH, N_("SPLASH!"), N_("G%d È CADUTO NEL CENOTE!"), "cenote", 0, 0 },
   // The Moon (0.7): the airlock doors of the old base between two pylons (the hinge as on the Earth:
   // the pylons end where the passage begins), regolith dust (basalt on the far side), the alien
   // antennas, the rover, the dry crevasses. The texts are in lang/luna.txt.
@@ -61,22 +62,22 @@ const MapStyleDef MAP_STYLES[NSTYLES] = {
     { N_("ABBATTETE LE ANTENNE!"), N_("le antenne aliene chiamano i mostri") },
     { N_("SCORTATE IL ROVER!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
     { N_("IL ROVER È ARRIVATO!"), N_("ora i mostri rimasti") },
-    false, PC_REGOLITH, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL CREPACCIO!"), 0, 0 },
+    false, PC_REGOLITH, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL CREPACCIO!"), "crepaccio", 0, 0 },
   { "crateri",      WORLD_LUNA, STYLE_DEF_NONE,  0.18f, PC_REGOLITH,
     { N_("ABBATTETE LE ANTENNE!"), N_("le antenne aliene chiamano i mostri") },
     { N_("SCORTATE IL ROVER!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
     { N_("IL ROVER È ARRIVATO!"), N_("ora i mostri rimasti") },
-    false, PC_REGOLITH, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL CREPACCIO!"), 0, 0 },
+    false, PC_REGOLITH, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL CREPACCIO!"), "crepaccio", 0, 0 },
   { "lato_nascosto", WORLD_LUNA, STYLE_DEF_NONE, 0.18f, PC_BASALT,
     { N_("ABBATTETE LE ANTENNE!"), N_("le antenne aliene chiamano i mostri") },
     { N_("SCORTATE IL ROVER!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
     { N_("IL ROVER È ARRIVATO!"), N_("ora i mostri rimasti") },
-    false, PC_BASALT, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL CREPACCIO!"), 0, 0 },
+    false, PC_BASALT, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL CREPACCIO!"), "crepaccio", 0, 0 },
   { "tana",         WORLD_LUNA, STYLE_DEF_ARENA, 0.18f, PC_REGOLITH,
     { N_("ABBATTETE LE ANTENNE!"), N_("le antenne aliene chiamano i mostri") },
     { N_("SCORTATE IL ROVER!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
     { N_("IL ROVER È ARRIVATO!"), N_("ora i mostri rimasti") },
-    false, PC_REGOLITH, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL CREPACCIO!"), 0, 0 },
+    false, PC_REGOLITH, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL CREPACCIO!"), "crepaccio", 0, 0 },
   // Mars (0.8): the targets of "abbatti" are the spiders' nests, the escort is a little probe that walks,
   // the pits 'O' are dry ravines of red dust (the Moon's sound of the fall). A storm every 40 seconds
   // (+-5), the wind blowing for 8, on the three maps; none in the caldera of the arena. The texts are in
@@ -85,22 +86,22 @@ const MapStyleDef MAP_STYLES[NSTYLES] = {
     { N_("ABBATTETE I NIDI!"), N_("i nidi dei ragni chiamano i mostri") },
     { N_("SCORTATE LA SONDA!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
     { N_("LA SONDA È ARRIVATA!"), N_("ora i mostri rimasti") },
-    false, PC_MARS_DUST, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL BURRONE!"), 40, 8 },
+    false, PC_MARS_DUST, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL BURRONE!"), "burrone", 40, 8 },
   { "canyon",       WORLD_MARTE, STYLE_DEF_NONE,  0.18f, PC_MARS_DUST,
     { N_("ABBATTETE I NIDI!"), N_("i nidi dei ragni chiamano i mostri") },
     { N_("SCORTATE LA SONDA!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
     { N_("LA SONDA È ARRIVATA!"), N_("ora i mostri rimasti") },
-    false, PC_MARS_DUST, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL BURRONE!"), 40, 8 },
+    false, PC_MARS_DUST, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL BURRONE!"), "burrone", 40, 8 },
   { "polo",         WORLD_MARTE, STYLE_DEF_NONE,  0.18f, PC_POLAR,
     { N_("ABBATTETE I NIDI!"), N_("i nidi dei ragni chiamano i mostri") },
     { N_("SCORTATE LA SONDA!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
     { N_("LA SONDA È ARRIVATA!"), N_("ora i mostri rimasti") },
-    false, PC_MARS_DUST, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL BURRONE!"), 40, 8 },
+    false, PC_MARS_DUST, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL BURRONE!"), "burrone", 40, 8 },
   { "olimpo",       WORLD_MARTE, STYLE_DEF_ARENA, 0.18f, PC_MARS_DUST,
     { N_("ABBATTETE I NIDI!"), N_("i nidi dei ragni chiamano i mostri") },
     { N_("SCORTATE LA SONDA!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
     { N_("LA SONDA È ARRIVATA!"), N_("ora i mostri rimasti") },
-    false, PC_MARS_DUST, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL BURRONE!"), 0, 0 },
+    false, PC_MARS_DUST, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL BURRONE!"), "burrone", 0, 0 },
 };
 
 // Monsters (MO_*). Every row, in the order of MonDef:

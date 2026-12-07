@@ -178,7 +178,7 @@ I giocatori automatici camminano controvento e stanno lontani dai bordi dei burr
   le zampe davanti alzate e salta addosso lungo una corsia corta segnata. Dove atterra lascia una
   **ragnatela** (cerchio bianco di 1,2 m per 6 s): chi ci cammina va a metà velocità. Vita 60, danno 14.
 - **verme sputasabbia** (`sputasabbia`; il tiratore): sotto la sabbia non si colpisce (il cumulo che si
-  muove, come la talpa); esce a 6–9 m da un eroe, segna una corsia davanti a sé (0,6 s) e spara un
+  muove, come la talpa); esce a 6–7 m da un eroe, segna una corsia davanti a sé (0,6 s) e spara un
   getto di sabbia lungo 7 m che fa male e spinge indietro di 3 m; resta fuori 2 secondi e si rituffa.
   Vita 55, danno 16.
 - **diavoletti di polvere** (`diavoletto`, `diavoletti`; lo sciame): piccoli mulinelli che volano sopra
@@ -202,8 +202,8 @@ nell'arena, l'altra in cielo; la vita è una sola (barra "FOBOS E DEIMOS").
 - Quella in cielo fa cadere meteoriti (sassi ad arco con il cerchio rosso) sugli eroi.
 - **Cambio**: dopo due attacchi quella giù vola in cielo e l'altra cade su un cerchio segnato, con
   l'onda d'urto.
-- A 2/3 e a 1/3 della vita: carte, eclissi (il cielo si scurisce, ruggito), il cambio dopo ogni
-  attacco, più meteoriti, più veloci.
+- A 2/3 e a 1/3 della vita: carte, eclissi (il cielo si scurisce, ruggito), più meteoriti, più
+  veloci; dopo 1/3 il cambio dopo ogni attacco.
 
 **Mappe** (3 zone ciascuna, compito nella zona 2, mini-boss alla fine):
 1. *Le Dune Rosse* (`marte1`, stile `dune`): dune e rocce scolpite dal vento, una vecchia sonda.

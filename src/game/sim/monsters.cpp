@@ -177,7 +177,7 @@ void monster_fall(Game& g, int k) {
   }
   add_float_text(g, v3(m.pos.x, 1.4f, m.pos.z), 0xBFEFFF, st.pit_word);
   ev_sound(g, st.pit_sound, m.pos);
-  plat_log("mostro %d (%s) caduto nel %s", k, MONS[m.type].name, st.pit_water ? "cenote" : "crepaccio");
+  plat_log("mostro %d (%s) caduto nel %s", k, MONS[m.type].name, st.pit_name);
   m.hp = 0.0f;
   damage_monster(g, k, 0.0f, m.push_by - 1, v3(0, 0, 0), 0.0f, false);
 }
