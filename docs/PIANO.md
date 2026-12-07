@@ -232,6 +232,12 @@ apre battendo il verme. Mostri, numeri e mappe sono proposte: Andrea le corregge
   Mare della Tranquillità, attorno all'antenna sul promontorio). Da correggere nella vista, con il
   riferimento che cambia solo dove serve.
 - Bilanciamento (1.0): saltando di continuo si prendono meno colpi a terra (anche sulla Terra).
+- Giocatori automatici (`bot.cpp`, solo per le prove): nella fuga da corsie e settori serve un'isteresi
+  sul lato scelto (con un ostacolo a 1,6 m cambiano lato a ogni fotogramma e restano nella corsia); nella
+  ricerca del talismano `heal_t` si azzera appena il talismano passa i 14 m. Cambia gli scenari dei
+  giocatori automatici del riferimento: da fare con un riferimento nuovo.
+- GitHub Actions: `actions/checkout@v4`, `setup-python@v5`, `upload-artifact@v4` usano Node.js 20,
+  deprecato (oggi GitHub li fa girare con Node 24 e lo segnala): passare alle versioni nuove.
 
 ## Diario
 

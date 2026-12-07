@@ -21,7 +21,7 @@ contratto della Luna (`docs/pianeti/luna.md`).
 | suoni | `SND_SPIDER_HISS`, `SND_SPIDER_LEAP`, `SND_WEB`, `SND_SAND_DIG`, `SND_SAND_JET`, `SND_DEVIL_WHIRL`, `SND_ROVER_ENGINE`, `SND_ROVER_CRASH`, `SND_DRILL`, `SND_STORM_COME`, `SND_STORM_GUST`, `SND_MOON_FALL`, `SND_MOON_RISE`, `SND_METEOR`, `SND_MOONS_ROAR` | `audio.h`, blocco di Marte; la caduta in un burrone suona `SND_CREVASSE` (della Luna) |
 | musiche | `MUS_DUNE`, `MUS_CANYON`, `MUS_POLO`, `MUS_OLIMPO` | |
 | mappe | 9–12 della campagna | `marte1.txt` Le Dune Rosse (compito abbatti: i nidi dei ragni), `marte2.txt` Valles Marineris (resisti 60), `marte3.txt` Il Polo Nord (scorta: la sonda), `marte_boss.txt` Il Monte Olimpo (l'arena, nella caldera) |
-| stati e mosse | `marte::SPIDER_*`, `SAND_*`, `DEVIL_SPIN`, `ROVER_*`, `EM_PULL..EM_TWO_CHARGES`, `FORM_*`, `FD_*` | `game/sim/worlds/marte.h` |
+| stati e mosse | `marte::SPIDER_*`, `SAND_*`, `DEVIL_SPIN`, `ROVER_*`, `EM_PULL..EM_DRILL_RING`, `FORM_*`, `FD_*`; i tempi che il disegno condivide con le regole (`DRILL_*`, `RING_*`, `PULL_*`, `devil_stone`) | `game/sim/worlds/marte.h` |
 
 Le funzioni dei mostri, dei mini-boss e delle lune sono dichiarate in `game/sim/worlds/marte.h`
 (regole) e in `game/view/draw_int.h` (aspetto): le fette ne cambiano il corpo, non il nome né gli
@@ -84,17 +84,17 @@ controlla in tutte le lingue). Se M3 o M4 vogliono la caldera nel nome, deve sta
 
 | fetta | cosa | segnaposto di adesso |
 |---|---|---|
-| **M1** mostri e mini-boss | ragno, sputasabbia, diavoletto, rover; diavolo di polvere, ragno gigante, rover corazzato | ragno: a 3 m si impenna con la corsia corta segnata, salta (come la carica dello scorpione), una ragnatela dove atterra; sputasabbia: sotto la sabbia (`under`) va a 7 m dal bersaglio, esce, segna la corsia e spara il getto (`lane_blow`), poi si rituffa; diavoletto: vola come lo scarabeo, più veloce nel vento; rover: corsia lunga e carica, stordito contro un muro. Diavolo di polvere: cerchio di 4 m e risucchio; ragno gigante: gran salto su un cerchio (anche verso chi sta in una nicchia) e tre ragnatele a ventaglio; rover corazzato: due cariche di fila. Forme semplici. Mancano: lo zig-zag del ragno, il trapano del rover (`SND_DRILL` non suona ancora), i sassi del diavolo di polvere, il trapano a giro intero del rover corazzato |
+| **M1** mostri e mini-boss | ragno, sputasabbia, diavoletto, rover; diavolo di polvere, ragno gigante, rover corazzato | fatta (non più segnaposto): ragno a zig-zag (4,2 m/s, mai verso muri, rocce o burroni), a 1–3 m si impenna con la corsia corta segnata (0,5 s) e balza, una ragnatela dove atterra (al più 6 fresche, un balzo alla volta sullo stesso eroe); sputasabbia sotto la sabbia esce a 6–7,2 m, segna la corsia 0,6 s e spara il getto di 7 m (16, spinta 2,9 m, mai in un burrone), resta fuori 2 s, un getto alla volta per eroe; diavoletti in volo attorno all'eroe, più veloci nel vento; rover: carica lunga segnata 0,8 s, stordito contro un muro (+50%), trapano davanti segnato 0,7 s (`SND_DRILL`). Diavolo di polvere: cerchio di 4 m e risucchio 2,5 s con tre sassi che girano; ragno gigante: gran balzo da 5–10 m su un cerchio segnato 1 s e tre ragnatele a ventaglio; rover corazzato: due cariche segnate, trapano a giro intero (2,4 m), contatto a metà danno. Fermi 1,5 s accanto a un eroe che non raggiungono (nicchie), usano la mossa che arriva. Forme finali 498–918 triangoli, i mini-boss fino a 1.250. Non manca niente |
 | **M2** Fobos e Deimos | `marte::moons_*`, righe del boss e dei due colpi | fatto (non più segnaposto): Fobos rotola lungo una corsia segnata e rimbalza una volta sul muro (la corsia dopo il rimbalzo segnata insieme alla prima) o salta su un cerchio di 2,5 m con l'onda; Deimos fa tre scatti di fila, ogni corsia segnata prima del suo scatto, o gira e spara l'anello di schegge lente (`SK_SPLINTER`, ognuna sul suo raggio segnato: si passa tra due raggi o si salta); quella in cielo (a 5 m, più piccola, in un angolo in alto dell'immagine anche sullo schermo della console) lascia cadere meteoriti col cerchio rosso, la metà mentre l'altra attacca; il cambio dopo due attacchi (dopo ognuno nell'ultima fase); a 2/3 e 1/3 carte ed eclissi (le lune allineate, "SI ARRABBIANO!", il cielo e il mondo scuri con `BossLook::gloom`), poi più veloci e più meteoriti. Due lune bitorzolute con la faccia (Fobos piena di crateri, Stickney per bocca; Deimos più liscia), 1.016–1.288 triangoli l'una. Non manca niente |
-| **M3** mappe e stili | `maps/marte*.txt`, stili | griglie copiate da quelle della Luna (pulci→diavoletti, talpe→ragni, sputasassi→sputasabbia, golem→rover), le righe `tempesta: 40 8`; arena senza tane, con la `B` dove Fobos ci sta; quattro tavolozze semplici (rossa, ocra, bianca, basalto), il nido e la sonda semplici, il resto di serie |
+| **M3** mappe e stili | `maps/marte*.txt`, stili | fatta: Le Dune Rosse (la vecchia sonda col paracadute, tre nidi lontani, la piana del diavolo di polvere), Valles Marineris (pareti a strati, terrazze, burroni con i ponti di roccia, resisti con una tempesta intera in mezzo), Il Polo Nord (crepe e guglie di ghiaccio, la sonda su 27 caselle di binari fino alla cupola), Il Monte Olimpo (arena ovale nella caldera, 14 ripari, niente tempeste). In ogni zona, per ognuno degli 8 venti, un riparo entro 7 m. Quattro stili con tutti i ganci (creste di sabbia, cupole della base, coni di scorie, cielo con il sole o con le due lune); geometria fissa 20.826–26.561 triangoli. Non manca niente |
 | **M4** suoni e testi | `engine/sounds/marte.cpp`, `lang/marte.txt` | fatta: i 15 effetti, le quattro musiche da 40 battute, i testi rivisti nelle 7 lingue (atlante 2048×2304, 2276 righe usate) |
 
-Numeri di adesso (righe di `MONS`/`BOSSES`): ragno vita 60, danno 14 (raggio 0,42); sputasabbia 55/16
-(getto lungo fino a 9 m, largo 1,2, spinge a 26 m/s); diavoletto 14/5 (vola); rover 300/28 (raggio
-0,48, come il guerriero). Mini-boss: diavolo di polvere ×50 (700), ragno gigante ×16 (960, largo 1,6 m
-come la talpa gigante), rover corazzato ×5,6 (1680, largo 1,8 m come il golem antico): le mappe di
-Marte sono controllate per loro (`level_parse`). Fobos raggio 1,5 e altezza 3,2 (la riga), Deimos 0,9 e
-2,0 (`marte_lune.cpp`); vita 4200. Tempeste ogni 40 s ±5 per 8 s.
+Numeri di adesso (righe di `MONS`/`BOSSES`): ragno vita 60, danno 14 (raggio 0,42, 4,2 m/s);
+sputasabbia 55/16 (getto lungo 7 m, esce a 6–7,2 m); diavoletto 14/5 (vola); rover 300/28 (raggio 0,48,
+come il guerriero). Mini-boss: diavolo di polvere ×50 (700), ragno gigante ×16 (960, largo 1,6 m come la
+talpa gigante), rover corazzato ×5,6 (1680, largo 1,8 m come il golem antico): le mappe di Marte sono
+controllate per loro (`level_parse`). Fobos raggio 1,5 e altezza 3,2 (la riga), Deimos 0,9 e 2,0
+(`marte_lune.cpp`); vita 4200; la luna in cielo a 5 m. Tempeste ogni 40 s ±5 per 8 s.
 
 ## File di ogni fetta (gli unici che tocca)
 
