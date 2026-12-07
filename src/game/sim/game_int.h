@@ -1064,12 +1064,15 @@ int hot_ground(const Game& g, float x, float z);
 // Distance field on a grid of half-metre cells: the monsters follow it to reach the players
 // going around the obstacles, the bots to go where they want.
 // (0.9) hot: what the lava, the acid and the crust are for this field: ground like the rest (FLOW_HOT_FREE,
-// the monsters of Venus), walls (FLOW_HOT_BLOCK, the walkers of the other planets), ground that costs much more
-// (FLOW_HOT_COST: the bots cross it only where there is no other way; the crust a wall from the announcement of
-// the lava until it has cooled down).
-enum { FLOW_HOT_FREE = 0, FLOW_HOT_BLOCK, FLOW_HOT_COST };
+// the monsters of Venus), walls (FLOW_HOT_BLOCK, the walkers of the other planets), the lava and the acid walls
+// and the crust a wall only from the announcement of the lava until it has cooled down (FLOW_HOT_AVOID: the
+// bots), ground that costs much more (FLOW_HOT_COST: the bots, where there is no way without it; the crust a
+// wall while the lava rises, as above).
+enum { FLOW_HOT_FREE = 0, FLOW_HOT_BLOCK, FLOW_HOT_COST, FLOW_HOT_AVOID };
 void flow_build(Game& g, uint16_t* field, const Vec3* goals, int ngoals, int zone, int hot = FLOW_HOT_FREE);   // zone < 0: the whole map
 bool flow_dir(Game& g, const uint16_t* field, float x, float z, float* dx, float* dz);
+// (0.9) Does the field get to (x, z): from its half-metre cell, or from one next to it if that one is blocked?
+bool flow_reaches(Game& g, const uint16_t* field, float x, float z);
 // (0.9) extra: BODY_HOT for whoever keeps away from the lava, the acid and the crust.
 bool walk_clear(Game& g, Vec3 a, Vec3 b, float r, bool flying, int extra = 0);
 // --- LAN play (game.cpp; see net.h) ---

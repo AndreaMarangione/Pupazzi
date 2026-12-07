@@ -31,6 +31,8 @@ luna_bot2|3000|PUPAZZI_BOT=2 PUPAZZI_GIOCATORI=2 PUPAZZI_MAPPA=5||luna
 luna_boss4|2500|PUPAZZI_BOT=4 PUPAZZI_GIOCATORI=4 PUPAZZI_MAPPA=8||luna
 marte_bot2|3000|PUPAZZI_BOT=2 PUPAZZI_GIOCATORI=2 PUPAZZI_MAPPA=9||marte
 marte_boss4|2500|PUPAZZI_BOT=4 PUPAZZI_GIOCATORI=4 PUPAZZI_MAPPA=12||marte
+venere_bot2|3000|PUPAZZI_BOT=2 PUPAZZI_GIOCATORI=2 PUPAZZI_MAPPA=13||venere
+venere_boss4|2500|PUPAZZI_BOT=4 PUPAZZI_GIOCATORI=4 PUPAZZI_MAPPA=16||venere
 SCN
 }
 # The "intera" ones (0.6) play a whole map: the task of zone 2, the mini-boss, the end of the map
@@ -38,7 +40,9 @@ SCN
 # The "luna" ones (0.7): the first map of the Moon and the worm's arena (maps 5 and 8), from a save
 # where the gladiator has been beaten and the Moon is open. The "marte" ones (0.8): the first map of
 # Mars (a sand storm comes within the 3000 frames) and the arena of Phobos and Deimos (maps 9 and 12),
-# from a save where the Earth and the Moon are done and Mars is open.
+# from a save where the Earth and the Moon are done and Mars is open. The "venere" ones (0.9): the first map
+# of Venus (the lava rises within the 3000 frames, and the bots walk by the lava) and the dragon's arena
+# (maps 13 and 16), from a save where the Earth, the Moon and Mars are done and Venus is open.
 
 # Saves a scenario starts from: salva_NAME DIR writes them before the run.
 salva_livelli() {   # Astro level 4, Mochi 6, Marzio 3, Zolfo 10: level cards and multipliers in play
@@ -54,6 +58,11 @@ salva_luna() {      # the Earth done (its boss beaten), the Moon open with all i
 salva_marte() {     # (0.8) the Earth and the Moon done (their bosses beaten), Mars open with all its maps
   printf '# Pupazzi: impostazioni.\nversione=1\nsalvataggi=1\n' > "$1/pupazzi.sav"
   printf '# Pupazzi: partita.\nversione=1\nnome=MARTE\nmappe.terra=4\nmappe.luna=4\nmappe.marte=4\ngiro.terra=1\n' > "$1/partita1.sav"
+}
+
+salva_venere() {    # (0.9) the Earth, the Moon and Mars done (their bosses beaten), Venus open with all its maps
+  printf '# Pupazzi: impostazioni.\nversione=1\nsalvataggi=1\n' > "$1/pupazzi.sav"
+  printf '# Pupazzi: partita.\nversione=1\nnome=VENERE\nmappe.terra=4\nmappe.luna=4\nmappe.marte=4\nmappe.venere=4\ngiro.terra=1\n' > "$1/partita1.sav"
 }
 
 # gira DIR "RUNNER" CORE FRAMES "ENV" "IN" [host options...]: one run with a clean environment (with

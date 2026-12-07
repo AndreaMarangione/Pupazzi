@@ -11,14 +11,14 @@ boss: drago
           ######....######
         ###m............m###
       ###..................###
-     ##........o...........b.##
+     ##.......o............b.##
     ##..........Xlll..........##
    ##.......llllLLLLllll.......##
   ##.....##llLLLLLLLLLLll##.....##
  ##......##LLLLLLLLLLLLLL##......##
  #m......llL..LLLBLLLLLLLll......m#
  #.......lLL..LLLLLLLL..LLl.......#
- #.......blL..LLLLLLLL..Ll+.......#
+ #......bllL..LLLLLLLL..Lll+......#
 ##.......llLLLLLLLLLLLLLLll.......##
 #...x.....lllLLLLLLLLLLlll.....o...#
 #...........llllLLLLllll...........#

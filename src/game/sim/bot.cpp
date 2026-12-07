@@ -498,8 +498,9 @@ void bot_one(Game& g, int i, Pad& pad) {
       have_goal = dist2d(goal, p.pos) > 2.5f;
     }
 
-    // (0.9) Venus: the way avoids the lava, the acid and the crust (they cost much more in the field: it crosses them
-    // only where there is no other way; the crust is a wall while the lava rises); not for Zolfo.
+    // (0.9) Venus: the way goes round the lava, the acid and the crust while the lava rises (walls in the field); only
+    // where there is no way round them (an island, a goal past a lake) it crosses them, where it costs least (much
+    // more than the ground); not for Zolfo.
     const int avoid = hot_avoid(g, p);
     bool by_field = false;
     if (have_goal && avoid) cool_goal(g, &goal);      // never a goal on the lava, the acid or the crust that burns
@@ -509,7 +510,8 @@ void bot_one(Game& g, int i, Pad& pad) {
         mz = goal.z - p.pos.z;
       } else {
         if (!b.field_ok || --b.field_t <= 0 || dist2d(goal, b.goal) > 1.5f || (avoid && b.flood_seen != g.flood)) {
-          flow_build(g, b.field, &goal, 1, -1, avoid ? FLOW_HOT_COST : FLOW_HOT_FREE);
+          flow_build(g, b.field, &goal, 1, -1, avoid ? FLOW_HOT_AVOID : FLOW_HOT_FREE);
+          if (avoid && !flow_reaches(g, b.field, p.pos.x, p.pos.z)) flow_build(g, b.field, &goal, 1, -1, FLOW_HOT_COST);
           b.field_ok = true;
           b.field_t = 30;
           b.goal = goal;

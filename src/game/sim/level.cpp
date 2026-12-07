@@ -890,6 +890,16 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
     fail(err, errlen, "c'è una casella B ma manca la riga \"boss: gladiatore\"");
     return false;
   }
+  // (0.9) B in the middle of a lake (lava on its four sides) is lava itself: the dragon starts under it, and no
+  // patch of ground is left in the lake where it was.
+  if (nboss == 1) {
+    int bx, bz;
+    if (level_cell(L, L->boss_pos.x, L->boss_pos.z, &bx, &bz) && bx > 0 && bz > 0 && bx < W - 1 && bz < H - 1 &&
+        L->cell[bz - 1][bx] == C_LAVA && L->cell[bz + 1][bx] == C_LAVA && L->cell[bz][bx - 1] == C_LAVA && L->cell[bz][bx + 1] == C_LAVA) {
+      L->cell[bz][bx] = C_LAVA;
+      L->hot_cells++;
+    }
+  }
 
   // --- zones and gates ---
   static int16_t queue[LV_MAX_W * LV_MAX_H][2];

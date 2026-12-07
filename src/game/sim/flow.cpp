@@ -2,7 +2,7 @@
 // The monsters go down the field to reach the players going around the obstacles; the cells
 // that touch an obstacle cost a little more, so the paths stay away from the corners. (0.9) On the
 // lava, the acid and the crust of Venus a field can go as on the ground, around them as around a wall, or
-// over them at a much higher price (the bots: only where there is no other way; FLOW_HOT_*).
+// over them at a much higher price (the bots, only where there is no way around them; FLOW_HOT_*).
 #include "game/sim/game_int.h"
 #include <string.h>
 
@@ -25,7 +25,8 @@ int cell_of(Game& g, float x, float z) {
 }
 
 // Blocked cells: 1 blocked, 2 free but next to an obstacle, 0 free; (0.9) 3 lava, acid or crust that costs
-// HOT_COST more (FLOW_HOT_COST; from the announcement of the lava until it has cooled down the crust is blocked).
+// HOT_COST more (FLOW_HOT_COST). For the bots (FLOW_HOT_COST, FLOW_HOT_AVOID) the crust is blocked from the
+// announcement of the lava until it has cooled down; for FLOW_HOT_AVOID the lava and the acid always.
 void build_blocks(Game& g, int hot) {
   g.session.flow_w = g.L.W * 2;
   g.session.flow_h = g.L.H * 2;
@@ -33,14 +34,15 @@ void build_blocks(Game& g, int hot) {
   const int body = BODY_WALK | BODY_PIT | (hot_map && hot == FLOW_HOT_BLOCK ? BODY_HOT : 0);
   for (int z = 0; z < g.session.flow_h; ++z)
     for (int x = 0; x < g.session.flow_w; ++x) g.session.flow_blk[z * g.session.flow_w + x] = level_blocks(&g.L, x / 2, z / 2, 0.0f, PL_STEP, body) ? 1 : 0;   // the cenote too
-  if (hot_map && hot == FLOW_HOT_COST) {
+  if (hot_map && (hot == FLOW_HOT_COST || hot == FLOW_HOT_AVOID)) {
     const bool crust_wall = g.flood != FLOOD_NONE;
     for (int z = 0; z < g.session.flow_h; ++z)
       for (int x = 0; x < g.session.flow_w; ++x) {
         uint8_t& b = g.session.flow_blk[z * g.session.flow_w + x];
         const int c = g.L.cell[z / 2][x / 2];
         if (b || !cell_hot(c)) continue;
-        b = c == C_CRUST && crust_wall ? 1 : 3;
+        if (c == C_CRUST) b = crust_wall ? 1 : (hot == FLOW_HOT_COST ? 3 : 0);
+        else b = hot == FLOW_HOT_COST ? 3 : 1;
       }
   }
   for (int z = 0; z < g.session.flow_h; ++z)
@@ -156,6 +158,17 @@ bool flow_dir(Game& g, const uint16_t* field, float x, float z, float* dx, float
   *dx = ex / l;
   *dz = ez / l;
   return true;
+}
+
+bool flow_reaches(Game& g, const uint16_t* field, float x, float z) {
+  const int c = cell_of(g, x, z);
+  if (c < 0) return false;
+  if (field[c] < FLOW_BLOCK) return true;
+  const int cx = c % g.session.flow_w, cz = c / g.session.flow_w;
+  for (int nz = cz - 1; nz <= cz + 1; ++nz)
+    for (int nx = cx - 1; nx <= cx + 1; ++nx)
+      if (nx >= 0 && nz >= 0 && nx < g.session.flow_w && nz < g.session.flow_h && field[nz * g.session.flow_w + nx] < FLOW_BLOCK) return true;
+  return false;
 }
 
 bool walk_clear(Game& g, Vec3 a, Vec3 b, float r, bool flying, int extra) {

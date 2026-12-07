@@ -23,6 +23,11 @@
 //      open plain of the dust devil, the canyon cut by ravines that only the rock bridges cross, the free side
 //      of the probe's rails and the dome of the base, the arena with room for Phobos and no dead end), the
 //      triangles of the static geometry.
+//   7) (0.9) the maps of Venus (the contract: the slice V3 redoes them, these checks stay): every zone walkable
+//      at ground level without stepping on lava, acid or crust (the islands in the lava a jump away), the
+//      chasms with a cool way round them, the giants with room to spare, the lava that rises as the "piena:"
+//      line or the style says, the tasks and the mini-bosses of the contract, the arena (the dragon in a lake
+//      of lava with room for it, the islands, no dead end on the way round the lake), the triangles.
 // Random numbers from a hash function of the test: never the game's generator.
 //   make build/native/test_maps && ./build/native/test_maps [FRAMES_PER_ZONE [SEED]]
 #include "game/sim/game_int.h"
@@ -217,23 +222,28 @@ TEST_CASE("1) mappe di serie e mappe sbagliate") {
     EXPECT(ok, buf);
   }
   // (0.7 review) A word that is not known: the message lists those of the planet of the map, even when
-  // its "mondo:" line comes after; a planet with none of its own yet (0.8: Venere; its maps take those of
-  // the Earth) lists those of every planet, never an empty list.
+  // its "mondo:" line comes after; a planet with none of its own yet (0.8: Venere; 0.9: Mercurio; its maps
+  // take those of the Earth) lists those of every planet, never an empty list. (0.9) The boss's words are
+  // those of every planet ("drago" is good on Mars too): the unknown one is "serpente".
   {
     struct Words { const char* header; const char* want; const char* not_want; };
     static const Words CASES[] = {
-      { "mondo: venere\nstile: deserto\n", "tranquillita", "()" },
-      { "mondo: venere\nzona 1: draghi 2\n", "golem", "()" },
-      { "mondo: venere\nminiboss: drago\n", "talpa", "()" },
-      { "mondo: venere\nboss: drago\n", "verme", "()" },
+      { "mondo: mercurio\nstile: deserto\n", "tranquillita", "()" },
+      { "mondo: mercurio\nzona 1: draghi 2\n", "golem", "()" },
+      { "mondo: mercurio\nminiboss: drago\n", "talpa", "()" },
+      { "mondo: mercurio\nboss: serpente\n", "verme", "()" },
+      { "mondo: venere\nstile: deserto\n", "cupole", "dune" },
+      { "zona 1: draghi 2\nmondo: venere\n", "salamandra", "ragno" },
+      { "mondo: venere\nminiboss: drago\n", "tartaruga", "diavoletto" },
+      { "mondo: venere\nboss: serpente\n", "drago", "fobos_deimos" },
       { "mondo: marte\nstile: deserto\n", "dune", "piramidi" },
       { "zona 1: draghi 2\nmondo: marte\n", "sputasabbia", "sputasassi" },
       { "mondo: marte\nminiboss: drago\n", "diavoletto", "pulce" },
-      { "mondo: marte\nboss: drago\n", "fobos_deimos", "verme" },
+      { "mondo: marte\nboss: serpente\n", "fobos_deimos", "verme" },
       { "stile: tranquilita\nmondo: luna\n", "tranquillita", "piramidi" },
       { "zona 1: draghi 2\nmondo: luna\n", "sputasassi", "scorpione" },
       { "miniboss: drago\nmondo: luna\n", "golem", "guerriero" },
-      { "boss: drago\nmondo: luna\n", "verme", "gladiatore" },
+      { "boss: serpente\nmondo: luna\n", "verme", "gladiatore" },
       { "stile: deserto\nmondo: terra\n", "piramidi", "tranquillita" },
       { "stile: deserto\n", "colosseo", "tana" },
     };
@@ -699,12 +709,13 @@ static bool ground_free(const Level* L, int cx, int cz) {
 
 // Walking distances (cells, 4 neighbours) at ground level inside zone z from (sx, sz); -1 where it
 // does not get.
+// (0.9) cool: never on lava, acid or crust (the walk of Venus without getting burnt).
 static int g_walk[LV_MAX_H][LV_MAX_W];
-static void walk_from(const Level* L, int z, int sx, int sz) {
+static void walk_from(const Level* L, int z, int sx, int sz, bool cool = false) {
   static int16_t q[LV_MAX_W * LV_MAX_H][2];
   for (int y = 0; y < L->H; ++y)
     for (int x = 0; x < L->W; ++x) g_walk[y][x] = -1;
-  if (!ground_free(L, sx, sz)) return;
+  if (!ground_free(L, sx, sz) || (cool && cell_hot(L->cell[sz][sx]))) return;
   int qn = 0, qh = 0;
   g_walk[sz][sx] = 0;
   q[qn][0] = (int16_t)sx;
@@ -716,7 +727,7 @@ static void walk_from(const Level* L, int z, int sx, int sz) {
     static const int D[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
     for (int d = 0; d < 4; ++d) {
       const int nx = x + D[d][0], ny = y + D[d][1];
-      if (!ground_free(L, nx, ny) || L->zone[ny][nx] != z || g_walk[ny][nx] >= 0) continue;
+      if (!ground_free(L, nx, ny) || L->zone[ny][nx] != z || g_walk[ny][nx] >= 0 || (cool && cell_hot(L->cell[ny][nx]))) continue;
       g_walk[ny][nx] = g_walk[y][x] + 1;
       q[qn][0] = (int16_t)nx;
       q[qn][1] = (int16_t)ny;
@@ -1411,6 +1422,304 @@ TEST_CASE("6) le mappe di Marte: a piedi, burroni, giganti, compiti, tempeste e 
     EXPECT(tris >= 18000 && tris <= 27000 && far_tris <= 20000 && mesh_overflow_count() == 0, buf);
   }
   EXPECT(mars == 4, "quattro mappe di Marte");
+}
+
+// --- 7) the maps of Venus ------------------------------------------------------------------------------
+
+// Free ground (ground_free) that does not burn: no lava, no acid, no crust (which burns while the lava rises).
+static bool cool_ground(const Level* L, int cx, int cz) { return ground_free(L, cx, cz) && !cell_hot(L->cell[cz][cx]); }
+
+// The numbers of the "piena:" line of a map's text, as written (every, length; "no": 0 0); false if the map
+// has none.
+static bool flood_line(const char* text, int* every, int* len) {
+  const char* p = strstr(text, "\npiena:");
+  if (!p) return false;
+  p += 7;
+  while (*p == ' ') p++;
+  if (!strncmp(p, "no", 2)) {
+    *every = *len = 0;
+    return true;
+  }
+  return sscanf(p, "%d %d", every, len) == 2;
+}
+
+// From (cx, cz), along a row or a column: 1 to 3 cells of lava, acid or crust, then the ground reached on foot
+// (g_walk)? A jump.
+static bool jump_to_walked(const Level* L, int cx, int cz) {
+  static const int D[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+  for (int d = 0; d < 4; ++d)
+    for (int s = 1; s <= 4; ++s) {
+      const int x = cx + D[d][0] * s, z = cz + D[d][1] * s;
+      if (x < 0 || z < 0 || x >= L->W || z >= L->H) break;
+      if (g_walk[z][x] >= 0) {
+        if (s > 1) return true;
+        break;
+      }
+      if (!cell_hot(L->cell[z][x])) break;
+    }
+  return false;
+}
+
+// The cool ground of zone z that the walk without getting burnt (g_walk) does not reach, in groups that touch
+// by a side: how many groups are islands a jump away (a cell of theirs with jump_to_walked); the cells of the
+// others in *cut (the first one in *fx, *fz).
+static int islands_of(const Level* L, int z, int* cut, int* fx, int* fz) {
+  static uint8_t seen[LV_MAX_H][LV_MAX_W];
+  static int16_t q[LV_MAX_W * LV_MAX_H][2];
+  memset(seen, 0, sizeof(seen));
+  int n = 0;
+  *cut = 0;
+  for (int cz = 0; cz < L->H; ++cz)
+    for (int cx = 0; cx < L->W; ++cx) {
+      if (L->zone[cz][cx] != z || seen[cz][cx] || g_walk[cz][cx] >= 0 || !cool_ground(L, cx, cz)) continue;
+      int qn = 0, qh = 0;
+      bool jump = false;
+      seen[cz][cx] = 1;
+      q[qn][0] = (int16_t)cx;
+      q[qn][1] = (int16_t)cz;
+      qn++;
+      while (qh < qn) {
+        const int x = q[qh][0], y = q[qh][1];
+        qh++;
+        jump |= jump_to_walked(L, x, y);
+        static const int D[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+        for (int d = 0; d < 4; ++d) {
+          const int nx = x + D[d][0], ny = y + D[d][1];
+          if (nx < 0 || ny < 0 || nx >= L->W || ny >= L->H || L->zone[ny][nx] != z || seen[ny][nx] || g_walk[ny][nx] >= 0 ||
+              !cool_ground(L, nx, ny))
+            continue;
+          seen[ny][nx] = 1;
+          q[qn][0] = (int16_t)nx;
+          q[qn][1] = (int16_t)ny;
+          qn++;
+        }
+      }
+      if (jump) {
+        n++;
+      } else {
+        if (!*cut) {
+          *fx = cx;
+          *fz = cz;
+        }
+        *cut += qn;
+      }
+    }
+  return n;
+}
+
+TEST_CASE("7) le mappe di Venere: a piedi senza scottarsi, isole, voragini, giganti, compiti, la lava che sale, l'arena, triangoli") {
+  char buf[700];
+  int venus = 0;
+  for (int i = 0; i < MAP_TEXT_COUNT; ++i) {
+    char err[200];
+    Level& L = g_lv;
+    if (!level_parse(&L, MAP_TEXTS[i].text, err, sizeof(err)) || L.world != WORLD_VENERE) continue;
+    venus++;
+    const char* id = MAP_TEXTS[i].id;
+    const bool arena = L.boss != BOSS_NONE;
+    // The four maps of the contract, in order, each in its style.
+    static const char* const ID[4] = { "venere1", "venere2", "venere3", "venere_boss" };
+    static const char* const NAME[4] = { "Le Cupole", "Baltis Vallis", "Maxwell Montes", "Maat Mons" };
+    static const int STYLE[4] = { STYLE_CUPOLE, STYLE_VALLIS, STYLE_MAXWELL, STYLE_MAAT };
+    const int k = venus - 1;
+    snprintf(buf, sizeof(buf), "Venere, mappa %d: %s \"%.39s\" (stile %d)", venus, id, L.name, L.style);
+    EXPECT(k < 4 && !strcmp(id, ID[k]) && !strcmp(L.name, NAME[k]) && L.style == STYLE[k] && arena == (k == 3), buf);
+    // Dry and hot: no water (the pits are chasms of ash), no dens, no sand storms; lava with its crust on every
+    // map, acid on the three of the journey. The lava rises as the "piena:" line says or, without one, as the
+    // style says: on the three maps (one every 20-120 s), never on its own in the arena (only when the dragon
+    // makes it rise).
+    int water = 0, lava = 0, acid = 0, crust = 0, every = -1, len = -1;
+    for (int cz = 0; cz < L.H; ++cz)
+      for (int cx = 0; cx < L.W; ++cx) {
+        const int c = L.cell[cz][cx];
+        water += c == C_WATER;
+        lava += c == C_LAVA;
+        acid += c == C_ACID;
+        crust += c == C_CRUST;
+      }
+    const bool line = flood_line(MAP_TEXTS[i].text, &every, &len);
+    const MapStyleDef& st = map_style(L.style);
+    snprintf(buf, sizeof(buf), "%s: niente acqua (%d caselle) ne' tane (%d) ne' tempeste (%d); lava %d, acido %d, crosta %d (in tutto %d); "
+             "riga \"piena:\" %s (%d %d), stile %d %d: la lava sale ogni %d s per %d", id, water, L.ndens, L.storm_every, lava, acid, crust,
+             L.hot_cells, line ? "si'" : "no", every, len, st.flood_every, st.flood_len, L.flood_every, L.flood_len);
+    EXPECT(water == 0 && L.ndens == 0 && L.storm_every == 0 && !st.pit_water && lava > 0 && crust > 0 && (arena || acid > 0) &&
+               L.hot_cells == lava + acid + crust &&
+               (line ? L.flood_every == every && L.flood_len == len : L.flood_every == st.flood_every && L.flood_len == st.flood_len) &&
+               (arena ? L.flood_every == 0 : L.flood_every >= 20 && L.flood_every <= 120 && L.flood_len >= 3),
+           buf);
+    // Every zone on foot without getting burnt: the free ground off the lava, the acid and the crust (the crust
+    // burns while the lava rises) all in one piece reached from where the players come in, but for the islands
+    // in the lava a jump away; the exit gate, the spawn points (at least five, on both halves of the zone, away
+    // from the entrance), the items, the capsule, the targets of the task and the whole track of the balloon,
+    // with a cool side all along it, reached that way too. No corridors (at least 78% of the zone is free
+    // ground), and what burns at most a third of it.
+    for (int z = 0; z < L.nzones; ++z) {
+      const ZoneDef& zd = L.zones[z];
+      int sx, sz;
+      level_cell(&L, zd.start[0].x, zd.start[0].z, &sx, &sz);
+      walk_from(&L, z, sx, sz, true);
+      int cool = 0, hot = 0, cells = 0;
+      for (int cz = 0; cz < L.H; ++cz)
+        for (int cx = 0; cx < L.W; ++cx) {
+          if (L.zone[cz][cx] != z) continue;
+          cells++;
+          if (!ground_free(&L, cx, cz)) continue;
+          if (cell_hot(L.cell[cz][cx])) hot++;
+          else cool++;
+        }
+      int cut = 0, fx = -1, fz = -1;
+      const int isl = islands_of(&L, z, &cut, &fx, &fz);
+      bool gate = zd.exit_gate < 0;
+      if (zd.exit_gate >= 0) {
+        const Gate& gt = L.gates[zd.exit_gate];
+        for (int y = gt.z0; y <= gt.z1; ++y)
+          for (int x = gt.x0; x <= gt.x1; ++x) gate |= near_walked(&L, x, y);
+      }
+      int spawn_ok = 0, west = 0, east = 0, near_start = 0;
+      const float mid = 0.5f * (zd.wx0 + zd.wx1);
+      for (int s = 0; s < zd.nspawn; ++s) {
+        const int x = zd.spawn[s][0], y = zd.spawn[s][1];
+        spawn_ok += g_walk[y][x] >= 0;
+        const Vec3 c = cell_center(&L, x, y);
+        (c.x < mid ? west : east)++;
+        for (int p = 0; p < 4; ++p) near_start += dist2d(c, zd.start[p]) < 6.0f;
+      }
+      int items_ok = 0, items = 0;
+      for (int it = 0; it < L.nitems; ++it) {
+        const MapItem& mi = L.items[it];
+        if (mi.zone != z) continue;
+        items++;
+        items_ok += g_walk[mi.cz][mi.cx] >= 0 || near_walked(&L, mi.cx, mi.cz) ||
+                    (L.cell[mi.cz][mi.cx] == C_PLATFORM && plat_reached(&L, mi.cx, mi.cz));
+      }
+      bool capsule = true;
+      if (L.capsule_dyn >= 0 && L.dyn[L.capsule_dyn].zone == z) capsule = near_walked(&L, L.dyn[L.capsule_dyn].cx, L.dyn[L.capsule_dyn].cz);
+      int targets_ok = 0, track_ok = 0;
+      for (int t = 0; t < zd.ntargets; ++t) targets_ok += near_walked(&L, L.dyn[zd.target[t]].cx, L.dyn[zd.target[t]].cz);
+      for (int t = 0; t < zd.ntrack; ++t) {
+        const int x = zd.track[t][0], y = zd.track[t][1];
+        const int t1 = t + 1 < zd.ntrack ? t + 1 : (t > 0 ? t - 1 : t);
+        const int dx = zd.track[t1][0] - x, dy = zd.track[t1][1] - y;
+        track_ok += (g_walk[y][x] >= 0 || near_walked(&L, x, y)) && (cool_ground(&L, x - dy, y + dx) || cool_ground(&L, x + dy, y - dx));
+      }
+      snprintf(buf, sizeof(buf), "%s, zona %d: %d caselle a terra che non bruciano tutte raggiunte a piedi senza scottarsi (staccate %d, la "
+               "prima %d,%d; isole a un salto %d), %d che bruciano, su %d; cancello d'uscita %s, %d punti m raggiunti su %d (ovest %d, est %d, "
+               "vicini all'entrata %d), oggetti %d su %d, capsula %s, bersagli %d su %d, tracciato %d caselle su %d",
+               id, z + 1, cool, cut, fx, fz, isl, hot, cells, gate ? "si" : "NO", spawn_ok, zd.nspawn, west, east, near_start, items_ok, items,
+               capsule ? "si" : "NO", targets_ok, zd.ntargets, track_ok, zd.ntrack);
+      EXPECT(cut == 0 && gate && spawn_ok == zd.nspawn && zd.nspawn >= 5 && west > 0 && east > 0 && near_start == 0 && items_ok == items &&
+                 capsule && targets_ok == zd.ntargets && track_ok == zd.ntrack && (arena || zd.nwaves >= 2) &&
+                 (float)(cool + hot) >= 0.78f * (float)cells && hot * 3 <= cool + hot,
+             buf);
+    }
+    // Chasms: walking round each one on the cool ground never leaves its zone.
+    const int ng = groups_of(&L, C_PIT);
+    int round_ok = 0;
+    for (int gi = 0; gi < ng; ++gi) {
+      int rim[256][2], nr = 0, zone = -1;
+      for (int cz = 0; cz < L.H; ++cz)
+        for (int cx = 0; cx < L.W; ++cx) {
+          if (g_grp[cz][cx] != gi) continue;
+          zone = L.zone[cz][cx];
+          static const int D[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+          for (int d = 0; d < 4; ++d) {
+            const int x = cx + D[d][0], y = cz + D[d][1];
+            if (!cool_ground(&L, x, y) || nr >= 256) continue;
+            bool dup = false;
+            for (int r = 0; r < nr; ++r) dup |= rim[r][0] == x && rim[r][1] == y;
+            if (!dup) {
+              rim[nr][0] = x;
+              rim[nr][1] = y;
+              nr++;
+            }
+          }
+        }
+      if (nr == 0) continue;
+      walk_from(&L, zone, rim[0][0], rim[0][1], true);
+      bool all = true;
+      for (int r = 0; r < nr; ++r) all &= g_walk[rim[r][1]][rim[r][0]] >= 0;
+      round_ok += all;
+    }
+    snprintf(buf, sizeof(buf), "%s: %d voragini, %d si girano a piedi senza scottarsi", id, ng, round_ok);
+    EXPECT(round_ok == ng, buf);
+    // The giant of the last zone: the loader's check redone with 5 cm more of radius (room to spare).
+    if (L.miniboss >= 0 && !MONS[L.miniboss].flying) {
+      static uint8_t fit[LV_MAX_W * 2 * LV_MAX_H * 2];
+      static uint16_t queue[LV_MAX_W * 2 * LV_MAX_H * 2];
+      const int zone = L.nzones - 1;
+      const float r = level_miniboss_r(L.miniboss) + 0.05f;
+      level_fit_grid(&L, zone, r, FIT_EDGE, fit);
+      level_fit_part(&L, fit, -1, queue);
+      int bad = 0, cells = 0;
+      for (int cz = 0; cz < L.H; ++cz)
+        for (int cx = 0; cx < L.W; ++cx) {
+          if (L.zone[cz][cx] != zone || level_blocks(&L, cx, cz, 0.0f, LV_WALK_STEP, BODY_WALK | BODY_PIT)) continue;
+          cells++;
+          const Vec3 c = cell_center(&L, cx, cz);
+          bad += !level_fit_near(&L, fit, FIT_EDGE, c.x, c.z, MINIBOSS_REACH);
+        }
+      snprintf(buf, sizeof(buf), "%s: il mini-boss largo %.2f m (5 cm di raggio in piu') arriva vicino a %d caselle su %d dell'ultima zona",
+               id, (double)(2.0f * r), cells - bad, cells);
+      EXPECT(bad == 0 && cells > 400, buf);
+    }
+    // The tasks and the mini-bosses of the contract: the chimneys on Le Cupole, 60 seconds in Baltis Vallis, the
+    // balloon on Maxwell Montes; the fire salamander, the acid flower, the mountain turtle.
+    if (!arena) {
+      static const int TASK[3] = { TASK_ABBATTI, TASK_RESISTI, TASK_SCORTA };
+      static const int MINI[3] = { MO_SALAMANDRA, MO_SPUTACIDO, MO_TARTARUGA };
+      snprintf(buf, sizeof(buf), "%s: compito della zona 2 %d (%d s), bersagli %d, tracciato %d, mini-boss %s", id, L.zones[1].task,
+               L.zones[1].task_secs, L.zones[1].ntargets, L.zones[1].ntrack, L.miniboss >= 0 ? MONS[L.miniboss].word : "nessuno");
+      EXPECT(k < 3 && L.nzones >= 3 && L.zones[1].task == TASK[k] && L.miniboss == MINI[k] && (k != 1 || L.zones[1].task_secs == 60), buf);
+    }
+    if (arena) {
+      // The dragon starts under the lava where B is, in a lake of at least 60 cells of lava, with room around it
+      // (30 cm more); at least two islands, a jump from the shore; on the way round the lake no cell of cool
+      // ground with fewer than two cool sides (no dead end).
+      const float r = BOSSES[BOSS_DRAGO].r;
+      int bx = 0, bz = 0;
+      level_cell(&L, L.boss_pos.x, L.boss_pos.z, &bx, &bz);
+      const bool room = level_fits(&L, 0, L.boss_pos.x, L.boss_pos.z, r + 0.3f);
+      groups_of(&L, C_LAVA);
+      const int lake = g_grp[bz][bx];
+      int lake_cells = 0, cornered = 0, kx = -1, kz = -1;
+      for (int cz = 0; cz < L.H; ++cz)
+        for (int cx = 0; cx < L.W; ++cx) {
+          lake_cells += lake >= 0 && g_grp[cz][cx] == lake;
+          if (L.zone[cz][cx] != 0 || !cool_ground(&L, cx, cz)) continue;
+          const int sides =
+              cool_ground(&L, cx + 1, cz) + cool_ground(&L, cx - 1, cz) + cool_ground(&L, cx, cz + 1) + cool_ground(&L, cx, cz - 1);
+          if (sides < 2) {
+            if (!cornered) {
+              kx = cx;
+              kz = cz;
+            }
+            cornered++;
+          }
+        }
+      int sx, sz, cut = 0, fx = -1, fz = -1;
+      level_cell(&L, L.zones[0].start[0].x, L.zones[0].start[0].z, &sx, &sz);
+      walk_from(&L, 0, sx, sz, true);
+      const int isl = islands_of(&L, 0, &cut, &fx, &fz);
+      snprintf(buf, sizeof(buf), "%s: il drago (raggio %.1f) parte sotto la lava dove e' B (%s), con 30 cm in piu' %s, in un lago di %d caselle; "
+               "isole a un salto %d (staccate %d); vicoli ciechi %d (il primo %d,%d)", id, (double)r, L.cell[bz][bx] == C_LAVA ? "si'" : "NO",
+               room ? "si'" : "NO", lake_cells, isl, cut, cornered, kx, kz);
+      EXPECT(L.boss == BOSS_DRAGO && L.cell[bz][bx] == C_LAVA && room && lake_cells >= 60 && isl >= 2 && cut == 0 && cornered == 0, buf);
+    }
+    // Static geometry of the map in its style: within the budget (docs/LAVORARE.md). The placeholders of the
+    // contract stay below it (12-19 thousand, with few things drawn in the styles): from 10,000; the slice V3
+    // brings the maps to 18,000-27,000 like those of the other planets.
+    LevelMeshes* lm = (LevelMeshes*)calloc(1, sizeof(LevelMeshes));
+    level_build_mesh(L, lm);
+    long tris = 0, far_tris = 0;
+    for (int c = 0; c < lm->nchunks; ++c) tris += lm->chunk[c].nt;
+    for (int c = 0; c < lm->nscenery; ++c) far_tris += lm->scenery[c].nt;
+    level_meshes_free(lm);
+    free(lm);
+    snprintf(buf, sizeof(buf), "%s: geometria fissa %ld triangoli (tra 10.000 e 27.000), paesaggio lontano %ld, vertici persi %d", id,
+             tris, far_tris, mesh_overflow_count());
+    EXPECT(tris >= 10000 && tris <= 27000 && far_tris <= 20000 && mesh_overflow_count() == 0, buf);
+  }
+  EXPECT(venus == 4, "quattro mappe di Venere");
 }
 
 // --- hand-made test maps (PUPAZZI_MAPS directory: they replace terra1) -----------------------------
