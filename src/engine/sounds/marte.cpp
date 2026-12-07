@@ -136,8 +136,8 @@ static void define_sounds(SDef* S) {
   // rang like a bell; the rumble of its shock wave rolling away
   defsnd(S[SND_MOON_FALL], "luna_cade", -8.0f, PR_TOP, 1, 0.02f, 0.2f);
   S[SND_MOON_FALL].duck = 0.85f;
-  lay(W_SINE).env(0.002f, 0.04f, 0.6f, 2).hz(100.0f, 34.0f, 0.35f, P_OUT).gain(0.9f);
-  lay(W_SINE).env(0.002f, 0.02f, 0.26f, 2).hz(290.0f, 130.0f, 0.14f, P_OUT).gain(0.7f);
+  lay(W_SINE).env(0.002f, 0.04f, 0.6f, 2).hz(100.0f, 34.0f, 0.35f, P_OUT).gain(0.75f);
+  lay(W_SINE).env(0.002f, 0.02f, 0.26f, 2).hz(300.0f, 160.0f, 0.14f, P_OUT).gain(0.85f);
   lay(W_NOISE).env(0.002f, 0.05f, 0.5f, 2).lp(3200.0f, 320.0f, 0.8f, 0.45f).ccurve(P_OUT).gain(1.4f);
   lay(W_CRACK).hz(300.0f, 70.0f).env(0.005f, 0.08f, 0.45f, 2).bp(1300.0f, 700.0f, 1.0f).gain(1.7f);
   lay(W_CRACK).at(0.16f).hz(55.0f, 14.0f).env(0.02f, 0.3f, 0.5f, 2).bp(1700.0f, 1200.0f, 1.3f).gain(1.1f);
@@ -160,7 +160,8 @@ static void define_sounds(SDef* S) {
   defsnd(S[SND_METEOR], "meteorite", -12.0f, PR_HIGH, 3, 0.06f, 0.08f);
   lay(W_SINE).env(0.02f, 0.0f, 0.07f, 2).hz(2300.0f, 900.0f, 0.09f, P_IN).gain(0.22f);
   lay(W_NOISE).env(0.03f, 0.0f, 0.06f, 2).bp(3000.0f, 1600.0f, 2.0f, 0.09f).gain(0.4f);
-  lay(W_SINE).at(0.08f).env(0.002f, 0.015f, 0.22f, 2).hz(210.0f, 55.0f, 0.14f, P_OUT).gain(0.8f);
+  lay(W_SINE).at(0.08f).env(0.002f, 0.015f, 0.22f, 2).hz(210.0f, 55.0f, 0.14f, P_OUT).gain(0.5f);
+  lay(W_SINE).at(0.08f).env(0.002f, 0.005f, 0.12f, 2).hz(420.0f, 230.0f, 0.07f, P_OUT).gain(0.7f);
   lay(W_NOISE).at(0.08f).env(0.002f, 0.02f, 0.25f, 2).lp(3500.0f, 380.0f, 0.8f, 0.24f).gain(1.2f);
   lay(W_CRACK).at(0.08f).hz(420.0f, 110.0f).env(0.003f, 0.04f, 0.24f, 2).bp(1700.0f, 1100.0f, 1.2f).gain(1.5f);
   lay(W_NOISE).at(0.12f).env(0.03f, 0.06f, 0.32f, 2).bp(3400.0f, 2800.0f, 2.2f).gain(0.25f);
@@ -546,9 +547,9 @@ static const CalEntry CAL[] = {
   { "trapano",             0x53E1C01Bu, 1.066419f,    0 },
   { "tempesta_arriva",     0x0A1AF82Cu, 2.025919f,    0 },
   { "tempesta_raffica",    0xA69B4DEEu, 1.750783f,    0 },
-  { "luna_cade",           0x1F90C136u, 2.196881f,    0 },
+  { "luna_cade",           0x5CB2070Cu, 2.27809f,     0 },
   { "luna_sale",           0xECF80480u, 1.196389f,    0 },
-  { "meteorite",           0x2B1672F6u, 1.475345f,    0 },
+  { "meteorite",           0xD5D39851u, 1.779109f,    0 },
   { "lune_ruggito",        0x04567C75u, 1.783617f,    0 },
 };
 
