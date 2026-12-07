@@ -28,10 +28,11 @@ const MonsterLook MONSTER_LOOKS[] = {   // (one row less or more than MO_NTYPES:
 static_assert(sizeof(MONSTER_LOOKS) / sizeof(MONSTER_LOOKS[0]) == MO_NTYPES, "a row for every MO_* id of game/sim/level.h");
 
 const BossLook BOSS_LOOKS[] = {
-  // build          draw             dead_frames  bar_notches
-  { build_gladiator, draw_gladiator, 72,          2 },   // BOSS_GLADIATORE
-  { build_worm,      draw_worm,      100,         2 },   // BOSS_VERME (0.7): it screams, collapses and sinks
-  { build_moons,     draw_moons,     100,         2 },   // BOSS_FOBOS_DEIMOS (0.8): the one in the sky falls, both crumble into the dust
+  // build          draw             dead_frames  bar_notches  gloom
+  { build_gladiator, draw_gladiator, 72,          2,           0 },             // BOSS_GLADIATORE
+  { build_worm,      draw_worm,      100,         2,           0 },             // BOSS_VERME (0.7): it screams, collapses and sinks
+  { build_moons,     draw_moons,     100,         2,           moons_gloom },   // BOSS_FOBOS_DEIMOS (0.8): the one in the sky falls,
+                                                                                // both crumble into the dust; the eclipse darkens all
 };
 const int NBOSS_LOOKS = (int)(sizeof(BOSS_LOOKS) / sizeof(BOSS_LOOKS[0]));
 static_assert(sizeof(BOSS_LOOKS) / sizeof(BOSS_LOOKS[0]) == NBOSSES, "a row for every BOSS_* id of game/sim/level.h");

@@ -799,6 +799,31 @@ float storm_look(const Game& g) {
   return clampf(0.35f + 0.65f * (float)g.storm_t / 40.0f, 0.0f, 1.0f) * clampf((float)(len - g.storm_t) / 60.0f, 0.0f, 1.0f);
 }
 
+// (0.8) How dark the boss makes everything now, from 0 to 1 (BossLook::gloom: the eclipse of Phobos and
+// Deimos): the sky towards a dark red-violet, a dark veil over the world (the light goes down) with the marks
+// on the ground drawn over it, as in a storm.
+const uint32_t GLOOM_SKY_TOP = 0x1E0C26, GLOOM_SKY_BOT = 0x4A1A30;    // the sky darkened
+const uint32_t GLOOM_HAZE_TOP = 0x16081E, GLOOM_HAZE_BOT = 0x2A0E1C;  // the veil: darker far away
+const float GLOOM_ALPHA_TOP = 0.62f, GLOOM_ALPHA_BOT = 0.5f;
+
+float boss_gloom(const Game& g) {
+  if (g.screen != SC_PLAY || !g.boss.alive) return 0.0f;
+  const BossLook* bl = boss_look(g.boss.type);
+  return bl && bl->gloom ? clampf(bl->gloom(g, g.boss), 0.0f, 1.0f) : 0.0f;
+}
+
+// A veil of the colour rgb with the alpha a over the veil under (0xAARRGGBB, alpha 0: none), as one veil.
+uint32_t veil_over(uint32_t under, uint32_t rgb, float a) {
+  const float ua = (float)(under >> 24) / 255.0f, oa = a + ua * (1.0f - a);
+  if (oa <= 0.0f) return 0;
+  uint32_t out = 0;
+  for (int s = 0; s <= 16; s += 8) {
+    const float c = ((float)((rgb >> s) & 255u) * a + (float)((under >> s) & 255u) * ua * (1.0f - a)) / oa;
+    out |= (uint32_t)(c + 0.5f) << s;
+  }
+  return out | (uint32_t)(oa * 255.0f + 0.5f) << 24;
+}
+
 // (0.8) The sand that runs in the wind of a storm: streaks in the air around the framing, going where the
 // wind blows (k: how strong, storm_look). Where each one is comes from its number and from the frame
 // number of this console (ui_tick), never from the game's generator.
@@ -1506,8 +1531,10 @@ void view_build_frame(View& v, const Game& g, FrameDesc* fd, int w, int h, Hud* 
   g_n = 0;
   g_view = v.cam_target;
   // (0.8) A sand storm (Mars): the veil over the world, with the marks on the ground and the running sand
-  // drawn over it (they come last: haze_from); without a storm everything as before.
+  // drawn over it (they come last: haze_from); a boss that darkens everything (the eclipse, BossLook::gloom):
+  // its dark veil, over the storm's if there is one; without them everything as before.
   const float storm = g.level_ok ? storm_look(g) : 0.0f;
+  const float gloom = g.level_ok ? boss_gloom(g) : 0.0f;
   fd->haze_top = fd->haze_bot = 0;
   fd->haze_from = 0;
   if (g.level_ok) {
@@ -1518,13 +1545,19 @@ void view_build_frame(View& v, const Game& g, FrameDesc* fd, int w, int h, Hud* 
       push_explorer(v, g);
       push_boss(g);
       push_shots(v, g);
-      if (storm > 0.0f) {
+      if (storm > 0.0f || gloom > 0.0f) {
         push_particles(g);
         fd->haze_from = g_n;
-        fd->haze_top = hud_a(STORM_HAZE_TOP, 0.62f * storm);
-        fd->haze_bot = hud_a(STORM_HAZE_BOT, 0.34f * storm);
+        if (storm > 0.0f) {
+          fd->haze_top = hud_a(STORM_HAZE_TOP, 0.62f * storm);
+          fd->haze_bot = hud_a(STORM_HAZE_BOT, 0.34f * storm);
+        }
+        if (gloom > 0.0f) {
+          fd->haze_top = veil_over(fd->haze_top, GLOOM_HAZE_TOP, GLOOM_ALPHA_TOP * gloom);
+          fd->haze_bot = veil_over(fd->haze_bot, GLOOM_HAZE_BOT, GLOOM_ALPHA_BOT * gloom);
+        }
         push_markers(g);
-        push_sand(v, g, storm);
+        if (storm > 0.0f) push_sand(v, g, storm);
       } else {
         push_markers(g);
       }
@@ -1533,7 +1566,7 @@ void view_build_frame(View& v, const Game& g, FrameDesc* fd, int w, int h, Hud* 
     } else {
       push_menu_chars(g);
     }
-    if (storm <= 0.0f) push_particles(g);
+    if (storm <= 0.0f && gloom <= 0.0f) push_particles(g);
   }
   Vec3 target = v.cam_target;
   if (g.shake > 0.0f) {
@@ -1553,6 +1586,10 @@ void view_build_frame(View& v, const Game& g, FrameDesc* fd, int w, int h, Hud* 
     const float k = clampf(storm * 1.6f, 0.0f, 1.0f);
     fd->sky_top = mix_rgb(0x6FB8F0, 0xC0703A, k);
     fd->sky_bot = mix_rgb(0xDCF0FF, 0xF2B67A, k);
+  }
+  if (gloom > 0.0f) {                       // (0.8) a dark red-violet sky in the eclipse
+    fd->sky_top = mix_rgb(fd->sky_top, GLOOM_SKY_TOP, gloom);
+    fd->sky_bot = mix_rgb(fd->sky_bot, GLOOM_SKY_BOT, gloom);
   }
   fd->hud = hud;
   if (!hud) return;

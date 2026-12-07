@@ -1017,8 +1017,11 @@ TEST_CASE("10) a 2/3 e a 1/3 l'eclissi: la luna del cielo viene sopra l'altra, r
   }
   const bool msg1 = !strcmp(g.msg, "SI ARRABBIANO!") && !strcmp(g.msg2, "le lune vanno più veloci") && b.stage == 1;
   // The moon in the sky over the other one from ROAR_ALIGN to ROAR_BACK, then back to its place; a meteorite at each hero.
+  // The sky and the world darken meanwhile (BossLook::gloom): a dark veil, the marks on the ground drawn over it.
   float worst = 0.0f, lowest = 99.0f;
-  int aligned = 0, meteors = 0, volley_at = -1;
+  int aligned = 0, meteors = 0, volley_at = -1, veil0 = -1, veil = -1, veil_after = -1, marks_over = 0;
+  uint32_t sky = 0xFFFFFF;
+  auto frame = [&](FrameDesc* fd) { view_build_frame(v, g, fd, 640, 480, 0); };
   for (int f = 0; f < 200 && b.act == FD_ROAR; ++f) {
     keep_alive();
     const int t = b.act_t + 1;
@@ -1027,6 +1030,15 @@ TEST_CASE("10) a 2/3 e a 1/3 l'eclissi: la luna del cielo viene sopra l'altra, r
       aligned++;
       worst = fmaxf(worst, dist2d(b.sky, b.pos));
       lowest = fminf(lowest, b.sky.y);
+    }
+    if (t == 2 || t == ROAR_ALIGN + 20) {
+      FrameDesc fd{};
+      frame(&fd);
+      (t == 2 ? veil0 : veil) = (int)(fd.haze_top >> 24);
+      if (t > 2) {
+        sky = fd.sky_top;
+        marks_over = fd.haze_from > 0 && fd.haze_from <= fd.nitems;
+      }
     }
     for (int k = 0; k < MAX_SHOTS; ++k)
       if (g.sh[k].alive && g.sh[k].kind == SK_METEOR && g.sh[k].life == 1) {
@@ -1045,6 +1057,15 @@ TEST_CASE("10) a 2/3 e a 1/3 l'eclissi: la luna del cielo viene sopra l'altra, r
   EXPECT(roar > 0 && msg1 && aligned == ROAR_BACK - ROAR_ALIGN && worst < 0.01f && lowest > 5.0f && lowest < 7.0f && meteors == 2 &&
              up < 120,
          buf);
+  {
+    FrameDesc fd{};
+    frame(&fd);
+    veil_after = (int)(fd.haze_top >> 24);
+  }
+  const int sky_sum = (int)((sky >> 16) & 255u) + (int)((sky >> 8) & 255u) + (int)(sky & 255u);
+  snprintf(buf, sizeof(buf), "il cielo e il mondo si scuriscono: velo scuro %d/255 all'inizio, %d nell'eclissi (i segni sopra: %d), %d "
+           "dopo; il cielo %06X", veil0, veil, marks_over, veil_after, (unsigned)sky);
+  EXPECT(veil0 == 0 && veil >= 140 && marks_over && veil_after == 0 && sky_sum < 250, buf);
   for (int f = 0; f < 200 && b.act == FD_ROAR; ++f) step();
   b.hp = b.hp_max * 0.32f;
   for (int f = 0; f < 1500 && b.stage < 2; ++f) {
@@ -1419,6 +1440,11 @@ static void pictures(void) {
   shot("18_eclissi_scende");
   step(30);
   shot("19_eclissi");
+  view_set_hdmi(v, false);                               // ...and on the console's own screen
+  view_camera(v, g, CAM_CUT);
+  shot("19_eclissi_console");
+  view_set_hdmi(v, true);
+  view_camera(v, g, CAM_CUT);
   // Beaten.
   scene();
   g.boss.hp = 0.0f;

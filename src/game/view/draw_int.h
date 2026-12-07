@@ -140,6 +140,10 @@ struct BossLook {
   void (*draw)(const Game& g, const Boss& b, uint8_t flash, uint8_t dim);
   int dead_frames;              // after the defeat it is drawn for dead_t 1..dead_frames - 1
   int bar_notches;              // its bar at the top: notches at equal steps (the stages)
+  // (0.8) How dark it makes everything now, while alive, from 0 to 1 (the eclipse of Phobos and Deimos):
+  // view_build_frame turns the sky to a dark red-violet and puts a dark veil over the world, with the marks
+  // on the ground drawn over it as in a storm. 0: never.
+  float (*gloom)(const Game& g, const Boss& b);
 };
 extern const BossLook BOSS_LOOKS[];
 extern const int NBOSS_LOOKS;
@@ -213,6 +217,7 @@ void build_rover_elite(void);
 void draw_rover(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
 void build_moons(void);
 void draw_moons(const Game& g, const Boss& b, uint8_t flash, uint8_t dim);
+float moons_gloom(const Game& g, const Boss& b);
 void build_meteor(void);
 void draw_meteor(const Game& g, const Shot& s);
 void draw_splinter(const Game& g, const Shot& s);

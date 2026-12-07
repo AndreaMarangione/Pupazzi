@@ -14,9 +14,10 @@
 // slowly, its face towards the camera and its eyes on the heroes, its shadow on the ground, and opens its mouth
 // at every meteorite it spits. In the change one flies up getting smaller, the other falls getting bigger. In
 // the eclipse the moon in the sky comes over the other one, as big as it: both darken, their eyes burn red, a
-// ring of light around the one above, the shadow of the eclipse spreads on the ground (darkening the sky and the
-// light of the whole picture would take a hook of the common view, which the boss's look cannot reach). Beaten,
-// the one in the sky falls and both crumble into the dust. Triangles: each moon about as many as a big character.
+// ring of light around the one above, the shadow of the eclipse spreads on the ground, and the sky and the whole
+// world darken under a dark red-violet veil, the marks on the ground clear over it (moons_gloom, BossLook::gloom
+// in view_build_frame). Beaten, the one in the sky falls and both crumble into the dust. Triangles: each moon
+// about as many as a big character.
 #include "game/view/draw_int.h"
 #include "game/sim/worlds/marte.h"
 
@@ -554,15 +555,26 @@ Vec3 draw_moon(const Game& g, int form, const MoonPose& p, uint8_t flash, uint8_
 
 }  // namespace
 
+namespace {
+
+// How far the eclipse is, from 0 to 1: full while the two moons are aligned.
+float eclipse_of(const Boss& b) {
+  if (!b.alive || b.act != marte::FD_ROAR) return 0.0f;
+  const float t = (float)b.act_t, a = (float)marte::ROAR_ALIGN, z = (float)marte::ROAR_BACK;
+  return span(t, a - 12.0f, a + 8.0f) * (1.0f - span(t, z - 6.0f, z + 14.0f));
+}
+
+}  // namespace
+
+// The eclipse darkens the sky and the world (BossLook::gloom).
+float moons_gloom(const Game& g, const Boss& b) { return eclipse_of(b); }
+
 void draw_moons(const Game& g, const Boss& b, uint8_t flash, uint8_t dim) {
   const float tk = (float)g.tick;
   // The eclipse: while the two moons are aligned the shadow spreads on the ground under them, the moons
-  // darken (their eyes burn), a ring of light around the one above, turned towards the camera.
-  float ecl = 0.0f;
-  if (b.alive && b.act == marte::FD_ROAR) {
-    const float t = (float)b.act_t, a = (float)marte::ROAR_ALIGN, z = (float)marte::ROAR_BACK;
-    ecl = span(t, a - 12.0f, a + 8.0f) * (1.0f - span(t, z - 6.0f, z + 14.0f));
-  }
+  // darken (their eyes burn), a ring of light around the one above, turned towards the camera; the sky and
+  // the world darken (moons_gloom).
+  const float ecl = eclipse_of(b);
   if (ecl > 0.01f) {
     const Xform u = xf_mul(xf_translate(v3(b.pos.x, 0.0f, b.pos.z)), xf_scale(UMBRA_R * ecl, 1.0f, UMBRA_R * ecl));
     push(&MV.umbra, u);
