@@ -13,9 +13,11 @@
 //  - Deimos (small, 0.9 m, fast) dashes three times in a row, each time along a short lane marked before it
 //    (FD_DASH). Or it spins on itself and shoots a ring of slow splinters, each along its spoke marked on the
 //    ground: whoever stands between two spokes, or jumps over the splinter, is not hit (FD_RING).
-// The moon in the sky hovers over the fight (a little north of the heroes and of the moon down: where the
-// camera shows it, at the top of the screen; its shadow on the ground below it) and drops meteorites at the
-// heroes in turn, each with its red circle where it falls: half as many while the moon down attacks.
+// The moon in the sky hovers over the fight (a little north of the middle of the heroes and of the moon down,
+// on the side away from the moon down: where the camera of the TV shows it, at the top of the screen; on the
+// console's own screen, closer, it is often just above it, but its shadow on the ground below it and its
+// meteorites falling from there are always in the picture) and drops meteorites at the heroes in turn, each
+// with its red circle where it falls: half as many while the moon down attacks.
 // After two attacks the change (FD_SWITCH): the moon down flies up into the sky and the other one falls on a
 // circle marked under a hero, with the shock wave; in the last phase after every attack.
 // At 2/3 and at 1/3 of the health, as soon as the move in progress is over: the card choice (as with the
@@ -44,7 +46,7 @@ const float HIT_TOP = 1.0f;                          // a moon rolling or dashin
 
 // The moon in the sky: its height, how far north of the middle of the fight it hovers, its sway east and
 // west, how fast it drifts (m/s).
-const float SKY_Y = 8.5f, SKY_N = 1.0f, SKY_SWAY = 2.0f, SKY_SPEED = 3.0f, SKY_BACK = 9.0f;
+const float SKY_Y = 8.5f, SKY_N = 1.0f, SKY_AWAY = 2.5f, SKY_SWAY = 2.0f, SKY_SPEED = 3.0f, SKY_BACK = 9.0f;
 // Meteorites: one every METEOR_EVERY frames while the moon down rests, half as many while it attacks; none
 // while the moons change. A lob from the moon in the sky (as high on every planet: lob_time), with its red
 // circle, aimed where the hero will be METEOR_LEAD seconds later.
@@ -115,9 +117,10 @@ Vec3 fight_mid(const Game& g) {
   return v3(0.5f * (x0 + x1), 0.0f, 0.5f * (z0 + z1));
 }
 
-// The moon in the sky drifts at most SKY_SPEED a second towards SKY_N north of the middle of the fight,
-// swaying, always over the arena. In the eclipse it comes down over the moon down (there by ROAR_ALIGN),
-// stays there and at ROAR_BACK goes back up, faster.
+// The moon in the sky drifts at most SKY_SPEED a second towards SKY_N north of the middle of the fight, on the
+// side away from the moon down (at most SKY_AWAY: its shadow on open ground), swaying, always over the arena.
+// In the eclipse it comes down over the moon down (there by ROAR_ALIGN), stays there and at ROAR_BACK goes
+// back up, faster.
 void sky_step(Game& g) {
   Boss& b = g.boss;
   const ZoneDef& z = g.L.zones[g.zone];
@@ -128,8 +131,8 @@ void sky_step(Game& g) {
     step = b.act_t < ROAR_ALIGN ? length(want - b.sky) / (float)(ROAR_ALIGN - b.act_t) : 1e30f;
   } else {
     const Vec3 c = fight_mid(g);
-    const float sway = SKY_SWAY * d_sin((float)g.tick * 0.006f);
-    want = v3(clampf(c.x + sway, z.wx0 + 2.0f, z.wx1 - 2.0f), SKY_Y, clampf(c.z - SKY_N, z.wz0 + 2.0f, z.wz1 - 2.0f));
+    const float sway = SKY_SWAY * d_sin((float)g.tick * 0.006f), away = clampf(c.x - b.pos.x, -SKY_AWAY, SKY_AWAY);
+    want = v3(clampf(c.x + away + sway, z.wx0 + 2.0f, z.wx1 - 2.0f), SKY_Y, clampf(c.z - SKY_N, z.wz0 + 2.0f, z.wz1 - 2.0f));
     if (b.act == FD_ROAR || b.sky.y < SKY_Y - 0.05f) step = SKY_BACK * DT;    // back up after the eclipse
   }
   const Vec3 d = want - b.sky;
@@ -185,8 +188,7 @@ void act_begin(Game& g, int act) {
   b.run = 0.0f;
   if (act != FD_REST) b.phase = 0.0f;              // (the rest after a roll: the drawing sets it upright again)
   if (act == FD_ROLL || act == FD_JUMP || act == FD_DASH || act == FD_RING) {
-    b.last[1] = b.last[0];
-    b.last[0] = act;
+    b.last[b.form == FORM_DEIMOS ? 1 : 0] = act;    // each moon its own (in the last phase they change after every attack)
     g.boss_seq++;
   }
 }
@@ -656,8 +658,8 @@ void next_attack(Game& g) {
   Boss& b = g.boss;
   if (b.alt >= ATTACKS[stage_of(g)] && begin_switch(g)) return;
   bool ok;
-  if (b.form == FORM_FOBOS) ok = b.last[0] != FD_ROLL ? (begin_roll(g) || begin_jump(g)) : (begin_jump(g) || begin_roll(g));
-  else ok = b.last[0] != FD_DASH ? (dash_begin(g) || ring_begin(g)) : (ring_begin(g) || dash_begin(g));
+  if (b.form == FORM_FOBOS) ok = b.last[FORM_FOBOS] != FD_ROLL ? (begin_roll(g) || begin_jump(g)) : (begin_jump(g) || begin_roll(g));
+  else ok = b.last[FORM_DEIMOS] != FD_DASH ? (dash_begin(g) || ring_begin(g)) : (ring_begin(g) || dash_begin(g));
   if (ok) {
     b.alt++;
     return;

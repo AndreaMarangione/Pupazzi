@@ -358,29 +358,38 @@ TEST_CASE("1) l'arena: Fobos giu' (grande), Deimos su nel cielo sopra la lotta; 
   EXPECT(in && b.alive && b.form == FORM_FOBOS && boss_r(g) == FOBOS_R && level_fits(&g.L, g.zone, b.pos.x, b.pos.z, boss_r(g) - 0.05f) && b.sky.y > SKY_MIN &&
              sky_over && g.L.ndens == 0 && g.L.storm_every == 0,
          buf);
-  // The moon in the sky drifts over the fight: a little north of the middle of the heroes and of the moon down.
+  // The moon in the sky drifts over the fight: 1 m north of the middle of the heroes and of the moon down, to
+  // the side away from the moon down (at most 2.5 m), swaying by 2 m (the moon down still).
   Vec3 p0 = open_middle(), p1 = p0;
-  spot(p0, 5.0f, 0.0f, &p0);
-  spot(p1, 5.0f, D_PI, &p1);
+  spot(p0, 5.0f, 0.4f, &p0);
+  spot(p1, 6.0f, D_PI + 0.4f, &p1);
   put(0, p0);
   put(1, p1);
-  float far = 0.0f;
-  for (int f = 0; f < 600; ++f) {
+  float far = 0.0f, near_down = 99.0f;
+  for (int f = 0; f < 700; ++f) {
     keep_alive();
     put(0, p0);
     put(1, p1);
+    g.boss.act = FD_REST;
+    g.boss.act_t = 0;
     step();
     g.boss.shots = 1000000;
+    const Vec3 m = g.boss.pos;
     float x0 = fminf(p0.x, p1.x), x1 = fmaxf(p0.x, p1.x), z0 = fminf(p0.z, p1.z), z1 = fmaxf(p0.z, p1.z);
-    if (dist2d(g.boss.pos, v3(0.5f * (x0 + x1), 0, 0.5f * (z0 + z1))) < 16.0f) {
-      x0 = fminf(x0, g.boss.pos.x - boss_r(g)); x1 = fmaxf(x1, g.boss.pos.x + boss_r(g));
-      z0 = fminf(z0, g.boss.pos.z - boss_r(g)); z1 = fmaxf(z1, g.boss.pos.z + boss_r(g));
+    if (dist2d(m, v3(0.5f * (x0 + x1), 0, 0.5f * (z0 + z1))) < 16.0f) {
+      x0 = fminf(x0, m.x - boss_r(g)); x1 = fmaxf(x1, m.x + boss_r(g));
+      z0 = fminf(z0, m.z - boss_r(g)); z1 = fmaxf(z1, m.z + boss_r(g));
     }
-    if (f > 400) far = fmaxf(far, dist2d(g.boss.sky, v3(0.5f * (x0 + x1), 0.0f, 0.5f * (z0 + z1) - 1.0f)));
+    const float cx = 0.5f * (x0 + x1), cz = 0.5f * (z0 + z1);
+    const Vec3 want = v3(cx + clampf(cx - m.x, -2.5f, 2.5f) + 2.0f * d_sin((float)g.tick * 0.006f), 0.0f, cz - 1.0f);
+    if (f > 500) {
+      far = fmaxf(far, dist2d(g.boss.sky, want));
+      near_down = fminf(near_down, dist2d(g.boss.sky, m));
+    }
   }
-  snprintf(buf, sizeof(buf), "con due eroi fermi la luna del cielo sta al piu' a %.1f m dal punto 1 m a nord del mezzo della lotta, a %.1f m d'altezza", (double)far,
-           (double)g.boss.sky.y);
-  EXPECT(far < 4.0f && fabsf(g.boss.sky.y - 8.5f) < 0.01f, buf);
+  snprintf(buf, sizeof(buf), "con due eroi fermi la luna del cielo sta al piu' a %.2f m dal suo posto (1 m a nord del mezzo della lotta, dal lato lontano dalla luna "
+           "giu', ondeggiando), a %.1f m d'altezza; la sua ombra ad almeno %.1f m dalla luna giu'", (double)far, (double)g.boss.sky.y, (double)near_down);
+  EXPECT(far < 0.3f && fabsf(g.boss.sky.y - 8.5f) < 0.01f && near_down > 2.0f, buf);
 }
 
 TEST_CASE("2) dove si vede la luna in cielo: in alto nello schermo della TV, e sempre la sua ombra e le meteoriti") {

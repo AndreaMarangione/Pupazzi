@@ -31,7 +31,7 @@ const BossLook BOSS_LOOKS[] = {
   // build          draw             dead_frames  bar_notches
   { build_gladiator, draw_gladiator, 72,          2 },   // BOSS_GLADIATORE
   { build_worm,      draw_worm,      100,         2 },   // BOSS_VERME (0.7): it screams, collapses and sinks
-  { build_moons,     draw_moons,     100,         2 },   // BOSS_FOBOS_DEIMOS (0.8): both moons crumble into the dust
+  { build_moons,     draw_moons,     100,         2 },   // BOSS_FOBOS_DEIMOS (0.8): the one in the sky falls, both crumble into the dust
 };
 const int NBOSS_LOOKS = (int)(sizeof(BOSS_LOOKS) / sizeof(BOSS_LOOKS[0]));
 static_assert(sizeof(BOSS_LOOKS) / sizeof(BOSS_LOOKS[0]) == NBOSSES, "a row for every BOSS_* id of game/sim/level.h");
@@ -48,7 +48,7 @@ const ShotLook SHOT_LOOKS[] = {
   { build_javelin,  draw_javelin, 0.6f },   // SK_JAVELIN  (Gladiator)
   { build_stone,    draw_stone,   0.0f },   // SK_STONE    (0.7, the Moon: its shadow is in draw_stone)
   { build_meteor,   draw_meteor,  0.0f },   // SK_METEOR   (0.8, Phobos and Deimos: its shadow is in draw_meteor)
-  { 0,              draw_splinter, 0.4f },  // SK_SPLINTER (0.8, Deimos's ring: its mesh is built with the meteorite's)
+  { 0,              draw_splinter, 0.0f },  // SK_SPLINTER (0.8, Deimos's ring: its mesh is built with the meteorite's, its shadow in draw_splinter)
 };
 static_assert(sizeof(SHOT_LOOKS) / sizeof(SHOT_LOOKS[0]) == NSHOTKINDS, "a row for every SK_* id of game/sim/game_int.h");
 

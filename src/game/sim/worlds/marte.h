@@ -84,8 +84,8 @@ enum { FORM_FOBOS = 0, FORM_DEIMOS };
 //   crash      the roll: the lane in progress ends against an obstacle;
 //   phase      how far the moon down has rolled or tumbled (over its radius: radians), for the drawing: it
 //              starts again from 0 when a roll or a dash starts, and stays during the rest after it;
-//   alt        attacks since the last change; shots: half-frames to the next meteorite; idle_t: meteorites
-//              dropped so far (the heroes in turn);
+//   alt        attacks since the last change; last[form]: the last attack of each moon (its two in turn);
+//   shots      half-frames to the next meteorite; idle_t: meteorites dropped so far (the heroes in turn);
 //   under      while a moon is in the air (a jump, a change) nothing hits it and nobody bumps into it.
 // A meteorite is a lob (SK_METEOR, Shot::r the radius of its red circle) from the moon in the sky.
 enum {
