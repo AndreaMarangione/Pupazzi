@@ -26,7 +26,9 @@ in un `namespace { }` dentro.
   (tacche nella barra del mini-boss in alto: dove chiama rinforzi). Una riga in più o in meno di
   `MO_NTYPES` non compila (`static_assert` in `looks.cpp`; lo stesso per `BOSS_LOOKS` e `SHOT_LOOKS`).
 - `BOSS_LOOKS[BOSS_*]` (`Boss::type`): `build`, `draw`, `dead_frames` (per quanti fotogrammi si vede
-  ancora dopo la sconfitta), `bar_notches` (tacche nella barra del boss: le fasi).
+  ancora dopo la sconfitta), `bar_notches` (tacche nella barra del boss: le fasi), `gloom` (0.8: quanto
+  scurisce tutto adesso, da 0 a 1, finché è vivo: il cielo verso il rosso-viola scuro e un velo scuro
+  sul mondo, con i segni a terra sopra come nella tempesta; l'eclissi di Fobos e Deimos; 0 mai).
 - `SHOT_LOOKS[SK_*]`: `build` (0 per i colpi degli eroi, già in `models.cpp`), `draw`, `shadow`
   (scala dell'ombretta messa dopo il disegno; 0 nessuna).
 
