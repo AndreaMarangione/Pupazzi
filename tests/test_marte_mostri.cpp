@@ -971,10 +971,58 @@ TEST_CASE("13) (con --immagini) tutti i mostri di Marte insieme sulle tre mappe,
   }
 }
 
+// A whole map played by n automatic players from its start (a new game: heroes of level 1; the cards
+// on, as in the game), until it is completed or `limit` frames: how long, falls, zones replayed, maps
+// restarted from the start.
+struct MapRun { bool won; int frames, deaths, wipes, restarts; };
+static MapRun map_run(int idx, int n, const char* chars, int limit) {
+  MapRun r = { false, 0, 0, 0, 0 };
+  save_slot_new(0);
+  game_init(g);
+  memset(g_pads, 0, sizeof(g_pads));
+  game_quick_start(g, idx, n, chars);
+  for (int f = 0; f < limit; ++f) {
+    Pad pads[MAX_PLAYERS];
+    memset(pads, 0, sizeof(pads));
+    game_bot_pads(g, pads, n);
+    game_update(g, pads);
+    r.frames = f + 1;
+    if (g.screen == SC_PLAY && g.phase == PH_MAP_DONE) {
+      r.won = true;
+      break;
+    }
+    if (g.screen != SC_PLAY) break;
+  }
+  r.deaths = g.deaths;
+  r.wipes = g.wipes;
+  r.restarts = g.restarts;
+  return r;
+}
+
+// --durate: the maps of the Moon and of Mars with 1, 2 and 4 automatic players (to compare them).
+static void durations(void) {
+  static const char* const CH[3] = { "0", "01", "0123" };
+  static const int N[3] = { 1, 2, 4 };
+  game_set_cards_enabled(g, true);
+  game_init(g);                 // (it reads the maps)
+  for (int i = 0; i < maps_count(); ++i) {
+    if ((maps_world(i) != WORLD_LUNA && maps_world(i) != WORLD_MARTE) || maps_is_boss(i)) continue;
+    for (int p = 0; p < 3; ++p) {
+      const MapRun r = map_run(i, N[p], CH[p], 40000);
+      printf("  mappa %2d (%s), %d giocatori: %s in %5d fotogrammi (%.1f minuti), cadute %d, zone rifatte %d, mappe da capo %d\n", i + 1, g.L.name, N[p],
+             r.won ? "finita" : "NON finita", r.frames, (double)r.frames / 3600.0, r.deaths, r.wipes, r.restarts);
+      fflush(stdout);
+    }
+  }
+  game_set_cards_enabled(g, false);
+}
+
 int main(int argc, char** argv) {
+  bool durate = false;
   for (int i = 1; i < argc; ++i) {
     if (!strcmp(argv[i], "--immagini") && i + 1 < argc) g_shots = argv[++i];
     if (!strcmp(argv[i], "--vicino")) g_close = true;
+    if (!strcmp(argv[i], "--durate")) durate = true;
   }
   game_set_events(g, view_events(&v));
   plat_log_open("/dev/null");
@@ -994,10 +1042,12 @@ int main(int argc, char** argv) {
   char* dargv[16];
   for (int i = 0; i < argc && dargc < 16; ++i) {
     if (!strcmp(argv[i], "--immagini")) { ++i; continue; }
-    if (!strcmp(argv[i], "--vicino")) continue;
+    if (!strcmp(argv[i], "--vicino") || !strcmp(argv[i], "--durate")) continue;
     dargv[dargc++] = argv[i];
   }
-  const int failed = run_tests(dargc, dargv);
+  int failed = 0;
+  if (durate) durations();
+  else failed = run_tests(dargc, dargv);
   if (g_shots) swr_shutdown();
   game_shutdown(g);
   char cmd[160];

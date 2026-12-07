@@ -176,16 +176,16 @@ const MonDef MONS[MO_NTYPES] = {
     2, 0.0f, luna::golem,
     5.6f, N_("GOLEM ANTICO"), { N_("ARRIVA IL GOLEM ANTICO!"), N_("battetelo per finire la mappa") },
     N_("GOLEM ANTICO SCONFITTO!"), luna::ancient_golem, 0 },
-  // Mars (0.8, docs/PIANO.md). PLACEHOLDER rows of the contract (docs/pianeti/marte.md, slice M1: it
-  // sets its own values). The spider's damage is that of its leap, the sand spitter's that of its jet of
-  // sand (lane_blow); the dust devils fly (ravines and low walls pass under them) and in the wind they go
-  // faster; the rover's is its charge (whoever touches it takes half), stunned against a wall it takes
-  // more (marte::rover_hurt). Mini-bosses with about the health of the others: the great dust devil that
-  // of the golden scarab, the giant spider of the royal scorpion, the armoured rover of the general. The
-  // giant spider and the armoured rover are as wide as the giant mole and the ancient golem: the maps of
-  // Mars are checked for them (level_parse).
+  // Mars (0.8, docs/PIANO.md; worlds/marte.cpp). The spider's damage is that of its leap (it runs at 4.2 m/s
+  // in zig-zag: about 3.4 towards its target), the sand spitter's that of its jet of sand (lane_blow); the
+  // dust devils fly (ravines and low walls pass under them), their damage is their touch, and in the wind
+  // they go faster; the rover's is its charge (whoever touches it takes half, its drill 0.8), stunned
+  // against a wall it takes more (marte::rover_hurt). Mini-bosses with about the health of the others: the
+  // great dust devil that of the golden scarab, the giant spider of the royal scorpion, the armoured rover
+  // of the general. The giant spider and the armoured rover are as wide as the giant mole and the ancient
+  // golem: the maps of Mars are checked for them (level_parse).
   { "ragno delle dune", "ragno", "ragni", { 0, 0 }, WORLD_MARTE,
-    60.0f, 3.8f, 14.0f, 0.42f, 0.7f, false,
+    60.0f, 4.2f, 14.0f, 0.42f, 0.7f, false,
     6, 5, PC_SAND, 0.0f, 1.0f,
     14, 30, 0,
     1, 3.5f, marte::spider,
