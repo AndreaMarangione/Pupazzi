@@ -299,9 +299,11 @@ const BossDef BOSSES[NBOSSES] = {
   // Deimos's are in Boss::body_r, body_h while it is down.
   { "fobos_deimos", "FOBOS E DEIMOS", WORLD_MARTE, 1.5f, 3.2f, 4200.0f,
     marte::moons_start, marte::moons_update, marte::moons_force_act, marte::moons_hurt, marte::moons_on_lane },
-  // The lava dragon (0.9, worlds/venere_drago.cpp): under the lava most of the time (nothing reaches it), out of it
-  // for a few seconds at a time; in its last phase it also flies (Boss::fly_h: high up nothing hits it).
-  { "drago", "DRAGO DI LAVA", WORLD_VENERE, 1.4f, 4.0f, 4600.0f,
+  // The lava dragon (0.9, worlds/venere_drago.cpp): under the lava most of the time (nothing reaches it), it comes out
+  // at the shore near a hero for 4-5 s (the breath, the tail, the bubbles of lava), then it dives back; at 2/3 and 1/3
+  // the cards, its roar and the lava that rises; in its last phase it also flies (Boss::fly_h: high up nothing hits it)
+  // and swoops down on a marked circle, then it lies dazed (it takes 50% more).
+  { "drago", "DRAGO DI LAVA", WORLD_VENERE, 1.4f, 4.0f, 5000.0f,
     venere::dragon_start, venere::dragon_update, venere::dragon_force_act, venere::dragon_hurt, venere::dragon_on_lane },
 };
 

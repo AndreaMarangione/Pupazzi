@@ -1574,14 +1574,14 @@ static void shot(const char* name) {
   fclose(f);
 }
 
-// The dragon from close by (a camera 9 m from it, from its front-left and above), in g_shots/NAME.ppm: to look at it.
+// The dragon from close by (a camera about 11 m from it, from its front-left and above), in g_shots/NAME.ppm: to look at it.
 static void portrait(const char* name, float yaw_off = 0.6f) {
   if (!g_shots) return;
   FrameDesc fd{};
   g.msg_t = 0;
   view_build_frame(v, g, &fd, 640, 480, 0);
   const Boss& b = g.boss;
-  const Vec3 c = v3(b.pos.x, 1.6f + b.fly_h, b.pos.z), eye = c + dir_yaw(b.face + yaw_off) * 7.5f + v3(0, 5.0f, 0);
+  const Vec3 c = v3(b.pos.x, 2.8f + b.fly_h, b.pos.z), eye = c + dir_yaw(b.face + yaw_off) * 10.0f + v3(0, 4.0f, 0);
   camera_setup(&fd.cam, eye, c, 0.75f, 640.0f / 480.0f, 0.3f, 200.0f);
   RenderStats st;
   const uint32_t* fb = swr_render(&fd, &st);

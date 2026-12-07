@@ -41,6 +41,7 @@ const BossLook BOSS_LOOKS[] = {
   { build_moons,     draw_moons,     100,         2,           moons_gloom },   // BOSS_FOBOS_DEIMOS (0.8): the one in the sky falls,
                                                                                 // both crumble into the dust; the eclipse darkens all
   { build_dragon,    draw_dragon,    100,         2,           0 },             // BOSS_DRAGO (0.9): it sinks in the lava
+                                                                                // (on the ground it crumbles into it)
 };
 const int NBOSS_LOOKS = (int)(sizeof(BOSS_LOOKS) / sizeof(BOSS_LOOKS[0]));
 static_assert(sizeof(BOSS_LOOKS) / sizeof(BOSS_LOOKS[0]) == NBOSSES, "a row for every BOSS_* id of game/sim/level.h");
