@@ -4,11 +4,12 @@
 # Come sugli altri pianeti: @T32 solo per quello che si scrive davvero in grande (il messaggio grande al
 # centro dello schermo); i nomi delle mappe anche nel menu delle mappe (S17), le righe sotto i messaggi
 # grandi in S15, i nomi dei mini-boss e la riga del compito in alto in B13.
-# SEGNAPOSTO del contratto: la fetta V4 rivede tutti i testi (le traduzioni restano da controllare).
 
 # Mappe di Venere: nomi nel menu delle mappe e messaggio grande all'inizio della mappa (T32). Le Cupole
 # sono le cupole di lava schiacciate delle pianure; Baltis Vallis e Maxwell Montes restano in latino nelle
-# lingue latine (in inglese anche Maat Mons), nelle altre lingue con il loro nome.
+# lingue latine (in inglese anche Maat Mons), nelle altre lingue con il loro nome. Maat Mons in spagnolo e
+# portoghese e' il Monte Maat, come il Monte Olimpo di Marte; in hindi माट (con la ट delle parole inglesi,
+# come बाल्टिस): मात vorrebbe dire anche "sconfitta".
 @T32
 it Le Cupole
 en The Domes
@@ -43,16 +44,17 @@ es El Monte Maat
 pt O Monte Maat
 zh 玛阿特山
 ja マアト山
-hi मात पर्वत
+hi माट पर्वत
 
 # La riga piccola del messaggio grande all'inizio delle mappe di Venere (S15), al posto di
-# "pronti... via!" (non nell'arena del boss).
+# "pronti... via!" (non nell'arena del boss). L'acido brucia ma non scotta: in cinese 灼伤 (ustionare,
+# anche con l'acido), in giapponese "con lava e acido ci si scotta".
 it lava e acido bruciano: saltateli
 en lava and acid burn: jump over them
 es la lava y el ácido queman: sáltalos
 pt a lava e o ácido queimam: salta-os
-zh 熔岩和酸液会烫伤人：跳过去
-ja 溶岩と酸はやけどする：とびこえよう
+zh 熔岩和酸液会灼伤你：跳过去
+ja 溶岩と酸でやけどする：とびこえよう
 hi लावा और तेज़ाब जलाते हैं: इन पर से कूदो
 
 # La lava che sale: l'annuncio (T32) e la riga sotto (S15).
@@ -88,10 +90,10 @@ hi लावा ड्रैगन हार गया!
 it la lava di Maat Mons si calma
 en the lava of Maat Mons calms down
 es la lava del Monte Maat se calma
-pt a lava do Monte Maat acalma
+pt a lava do Monte Maat acalma-se
 zh 玛阿特山的熔岩平静下来了
 ja マアト山の溶岩がしずまった
-hi मात पर्वत का लावा शांत हो गया
+hi माट पर्वत का लावा शांत हो गया
 
 @T32
 it IL DRAGO SI INFURIA!
@@ -119,8 +121,9 @@ zh 熔岩在上涨
 ja 溶岩があふれてくる
 hi लावा ऊपर आ रहा है
 
-# Caduta in una voragine di Venere (T32, come "G%d È CADUTO NEL CENOTE!" in terra.txt; la scritta che
-# vola dove si cade, GIÙ!, e' quella della Luna).
+# Caduta in una voragine di Venere (T32, come "G%d È CADUTO NEL CENOTE!" in terra.txt e "G%d È CADUTO
+# NEL BURRONE!" in marte.txt; la scritta che vola dove si cade, GIÙ!, e' quella della Luna). In hindi la
+# voragine e' गर्त: दरार (la crepa) e' il crepaccio della Luna.
 @T32
 it G%d È CADUTO NELLA VORAGINE!
 en P%d FELL INTO THE CHASM!
@@ -128,7 +131,7 @@ es ¡J%d CAYÓ A LA SIMA!
 pt J%d CAIU NO ABISMO!
 zh P%d掉进了深渊！
 ja %dPが裂け目に落ちた！
-hi P%d दरार में गिर गया!
+hi P%d गर्त में गिर गया!
 
 # Compito "abbattete" su Venere: i camini di zolfo, da cui escono i moscerini (annuncio T32 con la riga
 # sotto in S15; riga del compito in alto, B13).
