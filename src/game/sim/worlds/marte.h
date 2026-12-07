@@ -71,23 +71,41 @@ enum {
 // Boss::form: which moon is down in the arena (the other one is up in the sky, at Boss::sky).
 enum { FORM_FOBOS = 0, FORM_DEIMOS };
 
-// Boss::act of Phobos and Deimos. Besides form, body_r, body_h and sky (game_int.h) the moons use: Boss::aim,
-// where the moon of a jump or of a change comes down; Boss::check, where it went up from (the drawing) or
-// where the lane of its roll starts; Boss::wind, the frames of the move in progress (the drawing reads
-// act_t / wind); Boss::alt, the attacks since the last change; Boss::shots, frames to the next meteorite;
-// act_yaw, lane, run, crash: the roll (phase: how far it has rolled, over its radius); under: while a moon
-// is in the air (a jump, a change) nothing hits it; roar: frames left of the roar (the common drawing makes
-// it flash).
+// Boss::act of Phobos and Deimos (worlds/marte_lune.cpp; their look in view/worlds/marte_lune.cpp). Besides
+// form, body_r, body_h and sky (game_int.h) the moons use these fields of Boss:
+//   wind       the frames of the windup of the move in progress (the drawing reads act_t / wind); the dashes:
+//              of the dash in progress, whose lane was marked at act_t == end_t;
+//   check      where the lane of the roll or of the dash in progress starts; where a jump or a change went up
+//              from (the drawing);
+//   act_yaw, lane, run   the lane in progress: its direction, how long it is, the metres run along it;
+//   aim        where the moon of a jump or of a change comes down; the roll: where it bounces off the wall;
+//   way        the roll: where the lane after the bounce ends; stuck_n: the roll, lanes left after this one
+//              (1: it bounces at the end of this one); the dashes, those done;
+//   crash      the roll: the lane in progress ends against an obstacle;
+//   phase      how far the moon down has rolled or tumbled (over its radius: radians), for the drawing: it
+//              starts again from 0 when a roll or a dash starts, and stays during the rest after it;
+//   alt        attacks since the last change; shots: half-frames to the next meteorite; idle_t: meteorites
+//              dropped so far (the heroes in turn);
+//   under      while a moon is in the air (a jump, a change) nothing hits it and nobody bumps into it.
+// A meteorite is a lob (SK_METEOR, Shot::r the radius of its red circle) from the moon in the sky.
 enum {
   FD_NONE = -1,
-  FD_ROLL = 0,          // the moon down rolls along a lane marked towards a hero (MK_LANE)
-  FD_JUMP,              // it jumps (crouched for the first third of Boss::wind, then in the air from check to aim) and comes
-                        // down on a marked circle (MK_LOB), with the shock wave (MK_WAVE)
+  FD_ROLL = 0,          // Phobos rolls along a lane marked towards a hero (MK_LANE); against the wall at its end it bounces
+                        // once (at aim) along a second lane marked with the first one, from aim to way
+  FD_JUMP,              // Phobos jumps (crouched for the first third of Boss::wind, then in the air from check to aim) and
+                        // comes down on a marked circle (MK_LOB), with the shock wave (MK_WAVE)
   FD_SWITCH,            // the change: in the first half of Boss::wind the moon down flies up into the sky, in the second the
                         // other falls on a marked circle with the wave (Boss::form changes half way)
-  FD_ROAR,              // at 2/3 and at 1/3 of the health (after the cards): the roar of the two moons, faster
+  FD_ROAR,              // at 2/3 and at 1/3 of the health (after the cards): the eclipse. The moon in the sky comes down over
+                        // the other one (Boss::sky, by ROAR_ALIGN), they roar aligned, a meteorite at every hero, then it
+                        // goes back up; from then on faster
   FD_REST,              // a moment still between two attacks
+  FD_DASH,              // Deimos: three dashes in a row, each along a short lane marked before it (MK_LANE)
+  FD_RING,              // Deimos spins on itself (Boss::wind) and shoots a ring of slow splinters (SK_SPLINTER), each along
+                        // its spoke marked on the ground (MK_LANE): between two spokes, or jumping, nothing hits
   FD_COUNT
 };
+// The eclipse (FD_ROAR): the moon in the sky is over the moon down from act_t ROAR_ALIGN to ROAR_BACK (the drawing).
+const int ROAR_ALIGN = 30, ROAR_BACK = 84;
 
 }  // namespace marte
