@@ -237,11 +237,11 @@ comandi, A o B lo chiudono), scegliere la sua mira, regolare la grafica di quest
 - **Marte** (dalla 0.8), si apre battendo il verme; la gravità è quella della Terra:
   - **tempeste di sabbia** (non nell'arena): ogni 35–45 secondi per tre secondi il cielo si fa
     arancione, "ARRIVA LA TEMPESTA!" e le frecce al bordo dello schermo dicono da dove soffierà;
-    poi per 8 secondi
-    il vento spinge eroi e mostri che camminano (controvento si avanza piano) e la sabbia nasconde:
-    si vede solo fino a circa 7 m dagli eroi, e i mostri non vedono chi è più lontano. Dietro muri,
-    rocce e blocchi alti (fino a 3 caselle sottovento) si è al riparo: in ogni zona ce n'è uno
-    vicino, da qualunque parte soffi. I colpi volano dritti e i segni a terra si vedono sempre;
+    poi per 8 secondi il vento spinge eroi e mostri che camminano (controvento si avanza piano) e
+    la sabbia nasconde: si vede solo fino a circa 7 m dagli eroi, e i mostri non vedono chi è più
+    lontano. Dietro muri, rocce e blocchi alti (fino a 3 caselle sottovento) si è al riparo: in ogni
+    zona ce n'è uno vicino, da qualunque parte soffi. I colpi volano dritti e i segni a terra si
+    vedono sempre;
   - **burroni**: chi ci finisce sopra coi piedi a terra cade e perde una vita; in volo si passano;
     il vento ci spinge dentro chi resta fermo sul bordo;
   - **ragnatele**: cerchi bianchi dove è atterrato un ragno; chi ci cammina va a metà velocità.
@@ -385,7 +385,8 @@ Dalla 0.8. Come sulla Luna, ogni colpo è segnato a terra prima che arrivi.
   **trapano** davanti a sé (il settore si segna prima).
 - **Mini-boss**, grandi e con la corona:
   - **Diavolo di polvere** (Le Dune Rosse): un piccolo tornado; segna un cerchio di 4 m attorno a sé
-    e risucchia chi ci resta dentro, con tre sassi che gli girano attorno; chiama i diavoletti.
+    e risucchia chi ci resta dentro, con tre sassi che gli girano attorno (correndo via si esce,
+    anche da una ragnatela, e non porta mai dentro un burrone); chiama i diavoletti.
   - **Ragno gigante** (Valles Marineris): un gran balzo su un cerchio segnato, e dove atterra tre
     ragnatele a ventaglio; chiama i ragni.
   - **Rover corazzato** (Il Polo Nord): due cariche di fila, ognuna con la sua corsia, e il trapano

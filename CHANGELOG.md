@@ -34,7 +34,8 @@ con i loro mini-boss e Fobos e Deimos, le due lune di Marte. Si apre battendo il
   - **rover impazzito**: carica lungo una corsia lunga, contro un muro resta stordito; da vicino
     gira il trapano.
 - Mini-boss di Marte: il **Diavolo di polvere** (un piccolo tornado che risucchia chi resta nel suo
-  cerchio, con i sassi che gli girano attorno; chiama i diavoletti), il **Ragno gigante** (un gran
+  cerchio, con i sassi che gli girano attorno, ma si scappa sempre, anche da una ragnatela, e mai
+  dentro un burrone; chiama i diavoletti), il **Ragno gigante** (un gran
   balzo su un cerchio segnato e tre ragnatele a ventaglio; chiama i ragni), il **Rover corazzato**
   (due cariche di fila e il trapano a giro intero; chiama gli sputasabbia).
 - **Fobos e Deimos**, il boss di Marte: una luna giù nell'arena e l'altra in cielo, con una vita

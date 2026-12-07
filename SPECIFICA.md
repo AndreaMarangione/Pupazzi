@@ -552,14 +552,16 @@ triangoli a 60 fps fissi; con la visuale larga della 0.3.2 se ne inquadrano circ
     fresche, un balzo alla volta sullo stesso eroe).
   - Verme sputasabbia (tiratore; 55, 16): sotto la sabbia non si colpisce; esce a 6–7,2 m da un
     eroe, segna la corsia 0,6 s e spara il getto di 7 m che spinge indietro di 2,9 m, mai dentro un
-    burrone; resta fuori 2 s e si rituffa; un getto alla volta per eroe.
+    burrone (con il vento della tempesta verso un burrone spinge meno: resta mezzo secondo per
+    reagire); resta fuori 2 s e si rituffa; un getto alla volta per eroe.
   - Diavoletti di polvere (sciame; 14, 5): volano sopra burroni e muretti girando attorno all'eroe,
     al contatto spingono di lato; nel vento una volta e mezza più veloci.
   - Rover impazzito (grosso; 300, 28): carica lungo una corsia lunga segnata 0,8 s; contro un muro
     stordito 2 s con il 50% di danni in più; da vicino il trapano nel settore davanti (segnato 0,7 s).
-  - Mini-boss: Diavolo di polvere (700: cerchio di 4 m segnato, poi risucchio per 2,5 s con tre sassi
-    che girano; chiama 4 diavoletti), Ragno gigante (gran balzo da 5–10 m su un cerchio segnato 1 s,
-    tre ragnatele a ventaglio; chiama 3 ragni a metà vita), Rover corazzato (1680: due cariche di fila
+  - Mini-boss: Diavolo di polvere (700: cerchio di 4 m segnato, poi risucchio per 2,5 s a 2,2 m/s
+    con tre sassi che girano, mai dentro un burrone, e si esce anche da una ragnatela; nel vento al più
+    4,5 m/s, sotto ogni eroe; chiama 4 diavoletti), Ragno gigante (1440: gran balzo da 5–10 m su un
+    cerchio segnato 1 s, tre ragnatele a ventaglio; chiama 3 ragni a metà vita), Rover corazzato (1680: due cariche di fila
     segnate, trapano a giro intero di 2,4 m; contatto a metà danno; 2 sputasabbia a 2/3 e a 1/3). Se
     un eroe sta in una nicchia dove non arrivano, il gran balzo o il trapano a giro intero lo
     raggiungono.
@@ -661,7 +663,8 @@ triangoli a 60 fps fissi; con la visuale larga della 0.3.2 se ne inquadrano circ
   dello schermo da dove soffierà) e 8 s di vento che spinge eroi e mostri che camminano a 1,5 m/s; al
   riparo fino a 3 caselle sottovento da muri, rocce e blocchi alti (in ogni zona, per ognuno degli 8
   venti, un riparo entro 7 m); la sabbia nasconde i mostri oltre 7 m dagli eroi e i mostri non vedono
-  gli eroi più lontani. Burroni (`O`): ci si cade come nei crepacci. Mappe: *Le Dune Rosse* (la
+  gli eroi più lontani. Se arriva mentre c'è già un messaggio grande (il mini-boss, una vita persa,
+  un compito), la tempesta aspetta che finisca. Burroni (`O`): ci si cade come nei crepacci. Mappe: *Le Dune Rosse* (la
   vecchia sonda col paracadute; compito: abbattere i tre nidi dei ragni; mini-boss il Diavolo di
   polvere), *Valles Marineris* (canyon a terrazze, burroni con i ponti di roccia; resistere 60
   secondi, sempre con una tempesta in mezzo; il Ragno gigante), *Il Polo Nord* (ghiaccio, crepe, la
