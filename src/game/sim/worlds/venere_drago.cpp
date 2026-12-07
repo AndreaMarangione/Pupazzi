@@ -63,11 +63,11 @@ const float BREATH_DMG = 22.0f, BREATH_KNOCK = 4.0f, FLAME_TOP = 1.2f;
 // lower than TAIL_TOP: its blow, and swept away TAIL_UP high onto safe ground. It turns to it only within TAIL_IN of it.
 const float TAIL_DMG = 20.0f, TAIL_UP = 0.7f, TAIL_TOP = 1.0f, TAIL_IN = 0.3f;
 // The bubbles: how many in a volley, one every BUBBLE_EVERY after BUBBLE_WIND; their flight (on the Earth), their circle,
-// their blow; at the heroes farther than BUBBLE_FAR, where they will be BUBBLE_LEAD seconds later.
+// their blow; at the heroes farther than BUBBLE_FAR, where they are (a hero who keeps moving leaves the circles behind).
 const int BUBBLE_N[3] = { 3, 4, 5 };
 const int BUBBLE_WIND = 24, BUBBLE_EVERY = 14, BUBBLE_REST = 12;
-const float BUBBLE_T = 1.2f, BUBBLE_R = 1.1f, BUBBLE_DMG = 16.0f, BUBBLE_FAR = 6.5f, BUBBLE_LEAD = 0.3f;
-const float MOUTH_Y = 3.0f, MOUTH_Z = 1.8f;          // where the bubbles leave its mouth (as drawn when it spits)
+const float BUBBLE_T = 1.2f, BUBBLE_R = 1.1f, BUBBLE_DMG = 16.0f, BUBBLE_FAR = 6.5f;
+const float MOUTH_Y = 4.6f, MOUTH_Z = 3.0f;          // where the bubbles leave its mouth (as drawn when it spits)
 // The roar at 2/3 and at 1/3: how long, how much of a hit it takes meanwhile, how long the crust is lava.
 const int ROAR_T = 90;
 const float ROAR_K = 0.25f;
@@ -188,8 +188,8 @@ bool swim_move(const Game& g, int x, int z, int k, bool* lava) {
   return *lava || under_ok(g, nx, nz);
 }
 
-// The steps from (sx, sz) (a lava cell) to every cell it can swim to, in g_steps.
-void swim_field(const Game& g, int sx, int sz) {
+// The steps from (sx, sz) (a lava cell) to every cell it can swim to, in g_steps; without `tunnels` only over the lava.
+void swim_field(const Game& g, int sx, int sz, bool tunnels) {
   const ZoneDef& zd = g.L.zones[g.zone];
   for (int cz = zd.z0; cz <= zd.z1; ++cz)
     for (int cx = zd.x0; cx <= zd.x1; ++cx)
@@ -209,7 +209,7 @@ void swim_field(const Game& g, int sx, int sz) {
       bool lava;
       if (!swim_move(g, x, z, k, &lava)) continue;
       const int nx = x + D8[k][0], nz = z + D8[k][1], nr = lava ? 0 : r + 1;
-      if (nr > TUNNEL || g_steps[nz][nx][nr] >= 0) continue;
+      if (nr > (tunnels ? TUNNEL : 0) || g_steps[nz][nx][nr] >= 0) continue;
       g_steps[nz][nx][nr] = (int16_t)(d + 1);
       g_q[qn][0] = (int16_t)nx;
       g_q[qn][1] = (int16_t)nz;
@@ -235,7 +235,7 @@ bool shore_near(Game& g, Vec3 p, Vec3* out) {
   const Boss& b = g.boss;
   int bx, bz;
   if (!level_cell(&g.L, b.pos.x, b.pos.z, &bx, &bz)) return false;
-  swim_field(g, bx, bz);
+  swim_field(g, bx, bz, true);
   const ZoneDef& zd = g.L.zones[g.zone];
   static const int D4[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
   float bd[2] = { 1e30f, 1e30f };
@@ -261,13 +261,15 @@ bool shore_near(Game& g, Vec3 p, Vec3* out) {
 }
 
 // The next point of its way from where it is to `to` (a lava cell): the centre of the next cell, `to` in the last one;
-// where it is if it cannot get there.
+// where it is if it cannot get there. Round the islands over the lava (its wake in sight) when it can, under the ground
+// only where the lava does not join (a bridge between two lakes).
 Vec3 swim_next(Game& g, Vec3 to) {
   const Boss& b = g.boss;
   int tx, tz, fx, fz;
   if (!level_cell(&g.L, to.x, to.z, &tx, &tz) || !level_cell(&g.L, b.pos.x, b.pos.z, &fx, &fz)) return b.pos;
   if (tx == fx && tz == fz) return v3(to.x, 0.0f, to.z);
-  swim_field(g, tx, tz);
+  swim_field(g, tx, tz, false);
+  if (steps_at(fx, fz) < 0) swim_field(g, tx, tz, true);
   const int here = steps_at(fx, fz);
   int best = 1 << 30, bx = -1, bz = -1;
   for (int k = 0; k < 8; ++k) {
@@ -650,8 +652,7 @@ void begin_bubbles(Game& g) {
   b.end_t = -100;
 }
 
-// A bubble of lava out of its mouth at a hero far away (in turn), or at its target if nobody is far: where they will be
-// in a moment if that is open ground of the arena (where they are, if not).
+// A bubble of lava out of its mouth at a hero far away (in turn), or at its target if nobody is far: where they are.
 void bubble(Game& g) {
   Boss& b = g.boss;
   int who[MAX_PLAYERS];
@@ -660,10 +661,7 @@ void bubble(Game& g) {
   if (n > 0) j = who[(g.boss_seq + b.shots) % n];
   else if (has_target(g)) j = b.target;
   if (j < 0) return;
-  const Player& p = g.pl[j];
-  Vec3 dest = flat(p.pos) + v3(p.vx * BUBBLE_LEAD, 0.0f, p.vz * BUBBLE_LEAD);
-  if (level_zone_at(&g.L, dest.x, dest.z) != g.zone || !level_body_ok(&g.L, dest.x, dest.z, 0.0f, PL_R, PL_STEP, BODY_WALK | BODY_PIT))
-    dest = flat(p.pos);
+  const Vec3 dest = flat(g.pl[j].pos);
   if (level_zone_at(&g.L, dest.x, dest.z) != g.zone) return;
   face_toward(g, dest, 30.0f);
   const Vec3 from = flat(b.pos) + dir_yaw(b.face) * MOUTH_Z + v3(0.0f, MOUTH_Y, 0.0f);

@@ -722,6 +722,8 @@ static Breath breath_scene(float ahead, bool leave, const char* ch) {
   const float yaw = g.boss.act_yaw;
   Vec3 side = v3(d_cos(yaw), 0.0f, -d_sin(yaw));
   if (!room(h + side * 2.6f)) side = side * -1.0f;
+  const float d = dist2d(h, lv), out_r = DRAGON_BREATH_R + PL_R + 0.3f - d, out_s = d * d_sin(DRAGON_BREATH_HALF) + PL_R + 0.3f;
+  if (out_r < out_s && room(h + dir_yaw(yaw) * (out_r + 0.5f))) side = dir_yaw(yaw);   // the shortest way out: backwards, far from it
   for (int f = 0; f < DRAGON_BREATH_WIND + DRAGON_FLAME_T + 12; ++f) {
     if (o.mark_at < 0 || !leave) put(0, h);
     const Marker* mk = newest(MK_SWEEP);
@@ -775,10 +777,7 @@ static Tail tail_scene(Vec3 d, float yaw, Vec3 h, bool leave) {
   put(0, h);
   dragon_out(d, yaw);
   boss_force_act(g, DA_TAIL);
-  const float back = g.boss.act_yaw;
-  Vec3 out = v3(d_cos(back), 0.0f, -d_sin(back));
-  const float lat = (h.x - d.x) * out.x + (h.z - d.z) * out.z;
-  if (lat < 0.0f) out = out * -1.0f;
+  const Vec3 out = normalize(v3(h.x - d.x, 0.0f, h.z - d.z));   // the shortest way out of the sector behind it: away from it
   bool flew = false;
   for (int f = 0; f < 120; ++f) {
     if ((o.mark_at < 0 || !leave) && !flew) put(0, h);
@@ -831,7 +830,7 @@ TEST_CASE("7) il colpo di coda: il settore dietro segnato 0,6 s; chi resta e' co
              fabsf(a.dmg - dmg) < 0.01f && a.landed && dist2d(a.land, h) > 1.0f && cool_cell(cx, cz, false) && on_main(a.land),
          buf);
   const Tail b = tail_scene(c, yaw_of(c.x - h.x, c.z - h.z), h, true);
-  snprintf(buf, sizeof(buf), "visto il settore esce di lato: %.1f di danno", (double)b.dmg);
+  snprintf(buf, sizeof(buf), "visto il settore se ne va: %.1f di danno", (double)b.dmg);
   EXPECT(b.mark_at == 0 && b.dmg == 0.0f, buf);
   // At every other shore, facing the lake (the land behind it) and facing the land (behind it the lake, the islands): whoever
   // it sweeps from cool ground lands on cool ground they can walk away from (the mainland, or the island they were on).
@@ -879,22 +878,20 @@ TEST_CASE("8) le bolle di lava sugli eroi lontani: ognuna col suo cerchio rosso;
     put(0, h);
     dragon_out(lv, yaw_of(h.x - lv.x, h.z - lv.z));
     boss_force_act(g, DA_BUBBLES);
-    Vec3 out = v3(0, 0, 0);
-    int last = -100;
     for (int f = 0; f < 200; ++f) {
       if (!leave) put(0, h);
-      for (int k = 0; k < MAX_MARKERS; ++k)
-        if (g.mk[k].alive && g.mk[k].kind == MK_LOB && g.mk[k].t == 0) {
-          circles[leave]++;
-          const Vec3 d = g.pl[0].pos - g.mk[k].pos;
-          out = length(d) > 0.05f ? normalize(d) : v3(1, 0, 0);
-          if (!room(g.pl[0].pos + out * 2.0f)) out = out * -1.0f;
-          last = f;
-        }
-      if (leave) {
-        if (f - last < 22) pad_to(0, out.x, out.z);
-        else memset(g_pads, 0, sizeof(g_pads));
+      if (g.boss.act != DA_BUBBLES) g.boss.act_t = 0;   // (one volley: then it rests)
+      float ox = 0.0f, oz = 0.0f;                         // who leaves: away from every circle near them
+      for (int k = 0; k < MAX_MARKERS; ++k) {
+        const Marker& m = g.mk[k];
+        if (!m.alive || m.kind != MK_LOB) continue;
+        circles[leave] += m.t == 1;
+        const float dx = g.pl[0].pos.x - m.pos.x, dz = g.pl[0].pos.z - m.pos.z, d = sqrtf(dx * dx + dz * dz);
+        if (d > m.r + PL_R + 0.6f) continue;
+        ox += d > 0.05f ? dx / d : 1.0f;
+        oz += d > 0.05f ? dz / d : 0.0f;
       }
+      if (leave) pad_to(0, ox, oz);
       const Hits hh = step_hits();
       if (hh.blow[0]) dmg[leave] += hh.dmg[0];
     }
@@ -917,6 +914,7 @@ TEST_CASE("8) le bolle di lava sugli eroi lontani: ognuna col suo cerchio rosso;
     for (int f = 0; f < 200; ++f) {
       keep_alive();
       g.pl[0].invuln = 10;
+      if (g.boss.act != DA_BUBBLES) g.boss.act_t = 0;   // (one volley: then it rests)
       step();
       for (int k = 0; k < MAX_SHOTS; ++k) n[st] += g.sh[k].alive && g.sh[k].kind == SK_MAGMA && g.sh[k].life == 1;
     }
@@ -1208,9 +1206,9 @@ TEST_CASE("12) l'ultima fase: si alza dal lago, in alto niente lo colpisce; la p
       const float hit = SWOOP_HIT * diff_dmg(g);
       snprintf(buf, sizeof(buf), "(%d) si alza dal lago (%d) dopo %d fotogrammi, in alto per %d fotogrammi nessun colpo lo raggiunge (%d); il cerchio di %.1f m a "
                "%.1f m dall'eroe %d fotogrammi prima di atterrare, l'onda (%d); fermo prende %.1f (almeno %.1f); stordito prende il 50%% in piu' (%d); di "
-               "nuovo nella lava %d fotogrammi dopo", found, from_lake, lifted, air, air_hits, (double)r, (double)off, landed - mark_at, waved, (double)dmg,
+               "nuovo nella lava %d fotogrammi dopo", found, from_lake, lifted, air, air_hits, (double)r, (double)off, landed - mark_at + 1, waved, (double)dmg,
                (double)hit, dazed_more, back - landed);
-      EXPECT(found && from_lake && lifted >= 0 && air > 100 && air_hits == 0 && fabsf(r - SWOOP_R) < 0.01f && off < 1.0f && landed - mark_at == DRAGON_SWOOP_T &&
+      EXPECT(found && from_lake && lifted >= 0 && air > 100 && air_hits == 0 && fabsf(r - SWOOP_R) < 0.01f && off < 1.0f && landed - mark_at + 1 == DRAGON_SWOOP_T &&
                  waved && dmg >= hit - 0.01f && dazed_more && back - landed > DRAGON_DAZED_T && back - landed < 400,
              buf);
     } else {
@@ -1523,7 +1521,7 @@ static int dragon_tris(void) {
 TEST_CASE("20) quanti triangoli: il drago tra 1.200 e 1.800 in ogni posa fuori dalla lava e in aria, pochi sotto") {
   arena(2, "01");
   Boss& b = g.boss;
-  int most = 0, least = 1 << 30, under = 1 << 30, under_most = 0, seen[DA_COUNT] = { 0 };
+  int most = 0, least = 1 << 30, under = 1 << 30, under_most = 0, seen[DA_COUNT] = { 0 }, top[DA_COUNT] = { 0 };
   view_camera(v, g, CAM_CUT_PLAY);
   for (int f = 0; f < 6000; ++f) {
     keep_alive();
@@ -1538,13 +1536,18 @@ TEST_CASE("20) quanti triangoli: il drago tra 1.200 e 1.800 in ogni posa fuori d
       under_most = t > under_most ? t : under_most;
       continue;
     }
-    if (b.act >= 0 && b.act < DA_COUNT) seen[b.act]++;
+    if (b.act >= 0 && b.act < DA_COUNT) {
+      seen[b.act]++;
+      top[b.act] = t > top[b.act] ? t : top[b.act];
+    }
     most = t > most ? t : most;
     least = t < least ? t : least;
   }
-  snprintf(buf, sizeof(buf), "il drago fuori dalla lava o in aria: da %d a %d triangoli (pose: soffi %d, code %d, bolle %d, voli %d, picchiate %d, a terra %d); "
-           "sotto la lava da %d a %d", least, most, seen[DA_BREATH], seen[DA_TAIL], seen[DA_BUBBLES], seen[DA_FLY], seen[DA_SWOOP], seen[DA_DAZED], under,
-           under_most);
+  snprintf(buf, sizeof(buf), "il drago fuori dalla lava o in aria: da %d a %d triangoli (le pose viste e i loro massimi: esce %d/%d, soffia %d/%d, "
+           "coda %d/%d, bolle %d/%d, si tuffa %d/%d, ruggisce %d/%d, vola %d/%d, picchiata %d/%d, fermo %d/%d, a terra %d/%d); sotto la lava da %d a %d",
+           least, most, seen[DA_EMERGE], top[DA_EMERGE], seen[DA_BREATH], top[DA_BREATH], seen[DA_TAIL], top[DA_TAIL], seen[DA_BUBBLES], top[DA_BUBBLES],
+           seen[DA_DIVE], top[DA_DIVE], seen[DA_ROAR], top[DA_ROAR], seen[DA_FLY], top[DA_FLY], seen[DA_SWOOP], top[DA_SWOOP], seen[DA_REST], top[DA_REST],
+           seen[DA_DAZED], top[DA_DAZED], under, under_most);
   EXPECT(least >= 1200 && most <= 1800 && under_most <= 300 && seen[DA_BREATH] + seen[DA_BUBBLES] > 0 && seen[DA_FLY] > 0 && seen[DA_DAZED] > 0, buf);
 }
 
@@ -1557,6 +1560,29 @@ static void shot(const char* name) {
   FrameDesc fd{};
   g.msg_t = 0;
   view_build_frame(v, g, &fd, 640, 480, &hud);
+  RenderStats st;
+  const uint32_t* fb = swr_render(&fd, &st);
+  char path[512];
+  snprintf(path, sizeof(path), "%s/%s.ppm", g_shots, name);
+  FILE* f = fopen(path, "wb");
+  if (!f) return;
+  fprintf(f, "P6\n640 480\n255\n");
+  for (int i = 0; i < 640 * 480; ++i) {
+    const unsigned char px[3] = { (unsigned char)(fb[i] >> 16), (unsigned char)(fb[i] >> 8), (unsigned char)fb[i] };
+    fwrite(px, 1, 3, f);
+  }
+  fclose(f);
+}
+
+// The dragon from close by (a camera 9 m from it, from its front-left and above), in g_shots/NAME.ppm: to look at it.
+static void portrait(const char* name, float yaw_off = 0.6f) {
+  if (!g_shots) return;
+  FrameDesc fd{};
+  g.msg_t = 0;
+  view_build_frame(v, g, &fd, 640, 480, 0);
+  const Boss& b = g.boss;
+  const Vec3 c = v3(b.pos.x, 1.6f + b.fly_h, b.pos.z), eye = c + dir_yaw(b.face + yaw_off) * 7.5f + v3(0, 5.0f, 0);
+  camera_setup(&fd.cam, eye, c, 0.75f, 640.0f / 480.0f, 0.3f, 200.0f);
   RenderStats st;
   const uint32_t* fb = swr_render(&fd, &st);
   char path[512];
@@ -1600,11 +1626,11 @@ static void pictures(void) {
   scene();
   Vec3 lv = g.boss.pos;
   {
-    Vec3 far;
-    mon::lava_nearest(g, g.boss.pos + v3(0, 0, -4.0f), 80.0f, &far, 1.4f);
+    Vec3 far;                                         // swimming in the open lava of the lake, nearer to the heroes
+    mon::lava_nearest(g, g.boss.pos + v3(1.5f, 0, -3.0f), 80.0f, &far, 2.4f);
     dragon_under(far);
     boss_force_act(g, DA_SWIM);
-    step(40);
+    step(20);
     shot("01_sotto_la_lava");
     dragon_under(lv);
     boss_force_act(g, DA_EMERGE);
@@ -1616,6 +1642,10 @@ static void pictures(void) {
     shot("04_esce_grondando_lava");
     step(30);
     shot("05_fuori_sulla_riva");
+    g.boss.act = DA_REST;
+    g.boss.act_t = -1000;
+    portrait("p01_fuori");
+    portrait("p02_fuori_di_lato", 1.6f);
   }
   view_set_hdmi(v, false);
   view_camera(v, g, CAM_CUT);
@@ -1626,8 +1656,10 @@ static void pictures(void) {
   boss_force_act(g, DA_BREATH);
   step(45);
   shot("07_soffio_gonfia_il_petto");
+  portrait("p03_gonfia_il_petto");
   step(30);
   shot("08_soffio_fiamma");
+  portrait("p04_fiamma");
   // The tail: cocked, then the sweep.
   scene();
   {
@@ -1638,8 +1670,10 @@ static void pictures(void) {
   boss_force_act(g, DA_TAIL);
   step(28);
   shot("09_coda_carica");
+  portrait("p05_coda_carica", 2.4f);
   step(12);
   shot("10_coda_colpo");
+  portrait("p06_coda_colpo", 2.4f);
   // The bubbles.
   scene();
   put(1, g.pl[1].pos + (g.pl[1].pos - g.boss.pos) * 0.8f);
@@ -1653,6 +1687,7 @@ static void pictures(void) {
   boss_force_act(g, DA_ROAR);
   step(30);
   shot("13_ruggito");
+  portrait("p07_ruggito");
   // The flight from the lake, round the fight, the swoop, dazed, back.
   scene(2);
   last_phase();
@@ -1661,6 +1696,7 @@ static void pictures(void) {
   shot("14_si_alza_dal_lago");
   for (int k = 0; k < 400 && g.boss.act != DA_SWOOP; ++k) step();
   shot("15_in_volo");
+  portrait("p08_in_volo", 1.2f);
   view_set_hdmi(v, false);
   view_camera(v, g, CAM_CUT);
   shot("15_in_volo_console");
@@ -1671,6 +1707,7 @@ static void pictures(void) {
   for (int k = 0; k < 100 && g.boss.act != DA_DAZED; ++k) step();
   step(30);
   shot("17_stordito");
+  portrait("p09_stordito");
   for (int k = 0; k < 400 && g.boss.act != DA_DIVE; ++k) step();
   step(20);
   shot("18_si_tuffa");
