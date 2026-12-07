@@ -119,28 +119,28 @@ static void song_placeholder(SongSrc& s, const char* name, float bpm, int key, i
 }
 
 static void song_cupole(SongSrc& s) {
-  song_placeholder(s, "cupole", 92.0f, 9, M_DOR, 0.8f,
+  song_placeholder(s, "cupole", 92.0f, 9, M_DOR, 0.62f,
                    "Am7 | Am7 | D | Am7 | F | G | Am7 | Em7 | Am7 |",
                    "r:16 | E5:4 G5:4 A5:8 | F#5:4 E5:4 D5:8 | C5:4 D5:4 E5:8 | A4:4 C5:4 F5:8 | G5:4 F5:4 D5:8 |"
                    "E5:4 D5:4 C5:4 B4:4 | B4:8 G4:8 | A4:8 C5:4 E5:4 |");
 }
 
 static void song_vallis(SongSrc& s) {
-  song_placeholder(s, "vallis", 108.0f, 4, M_MIN, 0.8f,
+  song_placeholder(s, "vallis", 108.0f, 4, M_MIN, 0.62f,
                    "Em | Em | C | D | Em | Am | C | D | B |",
                    "r:16 | E5:4 G5:4 B5:8 | C6:4 B5:4 G5:8 | A5:4 F#5:4 D5:8 | E5:4 G5:4 B5:4 G5:4 | A5:4 C6:4 E6:8 |"
                    "E6:4 C6:4 G5:8 | F#5:4 A5:4 D6:8 | D#5:4 F#5:4 B5:8 |");
 }
 
 static void song_maxwell(SongSrc& s) {
-  song_placeholder(s, "maxwell", 84.0f, 2, M_MIN, 0.8f,
+  song_placeholder(s, "maxwell", 84.0f, 2, M_MIN, 0.62f,
                    "Dm | Dm | Bb | C | Dm | Gm | Bb | C | A |",
                    "r:16 | D5:6 E5:2 F5:8 | G5:4 F5:4 D5:8 | C5:4 A4:4 F4:8 | D5:4 F5:4 A5:8 | G5:4 Bb5:4 D5:8 |"
                    "F5:4 D5:4 Bb4:8 | C5:4 E5:4 G5:8 | A4:8 C#5:4 E5:4 |");
 }
 
 static void song_maat(SongSrc& s) {
-  song_placeholder(s, "maat", 138.0f, 1, M_PHR, 0.8f,
+  song_placeholder(s, "maat", 138.0f, 1, M_PHR, 0.62f,
                    "C#m | C#m | D | C#m | Bm | D | E | D | C#m |",
                    "r:16 | C#5:2 C#5:2 E5:2 G#5:2 C#6:8 | D6:4 C#6:4 A5:8 | G#5:4 E5:4 C#5:8 | B4:2 D5:2 F#5:4 B5:8 |"
                    "A5:4 F#5:4 D5:8 | E5:4 G#5:4 B5:8 | A5:4 F#5:4 D5:8 | C#5:8 G#4:8 |");
@@ -149,7 +149,21 @@ static void song_maat(SongSrc& s) {
 // Calibration of the sounds of this file (see CalEntry in audio_int.h): name, hash, peak, skip.
 // PLACEHOLDER: V4 writes it again with its own sounds (make test-audio prints the table).
 static const CalEntry CAL[] = {
-  { "lava_bolle",          0x00000000u, 1.0f,         0 },
+  { "lava_bolle",          0xC2D25405u, 0.6361395f,   0 },
+  { "sfrigolio",           0xD179115Fu, 1.075102f,    0 },
+  { "lava_sale",           0xF84076B0u, 1.314958f,    0 },
+  { "salamandra_soffio",   0x971AD77Fu, 1.082287f,    0 },
+  { "salamandra_tuffo",    0xE4BBEBB2u, 1.132607f,    0 },
+  { "sputacido_sputo",     0x9D83154Bu, 0.8777067f,   0 },
+  { "acido_schizzo",       0xA6BFB803u, 1.026843f,    0 },
+  { "moscerini_ronzio",    0x1D852548u, 0.4037294f,   0 },
+  { "zolfo_nuvola",        0x6ED8AFD3u, 0.441859f,    0 },
+  { "tartaruga_eruzione",  0x32C7E516u, 1.736141f,    0 },
+  { "guscio_rotola",       0xBE2FE8BAu, 1.114143f,    0 },
+  { "drago_ruggito",       0xA2A979FAu, 0.9188048f,   0 },
+  { "drago_soffio",        0x102709FEu, 1.434101f,    0 },
+  { "drago_emerge",        0x937B2F6Cu, 1.604039f,    0 },
+  { "drago_ali",           0x7658E873u, 0.3281941f,   0 },
 };
 
 void sounds_venere(SoundFile& f) {

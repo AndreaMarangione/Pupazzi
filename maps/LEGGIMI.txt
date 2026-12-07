@@ -20,16 +20,20 @@ Le mappe della Luna, nell'ordine:   luna1.txt Mare della Tranquillita', luna2.tx
                                     luna3.txt Il Lato Nascosto, luna_boss.txt La Tana del Verme (arena)
 Le mappe di Marte, nell'ordine:     marte1.txt Le Dune Rosse, marte2.txt Valles Marineris,
                                     marte3.txt Il Polo Nord, marte_boss.txt Il Monte Olimpo (arena)
+Le mappe di Venere, nell'ordine:    venere1.txt Le Cupole, venere2.txt Baltis Vallis,
+                                    venere3.txt Maxwell Montes, venere_boss.txt Maat Mons (arena)
 
 INTESTAZIONE
   nome: Le Piramidi            nome mostrato nei menu (i nomi delle mappe di serie sono tradotti
                                nelle altre lingue; un nome nuovo resta com'e' in tutte)
-  mondo: terra                 il pianeta: terra, luna o marte
+  mondo: terra                 il pianeta: terra, luna, marte o venere
   stile: piramidi              aspetto della mappa: piramidi, chichenitza, muraglia, colosseo
                                (Terra); tranquillita, crateri, lato_nascosto, tana (Luna);
-                               dune, canyon, polo, olimpo (Marte)
+                               dune, canyon, polo, olimpo (Marte); cupole, vallis, maxwell,
+                               maat (Venere)
                                (senza questa riga: colosseo per le arene, piramidi per le altre;
-                               sulla Luna tana e tranquillita, su Marte olimpo e dune)
+                               sulla Luna tana e tranquillita, su Marte olimpo e dune, su Venere
+                               maat e cupole)
   zona 1: scorpioni 3, scarabei 4 | scorpioni 4
                                mostri della zona 1: le ondate sono separate da |
                                mostri: scorpione (o scorpioni), arciere (o arcieri: quelli di
@@ -40,11 +44,15 @@ INTESTAZIONE
                                per l'arciere)
                                sulla Luna: pulce (o pulci), talpa (o talpe), sputasassi, golem;
                                su Marte: ragno (o ragni), sputasabbia, diavoletto (o diavoletti),
-                               rover
+                               rover; su Venere: salamandra (o salamandre), sputacido, moscerino
+                               (o moscerini), tartaruga (o tartarughe)
                                il numero cresce da solo con i giocatori e con i giri
   boss: gladiatore             solo per l'arena del boss (serve la casella B): gladiatore sulla
                                Terra, verme sulla Luna (esce dalle tane V), fobos_deimos su Marte
-                               (Fobos e Deimos: una luna giu', che parte da B, l'altra in cielo)
+                               (Fobos e Deimos: una luna giu', che parte da B, l'altra in cielo),
+                               drago su Venere (il Drago di Lava: nuota sotto la lava L e ne esce
+                               sulla riva; B in mezzo a un lago, con la lava sui quattro lati, e'
+                               lava anche lei: il drago parte da sotto)
   compito 2: abbatti           il compito della zona 2 (uno per zona, al massimo): finche' non e'
   compito 2: resisti 60        fatto la zona non si libera e il cancello resta chiuso
   compito 2: scorta              abbatti    distruggere tutti i bersagli K della zona (obelischi
@@ -61,7 +69,9 @@ INTESTAZIONE
                                (il Generale di Terracotta) o scarabeo (lo Scarabeo d'Oro); sulla
                                Luna pulce (la Pulce Regina), talpa (la Talpa Gigante) o golem (il
                                Golem Antico); su Marte diavoletto (il Diavolo di Polvere), ragno
-                               (il Ragno Gigante) o rover (il Rover Corazzato). Arriva
+                               (il Ragno Gigante) o rover (il Rover Corazzato); su Venere
+                               salamandra (la Salamandra di Fuoco), sputacido (il Fiore d'Acido)
+                               o tartaruga (la Tartaruga Montagna). Arriva
                                nell'ultima zona quando e' finita, da un punto m lontano dai
                                giocatori; la mappa e' completata quando cade. Non per le arene.
   tempesta: 40 8               tempeste di sabbia: una ogni 40 secondi (piu' o meno 5; la prima dopo
@@ -72,6 +82,13 @@ INTESTAZIONE
                                (gli eroi anche nei burroni); al riparo, fino a 3 caselle sottovento a
                                quello che e' alto almeno 1 m (muri, rocce, alberi, blocchi c, casse,
                                cancelli chiusi, bersagli K), no; i muretti = non riparano
+  piena: 35 8                  la lava che sale: una ogni 35 secondi (piu' o meno 5; la prima dopo
+                               la meta'), 3 secondi di annuncio ("LA LAVA SALE!", le crepe della
+                               crosta si accendono), poi la crosta l e' lava per 8 secondi e in 1
+                               si raffredda; da 20 a 120 e da 3 a 20 secondi (ogni almeno 13 piu'
+                               della durata). "piena: no" la toglie. Senza questa riga quella dello
+                               stile: cupole 35 8, vallis 30 8, maxwell 50 8, gli altri niente.
+                               Nell'arena di Venere la fa salire il drago quando vuole
   # commento                 le righe che cominciano con # nell'intestazione si ignorano
 
 CARATTERI DELLA GRIGLIA
@@ -103,6 +120,12 @@ CARATTERI DELLA GRIGLIA
       in piedi; abbattuto restano le macerie e ci si passa sopra
   k   il carro da scortare, alla partenza (compito "scorta")
   :   il tracciato del carro: binari sul sentiero, ci si cammina sopra come sul sentiero
+  L   lava (Venere): ci si cammina, ma chi ci ha i piedi sopra brucia (20 di danno al secondo;
+      in salto no); i mostri di Venere ci camminano come sul terreno, quelli degli altri
+      pianeti la evitano come un crepaccio, anche spinti; Zolfo non si brucia mai
+  A   acido (Venere): si va a meta' velocita' e si brucia piano (8 al secondo)
+  l   crosta (Venere): lava raffreddata, si cammina come sul terreno; quando la lava sale
+      (riga "piena:", o il drago) brucia come la lava: va accanto alla lava, come una riva
 
 COME SI VEDONO NEGLI STILI
   Il gioco disegna da solo le forme morbide: angoli arrotondati tra sabbia, sentiero, prato e
@@ -190,6 +213,17 @@ COME SI VEDONO NEGLI STILI
                (# meglio a ovale, come in marte_boss.txt), e nel cielo, ai lati del titolo, le
                due lune: Fobos grande, Deimos piccola.
 
+  Su Venere (SEGNAPOSTO: gli stili e le mappe li rifa' la fetta V3, vedi docs/pianeti/venere.md):
+  il cielo giallo e denso, l'aria calda che vela le cose lontane; basalto scuro; L lava arancione
+  che brilla e si muove piano, A acido verde che fuma, l crosta scura con le crepe (accese
+  quando la lava sale); O voragine di cenere; K camino di zolfo (ne escono i moscerini); k il
+  pallone sonda con la navicella. Gli altri caratteri come nello stile di serie.
+  cupole       le cupole di lava schiacciate della pianura (Le Cupole)
+  vallis       il fondo del canale di lava piu' lungo del sistema solare (Baltis Vallis)
+  maxwell      le rocce chiare dei monti piu' alti di Venere (Maxwell Montes)
+  maat         la caldera del vulcano piu' alto (Maat Mons, l'arena del drago): # meglio a ovale,
+               come in venere_boss.txt, con il lago di lava L in mezzo e qualche isola
+
 REGOLE
   - La zona 1 e' quella con le partenze. Ogni cancello G porta alla zona successiva: le zone
     vanno in fila, senza bivi, ognuna tutta collegata (niente stanze chiuse).
@@ -209,6 +243,12 @@ REGOLE
   - Su Marte, con le tempeste: in ogni zona ripari sparsi (rocce, blocchi, muri, guglie: alti
     almeno 1 m) per ogni direzione del vento, senza fare della zona un corridoio. Le mappe di
     serie hanno un riparo entro 7 m da ogni casella, per ognuno degli 8 venti.
+  - Su Venere lava L, acido A e crosta l non chiudono mai una strada: in ogni zona si arriva a
+    piedi senza scottarsi (senza passare su L, A e l) dappertutto, ai punti m, agli oggetti,
+    ai bersagli K, lungo il tracciato : e al cancello di uscita; i giocatori automatici le
+    attraversano solo se non c'e' altra strada. Fanno eccezione le isole in mezzo alla lava,
+    a un salto dalla riva (al piu' 3 caselle calde in mezzo). Le mappe di serie lo rispettano
+    (le controlla test_maps).
   - Niente fughe (il gioco rifiuta la mappa e dice dove sta l'errore):
       * sul bordo della griglia solo muri # (o spazi); tra la mappa e gli spazi sempre un muro,
         anche in diagonale;
