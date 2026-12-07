@@ -24,10 +24,11 @@
 //    (rover_hurt). Near its target its drill turns in front of it: the sector is marked first.
 // The mini-bosses are their giant, crowned versions with one move more, and they call their reinforcements
 // as those of the Earth and of the Moon do:
-//  - great dust devil: the devils' whirling; its tornado (EM_PULL): the circle of 4 m marked while it swells,
-//    then it pulls towards its middle whoever is in it (pull_players: running out, one gets away; it stops
-//    short of a ravine, even when the devil hovers over one), with the stones whirling round it that hit
-//    whoever they touch. Four devils every ten seconds.
+//  - great dust devil: the devils' whirling (in a storm's wind faster too, but never as fast as a hero runs);
+//    its tornado (EM_PULL): the circle of 4 m marked while it swells, then it pulls towards its middle
+//    whoever is in it (pull_players: running out, one gets away; it stops short of a ravine, even when the
+//    devil hovers over one), with the stones whirling round it that hit whoever they touch. Four devils every
+//    ten seconds.
 //  - giant spider: the spiders' leap, longer; its great leap (EM_GREAT_LEAP) onto a marked circle, also at a
 //    hero in a nook too narrow for it, three cobwebs in a fan where it lands. Three spiders at half health.
 //  - armoured rover: two charges in a row (EM_TWO_CHARGES), each lane marked; near its target the drill all
@@ -418,8 +419,11 @@ void sand_out(Game& g, Monster& m, float yaw, float len) {
 // A devil flies DEVIL_HOVER high (the middle of its whirl). Within DEVIL_NEAR of its target, seen straight,
 // it circles round it at its orbit (DEVIL_TURN of its speed round the circle) while its pause runs (after a
 // touch: DEVIL_CD frames), then it darts in (DEVIL_IN of its speed inwards) to touch: it hurts and pushes
-// aside by DEVIL_KNOCK the way it spins. In a storm's wind it goes DEVIL_STORM_K times faster.
+// aside by DEVIL_KNOCK the way it spins. In a storm's wind it goes DEVIL_STORM_K times faster; the great dust
+// devil at most GREAT_STORM_V, slower than any hero runs (4.7 to 5 m/s): running away from its pull one
+// always gets away (with the whole DEVIL_STORM_K it went at 5.9).
 const float DEVIL_HOVER = 1.0f, DEVIL_ORBIT = 2.0f, DEVIL_NEAR = 4.5f, DEVIL_TURN = 0.8f, DEVIL_IN = 0.75f, DEVIL_STORM_K = 1.5f;
+const float GREAT_STORM_V = 4.5f;
 const float DEVIL_KNOCK = 4.0f;
 const int DEVIL_CD = 70;
 // The great dust devil: its orbit, its push; its tornado (EM_PULL, the times and the stones in marte.h) at a
@@ -453,7 +457,8 @@ void feel_way(Game& g, const Monster& m, float* dvx, float* dvz) {
 void whirl_step(Game& g, Monster& m, int k, float hover, float orbit, float knock) {
   m.state = DEVIL_SPIN;
   m.fly += (hover + 0.12f * d_sin((float)g.tick * 0.2f + (float)k) - m.fly) * 0.2f;
-  const float spd = m.speed * slow_of(m) * (storm_on(g) ? DEVIL_STORM_K : 1.0f);
+  float spd = m.speed * slow_of(m);
+  if (storm_on(g)) spd = m.elite ? fmaxf(spd, fminf(spd * DEVIL_STORM_K, GREAT_STORM_V)) : spd * DEVIL_STORM_K;
   const Vec3 t = goal_of(g, m);
   const float ex = m.pos.x - t.x, ez = m.pos.z - t.z, d = sqrtf(ex * ex + ez * ez);
   if (--m.los_t <= 0) {                                   // straight to it, over what is low?

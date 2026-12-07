@@ -1028,6 +1028,30 @@ static PullEdge pull_edge_scene(Vec3 c, Vec3 h) {
   return o;
 }
 
+// A devil (the great one with `elite`) after hero 0, who is put again 6 m ahead of it every frame (it never gets near
+// enough to circle round it or to pull: it chases), in the calm or in a storm's wind: how fast it goes, m/s (over
+// the second second: up to speed).
+static float devil_chase(bool elite, bool windy) {
+  start_marte(0, 1, "0");
+  const Vec3 c = arena(9, 7);
+  if (windy) {
+    storm_now(D_HALF_PI);
+    step();
+  }
+  const Vec3 from = c + v3(-8.0f, 0.0f, 0.0f);
+  const int k = elite ? elite_at(MO_DIAVOLETTO, from) : spawn_at(MO_DIAVOLETTO, from);
+  if (k < 0) return -1.0f;
+  g.mo[k].el_cd = 1 << 30;
+  float x0 = 0.0f;
+  for (int f = 0; f < 90; ++f) {
+    put(0, g.mo[k].pos + v3(6.0f, 0.0f, 0.0f));
+    step();
+    top_up();
+    if (f == 29) x0 = g.mo[k].pos.x;
+  }
+  return g.mo[k].pos.x - x0;
+}
+
 // The widest row of the ravine of the current zone (the most ravine cells in a row): the row and its last cell to
 // the east. False if the zone has none.
 static bool ravine_row(int* ex, int* ez) {
@@ -1179,6 +1203,15 @@ TEST_CASE("8) diavolo di polvere: il cerchio segnato, poi tira verso il centro c
     wn += snprintf(buf + wn, sizeof(buf) - (size_t)wn, " %s %+.2f m (da %.2f m);", CHARS[ch].name, (double)(d1 - d0), (double)d0);
   }
   EXPECT(all_away, buf);
+
+  // In a storm's wind it goes faster, but never as fast as a hero runs (4.7-5 m/s): running away from it one gets
+  // away (revision of 0.8: 5.9 m/s); the little devils go faster than the heroes in the wind.
+  const float calm_v = devil_chase(true, false), wind_v = devil_chase(true, true), small_v = devil_chase(false, true);
+  float slowest = 1e30f;
+  for (int ch = 0; ch < NCHARS; ++ch) slowest = fminf(slowest, CHARS[ch].speed);
+  snprintf(buf, sizeof(buf), "il diavolo di polvere dietro un eroe: con la calma %.2f m/s, nel vento %.2f m/s (l'eroe piu' lento %.2f); un diavoletto nel "
+           "vento %.2f m/s", (double)calm_v, (double)wind_v, (double)slowest, (double)small_v);
+  EXPECT(calm_v > 3.0f && wind_v > calm_v + 0.3f && wind_v < slowest - 0.1f && small_v > slowest, buf);
 }
 
 // --- 9) giant spider ---------------------------------------------------------------------------------------
