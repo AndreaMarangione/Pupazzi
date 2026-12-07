@@ -477,18 +477,19 @@ bool check_miniboss(Level* L, const int* grid_line, char* err, int errlen) {
   static uint16_t queue[LV_MAX_W * 2 * LV_MAX_H * 2];
   const int zone = L->nzones - 1;
   const float r = level_miniboss_r(L->miniboss);
+  const int body = monster_walk_body(L->miniboss);       // (0.9) one of another planet keeps away from the lava
   ZoneDef& zd = L->zones[zone];
   float hp[LV_MAX_TARGETS];
   for (int t = 0; t < zd.ntargets; ++t) {       // it comes when the task is done
     hp[t] = L->dyn[zd.target[t]].hp;
     L->dyn[zd.target[t]].hp = 0.0f;
   }
-  level_fit_grid(L, zone, r, FIT_EDGE, fit);
+  level_fit_grid(L, zone, r, FIT_EDGE, fit, body);
   level_fit_part(L, fit, -1, queue);
   int bad = 0, bx = 0, bz = 0;
   for (int cz = 0; cz < L->H; ++cz)
     for (int cx = 0; cx < L->W; ++cx) {
-      if (L->zone[cz][cx] != zone || level_blocks(L, cx, cz, 0.0f, LV_WALK_STEP, BODY_WALK | BODY_PIT)) continue;
+      if (L->zone[cz][cx] != zone || level_blocks(L, cx, cz, 0.0f, LV_WALK_STEP, body)) continue;
       const Vec3 c = cell_center(L, cx, cz);
       if (level_fit_near(L, fit, FIT_EDGE, c.x, c.z, MINIBOSS_REACH)) continue;
       if (!bad) { bx = cx; bz = cz; }
@@ -597,6 +598,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
   int miniboss_line = 0;
   L->miniboss = -1;
   bool storm_given = false;                              // (0.8) a "tempesta:" line
+  bool flood_given = false;                              // (0.9) a "piena:" line
   const int words = header_world(text);                  // the planet whose words the messages list
   const char* p = text;
   while (*p) {
@@ -738,8 +740,26 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         L->storm_every = every;
         L->storm_len = len;
         storm_given = true;
+      } else if (!strcmp(key, "piena")) {
+        // (0.9) The lava that rises: "piena: OGNI DURATA" (seconds: one every OGNI, +-5, the crust being lava
+        // for DURATA after the 3 seconds of the announcement) or "piena: no". Without the line, those of the
+        // style (MapStyleDef::flood_every, flood_len).
+        lower(val);
+        int every = 0, len = 0;
+        char extra[32] = "";
+        const int nw = sscanf(val, "%d %d %31s", &every, &len, extra);
+        if (!strcmp(val, "no")) {
+          every = len = 0;
+        } else if (nw != 2 || every < 20 || every > 120 || len < 3 || len > 20 || every < len + 13) {
+          fail(err, errlen, "riga %d: piena vuole ogni quanti secondi (da 20 a 120) e quanto dura (da 3 a 20; ogni almeno 13 piu' della "
+               "durata), oppure no (per esempio: piena: 35 8)", line);
+          return false;
+        }
+        L->flood_every = every;
+        L->flood_len = len;
+        flood_given = true;
       } else {
-        fail(err, errlen, "riga %d: voce sconosciuta \"%s\" (nome, mondo, stile, boss, miniboss, zona N, compito N, tempesta)", line, key);
+        fail(err, errlen, "riga %d: voce sconosciuta \"%s\" (nome, mondo, stile, boss, miniboss, zona N, compito N, tempesta, piena)", line, key);
         return false;
       }
       continue;
@@ -803,6 +823,9 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         case 'G': t = C_GATE; break;
         case 'K': t = C_TARGET; break;                 // (0.6) target of the task "abbatti"
         case 'V': t = C_DEN; break;                    // (0.7) den of the worm
+        case 'L': t = C_LAVA; break;                   // (0.9) Venus: lava, acid, crust
+        case 'A': t = C_ACID; break;
+        case 'l': t = C_CRUST; break;
         case 'k': case ':': t = C_PATH; break;         // (0.6) the cart's start and its track: paved ground
         case '+': case 'b': case 'm': case 'B': t = C_FLOOR; break;
         case '1': case '2': case '3': case '4': t = C_PATH; break;     // starts: a patch of ground
@@ -811,6 +834,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
           return false;
       }
       L->cell[cz][cx] = t;
+      if (cell_hot(t)) L->hot_cells++;
       if (ch >= '1' && ch <= '4') {
         const int i = ch - '1';
         if (have_start[i]) {
@@ -1247,6 +1271,10 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
     L->storm_every = MAP_STYLES[L->style].storm_every;
     L->storm_len = MAP_STYLES[L->style].storm_len;
   }
+  if (!flood_given) {                                    // (0.9) without a "piena:" line, the style's
+    L->flood_every = MAP_STYLES[L->style].flood_every;
+    L->flood_len = MAP_STYLES[L->style].flood_len;
+  }
   for (int gi = 0; gi < L->ngates; ++gi) {
     Gate& gt = L->gates[gi];
     gt.open = gt.vel = 0.0f;
@@ -1289,7 +1317,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
             if (!level_cell(L, q.x, q.z, &cx, &cz)) { hit = true; break; }
             const uint8_t c = L->cell[cz][cx];
             if (c == C_GATE) hit = L->gate_at[cz][cx] != gi;
-            else hit = !free_ground(c) && c != C_WATER && c != C_PIT && c != C_DEN;
+            else hit = !free_ground(c) && c != C_WATER && c != C_PIT && c != C_DEN && !cell_hot(c);   // (0.9) over the lava too
           }
         if (hit) {
           gt.stop[side] = (float)(k - 1) / 30.0f;
@@ -1368,13 +1396,13 @@ int level_zone_at(const Level* L, float x, float z) {
 
 // --- (0.6) where a big walker passes ---
 
-bool level_fits(const Level* L, int zone, float x, float z, float r) {
+bool level_fits(const Level* L, int zone, float x, float z, float r, int body) {
   if (level_zone_at(L, x, z) != zone) return false;
   const float fx = x + (float)L->W * 0.5f, fz = z + (float)L->H;
   const int x0 = (int)floorf(fx - r), x1 = (int)floorf(fx + r), z0 = (int)floorf(fz - r), z1 = (int)floorf(fz + r);
   for (int cz = z0; cz <= z1; ++cz)
     for (int cx = x0; cx <= x1; ++cx) {
-      if (!level_blocks(L, cx, cz, 0.0f, LV_WALK_STEP, BODY_WALK | BODY_PIT)) continue;
+      if (!level_blocks(L, cx, cz, 0.0f, LV_WALK_STEP, body)) continue;
       const float qx = clampf(fx, (float)cx, (float)cx + 1.0f), qz = clampf(fz, (float)cz, (float)cz + 1.0f);
       const float dx = fx - qx, dz = fz - qz;
       if (dx * dx + dz * dz < r * r) return false;
@@ -1390,11 +1418,11 @@ int level_fit_at(const Level* L, float off, float x, float z) {
   return cz * L->W * 2 + cx;
 }
 
-void level_fit_grid(const Level* L, int zone, float r, float off, uint8_t* grid) {
+void level_fit_grid(const Level* L, int zone, float r, float off, uint8_t* grid, int body) {
   const int n = L->W * 2 * L->H * 2;
   for (int c = 0; c < n; ++c) {
     const Vec3 p = level_fit_node(L, c, off);
-    grid[c] = level_fits(L, zone, p.x, p.z, r) ? 1 : 0;
+    grid[c] = level_fits(L, zone, p.x, p.z, r, body) ? 1 : 0;
   }
 }
 
@@ -1544,6 +1572,7 @@ bool level_blocks(const Level* L, int cx, int cz, float feet, float step, int bo
     if (c == C_WATER || c == C_PIT || c == C_DEN) return false;   // flyers go over the water, the cenote and (0.7) the dens
     return level_walk_top(L, cx, cz) >= FLY_H;
   }
+  if ((body & BODY_HOT) && cell_hot(c)) return true;              // (0.9) who keeps away from the lava, the acid and the crust
   if (c == C_PIT) return (body & BODY_PIT) != 0;
   return level_walk_top(L, cx, cz) > feet + step;
 }
@@ -1693,7 +1722,7 @@ bool level_trace(const Level* L, Vec3 a, Vec3 b, float* t_hit, int* hcx, int* hc
   });
 }
 
-bool level_walk_blocked(const Level* L, Vec3 a, Vec3 b, bool flying) {
-  const int body = flying ? BODY_FLY : BODY_WALK | BODY_PIT;
+bool level_walk_blocked(const Level* L, Vec3 a, Vec3 b, bool flying, int extra) {
+  const int body = flying ? BODY_FLY : BODY_WALK | BODY_PIT | extra;
   return walk_cells(L, a, b, [&](int cx, int cz, float, float) { return level_blocks(L, cx, cz, 0.0f, 0.36f, body); });
 }

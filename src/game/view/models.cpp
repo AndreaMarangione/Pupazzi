@@ -5,10 +5,18 @@
 // are in its own file (view/worlds/*.cpp, rows in worlds/looks.cpp): here are the shapes they are
 // made of (draw_int.h) and what they share (crown, marks on the ground, shadows).
 #include "game/view/draw_int.h"
+#include "game/sim/worlds/venere.h"
 #include "platform/plat.h"
 #include <string.h>
 
 Models M;
+// (0.9) The breaths of Venus: the salamander's, the dragon's, the fire salamander's.
+const float SWEEP_SPANS[NSWEEP_SPANS] = { venere::SALA_BREATH_HALF, venere::DRAGON_BREATH_HALF, venere::FIRE_BREATH_HALF };
+int sweep_span(float half) {
+  for (int s = 0; s < NSWEEP_SPANS; ++s)
+    if (fabsf(half - SWEEP_SPANS[s]) < 0.002f) return s;
+  return -1;
+}
 const uint32_t PARTICLE_RGB[NPCOL] = { 0xE8463C, 0x3C82E8, 0x3FC04A, 0xF2C230, 0xFFFFFF, 0xFFD23C, 0x4CD964, 0x9A9EA4,
                                        0xB57A45, 0xF0D060, 0xEAF6FF, 0xFF7A1F, 0x2A2630, 0x5DBF4F, 0xE04040, 0x8A6A4A,
                                        0xD5EFA2, 0xE8892A, 0xC67C4E, 0x22B8A0, 0xF7EED9, 0xE6C68A, 0xA89A88, 0xD9A040,
@@ -16,7 +24,9 @@ const uint32_t PARTICLE_RGB[NPCOL] = { 0xE8463C, 0x3C82E8, 0x3FC04A, 0xF2C230, 0
                                        // (0.7) the Moon: regolith dust, basalt, the fleas' chitin, alien green
                                        0xC9C3B6, 0x5E6270, 0xC08AC8, 0x9AF5D8,
                                        // (0.8) Mars: red dust, rust, the pink white of the polar ice
-                                       0xC8693E, 0x9A4A2A, 0xF4E4EC };
+                                       0xC8693E, 0x9A4A2A, 0xF4E4EC,
+                                       // (0.9) Venus: the lava, the acid, the dark ash of its rock
+                                       0xFF7A1A, 0x8EE03C, 0x4E4440 };
 
 uint32_t rgb_mix(uint32_t a, uint32_t b, float t) {
   uint32_t o = 0;
@@ -1382,6 +1392,87 @@ void build_tasks(void) {
   build_half_marks();
 }
 
+// --- 0.9: Venus ------------------------------------------------------------------------------
+
+// The narrow sectors of the breaths (SWEEP_SPANS): like the gladiator's sector, with their own half span.
+void build_span_marks(void) {
+  const uint32_t RED = 0xFF3A2A, FILL = 0xC8402A, HIT = 0xFFC04A;
+  const int N = 10;
+  const float y = 0.04f;
+  for (int s = 0; s < NSWEEP_SPANS; ++s) {
+    const float H = SWEEP_SPANS[s];
+    begin();
+    unlit(true);
+    for (int k = 0; k < N; ++k) {                        // outer arc
+      const float a0 = -H + 2.0f * H * (float)k / (float)N, a1 = -H + 2.0f * H * (float)(k + 1) / (float)N;
+      flat_quad(v3(0.95f * d_sin(a0), y, 0.95f * d_cos(a0)), v3(d_sin(a0), y, d_cos(a0)), v3(d_sin(a1), y, d_cos(a1)),
+                v3(0.95f * d_sin(a1), y, 0.95f * d_cos(a1)), RED);
+    }
+    for (int e = -1; e <= 1; e += 2) {                   // the two sides
+      const float a = H * (float)e, sx = d_sin(a), sz = d_cos(a), px = sz * 0.016f, pz = -sx * 0.016f;
+      flat_quad(v3(0.08f * sx - px, y, 0.08f * sz - pz), v3(0.08f * sx + px, y, 0.08f * sz + pz), v3(0.97f * sx + px, y, 0.97f * sz + pz),
+                v3(0.97f * sx - px, y, 0.97f * sz - pz), RED);
+    }
+    M.mark_span[s] = end();
+    for (int v = 0; v < 2; ++v) {                        // fill; the flame's glow
+      begin();
+      unlit(true);
+      const int c = mb_vert(&B, v3(0, 0.03f, 0));
+      int prev = mb_vert(&B, v3(d_sin(-H), 0.03f, d_cos(-H)));
+      for (int k = 1; k <= N; ++k) {
+        const float a = -H + 2.0f * H * (float)k / (float)N;
+        const int nv = mb_vert(&B, v3(d_sin(a), 0.03f, d_cos(a)));
+        tri_from(c, prev, nv, v3(0, -1, 0), v ? HIT : FILL);
+        prev = nv;
+      }
+      (v ? M.mark_span_hit[s] : M.mark_span_fill[s]) = end();
+    }
+  }
+}
+
+// The pools and what moves on the ground that burns.
+void build_venus(void) {
+  build_span_marks();
+  M.pool[POOL_LAVA] = flat_disc(1.0f, 16, 0xFF7A1A, 0.025f);
+  begin();
+  unlit(true);
+  mb_disc(&B, v3(0, 0.026f, 0), 1.0f, 16, 0x7CD63A);
+  mb_disc(&B, v3(0.15f, 0.03f, -0.1f), 0.55f, 12, 0xA8F05A);
+  M.pool[POOL_ACID] = end();
+  begin();                                               // the little cloud of sulfur: yellow puffs, unlit
+  unlit(true);
+  ball(0.0f, 0.45f, 0.0f, 0.55f, 0xF2DC4A, 8, 4);
+  ball(0.42f, 0.32f, 0.18f, 0.4f, 0xE8C83A, 6, 3);
+  ball(-0.36f, 0.3f, -0.22f, 0.42f, 0xF6E670, 6, 3);
+  ball(0.05f, 0.75f, -0.1f, 0.35f, 0xFFF08A, 6, 3);
+  M.pool[POOL_SULFUR] = end();
+  begin();                                               // a blob of brighter lava, flat
+  unlit(true);
+  mb_disc(&B, v3(0, 0.035f, 0), 1.0f, 10, 0xFFB43A);
+  mb_disc(&B, v3(0.1f, 0.04f, 0.05f), 0.5f, 8, 0xFFE07A);
+  M.lava_blob = end();
+  begin();                                               // a bubble of acid
+  ball(0, 0, 0, 1.0f, 0xB4F070, 6, 3);
+  M.acid_bubble = end();
+  // The cracks of a cell of crust lit by the lava that rises (1 x 1 cell, centred): zigzag strokes, unlit.
+  begin();
+  unlit(true);
+  {
+    static const float CR[5][4] = { { -0.45f, -0.3f, -0.05f, -0.05f }, { -0.05f, -0.05f, 0.4f, -0.38f }, { -0.05f, -0.05f, 0.08f, 0.45f },
+                                    { 0.08f, 0.45f, -0.35f, 0.3f }, { 0.4f, -0.38f, 0.45f, 0.2f } };
+    for (const auto& r : CR) {
+      const float dx = r[2] - r[0], dz = r[3] - r[1], l = sqrtf(dx * dx + dz * dz), nx = -dz / l * 0.035f, nz = dx / l * 0.035f;
+      flat_quad(v3(r[0] - nx, 0.035f, r[1] - nz), v3(r[0] + nx, 0.035f, r[1] + nz), v3(r[2] + nx, 0.035f, r[3] + nz), v3(r[2] - nx, 0.035f, r[3] - nz),
+                0xFF9A2A);
+    }
+  }
+  M.crust_glow = end();
+  begin();
+  unlit(true);
+  flat_quad(v3(-0.5f, 0.03f, -0.5f), v3(0.5f, 0.03f, -0.5f), v3(0.5f, 0.03f, 0.5f), v3(-0.5f, 0.03f, 0.5f), 0xFF6A1A);
+  M.crust_lava = end();
+}
+
 }  // namespace
 
 void models_build(void) {
@@ -1405,6 +1496,7 @@ void models_build(void) {
   build_explorer();
   build_particles();
   build_tasks();
+  build_venus();          // (0.9) last: the meshes before it keep their ids
 }
 
 void models_free(void) {
@@ -1420,8 +1512,14 @@ void models_free(void) {
                    &M.blast, &M.muzzle, &M.alert, &M.snow_ring, &M.stars, &M.smoke,
                    &M.capsule, &M.capsule_open, &M.capsule_light, &M.explorer,
                    &M.cart, &M.cart_wheel, &M.idol, &M.task_mark, &M.task_ring, &M.cart_ring[0], &M.cart_ring[1], &M.cart_ring[2],
-                   &M.crown, &M.mark_half, &M.mark_half_fill, &M.mark_half_hit };
+                   &M.crown, &M.mark_half, &M.mark_half_fill, &M.mark_half_hit,
+                   &M.pool[0], &M.pool[1], &M.pool[2], &M.lava_blob, &M.acid_bubble, &M.crust_glow, &M.crust_lava };
   for (Mesh* m : rest) mesh_free(m);
+  for (int s = 0; s < NSWEEP_SPANS; ++s) {
+    mesh_free(&M.mark_span[s]);
+    mesh_free(&M.mark_span_fill[s]);
+    mesh_free(&M.mark_span_hit[s]);
+  }
   for (int k = 0; k < NCLOSED; ++k) mesh_free(&M.closed[k]);
   mesh_free(&M.qmark);
   for (int i = 0; i < 4; ++i) {

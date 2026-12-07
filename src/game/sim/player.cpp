@@ -56,6 +56,8 @@ void reset_body(Player& p, Vec3 pos) {
   p.amp = 0.0f;
   p.sq = p.sq_v = 0.0f;
   p.pull_x = p.pull_z = 0.0f;
+  p.hot = 0;                     // (0.9) nothing burns them
+  p.burn_cd = 0;
 }
 
 // Does the player's circle fit at (x, z) without touching obstacles, in the right zone (and not
@@ -65,6 +67,7 @@ bool spot_ok(Game& g, Vec3 c, int zone, float feet) {
   if (!level_cell(&g.L, c.x, c.z, &cx, &cz)) return false;
   if (zone >= 0 && g.L.zone[cz][cx] != zone) return false;
   if (g.L.cell[cz][cx] == C_WATER || g.L.cell[cz][cx] == C_PIT) return false;
+  if (cell_hot(g.L.cell[cz][cx])) return false;      // (0.9) never on the lava, the acid or the crust
   const float top = level_stand_top(&g.L, cx, cz);
   if (top > feet + PL_STEP + 0.01f) return false;
   if (!level_body_ok(&g.L, c.x, c.z, top, PL_R, PL_STEP, BODY_WALK)) return false;
@@ -550,6 +553,25 @@ bool hurt_player(Game& g, int i, float dmg, Vec3 from, float knock) {
   return true;
 }
 
+bool burn_player(Game& g, int i, float dmg, int hot) {
+  Player& p = g.pl[i];
+  if (!p.active || !p.alive || p.invuln > 0 || p.leap_n > 0 || p.pw_t[PW_INVINCIBLE] > 0) return false;
+  if (card_shield_hit(g, i)) return false;   // SCUDO: this burn is stopped
+  // The numbers add up as burns of the same spell (Player::burn_got): each shows its share of the rounded total.
+  const int shown0 = (int)(p.burn_got + 0.5f);
+  p.burn_got += dmg;
+  const int shown = (int)(p.burn_got + 0.5f) - shown0;
+  p.hp -= dmg;
+  p.reveal = 60;
+  p.sq_v -= 0.5f;
+  if (shown > 0) add_float(g, v3(p.pos.x + 0.5f, p.pos.y + PL_H + 1.4f, p.pos.z), BURN_RGB, 400 + i, shown, '-');
+  (void)hot;
+  if (p.hp > 0.0f) return true;
+  plat_log("giocatore %d bruciato: %s", i + 1, HOT_NAME[hot >= 0 && hot < NHOT ? hot : 0]);
+  player_down(g, i, false);
+  return true;
+}
+
 void player_launch(Game& g, int i, float height, float vx, float vz) {
   Player& p = g.pl[i];
   if (!p.active || !p.alive || p.leap_n > 0 || !p.grounded || height <= 0.0f) return;
@@ -579,7 +601,7 @@ static void player_fall(Game& g, int i) {
   burst(g, p.pos + v3(0.0f, -0.4f, 0.0f), 8, st.pit_water ? (int)PC_SNOW : (int)PC_BASALT, 3.0f);
   add_float_text(g, v3(p.pos.x, 1.6f, p.pos.z), 0xBFEFFF, st.pit_word);
   ev_sound(g, st.pit_sound, p.pos);   // the cenote: the plop in the water comes after 0.75 s (no SND_DOWN on top)
-  plat_log("giocatore %d caduto nel %s", i + 1, st.pit_name);
+  plat_log("giocatore %d caduto %s", i + 1, st.pit_name);
   p.hp = 0.0f;
   p.kx = p.kz = p.vx = p.vz = 0.0f;
   player_down(g, i, true);
@@ -595,6 +617,8 @@ static void player_down(Game& g, int i, bool pit) {
   p.vy = 0.0f;
   p.down = 0;
   p.blizzard_t = p.burst_left = p.tramp_t = 0;
+  p.hot = 0;                                            // (0.9) nothing burns whoever is down
+  p.burn_cd = 0;
   for (int k = 0; k < NPW_TIMED; ++k) p.pw_t[k] = 0;   // power-ups end with the fall
   p.deaths++;
   g.deaths++;
@@ -796,7 +820,8 @@ void player_update(Game& g, int i, const Pad& raw) {
   const bool fire = (pad.btn & (1u << PAD_R)) != 0;
   const CharDef& cd = CHARS[p.ch];
   float run = pl_speed(p);              // PASSO SVELTO
-  if (p.grounded && web_at(g, p.pos)) run *= 0.5f;   // (0.8) in a cobweb (Mars), feet on the ground: half speed
+  // (0.8) in a cobweb (Mars), (0.9) on the acid (Venus: a cell or a pool, not Zolfo), feet on the ground: half speed
+  if (p.grounded && (web_at(g, p.pos) || acid_slows(g, p))) run *= 0.5f;
 
   // Movement: speed that reaches the requested one almost immediately (no sliding).
   if (p.tramp_t > 0) {
@@ -879,6 +904,9 @@ void player_update(Game& g, int i, const Pad& raw) {
     player_fall(g, i);
     return;
   }
+  // (0.9) Venus: the lava, the acid, the crust while the lava is up, the pools (lava.cpp).
+  hot_step(g, i);
+  if (!p.alive) return;
 
   // Trampoline: launches far in the direction you are going.
   if (p.grounded && p.tramp_t == 0 && p.pos.y <= TRAMP_H + 0.02f && level_type_at(&g.L, p.pos.x, p.pos.z) == C_TRAMP) {

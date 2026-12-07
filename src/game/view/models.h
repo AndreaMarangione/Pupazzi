@@ -77,7 +77,21 @@ struct Models {
   Mesh cart_ring[3];           // ring of the heroes' distance around the cart: it moves, nobody near, monsters in the way
   Mesh crown;                  // crown of the mini-bosses (origin at the centre of its base: it is scaled); their trims: planet files
   Mesh mark_half, mark_half_fill, mark_half_hit;   // the general's swing: half a disc towards +Z (radius 1)
+  // (0.9) Venus. The narrow sectors of the breaths (MK_SWEEP whose half span is one of SWEEP_SPANS: meshes of
+  // their own, so that the mark is exactly where the flame hits; radius 1 towards +Z: edge, fill, flash). The
+  // pools (MK_POOL, radius 1: it is scaled; POOL_LAVA, POOL_ACID unlit discs, POOL_SULFUR a little cloud of
+  // yellow puffs). On the ground that burns (game_draw.cpp, push_hot): a blob of glowing lava (radius 1, flat),
+  // a bubble of acid (radius 1), the glowing cracks of a cell of crust and the cell of crust turned to lava (1 x 1,
+  // centred at the origin).
+  Mesh mark_span[3], mark_span_fill[3], mark_span_hit[3];
+  Mesh pool[3], lava_blob, acid_bubble, crust_glow, crust_lava;
 };
+// (0.9) The half spans (radians) of the narrow sectors with meshes of their own (Models::mark_span): the breaths
+// of the monsters and of the boss of Venus (game/sim/worlds/venere.h). sweep_span: the index of a half span in
+// it, -1 for any other (the sectors of the other planets: drawn as before).
+enum { NSWEEP_SPANS = 3 };
+extern const float SWEEP_SPANS[NSWEEP_SPANS];
+int sweep_span(float half);
 const float CART_WHEEL_X = 0.45f, CART_WHEEL_Y = 0.22f, CART_WHEEL_Z = 0.3f, CART_WHEEL_R = 0.22f, CART_IDOL_Y = 0.5f;
 
 extern Models M;

@@ -445,9 +445,14 @@ namespace {
 
 // --- ground keys ------------------------------------------------------------------------------
 
+// (0.9) Height of the drawn surface of the lava and of the acid (a little below the ground: the rules have it
+// level with the floor), and whether a ground key glows (the lava: unlit).
+const float HOT_Y = HOT_SURFACE_Y;
+inline bool glows(int k) { return kkind(k) == TK_HOT && (k & 3) == HOT_LAVA_T; }
+
 void setup_keys(void) {
   const Style& S = *B.S;
-  const uint32_t base[TK_NKINDS] = { S.floor, S.path, S.bed, S.dirt, S.water, S.wall_top, S.plat_top, S.out, S.out2, S.pave, S.wall_top };
+  const uint32_t base[TK_NKINDS] = { S.floor, S.path, S.bed, S.dirt, S.water, S.wall_top, S.plat_top, S.out, S.out2, S.pave, S.wall_top, S.floor };
   for (int k = 0; k < NKEYS; ++k) {
     const int kind = kkind(k), tone = k & 3;
     float y = 0.0f, rr = 0.5f;
@@ -468,6 +473,12 @@ void setup_keys(void) {
         y = S.block_y > 0.0f ? S.block_y : WALL_H;
         prio = 9; rr = 0.06f;
         c = S.block_base; break;
+      case TK_HOT:     // (0.9) lava and acid a little below the ground, the crust level with it
+        y = tone == HOT_CRUST_T ? 0.0f : HOT_Y;
+        prio = tone == HOT_CRUST_T ? 4 : 7;
+        rr = tone == HOT_CRUST_T ? 0.3f : 0.45f;
+        c = tone == HOT_LAVA_T ? style_lava(B.L->style) : (tone == HOT_ACID_T ? style_acid(B.L->style) : style_crust(B.L->style));
+        break;
     }
     B.ky[k] = y;
     B.krgb[k] = c;
@@ -567,6 +578,9 @@ void compute_keys(void) {
           kind = TK_PLAT;
           tone = B.S->plat_patches && fbm(wx, wz, 41, 3.0f) > 0.56f ? 1 : 0;
           break;
+        case C_LAVA: kind = TK_HOT; tone = HOT_LAVA_T; break;     // (0.9) Venus: the ground that burns
+        case C_ACID: kind = TK_HOT; tone = HOT_ACID_T; break;
+        case C_CRUST: kind = TK_HOT; tone = HOT_CRUST_T; break;
         default: break;
       }
       B.key[j][i] = (uint8_t)(kind * 4 + tone);
@@ -662,6 +676,13 @@ bool make_profile(Profile* p, int hi, int lo) {
     pf_pt(p, 0.13f, WATER_Y + 0.014f);
     pf_seg(p, 0.0f, WATER_Y + 0.014f, S.foam, true);
     pf_seg(p, 0.0f, yh, S.bank);
+    return true;
+  }
+  if (kl == TK_HOT) {     // (0.9) bank of the lava or of the acid: a glowing line at the bottom, then the dark rock
+    const bool lava = (lo & 3) == HOT_LAVA_T;
+    pf_pt(p, 0.08f, yl + 0.01f);
+    pf_seg(p, 0.0f, yl + 0.012f, lava ? style_lava_glow(B.L->style) : lighten(style_acid(B.L->style), 0.3f), true);
+    pf_seg(p, 0.0f, yh, style_crust(B.L->style));
     return true;
   }
   // ground step (landscape)
@@ -772,7 +793,7 @@ void edge_straight(int ka, int kb, uint8_t axis, float line, float a, float b, i
 }
 
 // The profile depends only on the type and the height of the low side, not on its tone.
-inline int lo_class(int k) { return kkind(k); }
+inline int lo_class(int k) { return kkind(k) == TK_HOT ? 64 + k : kkind(k); }   // (0.9) the banks of lava and of acid differ
 
 int cmp_straight(const void* pa, const void* pb) {
   const Straight& a = *(const Straight*)pa;
@@ -869,13 +890,17 @@ void dual_square(MeshBuilder* mb, int vi, int vj, const int q[4]) {
     arc_pts(pts + n, vx, vz, y, r, sx, sz, nseg[s]);
     n += nseg[s] + 1;
     pts[n++] = wpos(vx + 0.5f * sx, y, vz);
+    if (glows(q[s])) unlit(mb, true);
     fan_f(mb, pts, n, v3(0, 1, 0), B.krgb[q[s]]);
+    if (glows(q[s])) unlit(mb, false);
     // the corner's fillet, in the color of what is around it
     const float yf = B.ky[fil[s]];
     Vec3 fp[8];
     fp[0] = wpos(vx, yf, vz);
     arc_pts(fp + 1, vx, vz, yf, r, sx, sz, nseg[s]);
+    if (glows(fil[s])) unlit(mb, true);
     fan_f(mb, fp, nseg[s] + 2, v3(0, 1, 0), B.krgb[fil[s]]);
+    if (glows(fil[s])) unlit(mb, false);
     edge_arc(mb, q[s], fil[s], vx, vz, r, sx, sz, nseg[s]);
   }
   // Sides between different quarters (the part not absorbed by a rounding).
@@ -935,7 +960,9 @@ void build_ground(MeshBuilder* mb, int vi0, int vj0, int vi1, int vj1) {
         for (int a = 0; a < w; ++a) g_fine[j + b][i + a] = -1;
       const float x0 = (float)vi0 - 0.5f + 0.5f * (float)i, x1 = x0 + 0.5f * (float)w;
       const float z0 = (float)vj0 - 0.5f + 0.5f * (float)j, z1 = z0 + 0.5f * (float)h;
+      if (glows(k)) unlit(mb, true);
       quad_up(mb, x0 + B.ox, z0 + B.oz, x1 + B.ox, z1 + B.oz, B.ky[k], B.krgb[k]);
+      if (glows(k)) unlit(mb, false);
     }
   flush_straights(mb);
 }
@@ -1096,6 +1123,26 @@ void den_default(MeshBuilder* mb, const Style& S, Vec3 c, float r) {
   }
 }
 
+// (0.9) The dark cracks of a cell of crust (they light up when the lava rises: game_draw.cpp, Models::crust_glow
+// drawn over them, turned the same way: a quarter of a turn by the cell's hash).
+void crust_cracks(MeshBuilder* mb, int cx, int cz, Vec3 c) {
+  static const float CR[5][4] = { { -0.45f, -0.3f, -0.05f, -0.05f }, { -0.05f, -0.05f, 0.4f, -0.38f }, { -0.05f, -0.05f, 0.08f, 0.45f },
+                                  { 0.08f, 0.45f, -0.35f, 0.3f }, { 0.4f, -0.38f, 0.45f, 0.2f } };
+  const int turn = crust_turn(cx, cz);
+  const uint32_t col = style_crack(B.L->style);
+  for (const auto& r : CR) {
+    float x0 = r[0], z0 = r[1], x1 = r[2], z1 = r[3];
+    for (int t = 0; t < turn; ++t) {
+      const float a = x0, b = x1;
+      x0 = -z0; z0 = a;
+      x1 = -z1; z1 = b;
+    }
+    const float dx = x1 - x0, dz = z1 - z0, l = sqrtf(dx * dx + dz * dz), nx = -dz / l * 0.05f, nz = dx / l * 0.05f;
+    quad_f(mb, v3(c.x + x0 - nx, 0.012f, c.z + z0 - nz), v3(c.x + x0 + nx, 0.012f, c.z + z0 + nz), v3(c.x + x1 + nx, 0.012f, c.z + z1 + nz),
+           v3(c.x + x1 - nx, 0.012f, c.z + z1 - nz), v3(0, 1, 0), col);
+  }
+}
+
 void build_cells(MeshBuilder* mb, int cx0, int cz0, int cx1, int cz1) {
   const Level* L = B.L;
   const Style& S = *B.S;
@@ -1120,6 +1167,7 @@ void build_cells(MeshBuilder* mb, int cx0, int cz0, int cx1, int cz1) {
         case C_LOW: low_wall(mb, S, cx, cz, at, h); break;
         case C_CRATE: block_cell(mb, S, cx, cz, at, h); break;
         case C_FLOOR: case C_PATH: ground_deco(mb, S, cx, cz, at, c); break;
+        case C_CRUST: crust_cracks(mb, cx, cz, at); break;     // (0.9) the dark cracks of the crust
         default: break;
       }
     }
@@ -1497,6 +1545,14 @@ void build_far_ground(void) {
 using namespace mapstyle;
 
 const StyleInfo& level_style_info(int style) { return style_of(style).info; }
+
+// (0.9) The colours of the ground that burns: the style's (StyleAir), or the common ones.
+uint32_t style_lava(int style) { const uint32_t c = style_of(style).info.air.lava; return c ? c : 0xFF6A1A; }
+uint32_t style_lava_glow(int style) { const uint32_t c = style_of(style).info.air.lava_glow; return c ? c : 0xFFC04A; }
+uint32_t style_acid(int style) { const uint32_t c = style_of(style).info.air.acid; return c ? c : 0x6CC834; }
+uint32_t style_crust(int style) { const uint32_t c = style_of(style).info.air.crust; return c ? c : 0x3A2E2A; }
+uint32_t style_crack(int style) { const uint32_t c = style_of(style).info.air.crack; return c ? c : 0x1A1210; }
+int crust_turn(int cx, int cz) { return (int)(hash2(cx, cz, 91) & 3u); }
 
 void level_meshes_free(LevelMeshes* m) {
   for (int i = 0; i < m->nchunks; ++i) mesh_free(&m->chunk[i]);

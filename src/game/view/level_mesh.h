@@ -25,11 +25,31 @@ struct LevelMeshes {
 void level_build_mesh(const Level& L, LevelMeshes* out);
 void level_meshes_free(LevelMeshes* m);
 
+// (0.9) The air and the ground that burns of a style (Venus; the styles of the other planets leave it {}): the
+// sky (sky_top, sky_bot; 0: the blue one of the game), a veil over the world (0xAARRGGBB, alpha 0: none: the
+// dense, warm and yellow air of Venus; the marks on the ground stay clear over it), the colours of the lava, of
+// its glow, of the acid and of the crust with its cracks (0: the common ones, level_mesh.cpp and game_draw.cpp).
+struct StyleAir {
+  uint32_t sky_top, sky_bot, veil;
+  uint32_t lava, lava_glow, acid, crust, crack;
+};
 // (0.7) What the rest of the view reads from a map style (the styles: level_look.h, worlds/*_styles.cpp).
 struct StyleInfo {
   int music;               // MusicId played on the maps of the style
   float target_mark_top;   // height of the glow over a target of the task "abbatti" (game_draw.cpp)
   const char* targets_text;   // HUD line of those targets, "... %d/%d", untranslated (N_): pass it to tr()
   const char* escort_text;    // (0.7) HUD label of the escort of the task "scorta" ("CARRO", "ROVER"), N_: pass it to tr()
+  StyleAir air;               // (0.9) the sky, the veil, the colours of the ground that burns
 };
+// (0.9) The drawn surface of the lava and of the acid: a little below the ground (the rules have it level with it).
+const float HOT_SURFACE_Y = -0.07f;
+// (0.9) How many quarter turns the cracks of the crust of cell (cx, cz) are turned (the dark ones of the ground and
+// the glowing ones of Models::crust_glow: xf_rot_y(-D_HALF_PI * turns)).
+int crust_turn(int cx, int cz);
+// (0.9) The colours of the ground that burns for a style (those of its StyleAir, or the common ones where 0).
+uint32_t style_lava(int style);
+uint32_t style_lava_glow(int style);
+uint32_t style_acid(int style);
+uint32_t style_crust(int style);
+uint32_t style_crack(int style);
 const StyleInfo& level_style_info(int style);   // out of range: the first style

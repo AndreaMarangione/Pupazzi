@@ -1,0 +1,106 @@
+// Venus (0.9): the functions its rows in MONS and BOSSES point to (worlds/registry.cpp), and the states
+// its creatures share with their drawings (view/worlds/venere.cpp, venere_drago.cpp). The monsters and the
+// mini-bosses are in worlds/venere.cpp, the lava dragon in worlds/venere_drago.cpp. The design is in
+// docs/PIANO.md (Venere), the division of the work in docs/pianeti/venere.md. What Venus brings to every
+// planet (the ground that burns, the lava that rises, the pools, swimming in the lava, a boss that flies) is in
+// the common files: lava.cpp, combat.cpp, player.cpp, monsters.cpp (game_int.h, monsters_int.h).
+#pragma once
+#include "game/sim/registry.h"
+
+namespace venere {
+
+// --- monsters: one step of monster k (MonDef::update) ----------------------------------------------
+void salamander(Game& g, Monster& m, int k);      // runner: fast; in the lava it swims (Monster::under) and comes out next to a hero; it breathes fire in a marked sector
+void acid_spitter(Game& g, Monster& m, int k);    // shooter: a bulb on its roots, slow; from 6-9 m a drop of acid in an arc (SK_ACID), a pool where it lands
+void gnat(Game& g, Monster& m, int k);            // swarm: sulfur gnats that fly over lava and low walls and sting by touching
+void gnat_defeated(Game& g, const Monster& m);    // MonDef::defeated: the little cloud of sulfur where it falls (POOL_SULFUR)
+void turtle(Game& g, Monster& m, int k);          // big one: very slow; it plants itself, its volcano smokes and erupts three bubbles of lava (SK_MAGMA)
+float turtle_hurt(const Game& g, const Monster& m, float dmg);   // MonDef::hurt: closed in its shell it takes nothing (the mountain turtle)
+
+// --- mini-bosses (MonDef::elite_update) ----------------------------------------------------------------
+void fire_salamander(Game& g, Monster& m, int k); // the fire salamander: a wide and long breath; it dives and comes out under a hero; salamanders at half health
+void acid_flower(Game& g, Monster& m, int k);     // the acid flower: three drops in a fan; it calls the gnats at 2/3 and 1/3
+void mountain_turtle(Game& g, Monster& m, int k); // the mountain turtle: an eruption of five bubbles; at 2/3 and 1/3 into its shell, then it rolls along a marked lane
+
+// --- the lava dragon (BossDef) -------------------------------------------------------------------------
+void dragon_start(Game& g);
+void dragon_update(Game& g);
+bool dragon_force_act(Game& g, int act);          // tests: act is DA_*
+float dragon_hurt(const Game& g, float dmg);
+bool dragon_on_lane(const Game& g);
+
+// --- states shared by the rules and the drawings ---------------------------------------------------------
+// Monster::state of the monsters of Venus. The states of mon (S_APPROACH 0, S_WINDUP 1, S_CHARGE 2, S_RECOVER 3,
+// monsters_int.h) stay free for whoever wants them; a monster that has just come out of the ground, one that
+// runs away and a mini-boss forced by the tests are in state 0. Where a drawing needs to know how far a phase has
+// got, the monster keeps its length in Monster::windup and counts down in Monster::state_t (the drawing reads
+// 1 - state_t / windup).
+enum {
+  SALA_RUN = 0,         // running after its target (on the ground, on the lava, on the acid: all the same to it)
+  SALA_SWIM = 4,        // under the lava (Monster::under): the crest that moves, towards the shore nearest to its target
+  SALA_PUFF,            // within reach: the throat swells, the sector of its breath marked in front of it (MK_SWEEP)
+  SALA_BREATH,          // the flame in the sector: whoever is in it is hit once
+  SALA_REST,            // a moment still after the breath
+  ACID_KEEP = 8,        // keeping its distance on its roots (it backs off slowly if a hero comes near)
+  ACID_AIM,             // the bulb swells: the drop comes soon (its circle is marked when it spits)
+  ACID_SPIT,            // the spit; then a moment still
+  GNAT_FLY = 12,        // flying after its target, zig-zagging
+  TURTLE_WALK = 16,     // very slow, after its target
+  TURTLE_SMOKE,         // planted, the volcano on its shell smokes: the bubbles come soon (their circles marked)
+  TURTLE_ERUPT,         // the eruption; then a moment still
+  TURTLE_SHELL,         // (the mountain turtle) closed in its shell: it takes nothing
+  TURTLE_ROLL,          // (the mountain turtle) rolling along its marked lane
+};
+
+// Monster::el_act of the mini-bosses of Venus (after those of the Earth, EM_NONE 0 .. EM_DIVE 2, game_int.h,
+// of the Moon, EM_LEAP 8 .. EM_BOULDER 11, luna.h, and of Mars, EM_PULL 16 .. EM_DRILL_RING 19, marte.h).
+enum {
+  EM_WIDE_BREATH = 24,  // the fire salamander: the wide and long breath, its sector marked first
+  EM_DIVE_UNDER,        // the fire salamander: under the ground or the lava from Monster::way to (cdx, cdz), the circle marked there
+  EM_ACID_FAN,          // the acid flower: three drops in a fan
+  EM_BIG_ERUPT,         // the mountain turtle: five bubbles of lava
+  EM_SHELL_ROLL,        // the mountain turtle: into its shell (2 s, nothing hurts it), then the roll along a marked lane
+};
+
+// What the rules and the drawings share: the salamander's breath, a sector SALA_BREATH_R long and
+// 2 * SALA_BREATH_HALF wide marked for SALA_PUFF_T frames, the flame for SALA_FLAME_T; the fire salamander's
+// wide breath (FIRE_BREATH_*, the same way); the turtle's volcano smokes TURTLE_SMOKE_T frames before the
+// eruption; the fire salamander comes out of the ground at the end of DIVE_T frames, its circle DIVE_R wide.
+// (The marks on the ground of the sectors of Venus are drawn for these spans: models.cpp, SWEEP_SPANS.)
+const float SALA_BREATH_R = 3.0f, SALA_BREATH_HALF = 0.55f;
+const int SALA_PUFF_T = 30, SALA_FLAME_T = 18;
+const float FIRE_BREATH_R = 5.0f, FIRE_BREATH_HALF = 0.85f;
+const int FIRE_BREATH_WIND = 45, FIRE_BREATH_FLAME = 24;
+const int TURTLE_SMOKE_T = 48;
+const float DIVE_R = 2.0f;
+const int DIVE_T = 60;
+
+// Boss::act of the lava dragon (worlds/venere_drago.cpp; its look in view/worlds/venere_drago.cpp). Besides what
+// every boss has, the dragon uses these fields of Boss:
+//   under      under the lava (swimming: nothing reaches it, the view draws its wake) or high in the air (boss_fly);
+//   fly_h      how high it flies (boss_fly; 0 on the ground or in the lava);
+//   aim        where it comes out of the lava (the shore near a hero), where it dives in the air;
+//   way        swimming: the next cell of its way over the lava; flying: where it goes;
+//   act_yaw    the direction of its breath; wind: the frames of the windup of the move in progress (the drawing
+//              reads act_t / wind);
+//   shots      bubbles of lava still to come in a volley; alt: how many attacks since it came out of the lava.
+enum {
+  DA_NONE = -1,
+  DA_SWIM = 0,          // under the lava towards the shore near a hero (the wake of bubbles that moves)
+  DA_EMERGE,            // the lava boils on the circle marked at the shore (MK_LOB, 1 s), then it comes out: whoever is there is thrown in the air
+  DA_BREATH,            // the breath of fire: a sector marked in front of it, then the flame (MK_SWEEP)
+  DA_BUBBLES,           // bubbles of lava in an arc at the heroes far away (SK_MAGMA, each with its circle)
+  DA_DIVE,              // it dives back into the lava
+  DA_ROAR,              // at 2/3 and at 1/3 of its health (after the cards): it roars and the lava rises (lava_rise), then faster
+  DA_FLY,               // (the last phase) it rises out of the lava and flies over the arena (Boss::fly_h): nothing hits it up there
+  DA_SWOOP,             // it swoops down on a marked circle with the shock wave, then it lies there (more damage)
+  DA_REST,              // a moment still out of the lava
+  DA_COUNT
+};
+// What the drawing needs of the moves: the breath's sector (DRAGON_BREATH_R long, 2 * DRAGON_BREATH_HALF wide),
+// the windups (frames), the height of the flight.
+const float DRAGON_BREATH_R = 8.0f, DRAGON_BREATH_HALF = 0.42f;
+const int DRAGON_EMERGE_T = 60, DRAGON_BREATH_WIND = 60, DRAGON_FLAME_T = 90, DRAGON_DIVE_T = 40;
+const float DRAGON_FLY_H = 4.5f;
+
+}  // namespace venere

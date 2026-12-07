@@ -52,6 +52,15 @@ enum SoundId {
   SND_SPIDER_HISS, SND_SPIDER_LEAP, SND_WEB, SND_SAND_DIG, SND_SAND_JET, SND_DEVIL_WHIRL,                        // marte
   SND_ROVER_ENGINE, SND_ROVER_CRASH, SND_DRILL, SND_STORM_COME, SND_STORM_GUST,                                  // marte
   SND_MOON_FALL, SND_MOON_RISE, SND_METEOR, SND_MOONS_ROAR,                                                       // marte
+  // 0.9, Venus (sounds/venere.cpp). The lava: its bubbling (it repeats while the crust is lava), what sizzles
+  // when something burns or a bubble of lava lands, the lava that rises (the announcement). Lava salamander:
+  // the breath (the throat swelling, then the flame), the dive into the lava; acid spitter: the spit and the
+  // drop that splashes; sulfur gnats: their buzz (it repeats), the puff of sulfur when one dies; volcano
+  // turtle: the eruption, the shell that rolls. The lava dragon: the roar, the breath of fire, coming out of
+  // the lava, the wings (it repeats while it flies)
+  SND_LAVA_BUBBLE, SND_SIZZLE, SND_LAVA_RISE, SND_SALA_BREATH, SND_SALA_DIVE,                                    // venere
+  SND_ACID_SPIT, SND_ACID_SPLASH, SND_GNAT_BUZZ, SND_SULFUR_PUFF, SND_TURTLE_ERUPT, SND_SHELL_ROLL,              // venere
+  SND_DRAGON_ROAR, SND_DRAGON_BREATH, SND_DRAGON_EMERGE, SND_DRAGON_WINGS,                                       // venere
   NSOUNDS
 };
 // Tunes: title and menus, one for each map of the Earth (map style), the Colosseo boss, the victory.
@@ -64,6 +73,7 @@ enum MusicId {
   // --- from 0.7: one block per planet (its three maps and its boss arena) ---
   MUS_TRANQUILLITA, MUS_CRATERI, MUS_LATO_NASCOSTO, MUS_TANA,   // luna (0.7)
   MUS_DUNE, MUS_CANYON, MUS_POLO, MUS_OLIMPO,                   // marte (0.8)
+  MUS_CUPOLE, MUS_VALLIS, MUS_MAXWELL, MUS_MAAT,                // venere (0.9)
   NMUSIC
 };
 void audio_init(int rate);                       // once at startup (48000)

@@ -34,14 +34,15 @@ SRC := src/platform/core.cpp src/game/sim/game.cpp src/game/view/game_draw.cpp s
        src/game/sim/bot.cpp src/game/sim/cards.cpp src/game/sim/levels.cpp src/game/sim/level.cpp src/game/view/level_mesh.cpp \
        src/game/sim/maps.cpp src/game/view/models.cpp src/engine/swr.cpp src/engine/glr.cpp src/engine/hud.cpp \
        src/engine/ui.cpp src/engine/lang.cpp src/engine/mesh.cpp src/platform/plat.cpp src/game/save.cpp \
-       src/engine/audio.cpp src/platform/sysinfo.cpp src/net/net.cpp src/game/sim/storm.cpp
+       src/engine/audio.cpp src/platform/sysinfo.cpp src/net/net.cpp src/game/sim/storm.cpp src/game/sim/lava.cpp
 # One file per planet (0.7): its rules, its look and its sounds are picked up from these folders.
 SRC += $(sort $(wildcard src/game/sim/worlds/*.cpp src/game/view/worlds/*.cpp src/engine/sounds/*.cpp))
 HDR := $(shell find src -name '*.h')
 # Campaign maps, in order: embedded in the core and copied into the mappe/ folder on the console.
 MAPS := maps/terra1.txt maps/terra2.txt maps/terra3.txt maps/terra_boss.txt \
         maps/luna1.txt maps/luna2.txt maps/luna3.txt maps/luna_boss.txt \
-        maps/marte1.txt maps/marte2.txt maps/marte3.txt maps/marte_boss.txt
+        maps/marte1.txt maps/marte2.txt maps/marte3.txt maps/marte_boss.txt \
+        maps/venere1.txt maps/venere2.txt maps/venere3.txt maps/venere_boss.txt
 GEN := build/gen/maps_data.cpp
 
 # -ffp-contract=off: the same arithmetic on every platform (see src/engine/dmath.h and src/engine/swr.cpp).
@@ -75,7 +76,8 @@ CHECK_ARM32 = @if command -v readelf >/dev/null 2>&1; then \
 
 TESTS := build/native/test_lang build/native/test_sys build/native/test_netin build/native/test_raster build/native/test_aim \
          build/native/test_save build/native/test_rules build/native/test_maps build/native/test_boss build/native/test_menus build/native/test_tasks build/native/test_levels \
-         build/native/test_luna_mostri build/native/test_luna_boss build/native/test_marte_mostri build/native/test_marte_boss
+         build/native/test_luna_mostri build/native/test_luna_boss build/native/test_marte_mostri build/native/test_marte_boss \
+         build/native/test_venere_mostri build/native/test_venere_boss
 
 .PHONY: all native tools tests console arm32 arm64 pc clang hosts-arm dist test test-gl test-audio test-net test-remote clean
 all: native tools tests
@@ -156,16 +158,16 @@ build/native/test_boss: tests/test_boss.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN
 	$(CXX) $(TESTFLAGS) -o $@ tests/test_boss.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN) $(TEST_MAIN) -lm -lpthread
 
 # Menu tests (0.6): the nine planets of the map menu and the heroes still to unlock. The game with
-# the campaign maps plus a fourth planet made of copies of the Earth's ("mondo: venere"; until 0.6 it
-# was the Moon, until 0.7 Mars, which have their own maps since), to try a planet that has maps but is
-# closed until the boss of the one before is beaten.
+# the campaign maps plus a fifth planet made of copies of the Earth's ("mondo: mercurio"; until 0.6 it
+# was the Moon, until 0.7 Mars, until 0.8 Venus, which have their own maps since), to try a planet that has
+# maps but is closed until the boss of the one before is beaten.
 GEN_MENUS := build/gen/maps_menus_data.cpp
 MAPS_TERRA := $(filter maps/terra%,$(MAPS))
-MAPS_VENERE := $(patsubst maps/terra%,build/gen/menus/venere%,$(MAPS_TERRA))
+MAPS_MERCURIO := $(patsubst maps/terra%,build/gen/menus/mercurio%,$(MAPS_TERRA))
 $(GEN_MENUS): $(MAPS) tools/embed_maps.sh
 	@mkdir -p build/gen/menus
-	for f in $(MAPS_TERRA); do sed -e 's/^mondo: terra/mondo: venere/' $$f > build/gen/menus/venere$${f#maps/terra} || exit 1; done
-	sh tools/embed_maps.sh $(MAPS) $(MAPS_VENERE) > $@
+	for f in $(MAPS_TERRA); do sed -e 's/^mondo: terra/mondo: mercurio/' $$f > build/gen/menus/mercurio$${f#maps/terra} || exit 1; done
+	sh tools/embed_maps.sh $(MAPS) $(MAPS_MERCURIO) > $@
 build/native/test_menus: tests/test_menus.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN_MENUS) $(TEST_DEPS)
 	$(CXX) $(TESTFLAGS) -o $@ tests/test_menus.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN_MENUS) $(TEST_MAIN) -lm -lpthread
 
@@ -187,6 +189,13 @@ build/native/test_marte_mostri: tests/test_marte_mostri.cpp $(GAME_SRC) src/engi
 	$(CXX) $(TESTFLAGS) -o $@ tests/test_marte_mostri.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN) $(TEST_MAIN) -lm -lpthread
 build/native/test_marte_boss: tests/test_marte_boss.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN) $(TEST_DEPS)
 	$(CXX) $(TESTFLAGS) -o $@ tests/test_marte_boss.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN) $(TEST_MAIN) -lm -lpthread
+
+# Venus (0.9): its monsters and mini-bosses (slice V1) and its boss, the lava dragon (slice V2), each in a
+# program of its own: the game without a frontend plus the software renderer.
+build/native/test_venere_mostri: tests/test_venere_mostri.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN) $(TEST_DEPS)
+	$(CXX) $(TESTFLAGS) -o $@ tests/test_venere_mostri.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN) $(TEST_MAIN) -lm -lpthread
+build/native/test_venere_boss: tests/test_venere_boss.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN) $(TEST_DEPS)
+	$(CXX) $(TESTFLAGS) -o $@ tests/test_venere_boss.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN) $(TEST_MAIN) -lm -lpthread
 
 # Hero levels, level cards and power-ups left by the monsters (0.6): the game without a frontend
 # plus the software renderer (with --immagini it writes the end-of-map screens).
@@ -228,6 +237,8 @@ test: native tools tests
 	./build/native/test_luna_boss
 	./build/native/test_marte_mostri
 	./build/native/test_marte_boss
+	./build/native/test_venere_mostri
+	./build/native/test_venere_boss
 	./build/native/host build/native/pupazzi_libretro.so --frames 120 --quiet
 
 # Sound tests: every effect and every tune in build/wav (levels, peaks, time per frame). The synthesizer

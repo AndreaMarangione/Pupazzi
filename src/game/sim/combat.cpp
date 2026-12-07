@@ -74,6 +74,7 @@ void kill_monster(Game& g, int k, int owner) {
     else drop_from_monster(g, m);
   }
   if (m.elite) task_miniboss_down(g, k, owner);      // (0.6) the mini-boss of the map: the map is won
+  if (MONS[m.type].defeated) MONS[m.type].defeated(g, m);   // (0.9) what it leaves (the gnats of Venus: their cloud)
 }
 
 // RIMBALZO: walls, boulders and trees send the shots back.
@@ -430,6 +431,45 @@ void update_meteor(Game& g, Shot& s, int) {
   ev_sound(g, SND_METEOR, p);
 }
 
+// (0.9) Venus: the drop of acid (SK_ACID) and the bubble of lava (SK_MAGMA). Lobbed like the stones, with a
+// trail of green drops or of flames; where they land they hurt whoever is in their red circle (radius s.r) and
+// leave a pool of their kind as wide as it (on the lava: nothing more, it is lava already); down a hole they
+// fall without hurting anybody.
+void land_pool_shot(Game& g, Shot& s, bool acid) {
+  s.vel.y -= grav(g) * DT;
+  s.pos = s.pos + s.vel * DT;
+  int cx, cz;
+  float top = 0.0f;
+  if (level_cell(&g.L, s.pos.x, s.pos.z, &cx, &cz)) top = fmaxf(0.0f, level_solid_top(&g.L, cx, cz));
+  if (s.pos.y > top) {
+    if ((s.life & 1) == 0) puff(g, s.pos, acid ? PK_PUFF : PK_FLAME, acid ? PC_ACID : PC_FIRE, v3(0, 0, 0), 0.3f + 0.15f * s.r, 12);
+    return;
+  }
+  s.alive = false;
+  const Vec3 p = v3(s.pos.x, top, s.pos.z);
+  if (level_hole_at(&g.L, p.x, p.z)) {
+    puff(g, p + v3(0, 0.2f, 0), PK_PUFF, acid ? PC_ACID : PC_ASH, v3(0, 1.2f, 0), 0.8f, 20);
+    return;
+  }
+  for (int j = 0; j < MAX_PLAYERS; ++j) {
+    const Player& q = g.pl[j];
+    if (!q.active || !q.alive) continue;
+    if (dist2d(q.pos, p) > s.r + PL_R || q.pos.y > p.y + 1.2f) continue;
+    hurt_player(g, j, s.dmg, p, 2.0f + s.r);
+  }
+  burst(g, p + v3(0, 0.2f, 0), 4 + (int)(3.0f * s.r), acid ? PC_ACID : PC_MAGMA, 2.5f + s.r);
+  for (int k = 0; k < 4; ++k) {
+    const float a = D_TWO_PI * (float)k / 4.0f + 0.4f;
+    puff(g, p + v3(0, 0.2f, 0), acid ? PK_PUFF : PK_FLAME, acid ? PC_ACID : PC_FIRE, v3(d_cos(a) * 1.2f * s.r, 0.8f, d_sin(a) * 1.2f * s.r),
+         0.6f + 0.3f * s.r, 22);
+  }
+  if (level_type_at(&g.L, p.x, p.z) != C_LAVA) pool_new(g, p, s.r, acid ? ACID_POOL_T : MAGMA_POOL_T, acid ? POOL_ACID : POOL_LAVA);
+  add_shake(g, 0.03f * s.r);
+  ev_sound(g, acid ? SND_ACID_SPLASH : SND_SIZZLE, p);
+}
+void update_acid(Game& g, Shot& s, int) { land_pool_shot(g, s, true); }
+void update_magma(Game& g, Shot& s, int) { land_pool_shot(g, s, false); }
+
 }  // namespace
 
 // The kinds of shot, in the order of ShotKind: push on the monster hit, colour of the sparks, how
@@ -446,6 +486,8 @@ const ShotDef SHOTS[NSHOTKINDS] = {
   { 0.0f,  PC_BASALT, update_stone },       // SK_STONE (0.7, the Moon)
   { 0.0f,  PC_BASALT, update_meteor },      // SK_METEOR (0.8, Mars: Phobos and Deimos)
   { 0.0f,  PC_STONE,  update_straight },    // SK_SPLINTER (0.8, Mars: the ring of Deimos)
+  { 0.0f,  PC_ACID,   update_acid },        // SK_ACID (0.9, Venus: the acid spitters' drop)
+  { 0.0f,  PC_MAGMA,  update_magma },       // SK_MAGMA (0.9, Venus: the bubble of lava of the monsters and of the dragon)
 };
 
 // --- effects --------------------------------------------------------------------
@@ -618,6 +660,35 @@ bool web_at(const Game& g, Vec3 p) {
     if (m.alive && m.kind == MK_WEB && p.y <= m.pos.y + 0.3f && dist2d(m.pos, p) <= m.r) return true;
   }
   return false;
+}
+
+Marker* pool_new(Game& g, Vec3 c, float r, int frames, int kind) {
+  if (level_hole_at(&g.L, c.x, c.z) || kind < 0 || kind >= NPOOLS) return 0;
+  int n = 0, oldest = -1;
+  for (int i = 0; i < MAX_MARKERS; ++i) {
+    const Marker& m = g.mk[i];
+    if (!m.alive || m.kind != MK_POOL) continue;
+    n++;
+    if (oldest < 0 || m.t > g.mk[oldest].t) oldest = i;
+  }
+  if (n >= MAX_POOLS && oldest >= 0) g.mk[oldest].alive = false;     // the oldest gives way
+  Marker* m = marker_new(g, MK_POOL, v3(c.x, level_ground(&g.L, c.x, c.z, 0.0f, PL_STEP), c.z), r, frames > 1 ? frames : 1);
+  if (m) m->pool = (uint8_t)kind;
+  return m;
+}
+
+int pools_at(const Game& g, Vec3 p, bool grounded) {
+  int bits = 0;
+  for (int i = 0; i < MAX_MARKERS; ++i) {
+    const Marker& m = g.mk[i];
+    if (!m.alive || m.kind != MK_POOL || dist2d(m.pos, p) > m.r) continue;
+    if (m.pool == POOL_SULFUR) {
+      if (m.t >= SULFUR_GROW && p.y <= m.pos.y + SULFUR_TOP) bits |= 1 << POOL_SULFUR;
+    } else if (grounded && p.y <= m.pos.y + 0.3f) {
+      bits |= 1 << m.pool;
+    }
+  }
+  return bits;
 }
 
 namespace {

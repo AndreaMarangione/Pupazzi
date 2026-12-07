@@ -112,6 +112,7 @@ void restart_zone(Game& g) {
     show_msg(g, tr("SI RIPARTE!"), sub, 0xFFFFFF, 2, 110);
   }
   storm_start(g);     // (0.8) no storm in progress: the next one after half the period (only on the maps with storms)
+  lava_start(g);      // (0.9) the lava down: the next one after half the period (only on the maps where it rises)
   plat_log("si riparte dalla zona %d della mappa %d (vite %d)", g.zone + 1, g.map_idx + 1, lives);
   ev_camera(g, CAM_CUT);
 }
@@ -478,6 +479,7 @@ void begin_map(Game& g, bool again) {
   g.screen_t = 0;
   g.paused = false;
   storm_start(g);     // (0.8) the sand storms of the map (only where it has them: one number of the generator)
+  lava_start(g);      // (0.9) the lava that rises on the map (only where it does: one number of the generator)
   map_start_msg(g, again);
   ev_camera(g, CAM_CUT_PLAY);
   cards_offer(g);     // before the first wave; the map's message is shown after the cards
@@ -519,6 +521,7 @@ void play_update(Game& g, const Pad pads[MAX_PLAYERS]) {
   }
   g.tick++;
   storm_update(g);    // (0.8) the sand storms (only on the maps that have them)
+  lava_update(g);     // (0.9) the lava that rises (only on the maps where it does, or when the boss wants it)
   for (int i = 0; i < MAX_PLAYERS; ++i) player_update(g, i, pads[i]);
   monsters_update(g);
   cracks_update(g);   // (0.7 review) the cracks of every planet, where the gladiator's step had them
@@ -750,6 +753,7 @@ bool load_map_preview(Game& g, int idx) {
   g.zone = 0;
   tasks_reset(g);
   storm_reset(g);     // (0.8) the menus' preview: no storm
+  lava_reset(g);      // (0.9) ...and no lava rising
   return true;
 }
 
@@ -1092,6 +1096,26 @@ uint64_t game_state_hash(Game& g) {
     mix(bm, sizeof(bm));
     mix(&g.boss.sky, sizeof(Vec3));
   }
+
+  // --- 0.9: Venus. Only what is not zero: on the Earth, the Moon and Mars (no lava rising, nobody burning, no
+  // pool, a boss on the ground) the hash is the one of 0.8. ---
+  if (g.flood != 0 || g.flood_t != 0 || g.flood_next != 0 || g.flood_high != 0) {
+    const int fi[4] = { g.flood, g.flood_t, g.flood_next, g.flood_high };
+    mix(fi, sizeof(fi));
+  }
+  for (int i = 0; i < MAX_PLAYERS; ++i)
+    if (g.pl[i].hot != 0 || g.pl[i].burn_cd != 0) {
+      const int hi[3] = { i, (int)g.pl[i].hot, g.pl[i].burn_cd };
+      mix(hi, sizeof(hi));
+    }
+  for (int i = 0; i < MAX_MARKERS; ++i)
+    if (g.mk[i].alive && g.mk[i].kind == MK_POOL) {
+      const int pi[4] = { i, g.mk[i].t, g.mk[i].life, (int)g.mk[i].pool };
+      mix(pi, sizeof(pi));
+      mix(&g.mk[i].pos, sizeof(Vec3));
+      mix(&g.mk[i].r, sizeof(float));
+    }
+  if (g.boss.alive && g.boss.fly_h != 0.0f) mix(&g.boss.fly_h, sizeof(float));
 
   // The explorer of the capsule.
   const uint8_t pf = g.explorer_free;

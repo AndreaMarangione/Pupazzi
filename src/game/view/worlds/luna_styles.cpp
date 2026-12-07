@@ -1076,7 +1076,7 @@ namespace mapstyle {
   luna_spire, luna_rock, luna_low_wall, luna_block, NULL, luna_deco, burrow
 
 const Style LOOK_TRANQUILLITA = {
-  { MUS_TRANQUILLITA, 2.6f, N_("ANTENNE %d/%d"), N_("ROVER") },
+  { MUS_TRANQUILLITA, 2.6f, N_("ANTENNE %d/%d"), N_("ROVER"), {} },
   // Mare della Tranquillita': a light warm grey regolith, darker trails of boot prints, bright lips.
   0xB3AEA4, 0x9B968C, 0x8E8A80, 0x9C978C, 0x2A2A34, 0x1C1C24, 0xABA69B, 0x9F9A8F, 0xD2CDC3, 0.05f, 0.06f,
   0xE4F0F0, 0x7A766E,
@@ -1104,7 +1104,7 @@ const Style LOOK_TRANQUILLITA = {
 };
 
 const Style LOOK_CRATERI = {
-  { MUS_CRATERI, 2.6f, N_("ANTENNE %d/%d"), N_("ROVER") },
+  { MUS_CRATERI, 2.6f, N_("ANTENNE %d/%d"), N_("ROVER"), {} },
   // I crateri: rougher and a little warmer, more contrast; the crater floors smooth and darker.
   0xA49C90, 0x8A8378, 0x857E73, 0x8E877C, 0x2A2A34, 0x1C1C24, 0x9C9488, 0x90897D, 0xC7BFB2, 0.08f, 0.08f,
   0xE4F0F0, 0x726B62,
@@ -1126,7 +1126,7 @@ const Style LOOK_CRATERI = {
 };
 
 const Style LOOK_LATO_NASCOSTO = {
-  { MUS_LATO_NASCOSTO, 2.6f, N_("ANTENNE %d/%d"), N_("ROVER") },
+  { MUS_LATO_NASCOSTO, 2.6f, N_("ANTENNE %d/%d"), N_("ROVER"), {} },
   // Il lato nascosto: blue-grey basalt in the dark, still light enough for whoever moves on it; the
   // lips of the crevasses with a cold tint, the crystals and the plants shine.
   0x56596B, 0x4B4E5F, 0x444757, 0x4C4F60, 0x1C1E2A, 0x12131C, 0x4D5061, 0x464959, 0x7D89AF, 0.06f, 0.06f,
@@ -1149,7 +1149,7 @@ const Style LOOK_LATO_NASCOSTO = {
 };
 
 const Style LOOK_TANA = {
-  { MUS_TANA, 2.6f, N_("ANTENNE %d/%d"), N_("ROVER") },
+  { MUS_TANA, 2.6f, N_("ANTENNE %d/%d"), N_("ROVER"), {} },
   // La tana del verme: the floor of a great crater, a darker brownish regolith, gnawed by the worm.
   0x968C80, 0x837A6F, 0x7E766B, 0x857C71, 0x2A2A34, 0x1C1C24, 0x8E857A, 0x83796E, 0xB4AA9C, 0.07f, 0.07f,
   0xE4F0F0, 0x6A6259,

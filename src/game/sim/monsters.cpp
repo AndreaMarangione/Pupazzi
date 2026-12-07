@@ -55,27 +55,35 @@ void pick_target(Game& g, Monster& m, int k) {
   }
 }
 
-// Wanted velocity toward (tx, tz): in a straight line if possible, otherwise along the path field.
+// Wanted velocity toward (tx, tz): in a straight line if possible, otherwise along the path field. (0.9) A
+// walker of another planet on a map of Venus goes round the lava, the acid and the crust.
 void steer(Game& g, Monster& m, Vec3 to, float spd, float* dvx, float* dvz) {
   const bool fl = MONS[m.type].flying;
+  const bool cold = !fl && !MONS[m.type].hot && g.L.hot_cells > 0;
   const float ex = to.x - m.pos.x, ez = to.z - m.pos.z, d = sqrtf(ex * ex + ez * ez);
   if (d < 1e-4f) { *dvx = *dvz = 0.0f; return; }
   if (--m.repath <= 0) {
     m.repath = 8;
-    m.direct = walk_clear(g, m.pos, to, monster_r(m) * 0.9f, fl);
+    m.direct = walk_clear(g, m.pos, to, monster_r(m) * 0.9f, fl, cold ? BODY_HOT : 0);
   }
   float dx = ex / d, dz = ez / d;
-  if (!m.direct && g.session.mon_flow_ok) flow_dir(g, g.session.mon_flow, m.pos.x, m.pos.z, &dx, &dz);
+  if (cold) {
+    if (!m.direct && g.session.mon_flow_cold_ok) flow_dir(g, g.session.mon_flow_cold, m.pos.x, m.pos.z, &dx, &dz);
+  } else if (!m.direct && g.session.mon_flow_ok) {
+    flow_dir(g, g.session.mon_flow, m.pos.x, m.pos.z, &dx, &dz);
+  }
   *dvx = dx * spd;
   *dvz = dz * spd;
 }
 
 // Body for collisions (0.5.1): walkers avoid the cenote like a wall, unless a strong push (bombs,
-// Mochi's slam, close-range shots) throws them in.
+// Mochi's slam, close-range shots) throws them in. (0.9) The walkers of the other planets never step on the
+// lava, the acid and the crust of Venus, even pushed (BODY_HOT); those of Venus walk on them.
 int body_of(const Monster& m) {
   if (MONS[m.type].flying) return BODY_FLY;
-  if (m.elite) return BODY_WALK | BODY_PIT;       // (0.6) a mini-boss is too heavy to be thrown in
-  return fabsf(m.kx) + fabsf(m.kz) > 2.0f ? BODY_WALK : BODY_WALK | BODY_PIT;
+  const int hot = MONS[m.type].hot ? 0 : BODY_HOT;
+  if (m.elite) return BODY_WALK | BODY_PIT | hot;  // (0.6) a mini-boss is too heavy to be thrown in
+  return (fabsf(m.kx) + fabsf(m.kz) > 2.0f ? BODY_WALK : BODY_WALK | BODY_PIT) | hot;
 }
 
 // Applies velocity and pushes, respecting obstacles and the boss; returns how far it moved.
@@ -177,7 +185,7 @@ void monster_fall(Game& g, int k) {
   }
   add_float_text(g, v3(m.pos.x, 1.4f, m.pos.z), 0xBFEFFF, st.pit_word);
   ev_sound(g, st.pit_sound, m.pos);
-  plat_log("mostro %d (%s) caduto nel %s", k, MONS[m.type].name, st.pit_name);
+  plat_log("mostro %d (%s) caduto %s", k, MONS[m.type].name, st.pit_name);
   m.hp = 0.0f;
   damage_monster(g, k, 0.0f, m.push_by - 1, v3(0, 0, 0), 0.0f, false);
 }
@@ -377,6 +385,13 @@ void monsters_update(Game& g) {
     if (n > 0) {
       flow_build(g, g.session.mon_flow, goals, n, g.zone);
       g.session.mon_flow_ok = true;
+      // (0.9) On a map with lava, acid or crust, for the walkers of the other planets (custom maps) the field
+      // that goes round them.
+      bool cold = false;
+      if (g.L.hot_cells > 0)
+        for (int k = 0; k < MAX_MONSTERS && !cold; ++k) cold = g.mo[k].alive && !MONS[g.mo[k].type].flying && !MONS[g.mo[k].type].hot;
+      if (cold) flow_build(g, g.session.mon_flow_cold, goals, n, g.zone, FLOW_HOT_BLOCK);
+      g.session.mon_flow_cold_ok = cold;
     }
   }
   for (int k = 0; k < MAX_MONSTERS; ++k) {
@@ -491,8 +506,11 @@ namespace mon {
 
 // Does the circle of radius r at (x, z) touch no cell that stops walkers, with its center in the
 // boss's zone (in hand-made maps with several zones he doesn't leave through the still-open gate)?
-// (0.6: the rule is level_fits, which the check of the maps with a mini-boss uses too.)
-bool fits(Game& g, float x, float z, float r) { return level_fits(&g.L, g.zone, x, z, r); }
+// (0.6: the rule is level_fits, which the check of the maps with a mini-boss uses too; (0.9) for the body of
+// the big walker of the last grid_build.)
+bool fits(Game& g, float x, float z, float r) {
+  return level_fits(&g.L, g.zone, x, z, r, g.session.boss_body ? g.session.boss_body : BODY_WALK | BODY_PIT);
+}
 
 // From a to b in a straight line without touching anything (r: the gladiator's radius, or that of
 // a mini-boss on foot, which since 0.6 uses these same paths).
@@ -539,12 +557,13 @@ int crates_whole(Game& g) {
   return n;
 }
 
-void grid_build(Game& g, float r, float off) {
+void grid_build(Game& g, float r, float off, int body) {
   g.session.boss_bw = g.L.W * 2;
   g.session.boss_bh = g.L.H * 2;
   g.session.boss_off = off;
+  g.session.boss_body = body;
   g.session.boss_crates = crates_whole(g);
-  level_fit_grid(&g.L, g.zone, r, off, g.session.boss_free);
+  level_fit_grid(&g.L, g.zone, r, off, g.session.boss_free, body);
 }
 
 void field_build(Game& g, Vec3 goal, bool part) {
@@ -684,7 +703,8 @@ void boss_sweep_away(Game& g, int col) {
     }
   for (int i = 0; i < MAX_MARKERS; ++i) {
     Marker& m = g.mk[i];
-    if (m.alive && (m.kind == MK_LOB || m.kind == MK_SWEEP || m.kind == MK_LANE || m.kind == MK_WAVE || (m.kind == MK_ROOT && !m.done)))
+    if (m.alive && (m.kind == MK_LOB || m.kind == MK_SWEEP || m.kind == MK_LANE || m.kind == MK_WAVE || m.kind == MK_POOL ||
+                    (m.kind == MK_ROOT && !m.done)))
       m.alive = false;
   }
 }
@@ -719,7 +739,7 @@ float elite_slow(const Monster& m) { return m.slow_t > 0 ? 0.5f + 0.5f * m.slow_
 // off the nodes: the nearest one within 2 m; none: the largest part). A hero in a corner that it
 // cannot enter is outside this part.
 void elite_part(Game& g, const Monster& m) {
-  grid_build(g, monster_r(m), FIT_EDGE);
+  grid_build(g, monster_r(m), FIT_EDGE, monster_walk_body(m.type));
   const int c = node_at(g, m.pos.x, m.pos.z);
   int from = -1;
   float bd = 1e30f;
@@ -882,6 +902,139 @@ int lane_blow(Game& g, Vec3 from, float yaw, float len, float half_w, float dmg,
   return n;
 }
 
+// --- (0.9) swimming in the lava ---------------------------------------------------------------------
+// A swimmer (a monster or the boss under the lava: Monster::under, Boss::under) moves only over the lava
+// cells 'L' of the current zone: from cell to cell (8 neighbours, never cutting the corner of a cell that is
+// not lava), its centre always on the lava. It comes out where the lava touches free ground (the shore).
+
+namespace {
+
+int16_t g_swim[LV_MAX_H][LV_MAX_W];   // (scratch of swim_way: steps over the lava from the goal; no state of the game)
+
+bool lava_cell(const Game& g, int cx, int cz) {
+  return cx >= 0 && cz >= 0 && cx < g.L.W && cz < g.L.H && g.L.cell[cz][cx] == C_LAVA && g.L.zone[cz][cx] == g.zone;
+}
+
+// Free ground beside a lava cell: a cell of the zone that is not lava and stops nobody who walks.
+bool shore_ground(const Game& g, int cx, int cz) {
+  return cx >= 0 && cz >= 0 && cx < g.L.W && cz < g.L.H && g.L.zone[cz][cx] == g.zone && g.L.cell[cz][cx] != C_LAVA &&
+         !level_blocks(&g.L, cx, cz, 0.0f, PL_STEP, BODY_WALK | BODY_PIT);
+}
+
+}  // namespace
+
+bool lava_under(const Game& g, Vec3 p) {
+  int cx, cz;
+  return level_cell(&g.L, p.x, p.z, &cx, &cz) && lava_cell(g, cx, cz);
+}
+
+bool lava_nearest(const Game& g, Vec3 p, float max, Vec3* out) {
+  const ZoneDef& zd = g.L.zones[g.zone];
+  float bd = max;
+  bool found = false;
+  for (int cz = zd.z0; cz <= zd.z1; ++cz)
+    for (int cx = zd.x0; cx <= zd.x1; ++cx) {
+      if (!lava_cell(g, cx, cz)) continue;
+      const Vec3 c = cell_center(&g.L, cx, cz);
+      const float d = dist2d(c, p);
+      if (d < bd) { bd = d; *out = c; found = true; }
+    }
+  return found;
+}
+
+bool lava_shore(const Game& g, Vec3 p, Vec3* out) {
+  const ZoneDef& zd = g.L.zones[g.zone];
+  static const int D4[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+  float bd = 1e30f;
+  bool found = false;
+  for (int cz = zd.z0; cz <= zd.z1; ++cz)
+    for (int cx = zd.x0; cx <= zd.x1; ++cx) {
+      if (!lava_cell(g, cx, cz)) continue;
+      bool shore = false;
+      for (int k = 0; k < 4 && !shore; ++k) shore = shore_ground(g, cx + D4[k][0], cz + D4[k][1]);
+      if (!shore) continue;
+      const Vec3 c = cell_center(&g.L, cx, cz);
+      const float d = dist2d(c, p);
+      if (d < bd) { bd = d; *out = c; found = true; }
+    }
+  return found;
+}
+
+int swim_way(Game& g, Vec3 from, Vec3 to, Vec3* way) {
+  int fx, fz, tx, tz;
+  if (!level_cell(&g.L, from.x, from.z, &fx, &fz) || !level_cell(&g.L, to.x, to.z, &tx, &tz) || !lava_cell(g, fx, fz) || !lava_cell(g, tx, tz))
+    return WAY_NONE;
+  if (fx == tx && fz == tz) {
+    *way = v3(to.x, 0.0f, to.z);
+    return dist2d(from, to) < 0.05f ? WAY_THERE : WAY_GO;
+  }
+  const ZoneDef& zd = g.L.zones[g.zone];
+  for (int cz = zd.z0; cz <= zd.z1; ++cz)
+    for (int cx = zd.x0; cx <= zd.x1; ++cx) g_swim[cz][cx] = -1;
+  static int16_t q[LV_MAX_W * LV_MAX_H][2];
+  static const int D8[8][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } };
+  int qn = 0, qh = 0;
+  g_swim[tz][tx] = 0;
+  q[qn][0] = (int16_t)tx;
+  q[qn][1] = (int16_t)tz;
+  qn++;
+  while (qh < qn && g_swim[fz][fx] < 0) {
+    const int x = q[qh][0], z = q[qh][1];
+    qh++;
+    for (int k = 0; k < 8; ++k) {
+      const int nx = x + D8[k][0], nz = z + D8[k][1];
+      if (!lava_cell(g, nx, nz) || g_swim[nz][nx] >= 0) continue;
+      if (k >= 4 && (!lava_cell(g, nx, z) || !lava_cell(g, x, nz))) continue;   // no corner of the shore cut
+      g_swim[nz][nx] = (int16_t)(g_swim[z][x] + 1);
+      q[qn][0] = (int16_t)nx;
+      q[qn][1] = (int16_t)nz;
+      qn++;
+    }
+  }
+  if (g_swim[fz][fx] < 0) return WAY_NONE;              // another lake
+  int bx = -1, bz = -1, best = g_swim[fz][fx];
+  for (int k = 0; k < 8; ++k) {
+    const int nx = fx + D8[k][0], nz = fz + D8[k][1];
+    if (!lava_cell(g, nx, nz) || g_swim[nz][nx] < 0 || g_swim[nz][nx] >= best) continue;
+    if (k >= 4 && (!lava_cell(g, nx, fz) || !lava_cell(g, fx, nz))) continue;
+    best = g_swim[nz][nx];
+    bx = nx;
+    bz = nz;
+  }
+  if (bx < 0) return WAY_NONE;
+  *way = best == 0 ? v3(to.x, 0.0f, to.z) : cell_center(&g.L, bx, bz);
+  return WAY_GO;
+}
+
+Vec3 swim_step(Game& g, Vec3 pos, Vec3 way, float step) {
+  const float dx = way.x - pos.x, dz = way.z - pos.z, d = sqrtf(dx * dx + dz * dz);
+  if (d < 1e-4f) return pos;
+  const float k = fminf(step, d) / d;
+  const Vec3 np = v3(pos.x + dx * k, pos.y, pos.z + dz * k);
+  if (lava_under(g, np)) return np;
+  if (lava_under(g, v3(np.x, 0.0f, pos.z))) return v3(np.x, pos.y, pos.z);   // along the shore
+  if (lava_under(g, v3(pos.x, 0.0f, np.z))) return v3(pos.x, pos.y, np.z);
+  return pos;
+}
+
+float swim(Game& g, Monster& m, Vec3 to, float spd) {
+  if (--m.repath <= 0 || dist2d(m.pos, m.way) < 0.25f) {
+    m.repath = 6;
+    Vec3 w;
+    m.way = swim_way(g, m.pos, to, &w) == WAY_GO ? w : m.pos;
+  }
+  const Vec3 np = swim_step(g, m.pos, m.way, spd * DT);
+  const float moved = dist2d(np, m.pos);
+  if (moved > 1e-4f) m.yaw = d_wrap_pi(m.yaw + clampf(d_wrap_pi(yaw_of(np.x - m.pos.x, np.z - m.pos.z) - m.yaw), -8.0f * DT, 8.0f * DT));
+  m.vx = (np.x - m.pos.x) / DT;
+  m.vz = (np.z - m.pos.z) / DT;
+  m.kx = m.kz = 0.0f;
+  m.pos.x = np.x;
+  m.pos.z = np.z;
+  m.phase = d_wrap_pi(m.phase + moved * 5.0f);
+  return moved;
+}
+
 }  // namespace mon
 
 float miniboss_hp(Game& g, int type) {
@@ -956,7 +1109,7 @@ int miniboss_spawn(Game& g, int type) {
     // pocket). The spawn points from the farthest to the nearest: the first with a node of that
     // part within 2.5 m, and at least MB_SPAWN_MIN from every hero, has it (the node nearest to
     // the point).
-    grid_build(g, r, FIT_EDGE);
+    grid_build(g, r, FIT_EDGE, monster_walk_body(type));
     g.session.boss_free_t = g.session.boss_field_t = 0;
     g.session.boss_field_ok = false;
     level_fit_part(&g.L, g.session.boss_free, -1, g.session.boss_heap);
@@ -1042,6 +1195,11 @@ float boss_h(const Game& g) { return g.boss.body_h > 0.0f ? g.boss.body_h : boss
 float boss_hurt(const Game& g, float dmg) { return boss_def(g).hurt ? boss_def(g).hurt(g, dmg) : dmg; }
 bool boss_on_lane(const Game& g) { return g.boss.alive && !g.boss.under && boss_def(g).on_lane && boss_def(g).on_lane(g); }
 bool boss_force_act(Game& g, int act) { return g.boss.alive && boss_def(g).force_act && boss_def(g).force_act(g, act); }
+
+void boss_fly(Game& g, float h) {
+  g.boss.fly_h = h > 0.0f ? h : 0.0f;
+  g.boss.under = g.boss.fly_h >= BOSS_ALOFT;     // high up nothing hits it and nobody bumps into it
+}
 
 void boss_start(Game& g) {
   Boss& b = g.boss;

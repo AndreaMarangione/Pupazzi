@@ -70,8 +70,10 @@ void blades(MeshBuilder* mb, int n, float r, float hg, float hv, float w, uint32
 
 // --- build context ------------------------------------------------------------------------------
 
-// Ground types (the key of a cell is type * 4 + tone).
-enum { TK_FLOOR = 0, TK_PATH, TK_BED, TK_DIRT, TK_WATER, TK_WALL, TK_PLAT, TK_OUT, TK_PIT, TK_PAVE, TK_BLOCK, TK_NKINDS };
+// Ground types (the key of a cell is type * 4 + tone). (0.9) TK_HOT: the ground that burns of Venus, its tone
+// HOT_LAVA_T, HOT_ACID_T or HOT_CRUST_T (the colours: style_lava, style_acid, style_crust of level_mesh.h).
+enum { TK_FLOOR = 0, TK_PATH, TK_BED, TK_DIRT, TK_WATER, TK_WALL, TK_PLAT, TK_OUT, TK_PIT, TK_PAVE, TK_BLOCK, TK_HOT, TK_NKINDS };
+enum { HOT_LAVA_T = 0, HOT_ACID_T, HOT_CRUST_T };
 const int NKEYS = TK_NKINDS * 4;
 const int EW_MAX = LV_MAX_W + 2 * LV_MARGIN_X, EH_MAX = LV_MAX_H + LV_MARGIN_N + LV_MARGIN_S;
 

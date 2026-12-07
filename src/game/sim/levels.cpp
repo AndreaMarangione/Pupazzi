@@ -130,7 +130,7 @@ static bool drop_spot_ok(Game& g, Vec3 pos) {
   int cx, cz;
   if (!level_cell(&g.L, pos.x, pos.z, &cx, &cz)) return false;
   const int c = g.L.cell[cz][cx];
-  if (c == C_VOID || c == C_WATER || c == C_PIT || c == C_DEN) return false;
+  if (c == C_VOID || c == C_WATER || c == C_PIT || c == C_DEN || c == C_LAVA || c == C_ACID) return false;   // (0.9) nor on the lava or the acid
   return !level_blocks(&g.L, cx, cz, 0.0f, PL_STEP, BODY_WALK);
 }
 

@@ -154,3 +154,4 @@ void sounds_comune(SoundFile& f);     // heroes, shots, objects, interface, task
 void sounds_terra(SoundFile& f);      // the Earth: monsters, mini-bosses, the Gladiator, its four tunes
 void sounds_luna(SoundFile& f);       // (0.7) the Moon: monsters, mini-bosses, the crater worm, crevasses, its four tunes
 void sounds_marte(SoundFile& f);      // (0.8) Mars: monsters, mini-bosses, Phobos and Deimos, the storms, its four tunes
+void sounds_venere(SoundFile& f);     // (0.9) Venus: monsters, mini-bosses, the lava dragon, the lava, its four tunes

@@ -1,0 +1,80 @@
+# Venere, mappa 2: Baltis Vallis. Legenda dei caratteri in LEGGIMI.txt
+# SEGNAPOSTO del contratto (la fetta V3 la rifa'): il fondo del canale di lava piu' lungo del sistema
+# solare, con le voragini (O) che si passano sui ponti di roccia, i tratti di lava (L) con tanta crosta (l) e
+# l'acido (A). Zona 2: si resiste 60 secondi. La lava sale spesso: ogni 30 secondi (piu' o meno 5) per 8.
+nome: Baltis Vallis
+mondo: venere
+stile: vallis
+zona 1: salamandre 3, sputacido 2 | salamandre 4, moscerini 4
+zona 2: moscerini 5, salamandre 3 | sputacido 2, salamandre 4 | salamandre 4, moscerini 5, sputacido 1
+zona 3: salamandre 4, sputacido 2, moscerini 5 | salamandre 5, sputacido 3 | salamandre 5, moscerini 6, sputacido 2
+compito 2: resisti 60
+miniboss: sputacido
+---
+#################################
+#m....t.........m..............m#
+#..........................t....#
+#..PPP.........t................#
+#..PQP................OOOO......#
+#..PPP...............OOOOOO.....#
+#..........AAA.......OOOOO......#
+#........o.AAA.......OO.........#
+####..................b.........#
+####.........OO..............o..#
+####........OOOOO...............#
+#...........OOOOOO.............m#
+#m...........OOOO....lLLt.......#
+#...................tlLL........#
+#........x...........lLL.....####
+#..o.......lLL.......lLL.PPPP####
+#..........lLL.llll..lLL.PPQP####
+#.........olLL.LLLL..lLL.PPPP...#
+#..........lLL.LLLL.............#
+#.....c....lLL..o...+.....o.....#
+#.....c.........................#
+#..........m...........,,,,.....#
+#######################GGGG######
+#m..........m...................#
+#..llll.........................#
+#..LLLL..t.........llllllll....m#
+#..LLLL........cc..LLLLLLLL.....#
+#..o...............LLLLLLLL.x...#
+#...............................#
+#OOO...OOOOOOOOOOO...OOOOOOOOOOO#
+#OOO...OOOOOOOOOOO...OOOOOOOOOOO#
+#.........OOOO..................#
+#...ob....................o.....#
+#.PPPo........###..........PPPPm#
+#mPQP.........###..........PPQP.#
+#.PPP..AAA.................PPPP.#
+#o.....AAAo.........o........o..#
+#...............................#
+#OOOOOOOOOOOO...OOOOOOOOOO...OOO#
+#OOOOOOOOOOOO...OOOOOOOOOO...OOO#
+#.......................c.......#
+#..........o.................t..#
+#..x............................#
+#...,,,,........m..............m#
+####GGGG#########################
+#...,,,,....m..................m#
+#...,,,..........llll...PPPPPPP.#
+#....,,,.........LLLL...PPPQPPP.#
+#...o,,,....tAAA.LLLL..........p#
+###...,,,....AAA.llll.o.........#
+###...,,,.......oLLLL.......c...#
+#m.....,,,.......LLLL.......c..m#
+#...b..,,,................o.....#
+#....o.,,,..OOOO................#
+#OOOOOO,,,OOOOOOOOOOOO...OOOOOOO#
+#OOOOOO,,,OOOOOOOOOOOO...OOOOOOO#
+#.......,,,...............OOOO..#
+#........,,,..c.................#
+#.........,,,.......t........####
+#..........,,,..............#####
+#m..........,,,............PPPPP#
+#....x.......,,,...........PPQPP#
+#.............,,,,.o....o.......#
+#.....o........,12,...llllll....#
+#..........+...,34,...LLLLLL....#
+#m....................LLLLLL...m#
+#################################

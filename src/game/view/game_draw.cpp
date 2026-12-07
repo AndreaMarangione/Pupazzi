@@ -64,6 +64,28 @@ const Mesh* shadow(const Game& g, int k) {
 
 const Mesh* monster_shadow(const Game& g, const Monster& m) { return shadow(g, MONSTER_LOOKS[m.type].shadow); }
 
+// (0.9) The wake of a swimmer under the lava: three blobs of brighter lava that pulse around it and behind it, and a
+// bubble that swells and bursts now and then (the time of the game: they stand still in the pause).
+void push_lava_wake(const Game& g, Vec3 p, float vx, float vz, float size, int seed) {
+  const float tk = (float)g.tick, sp = sqrtf(vx * vx + vz * vz);
+  const Vec3 back = sp > 0.1f ? v3(-vx / sp, 0.0f, -vz / sp) : v3(0, 0, 0);
+  for (int k = 0; k < 3; ++k) {
+    const float a = tk * 0.07f + 2.1f * (float)k + (float)seed, d = 0.25f * size + 0.45f * size * (float)k;
+    const Vec3 q = v3(p.x + back.x * d + 0.2f * size * d_cos(a), HOT_SURFACE_Y, p.z + back.z * d + 0.2f * size * d_sin(a));
+    const float s = size * (0.55f - 0.12f * (float)k) * (1.0f + 0.2f * d_sin(tk * 0.2f + (float)k));
+    push(&M.lava_blob, xf_mul(at(q, a), xf_scale(s, 1.0f, s)));
+  }
+  const float u = fmodf(tk * 0.025f + 0.37f * (float)seed, 1.0f);
+  const float bs = 0.18f * size * u * (u < 0.85f ? 1.0f : (1.0f - u) / 0.15f);
+  if (bs > 0.01f) push(&M.glow[PC_MAGMA], scaled(at(p.x + 0.2f * size, HOT_SURFACE_Y + 0.05f, p.z - 0.1f * size, 0.0f), 4.0f * bs, 2.6f * bs, 4.0f * bs));
+}
+
+// (0.9) The shadow of something high in the air, under it on the ground: smaller the higher it is.
+void push_air_shadow(const Game& g, Vec3 p, float h, float r) {
+  const float k = r * clampf(1.1f - h / 12.0f, 0.4f, 1.0f);
+  push(shadow(g, 3), xf_mul(xf_translate(v3(p.x, ground_under(g, v3(p.x, 9.0f, p.z)) + 0.01f, p.z)), xf_scale(k, 1.0f, k)));
+}
+
 // Arm of two pieces with lengths a and b from the shoulder s to the hand h (moved closer if it is
 // too far): the elbow, on the side of hint.
 Vec3 elbow_ik(Vec3 s, Vec3* h, float a, float b, Vec3 hint) {
@@ -225,6 +247,19 @@ void push_aim(const Game& g, int i) {
   }
 }
 
+// (0.9) A hero who burns (Player::hot): little flames that flicker up from the feet to the chest, orange on the lava
+// and on the crust, green on the acid, yellow in the cloud of sulfur (the time of the game).
+void push_burning(const Game& g, const Player& p, int i) {
+  const int col = (p.hot == HOT_ACID || p.hot == HOT_POOL_ACID) ? PC_ACID : (p.hot == HOT_SULFUR ? PC_SULFUR : PC_FIRE);
+  const float tk = (float)g.tick;
+  for (int k = 0; k < 3; ++k) {
+    const float u = fmodf(tk * 0.05f + 0.33f * (float)k + 0.21f * (float)i, 1.0f), a = 2.1f * (float)k + tk * 0.03f;
+    const Vec3 q = v3(p.pos.x + 0.2f * d_cos(a), p.pos.y + 0.1f + 0.9f * u, p.pos.z + 0.2f * d_sin(a));
+    const float s = 1.3f * (1.0f - u) + 0.3f;
+    push(&M.glow[col], scaled(at(q, 0.0f), s, s * 1.4f, s));
+  }
+}
+
 void push_player(const View& v, const Game& g, int i) {
   const Player& p = g.pl[i];
   if (!p.active || (p.out && p.down >= OUT_VANISH)) return;   // out of lives: vanished in a puff
@@ -289,6 +324,7 @@ void push_player(const View& v, const Game& g, int i) {
       push(&M.pw_ring[k], scaled(xf_mul(at(cc + v3(0, -0.15f, 0), (float)g.ui_tick * 0.05f), xf_rot_x(0.35f)), s * 1.05f, s, s * 1.05f));
     }
   }
+  if (p.hot != HOT_NONE) push_burning(g, p, i);   // (0.9) Venus: what burns them
   if (p.aiming && !p.frozen) push_aim(g, i);
   if (p.blizzard_t > 0) {
     const float r = pl_sp_range(p);          // GRANDE TEMPESTA: wider
@@ -678,9 +714,22 @@ void push_markers(const Game& g) {
         break;
       }
       case MK_SWEEP: {
+        const Xform base = at(m.pos.x, m.pos.y, m.pos.z, m.yaw);
+        const int sp = sweep_span(marker_sweep_half(m));
+        if (sp >= 0) {
+          // (0.9) A breath of Venus: its sector fills, then glows for as long as the flame lasts.
+          if (m.t < m.fire_at) {
+            const float k = m.fire_at > 0 ? (float)m.t / (float)m.fire_at : 1.0f;
+            push(&M.mark_span[sp], scaled(base, m.r, 1.0f, m.r));
+            push(&M.mark_span_fill[sp], scaled(base, m.r * k, 1.0f, m.r * k));
+          } else if (m.t < m.life - 4) {
+            const float k = 0.92f + 0.08f * d_sin((float)g.tick * 0.9f);
+            push(&M.mark_span_hit[sp], scaled(base, m.r * k, 1.0f, m.r * k));
+          }
+          break;
+        }
         // Sweep: the sector in front of the gladiator fills from the center towards the edge; when
         // it is full the sword stroke comes and for a few frames it stays clear where it hit.
-        const Xform base = at(m.pos.x, m.pos.y, m.pos.z, m.yaw);
         const bool half = marker_sweep_half(m) > 1.4f;       // (0.6) the terracotta general's swing: half a turn
         if (m.t < m.fire_at) {
           const float k = m.fire_at > 0 ? (float)m.t / (float)m.fire_at : 1.0f;
@@ -724,6 +773,21 @@ void push_markers(const Game& g) {
           const Vec3 p = v3(m.pos.x + ca * front, m.pos.y, m.pos.z + sa * front);
           push(&M.mark_wave, scaled(at(p, yaw_of(ca, sa)), len, 1.0f - 0.4f * f, 0.7f));
         }
+        break;
+      }
+      case MK_POOL: {
+        // (0.9) A pool: it spreads in the first frames and shrinks away in its last two thirds of a second; the
+        // little cloud of sulfur puffs up (SULFUR_GROW: it does not burn yet) and breathes.
+        const int left = m.life - m.t;
+        float k = clampf((float)(m.t + 1) / 8.0f, 0.0f, 1.0f) * clampf((float)left / 40.0f, 0.0f, 1.0f);
+        if (m.pool == POOL_SULFUR) {
+          k = clampf((float)(m.t + 1) / (float)SULFUR_GROW, 0.2f, 1.0f) * clampf((float)left / 30.0f, 0.0f, 1.0f);
+          const float b = 1.0f + 0.06f * d_sin((float)g.tick * 0.2f + (float)i);
+          if (k > 0.02f) push(&M.pool[POOL_SULFUR], xf_mul(at(m.pos.x, m.pos.y, m.pos.z, (float)i * 0.7f + (float)g.tick * 0.01f),
+                                                          xf_scale(m.r * k * b, m.r * k, m.r * k * b)));
+          break;
+        }
+        if (k > 0.02f && m.pool < NPOOLS) push(&M.pool[m.pool], xf_mul(at(m.pos.x, m.pos.y, m.pos.z, (float)i * 0.7f), xf_scale(m.r * k, 1.0f, m.r * k)));
         break;
       }
       case MK_WEB: {
@@ -785,6 +849,52 @@ void push_particles(const Game& g) {
       }
     }
   }
+}
+
+// (0.9) The ground that burns of Venus near the framing (only on the maps that have it): blobs of brighter lava that
+// move on the lava, bubbles of acid that swell and burst; the cracks of the crust light up while the lava rises
+// (FLOOD_WARN: they blink faster and faster) and the crust is lava while it is up (FLOOD_HIGH), its cracks
+// still glowing while it cools (FLOOD_COOL). Everything moves with the time of the game (Game::tick).
+void push_hot(const View& v, const Game& g) {
+  if (g.L.hot_cells <= 0 || g.screen != SC_PLAY) return;
+  const float tk = (float)g.tick;
+  const float d = fmaxf(v.cam_dist, 17.0f);
+  const float ox = (float)g.L.W * 0.5f, oz = (float)g.L.H;        // world (x, z) = cell + (0.5 - ox, 0.5 - oz): cell_center
+  const int x0 = (int)floorf(g_view.x - v.cull_x * d - 1.0f + ox), x1 = (int)floorf(g_view.x + v.cull_x * d + 1.0f + ox);
+  const int z0 = (int)floorf(g_view.z - v.cull_n * d - 1.0f + oz), z1 = (int)floorf(g_view.z + v.cull_s * d + 1.0f + oz);
+  bool crack = false, lava = false;
+  if (g.flood == FLOOD_WARN) {
+    const int period = g.flood_t < FLOOD_WARN_FRAMES / 2 ? 24 : (g.flood_t < FLOOD_WARN_FRAMES * 5 / 6 ? 12 : 6);
+    crack = (g.flood_t / period) % 2 == 0;
+  } else if (g.flood == FLOOD_HIGH) {
+    lava = crack = true;
+  } else if (g.flood == FLOOD_COOL) {
+    crack = (g.flood_t / 8) % 2 == 0;
+  }
+  for (int cz = z0 < 0 ? 0 : z0; cz <= z1 && cz < g.L.H; ++cz)
+    for (int cx = x0 < 0 ? 0 : x0; cx <= x1 && cx < g.L.W; ++cx) {
+      const int c = g.L.cell[cz][cx];
+      if (!cell_hot(c)) continue;
+      uint32_t h = (uint32_t)cx * 374761393u ^ (uint32_t)cz * 668265263u;
+      h = (h ^ (h >> 13)) * 1274126177u;
+      h ^= h >> 16;
+      const Vec3 ctr = cell_center(&g.L, cx, cz);
+      const float ph = (float)(h % 628u) * 0.01f;
+      if (c == C_LAVA || (c == C_CRUST && lava)) {
+        if (c == C_CRUST) push(&M.crust_lava, xf_translate(v3(ctr.x, 0.0f, ctr.z)));
+        if ((h & 1u) == 0u && !g_low) {                  // a blob of brighter lava that wanders round the cell
+          const float a = tk * 0.012f + ph, s = 0.22f + 0.06f * d_sin(tk * 0.05f + ph);
+          const float y = c == C_LAVA ? HOT_SURFACE_Y : 0.005f;
+          push(&M.lava_blob, xf_mul(at(ctr.x + 0.25f * d_cos(a), y, ctr.z + 0.25f * d_sin(a * 1.3f), a), xf_scale(s, 1.0f, s)));
+        }
+      } else if (c == C_ACID) {
+        if ((h % 3u) == 0u && !g_low) {                  // a bubble that swells and bursts
+          const float u = fmodf(tk * 0.012f + ph * 0.16f, 1.0f), s = 0.09f * u * (u < 0.9f ? 1.0f : 0.0f);
+          if (s > 0.005f) push(&M.acid_bubble, xf_mul(at(ctr.x + 0.25f * d_cos(ph), HOT_SURFACE_Y + 0.02f, ctr.z + 0.25f * d_sin(ph), 0.0f), xf_scale(s, s, s)));
+        }
+      }
+      if (c == C_CRUST && crack) push(&M.crust_glow, xf_mul(xf_translate(v3(ctr.x, 0.0f, ctr.z)), xf_rot_y(-D_HALF_PI * (float)crust_turn(cx, cz))));
+    }
 }
 
 // (0.8) How strong the storm looks now, from 0 (none) to 1 (the wind at full): while it is announced the
@@ -1536,22 +1646,31 @@ void view_build_frame(View& v, const Game& g, FrameDesc* fd, int w, int h, Hud* 
   // its dark veil, over the storm's if there is one; without them everything as before.
   const float storm = g.level_ok ? storm_look(g) : 0.0f;
   const float gloom = g.level_ok ? boss_gloom(g) : 0.0f;
+  // (0.9) The air of a style (Venus: StyleAir): its sky and its veil, in play (0: the blue sky, no veil).
+  const StyleAir air = g.level_ok ? level_style_info(g.L.style).air : StyleAir{};
+  const uint32_t veil = g.screen == SC_PLAY ? air.veil : 0;
   fd->haze_top = fd->haze_bot = 0;
   fd->haze_from = 0;
   if (g.level_ok) {
     push_world(v, g);
+    push_hot(v, g);           // (0.9) Venus: what moves on the ground that burns
     if (g.screen == SC_PLAY) {
       for (int i = 0; i < MAX_PLAYERS; ++i) push_player(v, g, i);
       for (int k = 0; k < MAX_MONSTERS; ++k) push_monster(v, g, k);
       push_explorer(v, g);
       push_boss(g);
       push_shots(v, g);
-      if (storm > 0.0f || gloom > 0.0f) {
+      if (storm > 0.0f || gloom > 0.0f || veil != 0) {
         push_particles(g);
         fd->haze_from = g_n;
         if (storm > 0.0f) {
           fd->haze_top = hud_a(STORM_HAZE_TOP, 0.62f * storm);
           fd->haze_bot = hud_a(STORM_HAZE_BOT, 0.34f * storm);
+        }
+        if (veil != 0) {                    // (0.9) the dense, warm air of Venus (lighter nearer), under a storm's
+          const float va = (float)(veil >> 24) / 255.0f;
+          fd->haze_top = storm > 0.0f ? veil_over(hud_a(veil & 0xFFFFFFu, va), STORM_HAZE_TOP, 0.62f * storm) : hud_a(veil & 0xFFFFFFu, va);
+          fd->haze_bot = storm > 0.0f ? veil_over(hud_a(veil & 0xFFFFFFu, 0.55f * va), STORM_HAZE_BOT, 0.34f * storm) : hud_a(veil & 0xFFFFFFu, 0.55f * va);
         }
         if (gloom > 0.0f) {
           fd->haze_top = veil_over(fd->haze_top, GLOOM_HAZE_TOP, GLOOM_ALPHA_TOP * gloom);
@@ -1567,7 +1686,7 @@ void view_build_frame(View& v, const Game& g, FrameDesc* fd, int w, int h, Hud* 
     } else {
       push_menu_chars(g);
     }
-    if (storm <= 0.0f && gloom <= 0.0f) push_particles(g);
+    if (storm <= 0.0f && gloom <= 0.0f && veil == 0) push_particles(g);
   }
   Vec3 target = v.cam_target;
   if (g.shake > 0.0f) {
@@ -1581,8 +1700,8 @@ void view_build_frame(View& v, const Game& g, FrameDesc* fd, int w, int h, Hud* 
   fd->items = g_items;
   fd->nitems = g_n;
   fd->light = normalize(v3(0.35f, 0.85f, 0.40f));
-  fd->sky_top = 0x6FB8F0;
-  fd->sky_bot = 0xDCF0FF;
+  fd->sky_top = air.sky_top ? air.sky_top : 0x6FB8F0;   // (0.9) the yellow sky of Venus
+  fd->sky_bot = air.sky_top ? air.sky_bot : 0xDCF0FF;
   if (storm > 0.0f) {                       // (0.8) an orange sky in a storm
     const float k = clampf(storm * 1.6f, 0.0f, 1.0f);
     fd->sky_top = mix_rgb(0x6FB8F0, 0xC0703A, k);

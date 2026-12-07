@@ -1222,7 +1222,7 @@ namespace mapstyle {
 extern const Style LOOK_PIRAMIDI, LOOK_CHICHENITZA, LOOK_MURAGLIA, LOOK_COLOSSEO;
 
 const Style LOOK_PIRAMIDI = {
-  { MUS_PIRAMIDI, 2.55f, N_("OBELISCHI %d/%d"), N_("CARRO") },
+  { MUS_PIRAMIDI, 2.55f, N_("OBELISCHI %d/%d"), N_("CARRO"), {} },
   // Piramidi: warm sand, limestone slabs, sandstone, turquoise water.
   0xE8C489, 0xF1E2C2, 0xB7B66A, 0xD6AE72, 0x3DAAD3, 0x2E8FC0, 0xEDC98E, 0xE2B978, 0xD9C7A2, 0.05f, 0.06f,
   0xE4F7FF, 0xB98E57,
@@ -1250,7 +1250,7 @@ const Style LOOK_PIRAMIDI = {
 };
 
 const Style LOOK_CHICHENITZA = {
-  { MUS_CHICHENITZA, 2.5f, N_("TOTEM %d/%d"), N_("CARRO") },
+  { MUS_CHICHENITZA, 2.5f, N_("TOTEM %d/%d"), N_("CARRO"), {} },
   // Chichen Itza: jungle grass, plazas and sacbe of light limestone, Maya stone with painted
   // friezes (Maya red and Maya blue), dark green cenote.
   0x6CB24A, 0xE6DFC9, 0x5C9C3C, 0x7C6C4A, 0x3DA79E, 0x2C8C86, 0x4C8E39, 0x447F33, 0xD9D1BB, 0.06f, 0.05f,
@@ -1273,7 +1273,7 @@ const Style LOOK_CHICHENITZA = {
 };
 
 const Style LOOK_MURAGLIA = {
-  { MUS_MURAGLIA, 2.5f, N_("TOTEM %d/%d"), N_("CARRO") },
+  { MUS_MURAGLIA, 2.5f, N_("TOTEM %d/%d"), N_("CARRO"), {} },
   // Grande Muraglia: green hills, gray bricks, pines, bamboo.
   0x92C766, 0xC9BB98, 0x9DB85C, 0x8A7754, 0x48A9CC, 0x3690BA, 0x84BB5C, 0x76AC52, 0xB7B3A8, 0.05f, 0.07f,
   0xE4F7FF, 0x8C8678,
@@ -1295,7 +1295,7 @@ const Style LOOK_MURAGLIA = {
 };
 
 const Style LOOK_COLOSSEO = {
-  { MUS_COLOSSEO, 2.5f, N_("TOTEM %d/%d"), N_("CARRO") },
+  { MUS_COLOSSEO, 2.5f, N_("TOTEM %d/%d"), N_("CARRO"), {} },
   // Colosseo: light arena sand, travertine, marble.
   0xEAD8AA, 0xE0CB98, 0xC6BA78, 0xCFB282, 0x4AAFD3, 0x3A96C0, 0xD9C9A4, 0xCDBB94, 0xD8CCB2, 0.04f, 0.05f,
   0xE4F7FF, 0xB09872,

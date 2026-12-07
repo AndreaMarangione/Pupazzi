@@ -121,6 +121,11 @@ enum ShotKind {
   // the radius of its red circle (whoever is in it when it lands is hurt, as with SK_STONE); a slow
   // splinter of Deimos's ring (a straight shot that hurts the heroes it touches).
   SK_METEOR, SK_SPLINTER,
+  // (0.9) Venus: the drop of acid of the acid spitters and the bubble of lava of the monsters and of the
+  // dragon (SK_LAVA stays Zolfo's). Both lobbed with lob_time, Shot::r the radius of their red circle:
+  // whoever is in it when they land is hurt, and there they leave a pool (pool_new) of acid for ACID_POOL_T
+  // frames or of lava for MAGMA_POOL_T, as wide as the circle.
+  SK_ACID, SK_MAGMA,
   NSHOTKINDS
 };
 struct Shot;
@@ -210,6 +215,12 @@ struct Player {
   // (0.8) Pulled towards a point (pull_players: Mars, the great dust devil), m/s: added to the next step
   // of their movement, then cleared.
   float pull_x, pull_z;
+  // (0.9) Venus (lava.cpp): what burns them now (HOT_*: the lava, the acid, the crust while the lava is up,
+  // a pool; HOT_NONE nothing), frames before the next burn can come (one every HOT_EVERY at most), and
+  // how much this burn has taken so far (for the numbers that add up and for the log).
+  uint8_t hot;
+  int burn_cd;
+  float burn_got;
 };
 
 struct Monster {
@@ -307,6 +318,10 @@ struct Boss {
   int form;
   float body_r, body_h;
   Vec3 sky;
+  // (0.9) A boss with one body that flies (Venus: the dragon): how high above the ground it is now (0: on it),
+  // set with boss_fly: from BOSS_ALOFT up nothing hits it and nobody bumps into it (Boss::under); the view
+  // draws it there with its shadow on the ground. (Boss::sky is the other body of a boss with two.)
+  float fly_h;
 };
 
 struct Shot {
@@ -360,7 +375,10 @@ struct Particle {
 // (0.8) MK_WEB: a cobweb on the ground (Mars: the spiders), a circle of radius r at pos for `life` frames:
 // whoever has their feet on the ground inside it walks at half speed (player.cpp), the monsters do not
 // care. Made with web_new.
-enum { MK_LOB = 0, MK_ROOT, MK_RING, MK_BLAST, MK_SWEEP, MK_LANE, MK_WAVE, MK_WEB };
+// (0.9) MK_POOL: a pool on the ground (Venus), a circle of radius r at pos for `life` frames, of lava, of
+// acid or a little cloud of sulfur (Marker::pool, POOL_*): it burns the heroes as the ground of the same
+// kind (lava.cpp); the cloud of sulfur also whoever is in the air. Made with pool_new.
+enum { MK_LOB = 0, MK_ROOT, MK_RING, MK_BLAST, MK_SWEEP, MK_LANE, MK_WAVE, MK_WEB, MK_POOL };
 struct Marker {
   bool alive;
   uint8_t kind;
@@ -375,6 +393,7 @@ struct Marker {
                               // the gladiator's (radians; 0: BOSS_SWEEP_HALF)
   float dmg;                  // (0.7) shock wave, crack: the damage it carries
   uint8_t hitmask;            // ...and the players it has already hit (a crack: hit by its attack)
+  uint8_t pool;               // (0.9) a pool (MK_POOL): of what (POOL_*)
 };
 // (0.7) Shock wave: where its front is now (metres from the centre).
 static inline float wave_front(const Marker& m) { return m.life > 0 ? m.r * (float)m.t / (float)m.life : m.r; }
@@ -460,6 +479,7 @@ enum { EL_NONE = 0, EL_FIRE, EL_SNOW };   // fire or snow shots (for VAPORE)
 #define FLOW_W (LV_MAX_W * 2)
 #define FLOW_H (LV_MAX_H * 2)
 #define FLOW_FAR 0xFFFF
+#define FLOW_BLOCK 0xFFFE      // (0.9) a blocked cell, in the field itself (flow_build)
 
 // Bots (bot.cpp): what each automatic player is doing.
 struct Bot {
@@ -504,12 +524,17 @@ struct GameSession {
   uint16_t mon_flow[FLOW_W * FLOW_H];
   bool mon_flow_ok;
   int mon_flow_t;
+  // (0.9) The same towards the players going round the lava, the acid and the crust: for the walkers of the
+  // other planets on a map that has them (built only then: mon_flow_cold_ok).
+  uint16_t mon_flow_cold[FLOW_W * FLOW_H];
+  bool mon_flow_cold_ok;
   uint8_t boss_free[FLOW_W * FLOW_H];
   uint16_t boss_field[FLOW_W * FLOW_H];
   int16_t boss_hpos[FLOW_W * FLOW_H];
   uint16_t boss_heap[FLOW_W * FLOW_H];
   int boss_hn, boss_bw, boss_bh, boss_free_t, boss_field_t, boss_crates;
   float boss_off;               // (0.6) where the nodes of boss_free are in their squares (FIT_MID, FIT_EDGE in level.h)
+  int boss_body;                // (0.9) the body of the big walker of boss_free (BODY_*; 0: BODY_WALK | BODY_PIT)
   bool boss_field_ok;
   Vec3 boss_goal;
   // cards.cpp
@@ -670,6 +695,12 @@ struct Game {
   float storm_yaw;
   uint8_t storm_lee[LV_MAX_H][(LV_MAX_W + 7) / 8];
 
+  // --- 0.9: Venus, the lava that rises (lava.cpp) ----------------------------------------------------
+  // On the maps with it (Level::flood_every > 0) and when the boss makes it rise (lava_rise; elsewhere all of
+  // this stays zero): the phase (FLOOD_*), frames since it began, frames before the next announcement of the
+  // map's calendar (it counts down in every phase), how many frames the crust stays lava in this one.
+  int flood, flood_t, flood_next, flood_high;
+
   GameSession session;          // keep it last: game_init clears everything before it
 };
 
@@ -729,6 +760,9 @@ static inline float pl_sp_range(const Player& p) {
 static inline float pl_ammo_max(const Player& p) {
   return has_card(p, CA_SERBATOIO) ? CHARS[p.ch].ammo_max * 1.5f : CHARS[p.ch].ammo_max;
 }
+// (0.9) Zolfo, the fire of Venus: the lava, the acid, the crust and the pools neither burn nor slow him (the
+// shots of the monsters do hurt him).
+static inline bool pl_fireproof(const Player& p) { return p.ch == CH_ZOLFO; }
 // Hero levels (0.6): the level in use in this map and what it gives. At level 1 the factors are
 // exactly 1: the game is the one without levels.
 static inline int lv_in_use(const Game& g, int ch) { return ch >= 0 && ch < NCHARS && g.hero_lv[ch] > 1 ? g.hero_lv[ch] : 1; }
@@ -847,6 +881,10 @@ bool hurt_player(Game& g, int i, float dmg, Vec3 from, float knock);
 // (vx, vz) m/s without control while in the air, like by a trampoline. Nothing if they are already in
 // the air.
 void player_launch(Game& g, int i, float height, float vx, float vz);
+// (0.9) A burn of dmg from the ground (hot: HOT_*, lava.cpp): through the common way of the hits (not while
+// invulnerable, INVINCIBILE, in Mochi's leap; SCUDO stops it), with no push and no flash of invulnerability,
+// and its orange numbers that add up. True if it landed.
+bool burn_player(Game& g, int i, float dmg, int hot);
 void heal_player(Game& g, int i, float amount);
 void push_player(Game& g, int i, float vx, float vz, int frames);
 // (0.8) Every hero on the ground within r of c is pulled towards c at `speed` m/s in this step (call it at
@@ -881,6 +919,18 @@ Marker* wave_new(Game& g, Vec3 c, float r, int frames, float dmg);
 // (0.8) A cobweb (MK_WEB) of radius r at c, for `frames` frames; is the point p (on the ground) inside one?
 Marker* web_new(Game& g, Vec3 c, float r, int frames);
 bool web_at(const Game& g, Vec3 p);
+// (0.9) A pool (MK_POOL) of radius r at c (on the ground), for `frames` frames, of kind POOL_*: at most
+// MAX_POOLS at a time (the oldest gives way); none down a hole. The pools that burn whoever stands at p, as
+// bits (1 << POOL_*): those of lava and of acid only with the feet on the ground (grounded, at p.y), the cloud
+// of sulfur also in the air, up to SULFUR_TOP over it, once it has puffed up (SULFUR_GROW frames: whoever has just
+// struck a gnat down next to them has the time to step out of it).
+enum { POOL_LAVA = 0, POOL_ACID, POOL_SULFUR, NPOOLS };
+const int MAX_POOLS = 12;
+const int ACID_POOL_T = 300, MAGMA_POOL_T = 180;   // the pools of SK_ACID (5 s) and of SK_MAGMA (3 s)
+const float SULFUR_TOP = 3.0f;
+const int SULFUR_GROW = 20;
+Marker* pool_new(Game& g, Vec3 c, float r, int frames, int kind);
+int pools_at(const Game& g, Vec3 p, bool grounded);
 // The cracks (MK_ROOT) of every planet whose stones spring up now hit, with the damage they carry
 // (until the 0.7 review it was the gladiator's step that did it, with his damage). Every step of play,
 // right before the boss's.
@@ -903,6 +953,10 @@ float boss_h(const Game& g);               // ...and up to which height the shot
 float boss_hurt(const Game& g, float dmg); // the damage it really takes now from a hit of dmg
 bool boss_on_lane(const Game& g);          // is it running along its lane marked on the ground? (the bots: behind it there is no risk)
 bool boss_force_act(Game& g, int act);           // tests: starts action act towards the target right away
+// (0.9) A boss that flies (Boss::fly_h): h metres above the ground; from BOSS_ALOFT up nothing hits it and
+// nobody bumps into it (Boss::under), lower it is hit as on the ground.
+const float BOSS_ALOFT = 2.0f;
+void boss_fly(Game& g, float h);
 // The giant gladiator (worlds/terra.cpp). boss_r(): its radius, as before the registry (tests).
 float boss_r(void);
 float boss_speed(Game& g);                 // the gladiator's walking speed in the current stage (m/s)
@@ -973,12 +1027,49 @@ bool storm_lee_at(const Game& g, float x, float z);   // during the wind: is (x,
 bool storm_push(const Game& g, Vec3 p, float* wx, float* wz);
 // During the wind: are a and b too far apart to see each other (more than STORM_SIGHT)?
 static inline bool storm_hides(const Game& g, Vec3 a, Vec3 b) { return storm_on(g) && dist2d(a, b) > STORM_SIGHT; }
+// --- lava.cpp (0.9, Venus): the ground that burns, the lava that rises, the pools ---
+// What burns a hero (Player::hot): the lava (LAVA_DPS a second), the acid (ACID_DPS, and half speed), the
+// crust while the lava is up (as the lava), the pools of lava and of acid (as their ground), the cloud of
+// sulfur (SULFUR_DPS, also in the air). One burn every HOT_EVERY frames while it lasts (the first one as
+// soon as the feet touch it). Zolfo burns in none of them.
+enum { HOT_NONE = 0, HOT_LAVA, HOT_ACID, HOT_CRUST, HOT_POOL_LAVA, HOT_POOL_ACID, HOT_SULFUR, NHOT };
+const float LAVA_DPS = 20.0f, ACID_DPS = 8.0f, SULFUR_DPS = 10.0f;
+const int HOT_EVERY = 15;
+extern const float HOT_DPS[NHOT];                // damage a second of each HOT_*
+extern const char* const HOT_NAME[NHOT];         // ...and its name in the log ("lava", "acido"...)
+// The lava that rises (on the maps with it, Level::flood_every > 0, or when the boss wants it): one every
+// flood_every seconds (+-5: one number of the game's generator, in a statement of its own, when it is
+// announced; the first one of a map after half of it; with another big message on the screen, after that):
+// FLOOD_WARN for FLOOD_WARN_FRAMES (the big message, the cracks of the crust light up), FLOOD_HIGH while the
+// crust is lava (flood_len seconds, or what lava_rise said), FLOOD_COOL for FLOOD_COOL_FRAMES (it cools down:
+// it no longer burns).
+enum { FLOOD_NONE = 0, FLOOD_WARN, FLOOD_HIGH, FLOOD_COOL };
+const int FLOOD_WARN_FRAMES = 180, FLOOD_COOL_FRAMES = 60;
+void lava_reset(Game& g);                        // nothing rises (map preview, LAN game from scratch)
+void lava_start(Game& g);                        // a map starts or a zone is replayed: the next one after half the period
+void lava_update(Game& g);                       // every step of play: the calendar
+void hot_step(Game& g, int i);                   // every step of hero i (player.cpp, after it moved): what burns them, and the burn
+bool acid_slows(const Game& g, const Player& p); // is hero p on the acid (a cell or a pool) with the feet on the ground, not Zolfo?
+// The boss makes the lava rise now (even where the map says no), the crust staying lava for `frames` frames:
+// announced as the others (it waits for the big message on the screen). False if it is already up.
+bool lava_rise(Game& g, int frames);
+static inline bool flood_on(const Game& g) { return g.flood == FLOOD_HIGH; }      // the crust is lava now
+// Does the ground at (x, z) burn now whoever has their feet on it (the lava, the acid, the crust while the lava
+// is up)? The HOT_* of it, HOT_NONE if not.
+int hot_ground(const Game& g, float x, float z);
+
 // --- flow.cpp ---
 // Distance field on a grid of half-metre cells: the monsters follow it to reach the players
 // going around the obstacles, the bots to go where they want.
-void flow_build(Game& g, uint16_t* field, const Vec3* goals, int ngoals, int zone);   // zone < 0: the whole map
+// (0.9) hot: what the lava, the acid and the crust are for this field: ground like the rest (FLOW_HOT_FREE,
+// the monsters of Venus), walls (FLOW_HOT_BLOCK, the walkers of the other planets), ground that costs much more
+// (FLOW_HOT_COST: the bots cross it only where there is no other way; the crust a wall from the announcement of
+// the lava until it has cooled down).
+enum { FLOW_HOT_FREE = 0, FLOW_HOT_BLOCK, FLOW_HOT_COST };
+void flow_build(Game& g, uint16_t* field, const Vec3* goals, int ngoals, int zone, int hot = FLOW_HOT_FREE);   // zone < 0: the whole map
 bool flow_dir(Game& g, const uint16_t* field, float x, float z, float* dx, float* dz);
-bool walk_clear(Game& g, Vec3 a, Vec3 b, float r, bool flying);
+// (0.9) extra: BODY_HOT for whoever keeps away from the lava, the acid and the crust.
+bool walk_clear(Game& g, Vec3 a, Vec3 b, float r, bool flying, int extra = 0);
 // --- LAN play (game.cpp; see net.h) ---
 const NetView& net_view(const Game& g);   // what is on the network (from the core, only for the network pages)
 void net_req(Game& g, int req, int arg);  // request to the core (NR_*): it picks it up after game_update

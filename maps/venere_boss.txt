@@ -1,0 +1,37 @@
+# Venere, arena del boss: Maat Mons (la caldera del vulcano piu' alto di Venere). Legenda in LEGGIMI.txt
+# SEGNAPOSTO del contratto (la fetta V3 la rifa'): il lago di lava (L) in mezzo alla caldera con due isole di
+# basalto, la crosta (l) sulla riva; il drago (B) parte nel lago. Attorno al lago la strada a piedi tutta
+# libera. Nell'arena la lava sale solo quando la fa salire il drago.
+nome: Maat Mons
+mondo: venere
+stile: maat
+boss: drago
+---
+               ######
+          ######....######
+        ###m............m###
+      ###..................###
+     ##........o...........b.##
+    ##..........Xlll..........##
+   ##.......llllLLLLllll.......##
+  ##.....##llLLLLLLLLLLll##.....##
+ ##......##LLLLLLLLLLLLLL##......##
+ #m......llL..LLLBLLLLLLLll......m#
+ #.......lLL..LLLLLLLL..LLl.......#
+ #.......blL..LLLLLLLL..Ll+.......#
+##.......llLLLLLLLLLLLLLLll.......##
+#...x.....lllLLLLLLLLLLlll.....o...#
+#...........llllLLLLllll...........#
+##.......+......llll......b.......##
+ #p...............................#
+ #.....o.................o........#
+ #................................#
+ ##m............................m##
+  ##............................##
+   ##o...x...............x....o##
+    ##..........,,,,..........##
+     ##.........,12,.........##
+      ###.......,34,.......###
+        ###......,,......###
+          ######....######
+               ######

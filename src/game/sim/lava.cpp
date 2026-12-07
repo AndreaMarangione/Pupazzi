@@ -1,0 +1,168 @@
+// (0.9) Venus: the ground that burns and the lava that rises, common mechanics (docs/pianeti/venere.md).
+//  - The cells of lava 'L', acid 'A' and crust 'l' are walked on like the floor. Whoever has their feet on
+//    the lava burns (LAVA_DPS a second), on the acid goes at half speed (player.cpp) and burns slowly
+//    (ACID_DPS); the crust is floor, but while the lava is up (FLOOD_HIGH) it burns like the lava. In the air
+//    nothing burns. A burn comes every HOT_EVERY frames while it lasts, the first one as soon as the feet
+//    touch it, through the common way of the hits (burn_player: shields, INVINCIBILE, invulnerability, the
+//    numbers that add up), with no push and no flash of invulnerability; the log says when one starts and
+//    when one stops burning, not every burn.
+//  - The pools (MK_POOL, combat.cpp) burn like the ground of their kind; the little cloud of sulfur of the
+//    gnats (SULFUR_DPS) also whoever is in the air in it.
+//  - Zolfo, the fire of Venus, burns in none of them and is not slowed by the acid (the shots of the monsters
+//    do hurt him). The monsters of Venus walk on lava, acid and crust as on the floor (MonDef::hot), those of
+//    the other planets keep away from them like from a pit, even when pushed (BODY_HOT, monsters.cpp).
+//  - The lava that rises, on the maps with it (Level::flood_every > 0: the "piena:" line of the map, or the
+//    default of its style): one every flood_every seconds, +-5 (the first one of a map, or of a zone played
+//    again, after half of it). FLOOD_WARN, 3 seconds: "LA LAVA SALE!", the cracks of the crust light up (the
+//    view); if another big message is on the screen then, it waits until it is over and FLOOD_MSG_GAP frames
+//    more (as the sand storm: neither hides the other). FLOOD_HIGH, flood_len seconds: the crust is lava.
+//    FLOOD_COOL, one second: it cools down (it no longer burns). The boss can make it rise when it wants
+//    (lava_rise), also where the map says no. With the map won it cools down and no other comes.
+// Everything is game state (Game::flood*, Player::hot, burn_cd), in the hash only when it is not zero; on the
+// maps without the ground that burns nothing here moves or costs a number of the generator: the Earth, the
+// Moon and Mars stay as they were.
+#include "game/sim/game_int.h"
+#include "platform/plat.h"
+#include <string.h>
+
+const float HOT_DPS[NHOT] = { 0.0f, LAVA_DPS, ACID_DPS, LAVA_DPS, LAVA_DPS, ACID_DPS, SULFUR_DPS };
+const char* const HOT_NAME[NHOT] = { "niente", "lava", "acido", "crosta nella piena", "pozza di lava", "pozza d'acido", "nuvola di zolfo" };
+
+namespace {
+
+const int FLOOD_JITTER = 5;            // seconds, either way, around Level::flood_every
+const int FLOOD_MSG_GAP = 20;          // frames between the end of another big message and the announcement
+const int FLOOD_BUBBLE_EVERY = 100;    // frames between two sounds of the lava while the crust is lava
+
+bool has_flood(const Game& g) { return g.L.flood_every > 0 && g.L.flood_len > 0; }
+
+// Frames to the next announcement, from now: flood_every seconds +-FLOOD_JITTER (one number of the game's
+// generator, in a statement of its own); the first one of a map after half of it. Never before the current
+// one is over and a few seconds of calm.
+int flood_wait(Game& g, bool first) {
+  const uint32_t r = rng_next(g) % (uint32_t)(2 * FLOOD_JITTER + 1);
+  int secs = (first ? g.L.flood_every / 2 : g.L.flood_every) - FLOOD_JITTER + (int)r;
+  const int least = first ? 10 : FLOOD_WARN_FRAMES / 60 + g.L.flood_len + FLOOD_COOL_FRAMES / 60 + 5;
+  if (secs < least) secs = least;
+  return secs * 60;
+}
+
+void announce(Game& g) {
+  g.flood = FLOOD_WARN;
+  g.flood_t = 0;
+  g.flood_next = has_flood(g) ? flood_wait(g, false) : 0;
+  show_msg(g, tr("LA LAVA SALE!"), tr("via dalla crosta che brilla"), 0xFF9A3A, 2, 170);
+  ev_sound_ui(g, SND_LAVA_RISE);
+  plat_log("lava: sale (mappa %d, zona %d: la crosta e' lava per %d fotogrammi; fotogramma %u)", g.map_idx + 1, g.zone + 1, g.flood_high,
+           g.tick);
+}
+
+}  // namespace
+
+void lava_reset(Game& g) {
+  g.flood = FLOOD_NONE;
+  g.flood_t = g.flood_next = g.flood_high = 0;
+}
+
+void lava_start(Game& g) {
+  lava_reset(g);
+  if (has_flood(g)) g.flood_next = flood_wait(g, true);
+}
+
+bool lava_rise(Game& g, int frames) {
+  if (g.flood == FLOOD_WARN || g.flood == FLOOD_HIGH || frames <= 0) return false;
+  g.flood_high = frames;          // asked: announced at the next step (after the big message on the screen, if there is one)
+  g.flood_next = 1;
+  plat_log("lava: il boss la fa salire per %d fotogrammi (fotogramma %u)", frames, g.tick);
+  return true;
+}
+
+void lava_update(Game& g) {
+  if (g.flood == FLOOD_NONE && g.flood_next == 0) return;      // (the Earth, the Moon, Mars: nothing here)
+  if (g.phase == PH_MAP_DONE) {         // the map is won: the lava cools down and no other comes
+    if (g.flood == FLOOD_WARN || g.flood == FLOOD_HIGH) {
+      g.flood = FLOOD_COOL;
+      g.flood_t = 0;
+    }
+    g.flood_next = 0;
+  }
+  g.flood_t++;
+  switch (g.flood) {
+    case FLOOD_WARN:
+      if (g.flood_t >= FLOOD_WARN_FRAMES) {
+        g.flood = FLOOD_HIGH;
+        g.flood_t = 0;
+        plat_log("lava: la crosta e' lava (fotogramma %u)", g.tick);
+      }
+      break;
+    case FLOOD_HIGH:
+      if (g.flood_t % FLOOD_BUBBLE_EVERY == 1) ev_sound_ui(g, SND_LAVA_BUBBLE);
+      if (g.flood_t >= g.flood_high) {
+        g.flood = FLOOD_COOL;
+        g.flood_t = 0;
+      }
+      break;
+    case FLOOD_COOL:
+      if (g.flood_t >= FLOOD_COOL_FRAMES) {
+        g.flood = FLOOD_NONE;
+        g.flood_t = g.flood_high = 0;
+        plat_log("lava: la crosta si e' raffreddata (fotogramma %u)", g.tick);
+      }
+      break;
+    default:
+      g.flood_t = 0;
+      break;
+  }
+  if (g.flood_next > 0 && --g.flood_next == 0) {
+    if (g.flood != FLOOD_NONE) {
+      g.flood_next = 60;                       // (the one before is still cooling down)
+    } else if (g.msg_t > 0) {                  // another big message on the screen: the announcement after it
+      g.flood_next = g.msg_t + FLOOD_MSG_GAP;
+      plat_log("lava: l'annuncio aspetta la fine del messaggio grande sullo schermo (%d fotogrammi, fotogramma %u)", g.flood_next, g.tick);
+    } else {
+      if (g.flood_high <= 0) g.flood_high = g.L.flood_len * 60;   // the map's (the boss's, if it asked: lava_rise)
+      announce(g);
+    }
+  }
+}
+
+int hot_ground(const Game& g, float x, float z) {
+  if (g.L.hot_cells <= 0) return HOT_NONE;
+  switch (level_type_at(&g.L, x, z)) {
+    case C_LAVA: return HOT_LAVA;
+    case C_ACID: return HOT_ACID;
+    case C_CRUST: return g.flood == FLOOD_HIGH ? HOT_CRUST : HOT_NONE;
+    default: return HOT_NONE;
+  }
+}
+
+bool acid_slows(const Game& g, const Player& p) {
+  if (!p.grounded || pl_fireproof(p)) return false;
+  if (g.L.hot_cells > 0 && level_type_at(&g.L, p.pos.x, p.pos.z) == C_ACID) return true;
+  return (pools_at(g, p.pos, true) & (1 << POOL_ACID)) != 0;
+}
+
+void hot_step(Game& g, int i) {
+  Player& p = g.pl[i];
+  if (p.burn_cd > 0) p.burn_cd--;
+  int hot = HOT_NONE;
+  if (p.alive && p.leap_n == 0 && !pl_fireproof(p)) {
+    if (p.grounded) hot = hot_ground(g, p.pos.x, p.pos.z);
+    const int pools = pools_at(g, p.pos, p.grounded);
+    static const int POOL_HOT[NPOOLS] = { HOT_POOL_LAVA, HOT_POOL_ACID, HOT_SULFUR };
+    for (int k = 0; k < NPOOLS; ++k)
+      if (((pools >> k) & 1) && HOT_DPS[POOL_HOT[k]] > HOT_DPS[hot]) hot = POOL_HOT[k];
+  }
+  if (hot != p.hot) {
+    if (p.hot == HOT_NONE) {
+      p.burn_got = 0.0f;
+      plat_log("giocatore %d brucia: %s (fotogramma %u)", i + 1, HOT_NAME[hot], g.tick);
+    } else if (hot == HOT_NONE) {
+      plat_log("giocatore %d non brucia piu': %.0f di danno (fotogramma %u)", i + 1, (double)p.burn_got, g.tick);
+    }
+    p.hot = (uint8_t)hot;
+  }
+  if (hot == HOT_NONE || p.burn_cd > 0) return;
+  p.burn_cd = HOT_EVERY;
+  burn_player(g, i, HOT_DPS[hot] * (float)HOT_EVERY / 60.0f, hot);
+}

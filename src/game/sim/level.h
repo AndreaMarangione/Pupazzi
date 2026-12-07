@@ -59,8 +59,16 @@ enum CellType {
   C_TARGET,     // 'K'  (0.6) target of the task "abbatti" (cursed obelisk, totem): solid while it stands, then rubble
   C_DEN,        // 'V'  (0.7) den of the worm of the craters (Level::dens): like the water for whoever walks or jumps
                 //      (it cannot be crossed nor stood on), shots and flyers pass over it
+  // (0.9) Venus: the ground that burns (game/sim/lava.cpp). One walks on it as on the floor; whoever has
+  // their feet on it burns, except Zolfo; the monsters of Venus walk on it as on the floor, those of the
+  // other planets keep away from it like from a pit, even when pushed (BODY_HOT).
+  C_LAVA,       // 'L'  lava: burns (LAVA_DPS)
+  C_ACID,       // 'A'  acid: half speed and a slow burn (ACID_DPS)
+  C_CRUST,      // 'l'  crust: floor, which burns like the lava while the lava rises (Game::flood)
   C_NTYPES
 };
+// (0.9) Lava, acid or crust: the ground that burns (Venus).
+static inline bool cell_hot(int c) { return c == C_LAVA || c == C_ACID || c == C_CRUST; }
 // Dynamic objects (they get squashed, break, bounce): their meshes are in the map's style, built
 // by the view (level_mesh.cpp) and drawn by game_draw.cpp (origin on the ground at the centre of
 // the cell, within the cell's metre).
@@ -80,6 +88,7 @@ enum { WORLD_TERRA = 0, WORLD_LUNA, WORLD_MARTE, WORLD_VENERE, WORLD_MERCURIO, W
 enum { STYLE_PIRAMIDI = 0, STYLE_CHICHENITZA, STYLE_MURAGLIA, STYLE_COLOSSEO,
        STYLE_TRANQUILLITA, STYLE_CRATERI, STYLE_LATO_NASCOSTO, STYLE_TANA,      // 0.7, the Moon
        STYLE_DUNE, STYLE_CANYON, STYLE_POLO, STYLE_OLIMPO,                      // 0.8, Mars
+       STYLE_CUPOLE, STYLE_VALLIS, STYLE_MAXWELL, STYLE_MAAT,                   // 0.9, Venus
        NSTYLES };
 // Map items: talisman (heals), bomb to pick up, power-up hidden in an 'x' crate (0.5.4: which one
 // is decided when the crate breaks, see PW_* in game_int.h).
@@ -93,10 +102,12 @@ enum { IT_TALISMAN = 0, IT_BOMB = 1, IT_POWER = 2 };
 enum { MO_SCORPIONE = 0, MO_ARCIERE, MO_SCARABEO, MO_GUERRIERO,
        MO_PULCE, MO_TALPA, MO_SPUTASASSI, MO_GOLEM,                              // 0.7, the Moon
        MO_RAGNO, MO_SPUTASABBIA, MO_DIAVOLETTO, MO_ROVER,                        // 0.8, Mars
+       MO_SALAMANDRA, MO_SPUTACIDO, MO_MOSCERINO, MO_TARTARUGA,                  // 0.9, Venus
        MO_NTYPES };
 enum { BOSS_NONE = -1, BOSS_GLADIATORE = 0,
        BOSS_VERME,                                                               // 0.7, the Moon: the worm of the craters
        BOSS_FOBOS_DEIMOS,                                                        // 0.8, Mars: Phobos and Deimos, one boss with two bodies
+       BOSS_DRAGO,                                                               // 0.9, Venus: the lava dragon, it swims in the lava and flies
        NBOSSES };
 // The step whoever walks climbs without jumping (PL_STEP in the game).
 constexpr float LV_WALK_STEP = 0.36f;
@@ -115,8 +126,10 @@ const float FLY_H = 1.3f;        // flyers pass over everything that is lower
 // BODY_WALK whoever walks, also when jumping (water always stops them); BODY_FLY whoever flies
 // (only bumps into what is higher than FLY_H, passes over water and cenote); BODY_PIT, together
 // with BODY_WALK, for whoever avoids the cenote like a wall (walking monsters, unless pushed; the
-// explorer). false and true still count as "walk" and "fly".
-enum { BODY_WALK = 0, BODY_FLY = 1, BODY_PIT = 2 };
+// explorer). false and true still count as "walk" and "fly". (0.9) BODY_HOT, together with BODY_WALK,
+// for whoever keeps away from the lava, the acid and the crust like from a wall: the walkers of the other
+// planets, always (pushed too), and the paths of whoever wants to avoid them (the bots).
+enum { BODY_WALK = 0, BODY_FLY = 1, BODY_PIT = 2, BODY_HOT = 4 };
 const float CRATE_HP = 50.0f, CAPSULE_HP = 3.0f * CRATE_HP;   // the explorer's capsule is a sturdier crate
 // (0.6) Health of a target with one player in round 1: the game scales it when the zone starts
 // (players in play, round of the planet: tasks.cpp).
@@ -201,6 +214,12 @@ struct Level {
   // one every storm_every seconds (+-5, the first one after half of it), the wind blowing for storm_len
   // seconds after the 3 seconds of the announcement; 0: none (the Earth, the Moon, the arenas).
   int storm_every, storm_len;
+  // (0.9) The lava that rises on the map ("piena: OGNI DURATA" line, or the default of its style): one every
+  // flood_every seconds (+-5, the first one after half of it), the crust being lava for flood_len seconds after
+  // the 3 seconds of the announcement; 0: none (the Earth, the Moon, Mars, the arena of Venus, where the
+  // dragon makes it rise). hot_cells: how many cells of lava, acid and crust the map has (0: none).
+  int flood_every, flood_len;
+  int hot_cells;
 };
 
 // Reads a map from the text. false (with the reason in err) if the text is not valid.
@@ -259,8 +278,10 @@ static inline bool level_hole_at(const Level* L, float x, float z) { return leve
 bool level_trace(const Level* L, Vec3 a, Vec3 b, float* t, int* hcx, int* hcz);
 static inline bool level_blocked(const Level* L, Vec3 a, Vec3 b) { float t; int x, z; return level_trace(L, a, b, &t, &x, &z); }
 // True if a walking (or flying) monster cannot go in a straight line from a to b (walkers also
-// avoid the cenote).
-bool level_walk_blocked(const Level* L, Vec3 a, Vec3 b, bool flying);
+// avoid the cenote; (0.9) with BODY_HOT in extra, the lava, the acid and the crust too).
+bool level_walk_blocked(const Level* L, Vec3 a, Vec3 b, bool flying, int extra = 0);
+// (0.9) The kind of cell under (x, z) (C_VOID outside the grid) is lava, acid or crust?
+static inline bool level_hot_at(const Level* L, float x, float z) { return cell_hot(level_type_at(L, x, z)); }
 // Zone of the cell that contains (x, z), -1 if none.
 int level_zone_at(const Level* L, float x, float z);
 // (0.6) Where a big walker passes: the gladiator and the mini-bosses on foot walk on a grid of
@@ -276,14 +297,16 @@ int level_zone_at(const Level* L, float x, float z);
 // Does a walker of radius r fit at (x, z): inside the zone, touching no cell that stops whoever
 // walks (the cenote too)?
 constexpr float FIT_CELL = 0.5f, FIT_MID = 0.5f, FIT_EDGE = 0.0f;
-bool level_fits(const Level* L, int zone, float x, float z, float r);
+// (0.9) body: the walker's (BODY_WALK | BODY_PIT, with BODY_HOT for the walkers of the other planets: see
+// monster_walk_body in registry.h).
+bool level_fits(const Level* L, int zone, float x, float z, float r, int body = BODY_WALK | BODY_PIT);
 static inline Vec3 level_fit_node(const Level* L, int n, float off) {
   return v3(-(float)L->W * 0.5f + ((float)(n % (L->W * 2)) + off) * FIT_CELL, 0.0f, -(float)L->H + ((float)(n / (L->W * 2)) + off) * FIT_CELL);
 }
 // The node nearest to (x, z); -1 outside the grid.
 int level_fit_at(const Level* L, float off, float x, float z);
 // grid[2W * 2H]: 1 for the nodes where it fits, 0 for the others.
-void level_fit_grid(const Level* L, int zone, float r, float off, uint8_t* grid);
+void level_fit_grid(const Level* L, int zone, float r, float off, uint8_t* grid, int body = BODY_WALK | BODY_PIT);
 // Marks with 2 the connected part of the grid that contains node `from` (steps to the 8 neighbours,
 // never cutting the corner of a node where it does not fit); from < 0: the largest part (the first
 // one from the north-west between equals). Returns how many nodes it has (0: none). queue: room for

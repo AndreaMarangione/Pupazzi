@@ -109,6 +109,12 @@ float ground_under(const Game& g, Vec3 p);
 const Mesh* shadow(const Game& g, int k);
 // The shadow of a monster: the size of its row (MonsterLook::shadow).
 const Mesh* monster_shadow(const Game& g, const Monster& m);
+// (0.9) Venus. The wake of a swimmer under the lava (Monster::under, Boss::under): blobs of brighter lava and
+// bubbles around p and behind it (vx, vz: its velocity), `size` its width; it moves with the time of the game. The
+// shadow on the ground of something high in the air (a boss that flies), h metres up, r its radius: smaller and
+// lighter the higher it is.
+void push_lava_wake(const Game& g, Vec3 p, float vx, float vz, float size, int seed);
+void push_air_shadow(const Game& g, Vec3 p, float h, float r);
 
 // The common meshes stay in Models (M, models.h): the crown of the mini-bosses (M.crown), the "!"
 // (M.alert), the little stars of the stunned (M.stars), the glows (M.glow[PC_*]), the marks on the
@@ -221,5 +227,24 @@ float moons_gloom(const Game& g, const Boss& b);
 void build_meteor(void);
 void draw_meteor(const Game& g, const Shot& s);
 void draw_splinter(const Game& g, const Shot& s);
+
+// --- Venere (0.9): worlds/venere.cpp (monsters and their shots SK_ACID and SK_MAGMA, slice V1),
+// worlds/venere_drago.cpp (the lava dragon, slice V2) ---------------------------------------------------
+void build_salamander(void);
+void build_salamander_elite(void);
+void draw_salamander(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_acid_spitter(void);
+void build_acid_spitter_elite(void);
+void draw_acid_spitter(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_gnat(void);
+void draw_gnat(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_turtle(void);
+void build_turtle_elite(void);
+void draw_turtle(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_acid_drop(void);
+void draw_acid_drop(const Game& g, const Shot& s);
+void draw_magma(const Game& g, const Shot& s);
+void build_dragon(void);
+void draw_dragon(const Game& g, const Boss& b, uint8_t flash, uint8_t dim);
 
 }  // namespace look

@@ -1459,7 +1459,7 @@ namespace mapstyle {
   mars_tree, mars_rock_cell, mars_low_wall, mars_block, NULL, mars_deco, mars_spawn
 
 const Style LOOK_DUNE = {
-  { MUS_DUNE, 2.0f, N_("NIDI %d/%d"), N_("SONDA") },
+  { MUS_DUNE, 2.0f, N_("NIDI %d/%d"), N_("SONDA"), {} },
   // Le Dune Rosse: rust-red sand, darker where the old rover packed it, a light lip on the ravines.
   0xC8693E, 0xAE5834, 0xB85E38, 0xA6532F, 0x3A1A10, 0x24100A, 0xC4683F, 0xB65E37, 0xE09068, 0.05f, 0.05f,
   0xF0D8C8, 0x8A4A2E,
@@ -1487,7 +1487,7 @@ const Style LOOK_DUNE = {
 };
 
 const Style LOOK_CANYON = {
-  { MUS_CANYON, 2.0f, N_("NIDI %d/%d"), N_("SONDA") },
+  { MUS_CANYON, 2.0f, N_("NIDI %d/%d"), N_("SONDA"), {} },
   // Valles Marineris: the ochre floor of the canyon, the dry riverbed paler with its pebbles, red cliffs in
   // bold strata of ochre, red and brown.
   0xC07E48, 0xCC9662, 0xB07040, 0xA0643A, 0x3A1A10, 0x24100A, 0xBA7A46, 0xAC6E40, 0xDCA676, 0.06f, 0.06f,
@@ -1510,7 +1510,7 @@ const Style LOOK_CANYON = {
 };
 
 const Style LOOK_POLO = {
-  { MUS_POLO, 2.0f, N_("NIDI %d/%d"), N_("SONDA") },
+  { MUS_POLO, 2.0f, N_("NIDI %d/%d"), N_("SONDA"), {} },
   // Il Polo Nord: white ice with a pink tint of dust, the packed trail of the base pinker, cliffs of ice in
   // layers of white and pink, the crevasses with a bright white lip; the ice blocks and spires bluish.
   0xEDE2E0, 0xDCC6C2, 0xE6D4D2, 0xD2B4B0, 0x1E2A44, 0x121A30, 0xEADFDD, 0xE0D2D0, 0xFBF8F8, 0.035f, 0.04f,
@@ -1533,7 +1533,7 @@ const Style LOOK_POLO = {
 };
 
 const Style LOOK_OLIMPO = {
-  { MUS_OLIMPO, 2.0f, N_("NIDI %d/%d"), N_("SONDA") },
+  { MUS_OLIMPO, 2.0f, N_("NIDI %d/%d"), N_("SONDA"), {} },
   // Il Monte Olimpo: the floor of the caldera, basalt dusted with red (not too dark: whoever plays and the
   // moons must stand out), the walls of dark lava with the seams still glowing, the columns of basalt.
   0x7A5546, 0x6A4A3E, 0x6E4C40, 0x5E4036, 0x2A140E, 0x1A0C08, 0x6E4C40, 0x644438, 0x96705C, 0.06f, 0.06f,

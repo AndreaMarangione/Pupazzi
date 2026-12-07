@@ -47,15 +47,16 @@ int lane_blow(Game& g, Vec3 from, float yaw, float len, float half_w, float dmg,
 // --- big walkers: the grid where a boss or a mini-boss on foot fits, and its paths ----------------
 // One grid and one path field at a time (GameSession::boss_*): the arenas have no mini-boss.
 
-bool fits(Game& g, float x, float z, float r);  // a walker of radius r at (x, z): in the current zone, touching nothing
+bool fits(Game& g, float x, float z, float r);  // a walker of radius r at (x, z): in the current zone, touching nothing (its body: grid_build)
 bool line_ok(Game& g, Vec3 a, Vec3 b, float r); // from a to b in a straight line without touching anything
 // Free lane for a body of radius r from `from` towards yaw, at most max metres; *wall: it ends
 // against an obstacle (or, flying, at the edge of the zone), not only because it is max long.
 float lane_free(Game& g, Vec3 from, float yaw, float r, float max, bool flying, bool* wall);
 int crates_whole(Game& g);                      // crates and targets still standing (when one breaks: grid_build again)
 // The grid of the nodes where a walker of radius r fits in the current zone; off: FIT_MID (the
-// gladiator's) or FIT_EDGE (the mini-bosses': see level.h).
-void grid_build(Game& g, float r, float off);
+// gladiator's) or FIT_EDGE (the mini-bosses': see level.h); (0.9) body: the walker's (monster_walk_body: the
+// walkers of the other planets keep away from the lava of Venus), kept for fits() until the next grid.
+void grid_build(Game& g, float r, float off, int body = BODY_WALK | BODY_PIT);
 int node_at(Game& g, float x, float z);         // the node nearest to (x, z), -1 outside the grid
 Vec3 node_pos(Game& g, int node);
 // Path field towards goal over the grid. part: only over the part marked by elite_part, towards
@@ -93,5 +94,22 @@ void elite_call(Game& g, Monster& m, int type, int n, bool around);
 void lane_begin(Game& g, Monster& m, float yaw, float len, float speed, int wind, bool wall);
 bool lane_run(Game& g, Monster& m, float speed, float dmg, float top);
 void lane_marks_off(Game& g);                   // the lanes marked on the ground fade (the run is over)
+
+// --- (0.9) swimming in the lava (Venus): a monster or the boss under the lava ------------------------------
+// Monster::under, Boss::under: nothing reaches it (shots, explosions, bombs, specials, burns, cards), it bumps
+// into nobody and hurts nobody by touching. A swimmer moves only over the lava cells 'L' of the current zone
+// (8 neighbours, no corner of the shore cut), its centre always on the lava; it comes out where the lava touches
+// free ground (the shore). The view draws its crest or its wake of bubbles (draw_int.h: push_lava_wake).
+bool lava_under(const Game& g, Vec3 p);                          // is p over a lava cell of the current zone?
+bool lava_nearest(const Game& g, Vec3 p, float max, Vec3* out);  // the centre of the lava cell nearest to p, within max
+// The shore nearest to p (a hero): the centre of the lava cell that touches free ground by a side, nearest to p.
+bool lava_shore(const Game& g, Vec3 p, Vec3* out);
+// Where to go from `from` to reach `to` swimming (both over the lava): the next cell on the way (WAY_GO), WAY_NONE
+// if one of the two is not on the lava or they are not on the same lake, WAY_THERE already there.
+int swim_way(Game& g, Vec3 from, Vec3 to, Vec3* way);
+Vec3 swim_step(Game& g, Vec3 pos, Vec3 way, float step);         // step metres from pos towards way, never off the lava
+// One step of monster m swimming towards `to` at spd (the way recomputed every few frames in Monster::way);
+// it turns where it goes. Returns how far it moved.
+float swim(Game& g, Monster& m, Vec3 to, float spd);
 
 }  // namespace mon

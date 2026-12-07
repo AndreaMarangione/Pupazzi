@@ -99,7 +99,7 @@ void targets_call(Game& g) {
     if (count_monsters(g) >= cap) break;
     const int kind = kinds[rng_next(g) % (uint32_t)nk];
     const int n = MONS[kind].hp < 30.0f ? 3 : 1;
-    const int body = MONS[kind].flying ? BODY_FLY : BODY_WALK | BODY_PIT;
+    const int body = MONS[kind].flying ? BODY_FLY : monster_walk_body(kind);   // (0.9) one of another planet: not on the lava
     // The free cells around the target, starting from one picked at random.
     static const int D8[8][2] = { { 0, 1 }, { 1, 1 }, { 1, 0 }, { 1, -1 }, { 0, -1 }, { -1, -1 }, { -1, 0 }, { -1, 1 } };
     int cell[8][2], nc = 0;

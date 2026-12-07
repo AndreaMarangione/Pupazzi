@@ -54,7 +54,8 @@ struct MapStyleDef {
   // (0.7) The pits 'O' of this style: the cenote has water at the bottom (whoever falls in splashes),
   // a crevasse is dry (dust of colour pit_dust, PC_*). The sound (SoundId), the word that rises
   // where one falls in and the big line of the message (with "%d", the player: N_); (0.8) its name in
-  // the log, in Italian and never translated ("caduto nel ...": cenote, crepaccio, burrone).
+  // the log, in Italian and never translated, (0.9) with its article ("caduto ...": nel cenote, nel
+  // crepaccio, nel burrone, nella voragine).
   bool pit_water;
   uint8_t pit_dust;
   int pit_sound;
@@ -65,6 +66,11 @@ struct MapStyleDef {
   // storm_len): one every storm_every seconds (+-5), the wind blowing for storm_len seconds; 0: none
   // (the Earth, the Moon; on Mars the dunes, the canyon and the pole have them, the arena does not).
   int storm_every, storm_len;
+  // (0.9) The lava that rises on the maps of this style that have no "piena:" line (Level::flood_every,
+  // flood_len): one every flood_every seconds (+-5), the crust being lava for flood_len seconds; 0: none (the
+  // Earth, the Moon, Mars; on Venus the domes and the valley often, Maxwell more rarely, the arena never:
+  // there the dragon makes it rise, lava_rise).
+  int flood_every, flood_len;
 };
 extern const MapStyleDef MAP_STYLES[NSTYLES];
 int style_by_word(const char* s);          // STYLE_* of that word, -1 if there is none
@@ -109,10 +115,19 @@ struct MonDef {
   // (0.8) The damage it really takes from a hit of dmg (0: all of it): Mars's rover stunned against a
   // wall takes more. Called by damage_monster for the monster and for its mini-boss.
   float (*hurt)(const Game& g, const Monster& m, float dmg);
+  // (0.9) It walks on the lava, the acid and the crust as on the floor, and does not burn (the monsters of
+  // Venus); false: on foot it keeps away from them like from a pit, even when pushed (BODY_HOT).
+  bool hot;
+  // (0.9) What it leaves when it is defeated (0: nothing; the gnats of Venus their cloud of sulfur). Called
+  // by the common code when it falls (shots, bombs, burns, a pit), not when it runs away.
+  void (*defeated)(Game& g, const Monster& m);
 };
 extern const MonDef MONS[MO_NTYPES];
 int monster_by_word(const char* s);        // MO_* of that word (singular, plural or old), -1 if there is none
 static inline bool monster_elite_ok(int type) { return type >= 0 && type < MO_NTYPES && MONS[type].elite_hp_k > 0.0f; }
+// (0.9) The body of a walker of that kind for the collisions and the paths (BODY_*): the walkers of the other
+// planets keep away from the lava, the acid and the crust of Venus.
+static inline int monster_walk_body(int type) { return BODY_WALK | BODY_PIT | (MONS[type].hot ? 0 : BODY_HOT); }
 // "SCORPIONE REALE"... as before the registry (N_; NULL for the kinds that have none):
 // MINIBOSS_NAME[type] is MONS[type].elite_name.
 struct MinibossNames { const char* operator[](int type) const { return MONS[type].elite_name; } };
