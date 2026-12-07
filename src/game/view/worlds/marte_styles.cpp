@@ -37,8 +37,10 @@ const uint32_t LAMP_GREEN = 0x7CF29A, LAMP_RED = 0xFF4A3A, LAMP_AMBER = 0xFFC861
 const uint32_t METAL = 0xC9CED6, METAL_DARK = 0x7E848E, FOIL = 0xD9A440, FOIL_DARK = 0xA8792A;
 const uint32_t PAINT = 0xEEEAE2, HAZARD = 0xE8742A, SILK = 0xF2EEE6, SILK_SHADE = 0xCFC6B8;
 // The wind that made the dunes, the ripples and the tails of sand behind the rocks: it blows from the
-// north-west to the south-east (only the drawing: the storms of the game blow where they want).
-const float WIND_X = 0.62f, WIND_Z = 0.78f;
+// south-east to the north-west (only the drawing: the storms of the game blow where they want). So the
+// play camera, which looks north, sees the sunny windward slopes of the crests, and their slip faces in
+// shadow turn away from it (seen from the south, a dark slip face would look like a trench).
+const float WIND_X = -0.62f, WIND_Z = -0.78f;
 
 // --- helpers --------------------------------------------------------------------------------------
 
@@ -547,7 +549,7 @@ void mars_spawn(MeshBuilder* mb, const Style& S, Vec3 c) {
 
 // The old lander of the dunes (3 x 3 and more): a six-sided body in gold foil on three legs with their
 // round feet, the white deck with the dish of the antenna and the mast of the weather station, the arm
-// that dug in the sand; half buried on the windward side. On the sand next to it, the parachute that
+// that dug in the sand; half buried by the sand on its lee side. On the sand next to it, the parachute that
 // brought it down, spread out, with its cords.
 void lander(MeshBuilder* mb, const Style& S, const BlockRect& r) {
   const Part p = part(mb);
@@ -583,8 +585,8 @@ void lander(MeshBuilder* mb, const Style& S, const BlockRect& r) {
   mb_ellipsoid(mb, v3(0.2f, y1 + 0.6f, 0.5f), v3(0.06f, 0.06f, 0.06f), 5, 3, LAMP_AMBER);
   unlit(mb, false);
   place(mb, p, r.mid + v3(0, S.block_y - 0.12f, 0), 0.3f, 1.2f);
-  // the sand heaped on its windward side
-  dome(mb, r.mid + v3(-0.9f * WIND_X, -0.05f, -0.9f * WIND_Z), 1.5f, 0.55f, 1.2f, 8, 2, lighten(S.floor, 0.05f));
+  // the sand the wind heaped against it, on its lee side (behind it, seen from the play camera)
+  dome(mb, r.mid + v3(0.9f * WIND_X, -0.05f, 0.9f * WIND_Z), 1.5f, 0.55f, 1.2f, 8, 2, lighten(S.floor, 0.05f));
   // the parachute: a spread disc of orange and white gores lying on free sand near the block, its cords
   const float px = r.x1 + 2.2f, pz = r.mid.z + 1.6f;
   if (clear_ground(v3(px, 0, pz), 1.3f)) {
@@ -875,7 +877,7 @@ void mars_wall_dressing(MeshBuilder* mb, const Style& S, Vec3 p0, Vec3 p1, Vec3 
     if (kd == K_DUNE || kd == K_POLO) {
       if ((h & 3u) == 1u && level_type_at(B.L, c.x + n.x * 0.5f, c.z + n.z * 0.5f) == C_FLOOR) {
         const Part p = part(mb);
-        dome(mb, v3(0, -0.04f, 0), 0.95f, 0.38f, 0.5f, 7, 1, kd == K_POLO ? 0xFFFFFF : lighten(S.floor, 0.05f));
+        dome(mb, v3(0, -0.04f, 0), 0.5f, 0.38f, 0.95f, 7, 1, kd == K_POLO ? 0xFFFFFF : lighten(S.floor, 0.05f));
         place_xf(mb, p, xf_mul(xf_translate(c + n * 0.05f), xf_rot_y(d_atan2(u.x, u.z))));
         continue;
       }
