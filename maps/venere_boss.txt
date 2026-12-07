@@ -1,41 +1,40 @@
 # Venere, arena del boss: Maat Mons (la caldera del vulcano piu' alto di Venere). Legenda in LEGGIMI.txt
 # Il fondo nero della caldera tra le pareti di lava (# a ovale), con il lago di lava (L) in mezzo: il drago
-# parte da sotto, dove e' B. Nel lago le isole di basalto: due si raggiungono solo con un salto, a quella di
-# nord si arriva sul ponte. Sulla riva la crosta (l): quando il drago infuria la lava sale e la crosta brucia.
-# Attorno al lago la riva e' tutta libera, larga per quattro eroi, senza vicoli ciechi.
+# parte da sotto, dove e' B, ed esce sulla riva vicino agli eroi (da ogni punto la riva e' a meno di 9 m).
+# Nel lago le isole di basalto: a quelle di ovest e di est si arriva solo con un salto, a quella di nord sul
+# ponte (,). Sulla riva la crosta (l): quando il drago infuria la lava sale e la crosta brucia. Attorno al lago
+# la riva e' tutta libera, larga per quattro eroi, senza vicoli ciechi.
 # Nell'arena la lava sale solo quando la fa salire il drago.
 nome: Maat Mons
 mondo: venere
 stile: maat
 boss: drago
 ---
-              ##########
-          #####........#####
-        ###m.........."...m###
-      ###.....b......."".....###
-     ##........................##
-    ##..........................##
-   ##....t..................t....##
-  ##.........lllll,,llll..........##
- ##...x....lllLLLL,,LLLlll.....x...##
- #.........lLLLLLL..LLLLLll.........#
- #m.......llLLLLLL..LLLLLLl........m#
-##........lLL..LLLLLLLL..Ll.........##
-#.........lLL..LLLBLLLL..Ll..........#
-#.........llLLLLLLLLLLLLLLl..........#
-#..........lLLLLLLLLLLLLLll......o...#
-#...o......lllLLLLLLLLLlll...........#
-#............lllllllllll.............#
-#....+...............................#
-##........*.....................b...##
- #......PPP................*........#
- #......PQP.........................#
- ##m....PPP..t....................m##
-  ##......................t.......##
-   ##............................##
-    ##........x.,,,,,,...x......##
-     ##..........,12,..........##
-      ###........,34,........###
-        ###......,,,,......###
-          #####...,,...#####
-              ##########
+             ##########
+         #####......."#####
+       ###m...b......""..m###
+     ###....................###
+    ##........................##
+   ##....t................t....##
+  ##..........lll,,ll...........##
+  #..x.....llllLl,,Lllll......x..#
+ ##......lllLLLLL,,LLLLlll.......##
+ #m.....llLLLLLLL,,LLLLLLll......m#
+##.....llLLLLLLLL..LLLLLLLll......##
+#......lLLLLLLLLL..LLLLLLLLl.......#
+#......lLL..LLLLLLLLLLL..LLl.......#
+#..o...lLL..LLLLLLLLLLL..Lll....o..#
+#......lLLLLLLLLLBLLLLLLLLLl.......#
+#......llLLLLLLLLLLLLLLLLLll.......#
+#...+...llLLLLLLLLLLLLLLLll........#
+##.......lllLLLLLLLLLLLlll.....b..##
+ #.........llllLLLllllll..........#
+ ##m...*......lllll.........*...m##
+  #..............................#
+  ##.......t............t.......##
+   ##..........,,,,,,..........##
+    ##.......x..,12,..x.......##
+     ###........,34,........###
+       ###......,,,,......###
+         #####...,,...#####
+             ##########

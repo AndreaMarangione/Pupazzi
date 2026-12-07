@@ -23,11 +23,15 @@
 //      open plain of the dust devil, the canyon cut by ravines that only the rock bridges cross, the free side
 //      of the probe's rails and the dome of the base, the arena with room for Phobos and no dead end), the
 //      triangles of the static geometry.
-//   7) (0.9) the maps of Venus (the contract: the slice V3 redoes them, these checks stay): every zone walkable
-//      at ground level without stepping on lava, acid or crust (the islands in the lava a jump away), the
-//      chasms with a cool way round them, the giants with room to spare, the lava that rises as the "piena:"
-//      line or the style says, the tasks and the mini-bosses of the contract, the arena (the dragon in a lake
-//      of lava with room for it, the islands, no dead end on the way round the lake), the triangles.
+//   7) (0.9) the maps of Venus: every zone walkable at ground level without stepping on lava, acid or crust (the
+//      islands in the lava a jump away), the chasms with a cool way round them, the giants with room to spare, the
+//      "piena:" lines as written and the lava that rises as they say, the tasks and the mini-bosses, what the
+//      design of each map relies on (the chimneys apart, the domes, the narrow river one jumps, the pool where the
+//      fire salamander dives; the channel that crosses every zone and only the bridges cross, its crust, a whole
+//      flood in the 60 seconds; the balloon's rails off the lava and the acid, the peaks, the lakes of acid; the
+//      arena: the dragon in a lake of lava with room for it, the islands, the shore near everyone, no dead end),
+//      the triangles of the static geometry.
+//   8) (0.9) maps/LEGGIMI.txt names every map of the campaign and every style, in their order.
 // Random numbers from a hash function of the test: never the game's generator.
 //   make build/native/test_maps && ./build/native/test_maps [FRAMES_PER_ZONE [SEED]]
 #include "game/sim/game_int.h"
@@ -1507,6 +1511,81 @@ static int islands_of(const Level* L, int z, int* cut, int* fx, int* fz) {
   return n;
 }
 
+// Zone z of the channel without its bridges: in how many pieces of at least 20 cells its cool ground falls apart (1:
+// the lava does not cut it), and how many bridges it has (groups of cells of cool ground with lava within 3 cells on
+// both sides along their row or their column).
+static int without_lava_bridges(const Level* L, int z, int* bridges) {
+  static int8_t mark[LV_MAX_H][LV_MAX_W];
+  static int16_t q[LV_MAX_W * LV_MAX_H][2];
+  for (int cz = 0; cz < L->H; ++cz)
+    for (int cx = 0; cx < L->W; ++cx) {
+      mark[cz][cx] = 0;
+      if (L->zone[cz][cx] != z || !cool_ground(L, cx, cz)) continue;
+      bool bridge = false;
+      for (int axis = 0; axis < 2 && !bridge; ++axis) {
+        bool lo = false, hi = false;
+        for (int s = 1; s <= 3; ++s) {
+          lo |= cell_type(L, cx - (axis ? 0 : s), cz - (axis ? s : 0)) == C_LAVA;
+          hi |= cell_type(L, cx + (axis ? 0 : s), cz + (axis ? s : 0)) == C_LAVA;
+        }
+        bridge = lo && hi;
+      }
+      mark[cz][cx] = bridge ? 2 : 1;
+    }
+  int pieces = 0;
+  *bridges = 0;
+  for (int want = 1; want <= 2; ++want)
+    for (int cz = 0; cz < L->H; ++cz)
+      for (int cx = 0; cx < L->W; ++cx) {
+        if (mark[cz][cx] != want) continue;
+        int qn = 0, qh = 0;
+        mark[cz][cx] = -1;
+        q[qn][0] = (int16_t)cx;
+        q[qn][1] = (int16_t)cz;
+        qn++;
+        while (qh < qn) {
+          const int x = q[qh][0], y = q[qh][1];
+          qh++;
+          static const int D[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+          for (int d = 0; d < 4; ++d) {
+            const int nx = x + D[d][0], ny = y + D[d][1];
+            if (nx < 0 || ny < 0 || nx >= L->W || ny >= L->H || mark[ny][nx] != want) continue;
+            mark[ny][nx] = -1;
+            q[qn][0] = (int16_t)nx;
+            q[qn][1] = (int16_t)ny;
+            qn++;
+          }
+        }
+        if (want == 1) pieces += qn >= 20;
+        else ++*bridges;
+      }
+  return pieces;
+}
+
+// The biggest group of cells of type t (touching by a side) in zone z: how many cells.
+static int biggest_group(const Level* L, int z, int t) {
+  const int n = groups_of(L, t);
+  int best = 0;
+  for (int gi = 0; gi < n; ++gi) {
+    int c = 0;
+    for (int cz = 0; cz < L->H; ++cz)
+      for (int cx = 0; cx < L->W; ++cx) c += g_grp[cz][cx] == gi && L->zone[cz][cx] == z;
+    best = c > best ? c : best;
+  }
+  return best;
+}
+
+// A cell of the lake where the dragon comes out: lava with ground one walks on beside it (not lava).
+static bool lake_shore(const Level* L, int cx, int cz) {
+  if (cell_type(L, cx, cz) != C_LAVA) return false;
+  static const int D[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+  for (int d = 0; d < 4; ++d) {
+    const int x = cx + D[d][0], z = cz + D[d][1];
+    if (ground_free(L, x, z) && L->cell[z][x] != C_LAVA) return true;
+  }
+  return false;
+}
+
 TEST_CASE("7) le mappe di Venere: a piedi senza scottarsi, isole, voragini, giganti, compiti, la lava che sale, l'arena, triangoli") {
   char buf[700];
   int venus = 0;
@@ -1547,6 +1626,14 @@ TEST_CASE("7) le mappe di Venere: a piedi senza scottarsi, isole, voragini, giga
                (line ? L.flood_every == every && L.flood_len == len : L.flood_every == st.flood_every && L.flood_len == st.flood_len) &&
                (arena ? L.flood_every == 0 : L.flood_every >= 20 && L.flood_every <= 120 && L.flood_len >= 3),
            buf);
+    // The "piena:" line is written in the three maps, as the style would have it (one every 35 s on Le Cupole, 30 in
+    // Baltis Vallis, where it rises often, 50 on Maxwell Montes, the crust lava for 8 s), and read as it is written;
+    // none in the arena, where the dragon makes it rise.
+    {
+      static const int EVERY[3] = { 35, 30, 50 };
+      snprintf(buf, sizeof(buf), "%s: riga \"piena: %d %d\" %s", id, every, len, line ? "scritta" : "assente");
+      EXPECT(arena ? !line : k < 3 && line && every == EVERY[k] && len == 8 && every == st.flood_every && len == st.flood_len, buf);
+    }
     // Every zone on foot without getting burnt: the free ground off the lava, the acid and the crust (the crust
     // burns while the lava rises) all in one piece reached from where the players come in, but for the islands
     // in the lava a jump away; the exit gate, the spawn points (at least five, on both halves of the zone, away
@@ -1671,6 +1758,115 @@ TEST_CASE("7) le mappe di Venere: a piedi senza scottarsi, isole, voragini, giga
                L.zones[1].task_secs, L.zones[1].ntargets, L.zones[1].ntrack, L.miniboss >= 0 ? MONS[L.miniboss].word : "nessuno");
       EXPECT(k < 3 && L.nzones >= 3 && L.zones[1].task == TASK[k] && L.miniboss == MINI[k] && (k != 1 || L.zones[1].task_secs == 60), buf);
     }
+    // What the design of each map relies on.
+    if (L.style == STYLE_CUPOLE) {
+      // the chimneys far apart (the team must move); the pancake domes (free-standing blocks of walls, at least six);
+      // the narrow river of zone 1 that one jumps: columns where it is two cells of lava between two of crust, with
+      // cool ground beyond, a jump that saves at least 10 m on foot (while the lava is up the crust burns too: four
+      // cells, no jump); in the zone of the fire salamander a pool of lava where it can dive (3 x 3 cells)
+      const ZoneDef& zd = L.zones[1];
+      float closest = 1e9f;
+      for (int a = 0; a < zd.ntargets; ++a)
+        for (int b = a + 1; b < zd.ntargets; ++b)
+          closest = fminf(closest, dist2d(cell_center(&L, L.dyn[zd.target[a]].cx, L.dyn[zd.target[a]].cz),
+                                          cell_center(&L, L.dyn[zd.target[b]].cx, L.dyn[zd.target[b]].cz)));
+      int bx = 0, bz = 0, bw = 0, bh = 0;
+      const int domes = big_blocks(&L, 2, &bx, &bz, &bw, &bh);
+      int jumps = 0, saved = 0;
+      for (int cx = L.zones[0].x0; cx <= L.zones[0].x1; ++cx)
+        for (int cz = L.zones[0].z0; cz + 5 <= L.zones[0].z1; ++cz) {
+          if (L.zone[cz][cx] != 0 || !cool_ground(&L, cx, cz) || L.cell[cz + 1][cx] != C_CRUST || L.cell[cz + 2][cx] != C_LAVA ||
+              L.cell[cz + 3][cx] != C_LAVA || L.cell[cz + 4][cx] != C_CRUST || !cool_ground(&L, cx, cz + 5))
+            continue;
+          jumps++;
+          walk_from(&L, 0, cx, cz, true);
+          const int w = g_walk[cz + 5][cx];
+          saved = w > saved ? w : saved;
+        }
+      int pools = 0;
+      const int lz = L.nzones - 1;
+      for (int cz = L.zones[lz].z0; cz + 2 <= L.zones[lz].z1; ++cz)
+        for (int cx = L.zones[lz].x0; cx + 2 <= L.zones[lz].x1; ++cx) {
+          bool all = true;
+          for (int k2 = 0; k2 < 9; ++k2) all &= L.cell[cz + k2 / 3][cx + k2 % 3] == C_LAVA;
+          pools += all;
+        }
+      snprintf(buf, sizeof(buf), "%s: %d camini, i due piu' vicini a %.1f m (almeno 12); %d cupole; il fiume della zona 1 si salta in %d colonne "
+               "(a piedi fino a %d m di giro); nella zona della salamandra di fuoco %d quadrati di lava 3x3", id, zd.ntargets, (double)closest, domes,
+               jumps, saved, pools);
+      EXPECT(zd.ntargets == 3 && closest >= 12.0f && domes >= 6 && jumps >= 3 && saved >= 10 && pools >= 1, buf);
+    }
+    if (L.style == STYLE_VALLIS) {
+      // the channel crosses every zone from its bottom row to its top one and only the bridges cross it: without them
+      // every zone falls in two pieces, with at least two bridges; much crust on its banks (the lava rises often:
+      // the channel widens); in the 60 seconds one holds out a whole flood always comes (at most every + 5 s of
+      // wait, 3 of announcement, the crust lava)
+      bool cross = true;
+      int least_pieces = 99, least_bridges = 99;
+      for (int z = 0; z < L.nzones; ++z) {
+        const ZoneDef& zd = L.zones[z];
+        bool top = false, bottom = false;
+        for (int cx = zd.x0; cx <= zd.x1; ++cx) {
+          top |= L.cell[zd.z0][cx] == C_LAVA;
+          bottom |= L.cell[zd.z1][cx] == C_LAVA;
+        }
+        cross &= top && bottom;
+        int nb = 0;
+        const int pieces = without_lava_bridges(&L, z, &nb);
+        least_pieces = pieces < least_pieces ? pieces : least_pieces;
+        least_bridges = nb < least_bridges ? nb : least_bridges;
+      }
+      snprintf(buf, sizeof(buf), "%s: il canale attraversa ogni zona (%s); senza i ponti ogni zona si divide in almeno %d pezzi, con almeno %d ponti; "
+               "crosta %d per %d di lava; in %d secondi una piena intera (al piu' %d s di attesa, 3 di annuncio, %d di crosta che brucia)", id,
+               cross ? "si'" : "NO", least_pieces, least_bridges, crust, lava, L.zones[1].task_secs, L.flood_every + 5, L.flood_len);
+      EXPECT(cross && least_pieces >= 2 && least_bridges >= 2 && crust * 10 >= lava * 6 && L.zones[1].task_secs >= L.flood_every + 5 + 3 + L.flood_len,
+             buf);
+    }
+    if (L.style == STYLE_MAXWELL) {
+      // beside the balloon's rails no lava, acid or crust and no chasm (not even on the diagonal: whoever escorts it
+      // walks beside it), the room to walk is checked above; the peaks (free-standing blocks of at least 3 x 3); a
+      // lake of acid in the valley of every zone
+      const ZoneDef& zd = L.zones[1];
+      int near_hot = 0, least_acid = 1 << 30;
+      for (int t = 0; t < zd.ntrack; ++t)
+        for (int k2 = 0; k2 < 9; ++k2) {
+          const int c = cell_type(&L, zd.track[t][0] + k2 % 3 - 1, zd.track[t][1] + k2 / 3 - 1);
+          near_hot += cell_hot(c) || c == C_PIT;
+        }
+      int bx = 0, bz = 0, bw = 0, bh = 0;
+      const int peaks = big_blocks(&L, 3, &bx, &bz, &bw, &bh);
+      for (int z = 0; z < L.nzones; ++z) {
+        const int a = biggest_group(&L, z, C_ACID);
+        least_acid = a < least_acid ? a : least_acid;
+      }
+      snprintf(buf, sizeof(buf), "%s: accanto ai binari del pallone (%d caselle) lava, acido, crosta o voragini %d; %d vette; in ogni zona un lago "
+               "d'acido di almeno %d caselle", id, zd.ntrack, near_hot, peaks, least_acid);
+      EXPECT(zd.ntrack >= 20 && near_hot == 0 && peaks >= 3 && least_acid >= 8, buf);
+    }
+    if (arena) {
+      // the shore of the lake near everyone: from every cell of cool ground a cell of the lake that touches the ground
+      // (where the dragon comes out) within 9 m; room for four heroes on the cool ground; the crust all round the
+      // lake (it burns when the dragon makes the lava rise)
+      int cool = 0, far = 0;
+      float worst = 0.0f;
+      for (int cz = 0; cz < L.H; ++cz)
+        for (int cx = 0; cx < L.W; ++cx) {
+          if (L.zone[cz][cx] != 0 || !cool_ground(&L, cx, cz)) continue;
+          cool++;
+          float best = 1e9f;
+          for (int z2 = 0; z2 < L.H; ++z2)
+            for (int x2 = 0; x2 < L.W; ++x2) {
+              if (!lake_shore(&L, x2, z2)) continue;
+              const float dx = (float)(x2 - cx), dz = (float)(z2 - cz);
+              best = fminf(best, sqrtf(dx * dx + dz * dz));
+            }
+          worst = fmaxf(worst, best);
+          far += best > 9.0f;
+        }
+      snprintf(buf, sizeof(buf), "%s: la riva del lago al piu' a %.1f m da ogni casella che non brucia (%d oltre 9 m); %d caselle che non bruciano; "
+               "crosta %d", id, (double)worst, far, cool, crust);
+      EXPECT(far == 0 && cool >= 400 && crust >= 30, buf);
+    }
     if (arena) {
       // The dragon starts under the lava where B is, in a lake of at least 60 cells of lava, with room around it
       // (30 cm more); at least two islands, a jump from the shore; on the way round the lake no cell of cool
@@ -1705,9 +1901,7 @@ TEST_CASE("7) le mappe di Venere: a piedi senza scottarsi, isole, voragini, giga
                room ? "si'" : "NO", lake_cells, isl, cut, cornered, kx, kz);
       EXPECT(L.boss == BOSS_DRAGO && L.cell[bz][bx] == C_LAVA && room && lake_cells >= 60 && isl >= 2 && cut == 0 && cornered == 0, buf);
     }
-    // Static geometry of the map in its style: within the budget (docs/LAVORARE.md). The placeholders of the
-    // contract stay below it (12-19 thousand, with few things drawn in the styles): from 10,000; the slice V3
-    // brings the maps to 18,000-27,000 like those of the other planets.
+    // Static geometry of the map in its style: within the budget (docs/LAVORARE.md).
     LevelMeshes* lm = (LevelMeshes*)calloc(1, sizeof(LevelMeshes));
     level_build_mesh(L, lm);
     long tris = 0, far_tris = 0;
@@ -1715,11 +1909,81 @@ TEST_CASE("7) le mappe di Venere: a piedi senza scottarsi, isole, voragini, giga
     for (int c = 0; c < lm->nscenery; ++c) far_tris += lm->scenery[c].nt;
     level_meshes_free(lm);
     free(lm);
-    snprintf(buf, sizeof(buf), "%s: geometria fissa %ld triangoli (tra 10.000 e 27.000), paesaggio lontano %ld, vertici persi %d", id,
+    snprintf(buf, sizeof(buf), "%s: geometria fissa %ld triangoli (tra 18.000 e 27.000), paesaggio lontano %ld, vertici persi %d", id,
              tris, far_tris, mesh_overflow_count());
-    EXPECT(tris >= 10000 && tris <= 27000 && far_tris <= 20000 && mesh_overflow_count() == 0, buf);
+    EXPECT(tris >= 18000 && tris <= 27000 && far_tris <= 20000 && mesh_overflow_count() == 0, buf);
   }
   EXPECT(venus == 4, "quattro mappe di Venere");
+}
+
+// --- 8) the LEGGIMI of the maps --------------------------------------------------------------------------
+
+TEST_CASE("8) LEGGIMI delle mappe: tutte le mappe e tutti gli stili, nel loro ordine") {
+  static char text[65536];
+  FILE* f = fopen("maps/LEGGIMI.txt", "rb");
+  const size_t n = f ? fread(text, 1, sizeof(text) - 1, f) : 0;
+  if (f) fclose(f);
+  text[n] = 0;
+  char buf[400];
+  EXPECT(n > 1000, "maps/LEGGIMI.txt si legge (le prove partono dalla cartella del repository)");
+  if (n == 0) return;
+  // The maps of the campaign, in their order planet by planet ("venere1.txt Le Cupole, venere2.txt ..."); those of
+  // Mars and of Venus with their name as the map has it (the others are written without the accents).
+  const char* at = text;
+  int listed = 0, prev_world = -1;
+  char missing[120] = "";
+  for (int i = 0; i < MAP_TEXT_COUNT; ++i) {
+    char err[200];
+    if (!level_parse(&g_lv, MAP_TEXTS[i].text, err, sizeof(err))) continue;
+    if (g_lv.world != prev_world) at = text;            // every planet has its own list
+    prev_world = g_lv.world;
+    char want[64];
+    snprintf(want, sizeof(want), "%s.txt", MAP_TEXTS[i].id);
+    const char* p = strstr(at, want);
+    bool name_ok = true;
+    if (g_lv.world == WORLD_VENERE || g_lv.world == WORLD_MARTE) {
+      char named[160];
+      snprintf(named, sizeof(named), "%s.txt %s", MAP_TEXTS[i].id, g_lv.name);
+      name_ok = p && !strncmp(p, named, strlen(named));
+    }
+    if (p && name_ok) {
+      listed++;
+      at = p + strlen(want);
+    } else if (!missing[0]) {
+      snprintf(missing, sizeof(missing), " (manca o fuori posto: %s %s)", want, g_lv.name);
+    }
+  }
+  snprintf(buf, sizeof(buf), "le %d mappe della campagna sono nel LEGGIMI, nel loro ordine, con il loro nome: %d%s", MAP_TEXT_COUNT, listed, missing);
+  EXPECT(listed == MAP_TEXT_COUNT, buf);
+  // The styles: in the line "stile:" of the header and each one with its description ("  cupole       ..."), in the
+  // order of the table; no placeholder left.
+  const char* head = strstr(text, "stile: piramidi");
+  const char* desc = strstr(text, "COME SI VEDONO NEGLI STILI");
+  int in_head = 0, described = 0;
+  char miss[80] = "";
+  const char* ph = head;
+  const char* pd = desc;
+  for (int k = 0; k < NSTYLES && head && desc; ++k) {
+    char line[48];
+    snprintf(line, sizeof(line), "\n  %s ", MAP_STYLES[k].word);
+    const char* a = strstr(ph + 1, MAP_STYLES[k].word);
+    const char* b = strstr(pd, line);
+    if (a && a < desc) {
+      in_head++;
+      ph = a;
+    } else if (!miss[0]) {
+      snprintf(miss, sizeof(miss), " (stile: %s)", MAP_STYLES[k].word);
+    }
+    if (b) {
+      described++;
+      pd = b + 1;
+    } else if (!miss[0]) {
+      snprintf(miss, sizeof(miss), " (descrizione: %s)", MAP_STYLES[k].word);
+    }
+  }
+  snprintf(buf, sizeof(buf), "i %d stili nella riga \"stile:\" (%d) e descritti (%d), nell'ordine della tabella, senza segnaposto%s", NSTYLES, in_head,
+           described, miss);
+  EXPECT(head && desc && in_head == NSTYLES && described == NSTYLES && !strstr(text, "SEGNAPOSTO"), buf);
 }
 
 // --- hand-made test maps (PUPAZZI_MAPS directory: they replace terra1) -----------------------------

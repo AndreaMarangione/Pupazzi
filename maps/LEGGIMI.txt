@@ -213,16 +213,41 @@ COME SI VEDONO NEGLI STILI
                (# meglio a ovale, come in marte_boss.txt), e nel cielo, ai lati del titolo, le
                due lune: Fobos grande, Deimos piccola.
 
-  Su Venere (SEGNAPOSTO: gli stili e le mappe li rifa' la fetta V3, vedi docs/pianeti/venere.md):
-  il cielo giallo e denso, l'aria calda che vela le cose lontane; basalto scuro; L lava arancione
-  che brilla e si muove piano, A acido verde che fuma, l crosta scura con le crepe (accese
-  quando la lava sale); O voragine di cenere; K camino di zolfo (ne escono i moscerini); k il
-  pallone sonda con la navicella. Gli altri caratteri come nello stile di serie.
-  cupole       le cupole di lava schiacciate della pianura (Le Cupole)
-  vallis       il fondo del canale di lava piu' lungo del sistema solare (Baltis Vallis)
-  maxwell      le rocce chiare dei monti piu' alti di Venere (Maxwell Montes)
-  maat         la caldera del vulcano piu' alto (Maat Mons, l'arena del drago): # meglio a ovale,
-               come in venere_boss.txt, con il lago di lava L in mezzo e qualche isola
+  Su Venere, in tutti gli stili: il cielo giallo e denso, l'aria calda che vela le cose lontane;
+  basalto e lastre di lava sotto la luce arancione; L lava arancione e gialla che brilla e si
+  muove piano (mai rossa come i segni dei colpi), A acido verde che fuma, l crosta molto piu'
+  scura del terreno con le crepe nere, che si accendono quando la lava sale; O voragine di cenere,
+  rossa di calore in fondo; # pareti di lava a strati; P terrazza di lastre; o massi e lastre;
+  = creste di lava a corde; c blocco di basalto; x X le capsule delle vecchie sonde Venera, la
+  sfera sull'anello con il disco del freno (la fascia verde con il talismano dentro);
+  * cristalli di zolfo; " fumarole, con i fumi che nascondono; T una bocca di gas con la grata;
+  K camino di zolfo che fuma, con le bocche che brillano (ne escono i moscerini); k il pallone
+  sonda con la gondola e le quattro eliche, che galleggia sui binari; G porta di lamiera e di
+  piastrelle da scudo termico tra due pile di lastre con la lanterna; m una bocca calda con
+  l'orlo di zolfo. Fuori: la pianura, il canale, i monti o l'orlo della caldera; lontano, a sud,
+  le nuvole gialle con il sole che e' solo un chiarore (si vede dal menu CHI GIOCA?).
+  cupole       basalto grigio caldo con le crepe che brillano e le croste di zolfo; , la colata
+               vecchia, liscia, con le corde della lava; t spuntoni di basalto. Blocchi di muro:
+               le cupole di lava schiacciate, larghe e basse, tonde, con la fossa in cima e le
+               crepe accese. Fuori: altre cupole, un fiume di lava e i fumi; il fiume che entra
+               nella mappa da una parete continua fuori.
+  vallis       il basalto bruno lungo il canale; , le lastre delle vie e dei ponti (dove passano
+               sopra la lava, con i fianchi scuri e i cordoli bassi: non fermano nessuno);
+               # gli argini del canale, a strati; = argini bassi, a strati; t pilastri di lava
+               schizzata; o lastre spezzate e inclinate. Blocchi: tumuli, la crosta spaccata con
+               la lava in fondo. Fuori: il canale che entra ed esce dalla mappa continua a nord e
+               a sud fino a perdersi.
+  maxwell      roccia chiara; # pareti a gradini con la "neve di metallo" in cima; t guglie con
+               la punta innevata; o massi innevati; = creste di lastre; c blocchi innevati;
+               * cristalli e " lame di brina di metallo; per terra i luccichii della neve.
+               Blocchi di 3x3 e piu': le vette, piu' alte dei muri, con la neve in cima (meglio
+               nella parte nord delle zone: non coprono gli eroi); 2x2: una vetta piu' piccola.
+               Fuori: i monti con la neve.
+  maat         il basalto nero della caldera, con le crepe che brillano; # pareti di lava nera
+               con le cuciture rosse; t colonne di ossidiana; o bombe di lava; c tre colonne di
+               basalto; * cristalli rossi; m uno sfiatatoio. Blocchi: coni di scorie con la
+               lava in bocca. Fuori: l'orlo della caldera a gradoni con i fumi, basso a sud
+               (# meglio a ovale, come in venere_boss.txt), sotto il cielo arrossato.
 
 REGOLE
   - La zona 1 e' quella con le partenze. Ogni cancello G porta alla zona successiva: le zone
@@ -248,7 +273,12 @@ REGOLE
     ai bersagli K, lungo il tracciato : e al cancello di uscita; i giocatori automatici le
     attraversano solo se non c'e' altra strada. Fanno eccezione le isole in mezzo alla lava,
     a un salto dalla riva (al piu' 3 caselle calde in mezzo). Le mappe di serie lo rispettano
-    (le controlla test_maps).
+    (le controlla test_maps). Messe bene danno delle scelte: una scorciatoia che costa vita
+    (attraversare), un salto che la evita (un fiume di 1-2 caselle di lava, con la crosta
+    sulle rive: quando la lava sale la crosta brucia anche lei e non si salta piu') e il giro
+    lungo a piedi. La crosta va accanto alla lava: e' lei che brucia quando la lava sale (riga
+    "piena:"). Il drago di lava esce sulla riva del suo lago vicino agli eroi: nell'arena il
+    lago va in mezzo, con la riva a meno di 9 m da ogni casella.
   - Niente fughe (il gioco rifiuta la mappa e dice dove sta l'errore):
       * sul bordo della griglia solo muri # (o spazi); tra la mappa e gli spazi sempre un muro,
         anche in diagonale;
@@ -282,8 +312,10 @@ REGOLE
       * "resisti" va solo in una zona che ha i suoi mostri (la riga "zona N: ..."); sulle righe
         "compito" e "miniboss" non va scritto altro (compito 2: abbatti, non: abbatti tutto);
       * il mini-boss che cammina (scorpione, guerriero; sulla Luna talpa e golem; su Marte ragno
-        e rover: largo 1,6 m il ragno gigante, 1,8 m il rover corazzato) e' grande quasi
-        il doppio del mostro normale: largo 1,6 m lo scorpione e la talpa gigante, 1,8 m il
+        e rover: largo 1,6 m il ragno gigante, 1,8 m il rover corazzato; su Venere salamandra,
+        sputacido e tartaruga: 1,6 m la salamandra di fuoco e il fiore d'acido, 1,8 m la
+        tartaruga montagna, che camminano anche sulla lava, sull'acido e sulla crosta) e' grande
+        quasi il doppio del mostro normale: largo 1,6 m lo scorpione e la talpa gigante, 1,8 m il
         guerriero e il golem antico. Deve poter arrivare vicino a chi
         sta in qualunque punto dell'ultima zona, e il gioco lo controlla cosi': il mini-boss si
         muove su punti a mezzo metro l'uno dall'altro (sui bordi e al centro delle caselle), solo
