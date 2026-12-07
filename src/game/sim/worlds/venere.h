@@ -10,17 +10,32 @@
 namespace venere {
 
 // --- monsters: one step of monster k (MonDef::update) ----------------------------------------------
-void salamander(Game& g, Monster& m, int k);      // runner: fast; in the lava it swims (Monster::under) and comes out next to a hero; it breathes fire in a marked sector
-void acid_spitter(Game& g, Monster& m, int k);    // shooter: a bulb on its roots, slow; from 6-9 m a drop of acid in an arc (SK_ACID), a pool where it lands
-void gnat(Game& g, Monster& m, int k);            // swarm: sulfur gnats that fly over lava and low walls and sting by touching
-void gnat_defeated(Game& g, const Monster& m);    // MonDef::defeated: the little cloud of sulfur where it falls (POOL_SULFUR)
-void turtle(Game& g, Monster& m, int k);          // big one: very slow; it plants itself, its volcano smokes and erupts three bubbles of lava (SK_MAGMA)
-float turtle_hurt(const Game& g, const Monster& m, float dmg);   // MonDef::hurt: closed in its shell it takes nothing (the mountain turtle)
+// salamander (the runner): fast; in the lava it swims under it (Monster::under: its crest, nothing reaches it), faster,
+// and comes out next to a hero; at 2.5 m its throat swells with the sector of its breath marked, then the flame.
+// acid_spitter (the shooter): a fleshy bulb that moves slowly on its roots, 6-9 m from its target; a drop of acid in
+// an arc (SK_ACID) on the circle where the hero is, a pool of acid there (never more than a few fresh ones on the map).
+// gnat (the swarm): sulfur gnats that fly round their target over the lava, the acid and the low walls and dart in to
+// sting it, one at a time; gnat_defeated (MonDef::defeated): the little cloud of sulfur where one falls (POOL_SULFUR;
+// two clouds never overlap, a few at most). turtle (the big one): very slow; it plants itself, its volcano smokes and
+// erupts three bubbles of lava (SK_MAGMA), one after another, each on a hero with its circle; turtle_hurt
+// (MonDef::hurt): closed in its shell it takes nothing (the mountain turtle).
+void salamander(Game& g, Monster& m, int k);
+void acid_spitter(Game& g, Monster& m, int k);
+void gnat(Game& g, Monster& m, int k);
+void gnat_defeated(Game& g, const Monster& m);
+void turtle(Game& g, Monster& m, int k);
+float turtle_hurt(const Game& g, const Monster& m, float dmg);
 
 // --- mini-bosses (MonDef::elite_update) ----------------------------------------------------------------
-void fire_salamander(Game& g, Monster& m, int k); // the fire salamander: a wide and long breath; it dives and comes out under a hero; salamanders at half health
-void acid_flower(Game& g, Monster& m, int k);     // the acid flower: three drops in a fan; it calls the gnats at 2/3 and 1/3
-void mountain_turtle(Game& g, Monster& m, int k); // the mountain turtle: an eruption of five bubbles; at 2/3 and 1/3 into its shell, then it rolls along a marked lane
+// fire_salamander: a wide and long breath; it dives into the lava or under the ground and comes up under the hero who
+// has hurt it most (the circle of 2 m marked 1 s); three salamanders at half health. acid_flower: three drops in a fan;
+// every third attack the acid rain, seven drops marked one by one round a hero; gnats at 2/3 and 1/3. mountain_turtle:
+// an eruption of five bubbles; at 2/3 and 1/3 into its shell (2 s, nothing hurts it), then it rolls along a marked
+// lane; acid spitters at 2/3 and 1/3. Each one reaches a hero in a nook too narrow for it (the dive, the rain, the
+// eruption).
+void fire_salamander(Game& g, Monster& m, int k);
+void acid_flower(Game& g, Monster& m, int k);
+void mountain_turtle(Game& g, Monster& m, int k);
 
 // --- the lava dragon (BossDef) -------------------------------------------------------------------------
 void dragon_start(Game& g);
@@ -37,17 +52,20 @@ bool dragon_on_lane(const Game& g);
 // 1 - state_t / windup).
 enum {
   SALA_RUN = 0,         // running after its target (on the ground, on the lava, on the acid: all the same to it)
-  SALA_SWIM = 4,        // under the lava (Monster::under): the crest that moves, towards the shore nearest to its target
+  SALA_SWIM = 4,        // under the lava (Monster::under): the crest that moves, towards the shore nearest to its target;
+                        // (the fire salamander) under the lava or the ground in its dive (EM_DIVE_UNDER)
   SALA_PUFF,            // within reach: the throat swells, the sector of its breath marked in front of it (MK_SWEEP)
   SALA_BREATH,          // the flame in the sector: whoever is in it is hit once
-  SALA_REST,            // a moment still after the breath
+  SALA_REST,            // a moment still after the breath, or just come out of the lava or of the ground
   ACID_KEEP = 8,        // keeping its distance on its roots (it backs off slowly if a hero comes near)
   ACID_AIM,             // the bulb swells: the drop comes soon (its circle is marked when it spits)
   ACID_SPIT,            // the spit; then a moment still
-  GNAT_FLY = 12,        // flying after its target, zig-zagging
+  ACID_RAIN,            // (the acid flower) its mouth turned up to the sky: the drops of its rain fall one by one
+  GNAT_FLY = 12,        // flying round its target (Monster::strafe: which way), or after it from afar
+  GNAT_DART,            // darting in to sting its target, then back out (one gnat at a time on a hero)
   TURTLE_WALK = 16,     // very slow, after its target
-  TURTLE_SMOKE,         // planted, the volcano on its shell smokes: the bubbles come soon (their circles marked)
-  TURTLE_ERUPT,         // the eruption; then a moment still
+  TURTLE_SMOKE,         // planted, the volcano on its shell smokes: the bubbles come soon
+  TURTLE_ERUPT,         // the eruption: the bubbles one after another (each with its circle), then a moment still
   TURTLE_SHELL,         // (the mountain turtle) closed in its shell: it takes nothing
   TURTLE_ROLL,          // (the mountain turtle) rolling along its marked lane
 };
@@ -60,18 +78,21 @@ enum {
   EM_ACID_FAN,          // the acid flower: three drops in a fan
   EM_BIG_ERUPT,         // the mountain turtle: five bubbles of lava
   EM_SHELL_ROLL,        // the mountain turtle: into its shell (2 s, nothing hurts it), then the roll along a marked lane
+  EM_ACID_RAIN,         // the acid flower: the rain, seven drops falling one by one round a hero, each with its circle
 };
 
 // What the rules and the drawings share: the salamander's breath, a sector SALA_BREATH_R long and
 // 2 * SALA_BREATH_HALF wide marked for SALA_PUFF_T frames, the flame for SALA_FLAME_T; the fire salamander's
 // wide breath (FIRE_BREATH_*, the same way); the turtle's volcano smokes TURTLE_SMOKE_T frames before the
-// eruption; the fire salamander comes out of the ground at the end of DIVE_T frames, its circle DIVE_R wide.
+// eruption, then a bubble every ERUPT_GAP frames; the fire salamander comes out of the ground at the end of DIVE_T
+// frames, its circle DIVE_R wide. The phases a drawing follows keep their length in Monster::windup and count down in
+// Monster::state_t, also for the mini-bosses.
 // (The marks on the ground of the sectors of Venus are drawn for these spans: models.cpp, SWEEP_SPANS.)
 const float SALA_BREATH_R = 3.0f, SALA_BREATH_HALF = 0.55f;
 const int SALA_PUFF_T = 30, SALA_FLAME_T = 18;
 const float FIRE_BREATH_R = 5.0f, FIRE_BREATH_HALF = 0.85f;
 const int FIRE_BREATH_WIND = 45, FIRE_BREATH_FLAME = 24;
-const int TURTLE_SMOKE_T = 48;
+const int TURTLE_SMOKE_T = 48, ERUPT_GAP = 10;
 const float DIVE_R = 2.0f;
 const int DIVE_T = 60;
 
