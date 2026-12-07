@@ -943,9 +943,6 @@ static Dived dive_scene(int how, bool lava) {
       jumped = true;
     }
     const Hits h = how == 2 ? step_jump() : step_hits();
-    if (getenv("DBG") && f % 10 == 0)
-      printf("DBG f%d st%d act%d elcd%d cd%d tgt%d riv%d lead%.0f d0 %.2f d1 %.2f under%d\n", f, m.state, m.el_act, m.el_cd, m.cd, m.target, m.el_swarm,
-             (double)m.strafe, (double)dist2d(m.pos, g.pl[0].pos), (double)dist2d(m.pos, g.pl[1].pos), m.under);
     const Marker* mk = newest(MK_LOB);
     if (o.mark_at < 0 && mk && m.el_act == venere::EM_DIVE_UNDER) {
       o.mark_at = f;
@@ -1298,8 +1295,221 @@ static bool open_spot(float r, Vec3* out) {
   return found;
 }
 
-TEST_CASE("13) (con --immagini) tutti i mostri di Venere insieme sulle tre mappe, anche con la lava che sale") {
+// A close picture of what is at `at` (with --immagini): the camera `dist` metres away, `pitch` radians above the
+// horizon, from the south turned by `turn` radians; without the HUD (the play camera chooses what is drawn: keep the
+// heroes near).
+static void closeup(const char* name, Vec3 at, float dist, float pitch = 0.85f, float turn = 0.0f) {
   if (!g_shots) return;
+  static Hud hud;
+  FrameDesc fd{};
+  g.msg_t = 0;
+  view_set_gfx(v, 0, 0, false);
+  view_camera(v, g, CAM_CUT_PLAY);
+  view_build_frame(v, g, &fd, 640, 480, &hud);
+  const Vec3 target = at + v3(0.0f, 0.45f, 0.0f);
+  const Vec3 eye = target + v3(d_sin(turn) * d_cos(pitch) * dist, d_sin(pitch) * dist, d_cos(turn) * d_cos(pitch) * dist);
+  camera_setup(&fd.cam, eye, target, 0.6f, 4.0f / 3.0f, 0.3f, 80.0f);
+  fd.hud = 0;
+  RenderStats st;
+  const uint32_t* fb = swr_render(&fd, &st);
+  char path[512];
+  snprintf(path, sizeof(path), "%s/%s.ppm", g_shots, name);
+  FILE* f = fopen(path, "wb");
+  if (!f) return;
+  fprintf(f, "P6\n640 480\n255\n");
+  for (int i = 0; i < 640 * 480; ++i) {
+    const unsigned char px[3] = { (unsigned char)(fb[i] >> 16), (unsigned char)(fb[i] >> 8), (unsigned char)fb[i] };
+    fwrite(px, 1, 3, f);
+  }
+  fclose(f);
+  printf("  (immagine %s)\n", path);
+}
+
+// The cell of that type (C_LAVA, C_ACID) of the current zone, of the map as it was loaded (the drawing), nearest to p.
+static bool cell_near(int type, Vec3 p, Vec3* out) {
+  const ZoneDef& zd = g.L.zones[g.zone];
+  float best = 1e30f;
+  for (int cz = zd.z0; cz <= zd.z1; ++cz)
+    for (int cx = zd.x0; cx <= zd.x1; ++cx) {
+      if (g.L.cell[cz][cx] != type || g.L.zone[cz][cx] != g.zone) continue;
+      const Vec3 q = cell_center(&g.L, cx, cz);
+      if (dist2d(q, p) < best) {
+        best = dist2d(q, p);
+        *out = q;
+      }
+    }
+  return best < 1e29f;
+}
+
+// A monster of that kind (its mini-boss with elite) standing at p looking towards yaw, still (nothing it does
+// changes its pose: the picture is taken without a step), for the sheets of the poses.
+static Monster* pose_at(int type, bool elite, Vec3 p, float yaw) {
+  const int k = elite ? elite_at(type, p) : spawn_at(type, p);
+  if (k < 0) return 0;
+  Monster& m = g.mo[k];
+  m.pos = v3(p.x, 0.0f, p.z);
+  m.yaw = yaw;
+  m.cd = m.el_cd = 100000;
+  m.vx = m.vz = 0.0f;
+  m.target = -1;
+  if (MONS[type].flying) m.fly = elite ? 1.45f : 1.1f;
+  return &m;
+}
+
+// The sheets of the poses (with --immagini): every monster of Venus and its mini-boss, near, in what it does; then the
+// drops of acid and the bubbles of lava in the air, the pools and the clouds of sulfur, over the lava and over the
+// acid of the map, from the camera of the game (they must read on the small screen).
+static void pose_sheets(void) {
+  start_venere(0, 2, "01");
+  Vec3 c;
+  if (!open_spot(3.0f, &c)) return;
+  const float face = 0.0f;                               // (towards the camera)
+  // Salamanders: running (two steps), the throat swelling, the flame; the fire salamander running, swelling, under
+  // the ground in its dive.
+  quiet();
+  put(0, c + v3(-1.0f, 0.0f, 3.5f));
+  put(1, c + v3(1.0f, 0.0f, 3.5f));
+  g.tick = 1000;
+  Monster* m;
+  if ((m = pose_at(MO_SALAMANDRA, false, c + v3(-1.7f, 0.0f, -1.0f), face + 0.6f))) m->phase = 0.4f;
+  if ((m = pose_at(MO_SALAMANDRA, false, c + v3(0.0f, 0.0f, -1.0f), face))) {
+    m->state = venere::SALA_PUFF;
+    m->windup = venere::SALA_PUFF_T;
+    m->state_t = 8;
+  }
+  if ((m = pose_at(MO_SALAMANDRA, false, c + v3(1.7f, 0.0f, -1.0f), face - 0.5f))) {
+    m->state = venere::SALA_BREATH;
+    m->windup = venere::SALA_FLAME_T;
+    m->state_t = 9;
+  }
+  closeup("posa_salamandre", c + v3(0.0f, 0.0f, -1.0f), 5.5f);
+  closeup("posa_salamandre_alta", c + v3(0.0f, 0.0f, -1.0f), 5.5f, 1.25f);
+  quiet();
+  if ((m = pose_at(MO_SALAMANDRA, true, c + v3(-2.6f, 0.0f, -1.0f), face + 0.5f))) m->phase = 0.4f;
+  if ((m = pose_at(MO_SALAMANDRA, true, c + v3(0.6f, 0.0f, -1.0f), face))) {
+    m->el_act = venere::EM_WIDE_BREATH;
+    m->state = venere::SALA_PUFF;
+    m->windup = venere::FIRE_BREATH_WIND;
+    m->state_t = 10;
+  }
+  if ((m = pose_at(MO_SALAMANDRA, true, c + v3(3.2f, 0.0f, -1.0f), face))) {
+    m->el_act = venere::EM_DIVE_UNDER;
+    m->state = venere::SALA_SWIM;
+    m->under = 1;
+    m->vx = 3.0f;
+  }
+  closeup("posa_salamandre_di_fuoco", c + v3(0.3f, 0.0f, -1.0f), 8.5f);
+  // Acid spitters: keeping, the bulb swelling, the spit; the acid flower keeping, aiming, its rain.
+  quiet();
+  if ((m = pose_at(MO_SPUTACIDO, false, c + v3(-1.8f, 0.0f, -1.0f), face + 0.4f))) m->phase = 0.6f;
+  if ((m = pose_at(MO_SPUTACIDO, false, c + v3(0.0f, 0.0f, -1.0f), face))) {
+    m->state = venere::ACID_AIM;
+    m->windup = 30;
+    m->state_t = 6;
+  }
+  if ((m = pose_at(MO_SPUTACIDO, false, c + v3(1.8f, 0.0f, -1.0f), face - 0.4f))) {
+    m->state = venere::ACID_SPIT;
+    m->windup = 24;
+    m->state_t = 20;
+  }
+  closeup("posa_sputacido", c + v3(0.0f, 0.0f, -1.0f), 6.0f);
+  quiet();
+  if ((m = pose_at(MO_SPUTACIDO, true, c + v3(-3.0f, 0.0f, -1.0f), face + 0.3f))) m->phase = 0.6f;
+  if ((m = pose_at(MO_SPUTACIDO, true, c + v3(0.0f, 0.0f, -1.0f), face))) {
+    m->el_act = venere::EM_ACID_FAN;
+    m->state = venere::ACID_AIM;
+    m->windup = 36;
+    m->state_t = 8;
+  }
+  if ((m = pose_at(MO_SPUTACIDO, true, c + v3(3.0f, 0.0f, -1.0f), face))) {
+    m->el_act = venere::EM_ACID_RAIN;
+    m->state = venere::ACID_RAIN;
+    m->windup = 84;
+    m->state_t = 60;
+  }
+  closeup("posa_fiore_d_acido", c + v3(0.0f, 0.0f, -1.0f), 9.0f);
+  // Gnats: flying, darting.
+  quiet();
+  for (int j = 0; j < 4; ++j)
+    if ((m = pose_at(MO_MOSCERINO, false, c + v3(-1.5f + 1.0f * (float)j, 0.0f, -1.0f), face + 0.5f * (float)(j - 1)))) {
+      m->state = j == 3 ? venere::GNAT_DART : venere::GNAT_FLY;
+      m->fly = 1.0f + 0.15f * (float)j;
+    }
+  closeup("posa_moscerini", c + v3(0.0f, 0.4f, -1.0f), 4.5f);
+  // Turtles: walking, smoking, erupting; the mountain turtle walking, in its shell, rolling.
+  quiet();
+  if ((m = pose_at(MO_TARTARUGA, false, c + v3(-2.6f, 0.0f, -1.0f), face + 0.5f))) m->phase = 0.7f;
+  if ((m = pose_at(MO_TARTARUGA, false, c + v3(0.0f, 0.0f, -1.0f), face))) {
+    m->state = venere::TURTLE_SMOKE;
+    m->windup = venere::TURTLE_SMOKE_T;
+    m->state_t = 12;
+  }
+  if ((m = pose_at(MO_TARTARUGA, false, c + v3(2.6f, 0.0f, -1.0f), face - 0.5f))) {
+    m->state = venere::TURTLE_ERUPT;
+    m->windup = 60;
+    m->state_t = 58;
+  }
+  closeup("posa_tartarughe", c + v3(0.0f, 0.0f, -1.0f), 7.0f);
+  quiet();
+  if ((m = pose_at(MO_TARTARUGA, true, c + v3(-3.4f, 0.0f, -1.0f), face + 0.4f))) m->phase = 0.7f;
+  if ((m = pose_at(MO_TARTARUGA, true, c + v3(0.0f, 0.0f, -1.0f), face))) {
+    m->el_act = venere::EM_SHELL_ROLL;
+    m->state = venere::TURTLE_SHELL;
+    m->windup = 120;
+    m->state_t = 60;
+  }
+  if ((m = pose_at(MO_TARTARUGA, true, c + v3(3.4f, 0.0f, -1.0f), face + D_HALF_PI))) {
+    m->el_act = venere::EM_SHELL_ROLL;
+    m->state = venere::TURTLE_ROLL;
+    m->state_t = 0;
+    m->el_run = 1.3f;
+  }
+  closeup("posa_tartarughe_montagna", c + v3(0.0f, 0.0f, -1.0f), 10.0f);
+  // The shots over the lava and over the acid of the map, from the camera of the game and near.
+  Vec3 lava, acid;
+  quiet();
+  if (cell_near(C_LAVA, c, &lava) && cell_near(C_ACID, c, &acid)) {
+    put(0, lava + v3(-1.5f, 0.0f, 2.5f));
+    put(1, acid + v3(-1.5f, 0.0f, 2.5f));
+    const Vec3 spots[2] = { lava, acid };
+    for (int s = 0; s < 2; ++s) {
+      const Vec3 p = spots[s];
+      mon::lob(g, SK_ACID, -1, p + v3(-3.0f, 1.0f, 0.3f), p + v3(1.0f, 0.0f, 0.3f), 1.0f, 10.0f, 1.0f, 1.0f);
+      mon::lob(g, SK_MAGMA, -1, p + v3(3.0f, 1.5f, 1.0f), p + v3(-1.0f, 0.0f, 1.0f), 1.1f, 10.0f, 1.0f, 1.0f);
+      pool_new(g, p + v3(0.0f, 0.0f, -1.6f), 0.9f, 72, POOL_SULFUR);
+      pool_new(g, p + v3(1.8f, 0.0f, -1.2f), 1.0f, 300, POOL_ACID);
+      pool_new(g, p + v3(-1.8f, 0.0f, -1.2f), 1.0f, 180, POOL_LAVA);
+    }
+    for (int f = 0; f < 40; ++f) {                        // (the shots half way, the clouds puffed up)
+      put(0, lava + v3(-1.5f, 0.0f, 2.5f));
+      put(1, acid + v3(-1.5f, 0.0f, 2.5f));
+      step_hits();
+    }
+    shot("leggibili_gioco");
+    closeup("leggibili_lava", lava, 7.0f);
+    closeup("leggibili_acido", acid, 7.0f);
+    for (int f = 0; f < 12; ++f) {                        // (the shots coming down over the lava and the acid)
+      put(0, lava + v3(-1.5f, 0.0f, 2.5f));
+      put(1, acid + v3(-1.5f, 0.0f, 2.5f));
+      step_hits();
+    }
+    shot("leggibili_gioco_giu");
+    closeup("leggibili_lava_giu", lava, 7.0f);
+    closeup("leggibili_acido_giu", acid, 7.0f);
+    quiet();
+    if ((m = pose_at(MO_SALAMANDRA, false, lava, face + 0.8f))) {
+      m->state = venere::SALA_SWIM;
+      m->under = 1;
+      m->vx = 2.0f;
+      m->vz = 2.0f;
+    }
+    closeup("posa_salamandra_nuota", lava, 4.5f);
+  }
+}
+
+TEST_CASE("13) (con --immagini) tutti i mostri di Venere insieme sulle tre mappe, anche con la lava che sale; le pose da vicino") {
+  if (!g_shots) return;
+  pose_sheets();
   for (int map = 0; map < 3; ++map) {
     // The four, then the three mini-bosses, standing in a row in front of the heroes.
     start_venere(map, 2, "01");
