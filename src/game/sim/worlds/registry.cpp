@@ -247,10 +247,14 @@ const MonDef MONS[MO_NTYPES] = {
   // the floor (hot). The salamander's damage is that of its breath (its touch a share of it), the acid spitter's
   // that of a drop (SK_ACID: whoever is in its circle; then the pool of acid), the gnats' their sting (they fly:
   // lava, acid and low walls pass under them; when they fall they leave their little cloud of sulfur), the
-  // turtle's its foot (its bubbles of lava SK_MAGMA the same, then the pools of lava). Mini-bosses with about the
-  // health of those of the Moon and of Mars (to be finished with the times of the bots in V1): the fire salamander
-  // 990, the acid flower 1100, the mountain turtle 1680 (as wide as the ancient golem and the armoured rover: the
-  // maps of Venus are checked for it, level_parse). In its shell the mountain turtle takes nothing (turtle_hurt).
+  // turtle's its foot (its bubbles of lava SK_MAGMA the same, then the pools of lava). Mini-bosses measured with
+  // the automatic players against those of Mars (tests/test_venere_mostri 15 and --durate): the fire salamander 990;
+  // the acid flower 1000, 6-9 m from its target where it can be seen (with 1100, 7-10 m away and behind the walls
+  // too, one automatic player alone took from 37 to 95 s); the mountain turtle 1152, an acid spitter at each third
+  // (with 1680, as the armoured rover, and two spitters: 45 s in two, 54 s alone: its 4 s in the shell, the pools of
+  // lava of its bubbles round a hero). With these 13-31 s in 1, 2 and 4, against the 12-38 of Mars. The mountain
+  // turtle is as wide as the ancient golem and the armoured rover: the maps of Venus are checked for it
+  // (level_parse). In its shell it takes nothing (turtle_hurt).
   { "salamandra di lava", "salamandra", "salamandre", { 0, 0 }, WORLD_VENERE,
     55.0f, 4.4f, 14.0f, 0.42f, 0.7f, false,
     6, 5, PC_MAGMA, 0.0f, 1.0f,
@@ -263,7 +267,7 @@ const MonDef MONS[MO_NTYPES] = {
     5, 5, PC_ACID, 0.0f, 0.6f,
     14, 50, 40,
     1, 0.0f, venere::acid_spitter,
-    22.0f, N_("FIORE D'ACIDO"), { N_("ARRIVA IL FIORE D'ACIDO!"), N_("battete il fiore per finire la mappa") },
+    20.0f, N_("FIORE D'ACIDO"), { N_("ARRIVA IL FIORE D'ACIDO!"), N_("battete il fiore per finire la mappa") },
     N_("FIORE D'ACIDO SCONFITTO!"), venere::acid_flower, 0, true, 0 },
   { "moscerino di zolfo", "moscerino", "moscerini", { 0, 0 }, WORLD_VENERE,
     12.0f, 4.4f, 5.0f, 0.26f, 0.5f, true,
@@ -276,7 +280,7 @@ const MonDef MONS[MO_NTYPES] = {
     32, 12, PC_ASH, 0.14f, 0.3f,
     14, 30, 0,
     2, 0.0f, venere::turtle,
-    5.25f, N_("TARTARUGA MONTAGNA"), { N_("ECCO LA TARTARUGA MONTAGNA!"), N_("battetela per finire la mappa") },
+    3.6f, N_("TARTARUGA MONTAGNA"), { N_("ECCO LA TARTARUGA MONTAGNA!"), N_("battetela per finire la mappa") },
     N_("TARTARUGA SCONFITTA!"), venere::mountain_turtle, venere::turtle_hurt, true, 0 },
 };
 

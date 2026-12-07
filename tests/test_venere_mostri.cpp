@@ -21,7 +21,7 @@
 //  - acid flower: three drops in a fan; every third attack the rain, seven drops marked one by one, the first on the
 //    hero; who stays is hit, who keeps moving is not; four gnats at 2/3 and four at 1/3;
 //  - mountain turtle: five bubbles one after another; at 2/3 into its shell (nothing hurts it), then the roll along a
-//    marked lane; who stays in it is hit, who leaves it is not; two acid spitters at 2/3 and two at 1/3.
+//    marked lane; who stays in it is hit, who leaves it is not; an acid spitter at 2/3 and one at 1/3.
 // A mini-boss on foot gets near enough to hit a hero standing on any cell of the last zones of the maps of Venus;
 // how many triangles each monster costs; the automatic players beat the mini-bosses and finish the three maps with 1,
 // 2 and 4 players, never all down together (and how long they take, next to Mars's). The game without a frontend
@@ -33,7 +33,9 @@
 // --durate: no tests, the maps of Mars and of Venus played by 1, 2 and 4 automatic players, with how long their
 //   mini-boss lasted from its arrival to its defeat (heroes with EROI1=..., EROI2=...: their numbers, e.g. EROI1=3;
 //   TRACCIA_DANNI=1: every hit they take, with who is around; TRACCIA_ZONE=1: when each zone, its task and its
-//   mini-boss start and end; PIENE=0: without the lava that rises; SOLO_VENERE=1: only the maps of Venus).
+//   mini-boss start and end; TRACCIA_MB=1: the mini-boss every half second, its health and its move, how far each hero
+//   is, their shots in the air, the pools near them, whether they see it; PIENE=0: without the lava that rises;
+//   SOLO_VENERE=1: only the maps of Venus; MAPPA=n: only map n, as numbered in what it prints).
 #include "game/sim/game_int.h"
 #include "game/sim/worlds/venere.h"
 #include "game/sim/monsters_int.h"
@@ -1136,7 +1138,7 @@ static Rolled roll_scene(int how) {
 }
 
 TEST_CASE("10) tartaruga montagna: cinque bolle una dopo l'altra; a 2/3 della vita nel guscio (niente la ferisce), poi rotola lungo la corsia segnata: chi "
-          "ci resta e' travolto, chi esce no; due sputacido a 2/3 e due a 1/3") {
+          "ci resta e' travolto, chi esce no; uno sputacido a 2/3 e uno a 1/3") {
   const Erupted a = turtle_scene(false, 0, true);
   snprintf(buf, sizeof(buf), "a 7 m l'eruzione: %d cerchi in %d fotogrammi, ognuno sull'eroe (al piu' a %.2f m); l'eroe fermo prende %.1f", a.circles,
            a.last_at - a.first_at, (double)a.worst_off, (double)a.dmg[0]);
@@ -1150,7 +1152,7 @@ TEST_CASE("10) tartaruga montagna: cinque bolle una dopo l'altra; a 2/3 della vi
   const Rolled r = roll_scene(0);
   snprintf(buf, sizeof(buf), "sotto i 2/3 nel guscio (%d), dove niente la ferisce (%d); poi la corsia segnata (%d) e rotola (%d) sull'eroe (%.1f di danno); "
            "chiama %d sputacido", r.shell, r.safe, r.lane, r.rolled, (double)r.dmg, r.spitters);
-  EXPECT(r.shell && r.safe && r.lane && r.rolled && r.dmg > 0.0f && r.spitters == 2, buf);
+  EXPECT(r.shell && r.safe && r.lane && r.rolled && r.dmg > 0.0f && r.spitters == 1, buf);
   const Rolled s = roll_scene(1);
   snprintf(buf, sizeof(buf), "vista la corsia l'eroe ne esce: niente (%.1f)", (double)s.dmg);
   EXPECT(s.lane && s.rolled && s.dmg == 0.0f, buf);
@@ -1168,7 +1170,7 @@ TEST_CASE("10) tartaruga montagna: cinque bolle una dopo l'altra; a 2/3 della vi
     n[s2] = count_summoned(MO_SPUTACIDO);
   }
   snprintf(buf, sizeof(buf), "sputacido chiamati: a 70%% della vita %d, a 60%% %d, a 30%% %d", n[0], n[1], n[2]);
-  EXPECT(k >= 0 && n[0] == 0 && n[1] == 2 && n[2] == 4, buf);
+  EXPECT(k >= 0 && n[0] == 0 && n[1] == 1 && n[2] == 2, buf);
 }
 
 // --- 11) mini-bosses reach every cell ----------------------------------------------------------------------
@@ -1573,7 +1575,7 @@ TEST_CASE("13) (con --immagini) tutti i mostri di Venere insieme sulle tre mappe
 // game), until it is completed or `limit` frames: how long, falls, zones replayed, maps restarted from the start, and
 // how long its mini-boss lasted, from its arrival to its defeat (the last time it came; -1: it never came). With
 // TRACCIA_DANNI every hit they take, with who is around; with TRACCIA_ZONE when each zone, its task and its mini-boss
-// start and end; with PIENE=0 no lava rising.
+// start and end; with TRACCIA_MB the mini-boss every half second; with PIENE=0 no lava rising.
 struct MapRun { bool won; int frames, deaths, wipes, restarts, mb_frames; };
 static MapRun map_run(int idx, int n, const char* chars, int limit) {
   MapRun r = { false, 0, 0, 0, 0, -1 };
@@ -1615,6 +1617,21 @@ static MapRun map_run(int idx, int n, const char* chars, int limit) {
       printf("%s\n", flood_on(g) ? " | lava alta" : "");
     }
     const bool mb = miniboss_find(g) >= 0;
+    if (mb && getenv("TRACCIA_MB") && f % 30 == 0) {
+      const Monster& e = g.mo[miniboss_find(g)];
+      printf("    f%6d MB hp %4.0f/%4.0f st%2d act%2d cd%3d elcd%3d%s |", f, (double)e.hp, (double)e.hp_max, e.state, e.el_act, e.cd, e.el_cd,
+             level_hot_at(&g.L, e.pos.x, e.pos.z) ? " SUL CALDO" : "");
+      for (int i = 0; i < n; ++i) {
+        int shots = 0, pools = 0;
+        for (int q = 0; q < MAX_SHOTS; ++q) shots += g.sh[q].alive && g.sh[q].owner == i;
+        for (int q = 0; q < MAX_MARKERS; ++q) pools += g.mk[q].alive && g.mk[q].kind == MK_POOL && dist2d(g.mk[q].pos, g.pl[i].pos) < g.mk[q].r + 1.5f;
+        const bool los = !level_blocked(&g.L, player_chest(g.pl[i]), e.pos + v3(0.0f, 0.6f, 0.0f));
+        printf(" G%d %.1f%s c%d p%d %s", i + 1, (double)dist2d(e.pos, g.pl[i].pos), g.pl[i].alive ? "" : "x", shots, pools, los ? "vede" : "NO");
+      }
+      int others = 0;
+      for (int k = 0; k < MAX_MONSTERS; ++k) others += g.mo[k].alive && !g.mo[k].elite;
+      printf(" | altri %d\n", others);
+    }
     if (mb && mb_from < 0) mb_from = f;
     if (!mb && mb_from >= 0) {
       r.mb_frames = f - mb_from;
@@ -1699,6 +1716,7 @@ static void durations(void) {
   game_init(g);                 // (it reads the maps)
   for (int i = 0; i < maps_count(); ++i) {
     if ((maps_world(i) != WORLD_VENERE && (only_venus || maps_world(i) != WORLD_MARTE)) || maps_is_boss(i)) continue;
+    if (getenv("MAPPA") && atoi(getenv("MAPPA")) != i + 1) continue;
     for (int p = 0; p < 3; ++p) {
       const MapRun r = map_run(i, N[p], CH[p], 40000);
       printf("  mappa %2d (%s), %d giocatori (%s): %s in %5d fotogrammi (%.1f minuti), cadute %d, zone rifatte %d, mappe da capo %d, mini-boss %.0f s\n", i + 1,

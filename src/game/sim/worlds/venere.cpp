@@ -14,7 +14,8 @@
 //    stops, its throat swells with the sector of its breath marked in front of it (0.5 s), then a short flame (3 m):
 //    step out of the sector (a flame does not pass walls). Whoever touches it is burnt a little.
 //  - acid spitter (the shooter): a fleshy bulb that moves slowly on its roots, 6-9 m from its target (backing off
-//    from whoever comes nearer than 4 m, drifting sideways in between); the bulb swells (0.5 s), then a drop of acid
+//    from whoever comes nearer than 4 m, drifting sideways in between), where its target can see it (behind a wall it
+//    comes round: the heroes' shots fly straight, its drops do not); the bulb swells (0.5 s), then a drop of acid
 //    in an arc onto the circle where the hero is (marked when it spits: 1 s): whoever is in it when it lands is hurt,
 //    and a pool of acid stays there for 5 s. Keep moving. Never more than ACID_CAP fresh pools of acid on the map:
 //    with many spitters the oldest dry up (as the cobwebs of Mars).
@@ -36,8 +37,9 @@
 //    drops fall one by one round a hero, each on its circle marked as it starts falling (the first on the hero, the
 //    others round where the hero is then, never in front of a hero who runs): keep moving. Four gnats at 2/3 and 1/3.
 //  - mountain turtle: its eruption of five bubbles; at 2/3 and 1/3 of its health it closes in its shell (2 s, nothing
-//    hurts it), then rolls along a lane marked towards its target, running over whoever stays in it. Two acid
-//    spitters at 2/3 and two at 1/3.
+//    hurts it), then rolls along a lane marked towards its target, running over whoever stays in it. An acid
+//    spitter at 2/3 and one at 1/3 (with two each, as the armoured rover of Mars calls, one automatic player alone
+//    took 43-46 s to beat it: the spitters keep their distance and lay their pools while its bubbles do the same).
 //
 // Phases that a drawing follows keep their length in Monster::windup and count down in Monster::state_t (venere.h).
 // Other fields the monsters of Venus use:
@@ -74,8 +76,9 @@ const float TOSS_SPEED = 1.3f;       // whoever is thrown up is carried this fas
 // metres straight above its circle, as long as its flight would have been (the same circle, the same warning).
 const float SKY_H = 9.0f;
 // Pools of acid: at most ACID_CAP fresh ones on the map, the drops in flight counted (as the cobwebs of Mars: the
-// acid flower's rain fits in it alone); the oldest dries up in POOL_FADE frames to make room.
-const int ACID_CAP = 7, POOL_FADE = 20;
+// acid flower's rain fits in it alone); the oldest dries up in POOL_FADE frames to make room (as long as a pool takes
+// to shrink away at its end: game_draw.cpp).
+const int ACID_CAP = 7, POOL_FADE = 40;
 // Clouds of sulfur: CLOUD_R wide for CLOUD_T frames (it burns after SULFUR_GROW, combat.cpp), never two nearer
 // than CLOUD_APART (they never overlap), at most CLOUD_CAP at once.
 const float CLOUD_R = 0.9f, CLOUD_APART = 1.85f;
@@ -390,7 +393,7 @@ const int ACID_AIM_T = 30, ACID_SPIT_T = 24, ACID_CD = 160;
 // sky for RAIN_WIND frames, then a drop every RAIN_GAP frames, RAIN_DROPS in all, each falling from RAIN_H for RAIN_T
 // seconds onto its circle (marked as it starts falling): the first on the hero, the others RAIN_RING from where the
 // hero is then, round them and never ahead of a hero who runs; RAIN_K of its damage each. RAIN_REST still after it.
-const float FLOWER_KEEP_MIN = 7.0f, FLOWER_KEEP_MAX = 10.0f, FLOWER_RANGE = 12.0f, FAN_A = 0.55f;
+const float FLOWER_KEEP_MIN = 6.0f, FLOWER_KEEP_MAX = 9.0f, FLOWER_RANGE = 11.0f, FAN_A = 0.55f;
 const int FLOWER_AIM_T = 36, FLOWER_CD = 110, FLOWER_NOOK = 120;
 const int RAIN_EVERY = 3, RAIN_WIND = 40, RAIN_GAP = 9, RAIN_DROPS = 7, RAIN_REST = 30;
 const float RAIN_H = 9.0f, RAIN_T = 0.9f, RAIN_RING = 1.9f, RAIN_K = 0.6f;
@@ -398,9 +401,14 @@ const float RAIN_H = 9.0f, RAIN_T = 0.9f, RAIN_RING = 1.9f, RAIN_K = 0.6f;
 // Where the mouth of a spitter (or of the acid flower) is: the drops start from there.
 Vec3 mouth_of(const Monster& m) { return m.pos + v3(0, monster_h(m) * ACID_MOUTH, 0); }
 
+// Does hero j see it? The straight line from the hero's chest to the middle of its body (the one the automatic
+// players shoot along) is free.
+bool seen_by(const Game& g, const Monster& m, int j) { return j >= 0 && !level_blocked(&g.L, player_chest(g.pl[j]), monster_center(m)); }
+
 // Keeping its distance on its roots from t (d away; the target seen: tgt): backing off from a hero too near, nearer
-// when too far or when its arc is not free, sideways in between (Monster::strafe: which way; the other way when
-// something is in the way). keep_min, keep_max: its band.
+// when too far, when its arc is not free or when its target cannot see it (a wall between them: it comes round, so
+// that it can be shot), sideways in between (Monster::strafe: which way; the other way when something is in the
+// way). keep_min, keep_max: its band.
 void keep_away(Game& g, Monster& m, Vec3 t, float d, bool clear, float keep_min, float keep_max, float spd) {
   float dvx = 0.0f, dvz = 0.0f;
   const bool tgt = m.target >= 0;
@@ -409,7 +417,7 @@ void keep_away(Game& g, Monster& m, Vec3 t, float d, bool clear, float keep_min,
     const float keep = 0.5f * (keep_min + keep_max);   // towards the middle of its band, on its side
     if (m.elite) elite_steer(g, m, v3(t.x + dx / d * keep, 0.0f, t.z + dz / d * keep), spd, &dvx, &dvz);
     else steer(g, m, v3(t.x + dx / d * keep, 0.0f, t.z + dz / d * keep), spd, &dvx, &dvz);
-  } else if (!tgt || d > keep_max || !clear) {
+  } else if (!tgt || d > keep_max || !clear || !seen_by(g, m, m.target)) {
     if (m.elite) elite_steer(g, m, t, spd, &dvx, &dvz);
     else steer(g, m, t, spd, &dvx, &dvz);
   } else if (d > 1e-3f) {
@@ -936,7 +944,7 @@ void mountain_turtle(Game& g, Monster& m, int k) {
   elite_target(g, m, k);
   const int third = m.hp < m.hp_max / 3.0f ? 2 : (m.hp < m.hp_max * 2.0f / 3.0f ? 1 : 0);
   if (third > m.calls && m.el_act == EM_NONE) {
-    elite_call(g, m, MO_SPUTACIDO, 2 * (third - m.calls), false);
+    elite_call(g, m, MO_SPUTACIDO, third - m.calls, false);
     m.calls = (uint8_t)third;
     m.el_act = EM_SHELL_ROLL;
     m.el_t = 0;
