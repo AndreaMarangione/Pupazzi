@@ -25,7 +25,8 @@
 //    with the shock wave (wave_new); it lies there 2 s, dazed (DA_DAZED: the hits deal 50% more), then flies back to the
 //    lava and dives.
 // Whoever keeps away from the shore is reached anyway: by the bubbles, and in the last phase by the flight. Whoever it
-// hits is pushed or thrown towards safe ground. It never gets stuck: under the lava it comes out within SWIM_MAX, in
+// hits is pushed or thrown towards safe ground, and it starts no move while someone is still up in the air: who lands
+// has the whole mark of the next one to get out of it. It never gets stuck: under the lava it comes out within SWIM_MAX, in
 // the air it always comes down, on the ground (a map without lava) it goes on attacking.
 #include "game/sim/worlds/venere.h"
 #include "game/sim/monsters_int.h"
@@ -50,8 +51,8 @@ const int SWIM_MAX = 540, SHORE_EVERY = 30, REPATH = 8;
 const int TUNNEL = 3;
 // Coming out: the circle (DRAGON_EMERGE_T frames), its blow, how high it throws whoever is in it.
 const float EMERGE_R = 2.5f, EMERGE_DMG = 18.0f, EMERGE_UP = 1.6f;
-// Out of the lava: for OUT_T frames, at most ATTACKS moves, REST_T between two (half of it after coming out); it goes
-// back under when less than LEAVE_T frames are left.
+// Out of the lava: for OUT_T frames, at most ATTACKS moves, REST_T between two (half of it after coming out; longer while
+// a hero it threw up is still in the air); it goes back under when less than LEAVE_T frames are left.
 const int OUT_T[3] = { 270, 270, 300 };
 const int ATTACKS[3] = { 2, 2, 2 };
 const int REST_T[3] = { 42, 32, 24 };
@@ -788,6 +789,14 @@ void begin_roar(Game& g, int stage) {
   plat_log("boss: il drago, fase %d (fotogramma %u)", stage + 1, g.tick);
 }
 
+// Is a hero still thrown up (in the air, or back on the ground for a moment)? It starts no move then: whoever lands gets
+// the whole mark of its next move to get out of it.
+bool anyone_thrown(const Game& g) {
+  for (int j = 0; j < MAX_PLAYERS; ++j)
+    if (in_play(g, j) && thrown(g.pl[j])) return true;
+  return false;
+}
+
 // The hero for a breath: the nearest within its reach (the target first if it is), not thrown up; -1 none.
 int breath_hero(const Game& g) {
   const Boss& b = g.boss;
@@ -1037,7 +1046,7 @@ void dragon_update(Game& g) {
     case DA_REST: {
       pick_target_of(g);
       if (has_target(g)) face_toward(g, g.pl[b.target].pos, 2.5f + 0.5f * (float)st);
-      if (b.act_t < REST_T[st]) break;
+      if (b.act_t < REST_T[st] || (anyone_thrown(g) && b.cd > LEAVE_T)) break;
       // First, if it is the time, the card choice and the roar (at 2/3 and at 1/3 of the health).
       const int stage = stage_by_hp(b);
       if (stage > b.stage) {

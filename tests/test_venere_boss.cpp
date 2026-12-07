@@ -604,6 +604,33 @@ TEST_CASE("3) esce: il cerchio di 2,5 m segnato un secondo prima; chi resta e' l
   const Out c = emerge_at(sh[k0], true, false);
   snprintf(buf, sizeof(buf), "visto il cerchio l'eroe se ne va: %.1f di danno, lanciato %d", (double)c.dmg, c.landed);
   EXPECT(c.mark_at >= 0 && c.dmg == 0.0f && !c.landed, buf);
+  // Two heroes: hero 0 on the circle, hero 1 in front of it within the reach of its breath. Its next move (the breath at
+  // hero 1) is marked only when hero 0 is down again and can move: whoever lands has the whole mark to get out of it.
+  arena(2, "01");
+  const Vec3 p = cell_center(&g.L, sh[k0].cx, sh[k0].cz), lv = cell_center(&g.L, sh[k0].lx, sh[k0].lz), q = p + normalize(p - lv) * 3.5f;
+  put(0, p);
+  put(1, q);
+  dragon_under(lv);
+  boss_force_act(g, DA_EMERGE);
+  int out_at = -1, up_at = -1, down_at = -1, next_at = -1, next = DA_NONE;
+  for (int f = 0; f < 400 && next_at < 0; ++f) {
+    if (out_at < 0) {
+      put(0, p);
+      put(1, q);
+    }
+    keep_alive();
+    step();
+    if (out_at < 0 && !g.boss.under) out_at = f;
+    if (up_at < 0 && g.pl[0].tramp_t > 0) up_at = f;
+    if (up_at >= 0 && down_at < 0 && g.pl[0].tramp_t == 0) down_at = f;
+    if (out_at >= 0 && f > out_at + 3 && (newest(MK_SWEEP) || newest(MK_LOB))) {
+      next_at = f;
+      next = g.boss.act;
+    }
+  }
+  snprintf(buf, sizeof(buf), "due eroi, uno lanciato in aria: esce al fotogramma %d, l'eroe in aria da %d, di nuovo libero al %d; la mossa dopo (%d) "
+           "segnata al %d", out_at, up_at, down_at, next, next_at);
+  EXPECT(out_at >= 0 && up_at >= out_at && down_at > up_at && next_at >= down_at && next == DA_BREATH, buf);
 }
 
 TEST_CASE("4) il lancio mai nella lava: da ogni casella della riva, anche con la lava che sale e le pozze attorno, sempre sulla terra da cui si esce") {
@@ -711,9 +738,17 @@ TEST_CASE("5) sceglie la riva vicino a chi gli ha fatto piu' male, altrimenti a 
 // The breath at hero 0 (character ch) standing `ahead` metres in front of the dragon at the shore; `leave`: as soon as the
 // sector is marked, sideways out of it. The sector, the first blow, the blows and the burns.
 struct Breath { int mark_at, first, blows; float r, half, blow, burn; };
-static Breath breath_scene(float ahead, bool leave, const char* ch) {
+static Breath breath_scene(float ahead, bool leave, const char* ch, bool flood = false) {
   Breath o = { -1, -1, 0, 0.0f, 0.0f, 0.0f, 0.0f };
   arena(1, ch);
+  if (flood) {                                        // the lava up: the crust of the shore burns
+    lava_rise(g, 100000);
+    for (int f = 0; f < 400 && g.flood != FLOOD_HIGH; ++f) {
+      keep_alive();
+      step();
+    }
+    quiet();
+  }
   Vec3 lv, h;
   if (!shore_scene(&lv, &h, ahead)) return o;
   put(0, h);
@@ -766,6 +801,11 @@ TEST_CASE("6) il soffio di fuoco: il settore di 8 m segnato un secondo prima, po
   const Breath d = breath_scene(7.0f, true, "1");
   snprintf(buf, sizeof(buf), "visto il settore escono di lato: a 4,5 m %.1f di danno, a 7 m %.1f", (double)(c.blow + c.burn), (double)(d.blow + d.burn));
   EXPECT(c.mark_at == 0 && d.mark_at == 0 && c.blow + c.burn == 0.0f && d.blow + d.burn == 0.0f, buf);
+  const Breath e = breath_scene(4.5f, true, "0", true);
+  const Breath f = breath_scene(7.0f, true, "1", true);
+  snprintf(buf, sizeof(buf), "con la lava su (la crosta brucia) escono lo stesso: a 4,5 m %.1f di danno, a 7 m %.1f (la lava su %d)",
+           (double)(e.blow + e.burn), (double)(f.blow + f.burn), g.flood == FLOOD_HIGH);
+  EXPECT(e.mark_at == 0 && f.mark_at == 0 && e.blow + e.burn == 0.0f && f.blow + f.burn == 0.0f && g.flood == FLOOD_HIGH, buf);
 }
 
 // Where hero 0 ends after the dragon at `d`, facing yaw, sweeps its tail at them standing at h (leave: sideways out of the
@@ -834,38 +874,51 @@ TEST_CASE("7) il colpo di coda: il settore dietro segnato 0,6 s; chi resta e' co
   EXPECT(b.mark_at == 0 && b.dmg == 0.0f, buf);
   // At every other shore, facing the lake (the land behind it) and facing the land (behind it the lake, the islands): whoever
   // it sweeps from cool ground lands on cool ground they can walk away from (the mainland, or the island they were on).
-  Shore sh[256];
-  const int ns = shores(sh, 256);
-  int tries = 0, hits = 0, bad = 0, bx = -1, bz = -1;
-  for (int k = 0; k < ns; k += 2)
-    for (int face = 0; face < 2; ++face) {
-      const Vec3 lv = cell_center(&g.L, sh[k].lx, sh[k].lz), land = cell_center(&g.L, sh[k].cx, sh[k].cz);
-      const float to_land = yaw_of(land.x - lv.x, land.z - lv.z), yaw = face ? to_land : d_wrap_pi(to_land + D_PI);
-      for (int j = -1; j <= 1; ++j) {
-        const Vec3 p = lv + dir_yaw(yaw + D_PI + 0.5f * (float)j) * 2.6f;
-        int px, pz;
-        if (!level_cell(&g.L, p.x, p.z, &px, &pz) || !cool_cell(px, pz, false) || !level_body_ok(&g.L, p.x, p.z, 0.0f, PL_R, PL_STEP, BODY_WALK | BODY_PIT))
-          continue;
-        const bool main0 = on_main(p);
-        tries++;
-        const Tail t = tail_scene(lv, yaw, p, false);
-        if (!t.landed) continue;
-        hits++;
-        int lx, lz;
-        level_cell(&g.L, t.land.x, t.land.z, &lx, &lz);
-        const bool ok = cool_cell(lx, lz, false) && (on_main(t.land) || (!main0 && dist2d(t.land, p) < 4.0f));
-        if (!ok) {
-          if (bx < 0) {
-            bx = px;
-            bz = pz;
-          }
-          bad++;
-        }
+  // Then again with the lava up (the crust burns: the shore is a cell farther).
+  for (int pass = 0; pass < 2; ++pass) {
+    const bool up = pass == 1;
+    if (up) {
+      arena(1, "0");
+      lava_rise(g, 100000);
+      for (int f = 0; f < 400 && g.flood != FLOOD_HIGH; ++f) {
+        keep_alive();
+        step();
       }
     }
-  snprintf(buf, sizeof(buf), "lungo la riva: %d prove, %d colpi di coda, atterrati dove non si brucia e da dove si esce tutti tranne %d (il primo da %d,%d)", tries,
-           hits, bad, bx, bz);
-  EXPECT(tries > 20 && hits > tries / 2 && bad == 0, buf);
+    mainland(up);
+    Shore sh[256];
+    const int ns = shores(sh, 256, up ? 2 : 1);
+    int tries = 0, hits = 0, bad = 0, bx = -1, bz = -1;
+    for (int k = 0; k < ns; k += 2)
+      for (int face = 0; face < 2; ++face) {
+        const Vec3 lv = cell_center(&g.L, sh[k].lx, sh[k].lz), land = cell_center(&g.L, sh[k].cx, sh[k].cz);
+        const float to_land = yaw_of(land.x - lv.x, land.z - lv.z), yaw = face ? to_land : d_wrap_pi(to_land + D_PI);
+        for (int j = -1; j <= 1; ++j) {
+          const Vec3 p = lv + dir_yaw(yaw + D_PI + 0.5f * (float)j) * 2.6f;
+          int px, pz;
+          if (!level_cell(&g.L, p.x, p.z, &px, &pz) || !cool_cell(px, pz, up) || !level_body_ok(&g.L, p.x, p.z, 0.0f, PL_R, PL_STEP, BODY_WALK | BODY_PIT))
+            continue;
+          const bool main0 = on_main(p);
+          tries++;
+          const Tail t = tail_scene(lv, yaw, p, false);
+          if (!t.landed) continue;
+          hits++;
+          int lx, lz;
+          level_cell(&g.L, t.land.x, t.land.z, &lx, &lz);
+          const bool ok = cool_cell(lx, lz, up) && (on_main(t.land) || (!main0 && dist2d(t.land, p) < 4.0f));
+          if (!ok) {
+            if (bx < 0) {
+              bx = px;
+              bz = pz;
+            }
+            bad++;
+          }
+        }
+      }
+    snprintf(buf, sizeof(buf), "lungo la riva%s: %d prove, %d colpi di coda, atterrati dove non si brucia e da dove si esce tutti tranne %d (il primo da %d,%d)",
+             up ? " con la lava su (la crosta brucia)" : "", tries, hits, bad, bx, bz);
+    EXPECT(tries > (up ? 10 : 20) && hits > tries / 2 && bad == 0 && (!up || g.flood == FLOOD_HIGH), buf);
+  }
 }
 
 TEST_CASE("8) le bolle di lava sugli eroi lontani: ognuna col suo cerchio rosso; chi resta e' colpito e resta la pozza di lava, chi esce no; 3, 4, 5") {
