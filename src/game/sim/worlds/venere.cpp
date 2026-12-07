@@ -113,6 +113,24 @@ void ground_blow(Game& g, Vec3 c, float r, float dmg, float knock, float up) {
   }
 }
 
+// Does a drop thrown from monster m (as acid_spitter throws it) land at t, its arc passing over everything on the way
+// (a wall, a tree, a rock under the arc would stop it)? The arc flown frame by frame as the shot flies (combat.cpp).
+bool drop_clear(const Game& g, const Monster& m, Vec3 t) {
+  const float T = lob_time(g, ACID_T), gr = grav(g);
+  Vec3 p = m.pos + v3(0, monster_h(m) * 0.9f, 0);
+  const float ty = level_ground(&g.L, t.x, t.z, 9.0f, 0.0f);
+  Vec3 vel = v3((t.x - p.x) / T, (ty - p.y + 0.5f * gr * T * T) / T, (t.z - p.z) / T);
+  for (int f = 0; f < (int)(T * 60.0f) + 30; ++f) {
+    vel.y -= gr * DT;
+    p = p + vel * DT;
+    int cx, cz;
+    if (!level_cell(&g.L, p.x, p.z, &cx, &cz)) return false;
+    if (p.y > fmaxf(0.0f, level_solid_top(&g.L, cx, cz))) continue;
+    return dist2d(p, t) < 0.5f;                  // where it comes down
+  }
+  return false;
+}
+
 // Splashes of lava around p (a monster that dives into the lava or comes out of it).
 void splash(Game& g, Vec3 p, int n, float size) {
   for (int k = 0; k < n; ++k) {
@@ -212,9 +230,9 @@ void salamander(Game& g, Monster& m, int k) {
   switch (m.state) {
     case SALA_SWIM: {
       const Vec3 goal = goal_of(g, m);
-      if (m.state_t % SALA_SHORE_EVERY == 0) {       // the shore nearest to its target, now and then
+      if (m.state_t % SALA_SHORE_EVERY == 0) {       // the shore of its lake nearest to its target, now and then
         Vec3 sh;
-        if (lava_shore(g, goal, &sh)) { m.cdx = sh.x; m.cdz = sh.z; }
+        if (lava_shore(g, goal, &sh, &m.pos)) { m.cdx = sh.x; m.cdz = sh.z; }
       }
       ++m.state_t;
       const Vec3 to = v3(m.cdx, 0.0f, m.cdz);
@@ -263,7 +281,7 @@ void salamander(Game& g, Monster& m, int k) {
       // On the lava with its target far: under it, towards the shore near its target.
       if (m.target >= 0 && d > SALA_DIVE_D && lava_under(g, m.pos)) {
         Vec3 sh, w;
-        if (lava_shore(g, to, &sh) && dist2d(sh, to) < d - 2.0f && swim_way(g, m.pos, sh, &w) == WAY_GO) {
+        if (lava_shore(g, to, &sh, &m.pos) && dist2d(sh, to) < d - 2.0f && swim_way(g, m.pos, sh, &w) == WAY_GO) {
           m.under = 1;
           m.state = SALA_SWIM;
           m.state_t = 0;
@@ -318,18 +336,19 @@ void acid_spitter(Game& g, Monster& m, int k) {
       m.state = ACID_KEEP;
       const Vec3 t = goal_of(g, m);
       const float dx = m.pos.x - t.x, dz = m.pos.z - t.z, d = sqrtf(dx * dx + dz * dz);
+      const bool clear = m.target >= 0 && drop_clear(g, m, t);
       float dvx = 0.0f, dvz = 0.0f;
-      if (m.target >= 0 && d > 1e-3f && (d < ACID_NEAR || d > ACID_KEEP_MAX)) {
-        // Back off from a hero too near, or come nearer: towards the point at the middle of its distances.
+      if (m.target >= 0 && d > 1e-3f && d < ACID_NEAR) {
+        // Back off from a hero too near: towards the point at the middle of its distances, on its side.
         const float keep = 0.5f * (ACID_KEEP_MIN + ACID_KEEP_MAX);
         steer(g, m, v3(t.x + dx / d * keep, 0.0f, t.z + dz / d * keep), m.speed * slow, &dvx, &dvz);
-      } else if (m.target < 0) {
-        steer(g, m, t, m.speed * slow, &dvx, &dvz);
+      } else if (m.target < 0 || d > ACID_KEEP_MAX || !clear) {
+        steer(g, m, t, m.speed * slow, &dvx, &dvz);   // nearer (or where its target was seen last; or round what is in the way)
       }
       move(g, m, dvx, dvz, 0.15f, m.target < 0 || d >= ACID_NEAR);
       if (m.target >= 0 && d < ACID_NEAR) face_to(m, t, 3.0f);
       touch_damage(g, m, m.dmg * 0.5f, 3.0f, 60);
-      if (m.target < 0 || m.cd > 0 || d > ACID_RANGE) return;
+      if (m.target < 0 || m.cd > 0 || d > ACID_RANGE || !clear) return;
       m.state = ACID_AIM;
       m.windup = m.state_t = ACID_AIM_T;
       return;
@@ -526,15 +545,18 @@ void acid_flower(Game& g, Monster& m, int k) {
   m.state = ACID_KEEP;
   const Vec3 t = goal_of(g, m);
   const float dx = m.pos.x - t.x, dz = m.pos.z - t.z, d = sqrtf(dx * dx + dz * dz);
+  const bool clear = m.target >= 0 && drop_clear(g, m, t);
   float dvx = 0.0f, dvz = 0.0f;
-  if (d > 1e-3f && (m.target < 0 || d < ACID_NEAR || d > ACID_KEEP_MAX)) {
-    const float keep = m.target < 0 ? 0.0f : 0.5f * (ACID_KEEP_MIN + ACID_KEEP_MAX);
+  if (m.target >= 0 && d > 1e-3f && d < ACID_NEAR) {
+    const float keep = 0.5f * (ACID_KEEP_MIN + ACID_KEEP_MAX);
     elite_steer(g, m, v3(t.x + dx / d * keep, 0.0f, t.z + dz / d * keep), m.speed * slow, &dvx, &dvz);
+  } else if (d > 1e-3f && (m.target < 0 || d > ACID_KEEP_MAX || !clear)) {
+    elite_steer(g, m, t, m.speed * slow, &dvx, &dvz);
   }
   move(g, m, dvx, dvz, 0.15f, m.target < 0 || d >= ACID_NEAR);
   if (m.target >= 0 && d < ACID_NEAR) face_to(m, t, 3.0f);
   touch_damage(g, m, m.dmg * 0.5f, 4.0f, 60);
-  if (m.target < 0 || m.cd > 0 || d > ACID_RANGE + 2.0f) return;
+  if (m.target < 0 || m.cd > 0 || d > ACID_RANGE + 2.0f || !clear) return;
   m.el_act = EM_ACID_FAN;
   m.el_t = 0;
   m.state = ACID_AIM;

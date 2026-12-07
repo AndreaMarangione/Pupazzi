@@ -910,6 +910,7 @@ int lane_blow(Game& g, Vec3 from, float yaw, float len, float half_w, float dmg,
 namespace {
 
 int16_t g_swim[LV_MAX_H][LV_MAX_W];   // (scratch of swim_way: steps over the lava from the goal; no state of the game)
+uint8_t g_lake[LV_MAX_H][LV_MAX_W];   // (scratch of lava_shore: the cells of one lake)
 
 bool lava_cell(const Game& g, int cx, int cz) {
   return cx >= 0 && cz >= 0 && cx < g.L.W && cz < g.L.H && g.L.cell[cz][cx] == C_LAVA && g.L.zone[cz][cx] == g.zone;
@@ -942,14 +943,40 @@ bool lava_nearest(const Game& g, Vec3 p, float max, Vec3* out) {
   return found;
 }
 
-bool lava_shore(const Game& g, Vec3 p, Vec3* out) {
+bool lava_shore(const Game& g, Vec3 p, Vec3* out, const Vec3* lake) {
   const ZoneDef& zd = g.L.zones[g.zone];
   static const int D4[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+  if (lake) {                                   // the cells of the lake of `lake` (8 neighbours, as swim_way)
+    int lx, lz;
+    if (!level_cell(&g.L, lake->x, lake->z, &lx, &lz) || !lava_cell(g, lx, lz)) return false;
+    for (int cz = zd.z0; cz <= zd.z1; ++cz)
+      for (int cx = zd.x0; cx <= zd.x1; ++cx) g_lake[cz][cx] = 0;
+    static int16_t q[LV_MAX_W * LV_MAX_H][2];
+    static const int D8[8][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } };
+    int qn = 0, qh = 0;
+    g_lake[lz][lx] = 1;
+    q[qn][0] = (int16_t)lx;
+    q[qn][1] = (int16_t)lz;
+    qn++;
+    while (qh < qn) {
+      const int x = q[qh][0], z = q[qh][1];
+      qh++;
+      for (int k = 0; k < 8; ++k) {
+        const int nx = x + D8[k][0], nz = z + D8[k][1];
+        if (!lava_cell(g, nx, nz) || g_lake[nz][nx]) continue;
+        if (k >= 4 && (!lava_cell(g, nx, z) || !lava_cell(g, x, nz))) continue;
+        g_lake[nz][nx] = 1;
+        q[qn][0] = (int16_t)nx;
+        q[qn][1] = (int16_t)nz;
+        qn++;
+      }
+    }
+  }
   float bd = 1e30f;
   bool found = false;
   for (int cz = zd.z0; cz <= zd.z1; ++cz)
     for (int cx = zd.x0; cx <= zd.x1; ++cx) {
-      if (!lava_cell(g, cx, cz)) continue;
+      if (!lava_cell(g, cx, cz) || (lake && !g_lake[cz][cx])) continue;
       bool shore = false;
       for (int k = 0; k < 4 && !shore; ++k) shore = shore_ground(g, cx + D4[k][0], cz + D4[k][1]);
       if (!shore) continue;

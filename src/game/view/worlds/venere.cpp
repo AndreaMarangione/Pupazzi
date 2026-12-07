@@ -144,9 +144,9 @@ void build_gnat(void) {
 void build_turtle(void) {
   const uint32_t shell = 0x5E4E46, shell2 = 0x4A3C36, skin = 0x8A7A62, lava = 0xFF7A1A, crater = 0x2A1A14;
   begin();
-  ell(0, 0.42f, 0, 0.62f, 0.4f, 0.7f, shell, 12, 6);                      // the shell
-  ell(0, 0.24f, 0, 0.66f, 0.1f, 0.74f, shell2, 12, 2);                     // its rim
-  cyl(v3(0, 0.7f, -0.05f), v3(0, 1, 0), 0.3f, 0.12f, TURTLE_CRATER_Y - 0.7f, shell2, 8);   // the volcano
+  ell(0, 0.42f, 0, 0.62f, 0.4f, 0.7f, shell, 10, 5);                      // the shell
+  ell(0, 0.24f, 0, 0.66f, 0.1f, 0.74f, shell2, 10, 2);                     // its rim
+  cyl(v3(0, 0.7f, -0.05f), v3(0, 1, 0), 0.3f, 0.12f, TURTLE_CRATER_Y - 0.7f, shell2, 7);   // the volcano
   outline(0.04f);
   ell(0, TURTLE_CRATER_Y, -0.05f, 0.11f, 0.02f, 0.11f, crater, 8, 2);
   unlit(true);
@@ -155,7 +155,7 @@ void build_turtle(void) {
   unlit(false);
   for (int k = 0; k < 6; ++k) {                                          // plates on the shell
     const float a = D_TWO_PI * (float)k / 6.0f;
-    ell(0.42f * d_cos(a), 0.58f, 0.48f * d_sin(a), 0.16f, 0.06f, 0.16f, shell2, 6, 2);
+    ell(0.42f * d_cos(a), 0.58f, 0.48f * d_sin(a), 0.16f, 0.06f, 0.16f, shell2, 5, 2);
   }
   skip_outline();
   end(&VE.turtle_shell);
@@ -169,7 +169,7 @@ void build_turtle(void) {
   end(&VE.turtle_head);
   begin();
   for (int s = -1; s <= 1; s += 2)
-    for (int f = -1; f <= 1; f += 2) ell((float)s * 0.48f, 0.14f, (float)f * 0.44f, 0.14f, 0.16f, 0.15f, skin, 8, 4);
+    for (int f = -1; f <= 1; f += 2) ell((float)s * 0.48f, 0.14f, (float)f * 0.44f, 0.14f, 0.16f, 0.15f, skin, 6, 3);
   outline(0.03f);
   end(&VE.turtle_legs);
 }

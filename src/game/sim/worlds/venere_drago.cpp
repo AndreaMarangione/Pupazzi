@@ -397,7 +397,7 @@ void dragon_update(Game& g) {
     case DA_SWIM: {
       if (b.act_t % 30 == 1) {                    // the shore near its target
         Vec3 sh;
-        if (has_target(g) && lava_shore(g, g.pl[b.target].pos, &sh)) b.aim = sh;
+        if (has_target(g) && lava_shore(g, g.pl[b.target].pos, &sh, &b.pos)) b.aim = sh;
       }
       if (--b.repath <= 0 || dist2d(b.pos, b.way) < 0.25f) {
         b.repath = 6;
