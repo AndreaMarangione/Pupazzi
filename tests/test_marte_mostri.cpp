@@ -981,11 +981,61 @@ static MapRun map_run(int idx, int n, const char* chars, int limit) {
   game_init(g);
   memset(g_pads, 0, sizeof(g_pads));
   game_quick_start(g, idx, n, chars);
+  const bool trace = getenv("TRACCIA_DANNI") != 0;
   for (int f = 0; f < limit; ++f) {
     Pad pads[MAX_PLAYERS];
     memset(pads, 0, sizeof(pads));
     game_bot_pads(g, pads, n);
+    float hp0[MAX_PLAYERS];
+    for (int i = 0; i < MAX_PLAYERS; ++i) hp0[i] = g.pl[i].hp;
     game_update(g, pads);
+    for (int i = 0; trace && i < n; ++i) {
+      const Player& p = g.pl[i];
+      if (!(p.hp < hp0[i] - 0.01f)) continue;
+      printf("    f%6d z%d G%d %3.0f->%3.0f%s |", f, g.zone + 1, i + 1, (double)hp0[i], (double)p.hp, p.alive ? "" : " GIU'");
+      for (int k = 0; k < MAX_MONSTERS; ++k) {
+        const Monster& m = g.mo[k];
+        if (!m.alive || dist2d(m.pos, p.pos) > 8.0f) continue;
+        printf(" %s%s s%d a%d %.1f", MONS[m.type].word, m.elite ? "*" : "", m.state, m.el_act, (double)dist2d(m.pos, p.pos));
+      }
+      int mk[8] = {};
+      for (int q = 0; q < MAX_MARKERS; ++q)
+        if (g.mk[q].alive && dist2d(g.mk[q].pos, p.pos) < 12.0f) mk[g.mk[q].kind & 7]++;
+      printf(" | segni lob %d lane %d sweep %d web %d%s\n", mk[MK_LOB], mk[MK_LANE], mk[MK_SWEEP], mk[MK_WEB], storm_on(g) ? " VENTO" : "");
+    }
+    if (getenv("TRACCIA_DA") && f >= atoi(getenv("TRACCIA_DA")) && f <= atoi(getenv("TRACCIA_A"))) {
+      const Player& p = g.pl[0];
+      printf("    f%6d G1 %5.1f %5.1f v%3.0f vel %4.1f %4.1f k %4.1f %4.1f in %4.1f %4.1f web %d |", f, (double)p.pos.x, (double)p.pos.z, (double)p.hp,
+             (double)p.vx, (double)p.vz, (double)p.kx, (double)p.kz, (double)pads[0].lx, (double)pads[0].ly, web_at(g, p.pos));
+      for (int k = 0; k < MAX_MONSTERS; ++k) {
+        const Monster& m = g.mo[k];
+        if (!m.alive || dist2d(m.pos, p.pos) > 9.0f || !(m.elite || m.type == MO_ROVER)) continue;
+        printf(" %s%s s%d a%d %5.1f %5.1f", MONS[m.type].word, m.elite ? "*" : "", m.state, m.el_act, (double)m.pos.x, (double)m.pos.z);
+      }
+      for (int q = 0; q < MAX_MARKERS; ++q) {
+        const Marker& m = g.mk[q];
+        if (!m.alive || m.kind != MK_LANE) continue;
+        const Vec3 d = dir_yaw(m.yaw);
+        const float vx = p.pos.x - m.pos.x, vz = p.pos.z - m.pos.z;
+        printf(" | lane r%.2f len %.1f t%d/%d along %.1f lat %.2f", (double)m.r, (double)m.len, m.t, m.fire_at, (double)(vx * d.x + vz * d.z), (double)(vx * d.z - vz * d.x));
+      }
+      printf("\n");
+    }
+    if (getenv("TRACCIA_OGNI") && f % atoi(getenv("TRACCIA_OGNI")) == 0) {
+      printf("    f%6d zona %d fase %d compito %d mb %d mostri %d |", f, g.zone + 1, g.phase, task_of(g), g.mb_state, count_monsters(g));
+      for (int i = 0; i < n; ++i) printf(" G%d %5.1f %5.1f v%3.0f in %4.1f %4.1f", i + 1, (double)g.pl[i].pos.x, (double)g.pl[i].pos.z, (double)g.pl[i].hp,
+                                         (double)pads[i].lx, (double)pads[i].ly);
+      for (int q = 0; q < g.L.ngates; ++q) printf(" cancello %d %.2f", q, (double)g.L.gates[q].open);
+      printf(" carte %d", g.cards_open);
+      for (int i = 0; i < n; ++i) {
+        const Bot& b = g.session.bot[i];
+        printf(" bot%d meta %5.1f %5.1f cura %d/%d capsula %d", i + 1, (double)b.goal.x, (double)b.goal.z, b.heal_t, b.heal_off, b.cage_t);
+      }
+      for (int k = 0; k < MAX_MONSTERS; ++k)
+        if (g.mo[k].alive) printf(" | %s%s %5.1f %5.1f s%d u%d", MONS[g.mo[k].type].word, g.mo[k].elite ? "*" : "", (double)g.mo[k].pos.x, (double)g.mo[k].pos.z,
+                                  g.mo[k].state, g.mo[k].under);
+      printf("\n");
+    }
     r.frames = f + 1;
     if (g.screen == SC_PLAY && g.phase == PH_MAP_DONE) {
       r.won = true;
@@ -1001,12 +1051,15 @@ static MapRun map_run(int idx, int n, const char* chars, int limit) {
 
 // --durate: the maps of the Moon and of Mars with 1, 2 and 4 automatic players (to compare them).
 static void durations(void) {
-  static const char* const CH[3] = { "0", "01", "0123" };
+  static const char* CH[3] = { "0", "01", "0123" };
   static const int N[3] = { 1, 2, 4 };
+  if (getenv("EROI1")) CH[0] = getenv("EROI1");
+  if (getenv("EROI2")) CH[1] = getenv("EROI2");
   game_set_cards_enabled(g, true);
   game_init(g);                 // (it reads the maps)
   for (int i = 0; i < maps_count(); ++i) {
     if ((maps_world(i) != WORLD_LUNA && maps_world(i) != WORLD_MARTE) || maps_is_boss(i)) continue;
+    if (getenv("SOLO_MARTE") && maps_world(i) != WORLD_MARTE) continue;
     for (int p = 0; p < 3; ++p) {
       const MapRun r = map_run(i, N[p], CH[p], 40000);
       printf("  mappa %2d (%s), %d giocatori: %s in %5d fotogrammi (%.1f minuti), cadute %d, zone rifatte %d, mappe da capo %d\n", i + 1, g.L.name, N[p],

@@ -12,8 +12,9 @@
 //    speed); never more than WEB_CAP fresh ones on the map: with more spiders the oldest fade away.
 //  - sand spitter (the shooter): under the sand nothing reaches it (Monster::under, the mound that moves);
 //    it comes out 6-7 m from a hero, with its lane free, marks the lane in front of it for 0.6 s and shoots
-//    a jet of sand 7 m long that hurts and pushes back about 3 m: step out of the lane (or jump it). Then
-//    it stays out 2 s, when it can be hit, and dives again.
+//    a jet of sand 7 m long that hurts and pushes back about 3 m (never into a ravine: there it pushes
+//    less): step out of the lane (or jump it). Then it stays out 2 s, when it can be hit, and dives again.
+//    The jets at one hero come one at a time, as the spiders' leaps.
 //  - dust devil (the swarm): a little whirl that flies over the ravines and the low walls, round its target,
 //    and when its pause is over darts in to touch it: 5, and pushed aside the way it spins. In a storm's wind
 //    it goes faster.
@@ -175,10 +176,22 @@ void zig(Game& g, Monster& m, float* dvx, float* dvz) {
   }
 }
 
+// Is another spider (or the giant one) rearing up or leaping at hero j already? Then a spider waits: the
+// leaps at one hero come one at a time, each one with its lane to get out of.
+bool leap_at(const Game& g, const Monster& m, int j) {
+  for (int k = 0; k < MAX_MONSTERS; ++k) {
+    const Monster& o = g.mo[k];
+    if (&o == &m || !o.alive || o.type != MO_RAGNO || o.target != j) continue;
+    if (o.state == SPIDER_REAR || o.state == SPIDER_LEAP || (o.elite && o.el_act == EM_GREAT_LEAP)) return true;
+  }
+  return false;
+}
+
 // The leap at its target, if it is near enough (sk.reach_min to sk.reach, d: its distance) with nothing in
-// the way: reared up with the lane marked.
+// the way: reared up with the lane marked. A spider does not leap at a hero another one is leaping at.
 bool try_leap(Game& g, Monster& m, const SpiderKind& sk, float d) {
   if (m.target < 0 || m.cd > 0 || d > sk.reach || d < sk.reach_min) return false;
+  if (!m.elite && leap_at(g, m, m.target)) return false;
   const Vec3 t = g.pl[m.target].pos;
   const float yaw = yaw_of(t.x - m.pos.x, t.z - m.pos.z), r = monster_r(m);
   bool wall;
@@ -286,15 +299,64 @@ bool great_leap_step(Game& g, Monster& m) {
 // range). The jet: SAND_LEN long as far as the first wall or rock (it passes over low walls and ravines),
 // 2 SAND_HALF wide, marked SAND_AIM_T frames; it pushes whoever it hits back along the lane (about 3 m).
 // Out SAND_OUT_T frames, SAND_DIVE_T to dive; SAND_CD before it comes out again.
-const float SAND_FAR = 6.5f, SAND_OUT_MIN = 5.8f, SAND_OUT_MAX = 7.2f, SAND_UNDER_K = 1.25f;
-const float SAND_LEN = 7.0f, SAND_HALF = 0.6f, SAND_KNOCK = 62.0f;
-const int SAND_AIM_T = 36, SAND_OUT_T = 120, SAND_DIVE_T = 24, SAND_UNDER_MIN = 40, SAND_UNDER_MAX = 480, SAND_CD = 60;
+// Its push never carries anybody into a ravine: it stops SAND_EDGE short of its edge.
+const float SAND_FAR = 6.5f, SAND_OUT_MIN = 6.0f, SAND_OUT_MAX = 7.2f, SAND_UNDER_K = 1.25f;
+const float SAND_LEN = 7.0f, SAND_HALF = 0.6f, SAND_KNOCK = 62.0f, SAND_EDGE = 0.5f;
+const int SAND_AIM_T = 36, SAND_OUT_T = 120, SAND_DIVE_T = 24, SAND_UNDER_MIN = 40, SAND_UNDER_MAX = 480, SAND_CD = 120;
 
 // The jet's lane from p to t: how long it is free (flying: over low walls and ravines), up to SAND_LEN.
 float jet_free(Game& g, Vec3 p, Vec3 t, float* yaw) {
   *yaw = yaw_of(t.x - p.x, t.z - p.z);
   bool wall;
   return lane_free(g, p, *yaw, 0.3f, SAND_LEN, true, &wall);
+}
+
+// Is another sand spitter aiming at hero j, or did it shoot at j less than JET_GAP frames ago? Then this one
+// waits under the sand: the jets at one hero come one at a time, with a breath between them.
+const int JET_GAP = 90;
+bool jet_at(const Game& g, const Monster& m, int j) {
+  for (int k = 0; k < MAX_MONSTERS; ++k) {
+    const Monster& o = g.mo[k];
+    if (&o == &m || !o.alive || o.type != MO_SPUTASABBIA || o.target != j) continue;
+    if (o.state == SAND_AIM || (o.state == SAND_JET && o.state_t > SAND_OUT_T - JET_GAP)) return true;
+  }
+  return false;
+}
+
+// How far a push of `knock` m/s carries a hero who stands still (player.cpp: the push fades by 0.82 a frame,
+// and nobody moves more than 0.22 m in a frame).
+float push_reach(float knock) {
+  float k = knock, s = 0.0f;
+  for (int f = 0; f < 120 && k >= 0.01f; ++f) {
+    s += fminf(0.22f, k * DT);
+    k *= 0.82f;
+  }
+  return s;
+}
+
+// The push of the jet from `from` along yaw for whoever is in its lane now (as lane_blow finds them): about
+// 3 m back (SAND_KNOCK), less if that would carry one of them into a ravine behind them (as the Moon's moles
+// never throw anybody into a crevasse).
+float jet_knock(Game& g, Vec3 from, float yaw, float len) {
+  const Vec3 d = dir_yaw(yaw);
+  const float far = push_reach(SAND_KNOCK);
+  float safe = far;
+  for (int j = 0; j < MAX_PLAYERS; ++j) {
+    const Player& p = g.pl[j];
+    if (!in_play(g, j) || p.pos.y > from.y + 0.4f) continue;
+    const float vx = p.pos.x - from.x, vz = p.pos.z - from.z, along = vx * d.x + vz * d.z, across = vx * d.z - vz * d.x;
+    if (along < -PL_R || along > len + PL_R || fabsf(across) > SAND_HALF + PL_R) continue;
+    for (float s = 0.1f; s <= far + SAND_EDGE; s += 0.1f)
+      if (level_pit_at(&g.L, p.pos.x + d.x * s, p.pos.z + d.z * s)) {
+        safe = fminf(safe, s - SAND_EDGE);
+        break;
+      }
+  }
+  if (safe >= far) return SAND_KNOCK;
+  if (safe <= 0.05f) return 0.0f;
+  float k = SAND_KNOCK;
+  while (k > 1.0f && push_reach(k) > safe) k *= 0.9f;
+  return k;
 }
 
 // Out of the sand: turned to its target, the lane of the jet marked.
@@ -397,11 +459,13 @@ const int ROVER_WIND = 48, ROVER_STUN_T = 120, ROVER_CD = 120;
 // (marte.h).
 const float DRILL_D = 2.4f, DRILL_R = 2.3f, DRILL_HALF = 0.75f, DRILL_K = 0.8f, DRILL_KNOCK = 7.0f;
 const int DRILL_CD = 80;
-// The armoured rover: the second charge marked TWO_WIND2 frames; at the end of the two, against a wall
-// stunned ARMOR_STUN_T frames, otherwise ARMOR_CD before the next. Its drill all round (EM_DRILL_RING, the
+// The armoured rover: its charges hit ARMOR_CHARGE_K of its damage (two in a row); the second one marked
+// TWO_WIND2 frames; at the end of the two, against a wall stunned ARMOR_STUN_T frames, otherwise ARMOR_CD
+// before the next. Its drill all round (EM_DRILL_RING, the
 // circle DRILL_RING_R in marte.h): marked RING_WIND frames, then it bites (RING_K of its damage, pushing out
 // of the circle) and turns RING_SPIN frames more (marte.h); RING_CD before the next.
-const int TWO_WIND1 = 48, TWO_WIND2 = 36, ARMOR_STUN_T = 90, ARMOR_CD = 110;
+const float ARMOR_CHARGE_K = 0.75f;
+const int TWO_WIND1 = 48, TWO_WIND2 = 40, ARMOR_STUN_T = 90, ARMOR_CD = 150;
 const float RING_K = 0.8f, RING_KNOCK = 8.0f;
 const int RING_CD = 150;
 
@@ -438,13 +502,13 @@ bool aim_step(Game& g, Monster& m) {
   return false;
 }
 
-// Along its lane: true when the charge is over (*crashed: against a wall).
-bool charge_step(Game& g, Monster& m, float top, bool* crashed) {
+// Along its lane, hitting whoever it finds with dmg: true when the charge is over (*crashed: against a wall).
+bool charge_step(Game& g, Monster& m, float dmg, float top, bool* crashed) {
   brace(m);
   if ((g.tick & 3u) == 0u)
     puff(g, m.pos + v3(0, 0.1f, 0), PK_PUFF, PC_MARS_DUST, v3(-d_sin(m.yaw), 0.5f, -d_cos(m.yaw)), m.elite ? 1.4f : 0.8f, 16);
   *crashed = false;
-  if (!lane_run(g, m, ROVER_V * slow_of(m), m.dmg, top)) return false;
+  if (!lane_run(g, m, ROVER_V * slow_of(m), dmg, top)) return false;
   if (against_wall(g, m)) {
     *crashed = true;
     ev_sound(g, SND_ROVER_CRASH, m.pos);
@@ -528,7 +592,7 @@ void sand_spitter(Game& g, Monster& m, int k) {
       if (((g.tick + (unsigned)k) % 5u) == 0u) puff(g, m.pos + v3(0, 0.1f, 0), PK_PUFF, PC_MARS_DUST, v3(0, 0.7f, 0), 0.7f, 18);
       if (((g.tick + (unsigned)k) % 45u) == 0u) ev_sound(g, SND_SAND_DIG, m.pos);
       ++m.state_t;
-      if (m.target < 0 || m.cd > 0 || m.state_t < SAND_UNDER_MIN) return;
+      if (m.target < 0 || m.cd > 0 || m.state_t < SAND_UNDER_MIN || jet_at(g, m, m.target)) return;
       if (clear) {
         sand_out(g, m, yaw, free);
       } else if (m.state_t >= SAND_UNDER_MAX && d <= SAND_LEN + 1.0f) {   // too long under: out where it is
@@ -541,7 +605,7 @@ void sand_spitter(Game& g, Monster& m, int k) {
       brace(m);
       move(g, m, 0.0f, 0.0f, 0.3f, false);
       if (--m.state_t > 0) return;
-      lane_blow(g, m.pos, m.el_yaw, m.el_len, SAND_HALF, m.dmg, SAND_KNOCK);
+      lane_blow(g, m.pos, m.el_yaw, m.el_len, SAND_HALF, m.dmg, jet_knock(g, m.pos, m.el_yaw, m.el_len));
       for (int s = 1; s <= 6; ++s) {
         const Vec3 d = dir_yaw(m.el_yaw);
         puff(g, m.pos + d * (m.el_len * (float)s / 6.0f) + v3(0, 0.4f, 0), PK_PUFF, PC_MARS_DUST, d * 3.0f + v3(0, 0.6f, 0), 1.1f, 24);
@@ -592,7 +656,7 @@ void rover(Game& g, Monster& m, int k) {
       aim_step(g, m);
       return;
     case ROVER_CHARGE:
-      if (!charge_step(g, m, 1.0f, &crashed)) return;
+      if (!charge_step(g, m, m.dmg, 1.0f, &crashed)) return;
       if (crashed) {                                      // against a wall: stunned
         m.state = ROVER_STUN;
         m.windup = m.state_t = ROVER_STUN_T;
@@ -743,7 +807,7 @@ void armored_rover(Game& g, Monster& m, int k) {
       aim_step(g, m);
       return;
     }
-    if (!charge_step(g, m, 1.2f, &crashed)) return;
+    if (!charge_step(g, m, m.dmg * ARMOR_CHARGE_K, 1.2f, &crashed)) return;
     // The second charge, towards where its target is now, if there is room for it.
     if (++m.el_t < 2 && m.target >= 0 && in_play(g, m.target) && charge_begin(g, m, g.pl[m.target].pos, TWO_WIND2)) return;
     m.el_act = EM_NONE;
