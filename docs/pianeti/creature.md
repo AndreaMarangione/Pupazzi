@@ -70,6 +70,14 @@ disegnano (`monster_drawn`), la foschia copre il mondo ma non i segni a terra (d
 `FrameDesc::haze_from`). Un mostro che vola nel vento va più veloce: la sua posa può guardare
 `storm_on(g)` (il diavoletto gira più svelto).
 
+Su Venere (0.9) la vista comune offre la scia di chi nuota sotto la lava (`push_lava_wake`: la chiama la
+posa quando `Monster::under` o `Boss::under` e sotto c'è lava, al posto del corpo; la salamandra mostra
+solo la cresta) e l'ombra di un boss in volo (`push_air_shadow`, con `Boss::fly_h`); le fiammelle
+sull'eroe che brucia e i numeri arancioni sono comuni. I segni dei soffi stretti (`MK_SWEEP`) hanno le
+loro forme per le aperture di `SWEEP_SPANS` (`models.cpp`: le costanti dei soffi di `venere.h`, che
+quindi si possono cambiare); un soffio con un'apertura nuova va aggiunto lì (file comune: si chiede),
+altrimenti si disegna con il settore del gladiatore.
+
 ## Limiti (docs/LAVORARE.md)
 
 Un mostro 400–1.000 triangoli (tutti i pezzi insieme, contorno compreso), un personaggio

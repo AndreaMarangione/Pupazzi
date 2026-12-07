@@ -84,6 +84,15 @@ Il Makefile compila da solo ogni `src/game/sim/worlds/*.cpp`. Esempio completo: 
   `MonDef::hurt` (il danno che un mostro prende davvero, 0: tutto); un boss con due corpi
   (`Boss::form`, `body_r`, `body_h`: `boss_r` e `boss_h` li usano quando non sono zero; `Boss::sky`).
   Dettagli in `docs/pianeti/marte.md`.
+- (0.9, Venere) il terreno che brucia (`lava.cpp`: caselle `L`, `A`, `l`; `MonDef::hot` per i mostri che
+  ci camminano come sul terreno, gli altri lo evitano come i crepacci con `monster_walk_body`); la lava
+  che sale (la riga `piena:` delle mappe e `MapStyleDef::flood_every`, `flood_len`; `lava_rise` per il
+  boss); le pozze (`pool_new`, `MK_POOL`; `SK_ACID` e `SK_MAGMA` le lasciano dove cadono);
+  `MonDef::defeated` (quello che un mostro lascia quando cade: la nuvoletta di zolfo dei moscerini);
+  nuotare nella lava (`Monster::under`, `Boss::under` sulle caselle `L`: `mon::swim`, `swim_way`,
+  `swim_step`, `lava_under`, `lava_nearest`, `lava_shore`); il boss che vola (`boss_fly`, `Boss::fly_h`:
+  da `BOSS_ALOFT` in su niente lo colpisce); `Marker::dmg` di un `MK_SWEEP` (la fiamma che brucia
+  finché il segno sbiadisce). Dettagli in `docs/pianeti/venere.md`.
 - Crepe (`MK_ROOT`, con `marker_new`): `open_at` quando si apre, `fire_at` quando spuntano le pietre,
   `dmg` il danno che porta. Le fa scattare `cracks_update` (`combat.cpp`, a ogni passo, prima del boss)
   su ogni pianeta: chi ci sta sopra (piedi sotto 1 m) prende `dmg` una volta per mossa (le crepe fatte
@@ -108,7 +117,8 @@ come si muove (dritto, a parabola, freccia, razzo; oppure una funzione nuova).
   il nome del pianeta, solo quando è diverso da zero (così la Terra resta con la stessa impronta).
 - **Giocatori automatici**: non sanno di che tipo è un mostro, leggono le righe (`threat`,
   `bot_keep`) e i segni a terra: `MK_LOB` (dove cade un colpo), `MK_SWEEP` (fendente), `MK_LANE`
-  (corsia di una carica), `MK_ROOT` (crepa), `MK_WAVE` (onda d'urto: la saltano). Una mossa che fa
+  (corsia di una carica), `MK_ROOT` (crepa), `MK_WAVE` (onda d'urto: la saltano), (0.9) `MK_POOL` (pozza:
+  ci girano attorno) e un `MK_SWEEP` con `dmg` (una fiamma: ne stanno fuori finché brucia). Una mossa che fa
   male va segnata a terra con uno di questi, prima di colpire, o i giocatori automatici non la
   schivano; e il segno deve esserci ancora nel fotogramma del colpo (un cerchio che dura quanto la
   mossa sparisce un fotogramma prima: la vita del segno è la durata più uno o due).
@@ -121,7 +131,8 @@ come si muove (dritto, a parabola, freccia, razzo; oppure una funzione nuova).
 
 - `tests/test_rules.cpp`, caso 14e: controlla da solo ogni riga (parole che riportano alla riga,
   valori, funzioni, messaggi, stili e boss, gravità); 14f le meccaniche della Luna, 14h quelle di
-  Marte (tempeste, ragnatele, risucchio, colpo lungo una corsia, boss a due corpi).
+  Marte (tempeste, ragnatele, risucchio, colpo lungo una corsia, boss a due corpi), 14i quelle di
+  Venere (terreno che brucia, lava che sale, pozze, nuoto nella lava, boss che vola).
 - `tests/test_tasks.cpp`, caso 14: i messaggi delle righe (bersagli, mini-boss) stanno al loro
   posto in tutte le lingue.
 - Una prova per ogni mossa di mostri e mini-boss (come `test_tasks` per i mini-boss della Terra) e

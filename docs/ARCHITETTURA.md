@@ -177,22 +177,26 @@ stessi file.
 - Regole: `sim/registry.h` con le tabelle in `sim/worlds/registry.cpp` (`WORLDS` pianeti e gravità,
   `MAP_STYLES` stili delle mappe, `MONS` mostri e loro mini-boss, `BOSSES` boss); i mostri, i mini-boss
   e il Gladiatore della Terra in `sim/worlds/terra.cpp`, quelli della Luna in `sim/worlds/luna.cpp` e
-  `luna_verme.cpp` (0.7), quelli di Marte in `sim/worlds/marte.cpp` e `marte_lune.cpp` (0.8), con gli
-  aiuti comuni di `sim/monsters_int.h` (namespace `mon`). `grav(g)` è la gravità del pianeta della
-  mappa.
+  `luna_verme.cpp` (0.7), quelli di Marte in `sim/worlds/marte.cpp` e `marte_lune.cpp` (0.8), quelli di
+  Venere in `sim/worlds/venere.cpp` e `venere_drago.cpp` (0.9), con gli aiuti comuni di
+  `sim/monsters_int.h` (namespace `mon`). `grav(g)` è la gravità del pianeta della mappa.
 - Vista: `view/draw_int.h` e le tabelle di `view/worlds/looks.cpp` (`MONSTER_LOOKS`, `BOSS_LOOKS`,
   `SHOT_LOOKS`: costruzione delle mesh, pose, barre); `view/level_look.h` e la tabella degli stili di
   `view/worlds/styles.cpp` (colori, parametri e funzioni di uno stile: alberi, rocce, muri, cancelli,
   paesaggio...). La Terra: `view/worlds/terra.cpp` e `terra_styles.cpp`; la Luna (0.7):
   `view/worlds/luna.cpp`, `luna_verme.cpp`, `luna_styles.cpp` e il sasso `luna_sasso.cpp`; Marte (0.8):
-  `view/worlds/marte.cpp`, `marte_lune.cpp` (con la meteorite e la scheggia), `marte_styles.cpp`.
+  `view/worlds/marte.cpp`, `marte_lune.cpp` (con la meteorite e la scheggia), `marte_styles.cpp`; Venere
+  (0.9): `view/worlds/venere.cpp` (con la goccia d'acido e la bolla di lava), `venere_drago.cpp`,
+  `venere_styles.cpp`.
 - Sonoro: il motore in `engine/audio.cpp`, gli effetti e le musiche in `engine/sounds/` (`comune.cpp`
   e un file per pianeta, ognuno con la sua tabella di taratura `CAL`).
-- Testi: `lang/testi.txt` e un file per pianeta (`lang/terra.txt`, `lang/luna.txt`, `lang/marte.txt`); `make_lang.py` e
-  `make_font.py` leggono tutti i `lang/*.txt`. L'atlante dei caratteri cresce a passi di 64 righe (al
-  massimo 4096; con la Luna 2048×2176, con Marte 2048×2304).
+- Testi: `lang/testi.txt` e un file per pianeta (`lang/terra.txt`, `lang/luna.txt`, `lang/marte.txt`,
+  `lang/venere.txt`); `make_lang.py` e `make_font.py` leggono tutti i `lang/*.txt`. L'atlante dei
+  caratteri cresce a passi di 64 righe (al massimo 4096; con la Luna 2048×2176, con Marte 2048×2304, con
+  il contratto di Venere 2048×2432, 2414 righe usate).
 - Come si aggiunge un pianeta: `docs/pianeti/`; il contratto della Luna, con i file di ognuno dei
-  quattro lavori in parallelo, in `docs/pianeti/luna.md`; quello di Marte in `docs/pianeti/marte.md`.
+  quattro lavori in parallelo, in `docs/pianeti/luna.md`; quello di Marte in `docs/pianeti/marte.md`;
+  quello di Venere in `docs/pianeti/venere.md`.
 
 Meccaniche comuni nate con la Luna, a disposizione di ogni pianeta (nei file comuni):
 - gravità della mappa (`grav(g)`) e tiri ad arco che salgono alla stessa altezza in un tempo che
@@ -220,6 +224,25 @@ Meccaniche comuni nate con Marte (0.8):
 - il danno che un mostro prende davvero (`MonDef::hurt`);
 - un boss con due corpi (`Boss::form`, `body_r`, `body_h`, `sky`; `boss_r` e `boss_h` del corpo giù) e
   le meteoriti (`SK_METEOR`, a parabola con il cerchio rosso).
+
+Meccaniche comuni nate con Venere (0.9):
+- il terreno che brucia (`sim/lava.cpp`; caselle `L` lava, `A` acido, `l` crosta): chi ci ha i piedi
+  sopra brucia (`hot_step`, `burn_player`: la via comune dei colpi, senza spinta né lampeggio), l'acido
+  rallenta a metà; Zolfo (`pl_fireproof`) e i mostri di Venere (`MonDef::hot`) non bruciano, quelli degli
+  altri pianeti lo evitano come i crepacci (`BODY_HOT`, `monster_walk_body`); nella vista la lava che
+  brilla, l'acido che fuma, le crepe della crosta (`TK_HOT` del terreno, `push_hot`), le fiammelle
+  sull'eroe che brucia;
+- la lava che sale (stato in `Game::flood*` e nell'impronta solo quando c'è): calendario (riga `piena:`
+  della mappa o dello stile), annuncio, la crosta che diventa lava, `lava_rise` per il boss;
+- pozze di lava, d'acido e di zolfo (`pool_new`, segno `MK_POOL`), le gocce e le bolle che le lasciano
+  (`SK_ACID`, `SK_MAGMA`);
+- nuotare nella lava (`Monster::under`, `Boss::under` solo sulle caselle `L`: `mon::swim`,
+  `lava_nearest`, `lava_shore`) e il boss che vola (`boss_fly`, `Boss::fly_h`, l'ombra a terra);
+- i settori dei soffi che bruciano finché il segno sbiadisce (`Marker::dmg` di un `MK_SWEEP`);
+- l'aria di uno stile (`StyleAir`: cielo, velo caldo con `FrameDesc::haze_*`, colori del terreno che
+  brucia);
+- giocatori automatici che girano attorno al terreno che brucia (campi dei percorsi `FLOW_HOT_*`,
+  `cool_goal`, `step_ok`) e lo attraversano solo se non c'è altra strada.
 
 ## Stile del codice
 

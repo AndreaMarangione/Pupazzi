@@ -714,6 +714,7 @@ Le cartelle, i livelli e gli schemi usati (Model-View, Observer, State, Strategy
 | `src/game/sim/worlds/terra.cpp` | mostri, mini-boss e Gladiatore della Terra (un file per pianeta) |
 | `src/game/sim/worlds/luna.cpp`, `luna_verme.cpp` | (0.7) mostri e mini-boss della Luna, il verme dei crateri (contratto: `docs/pianeti/luna.md`) |
 | `src/game/sim/worlds/marte.cpp`, `marte_lune.cpp`, `sim/storm.cpp` | (0.8) mostri e mini-boss di Marte, Fobos e Deimos; le tempeste di sabbia (contratto: `docs/pianeti/marte.md`) |
+| `src/game/sim/worlds/venere.cpp`, `venere_drago.cpp`, `sim/lava.cpp` | (0.9) mostri e mini-boss di Venere, il drago di lava; lava, acido e crosta che bruciano, la lava che sale, le pozze (contratto: `docs/pianeti/venere.md`) |
 | `src/game/sim/cards.cpp` | carte: proposte ed effetti (scudo, vita extra, bruciature, vapore) |
 | `src/game/sim/flow.cpp` | percorsi dei mostri attorno agli ostacoli |
 | `src/game/sim/level.cpp`, `maps.cpp` | mappe: lettura del testo, zone, collisioni, elenco delle mappe |
@@ -723,7 +724,7 @@ Le cartelle, i livelli e gli schemi usati (Model-View, Observer, State, Strategy
 | `src/game/view/game_draw.cpp` | animazioni, oggetti da disegnare, HUD con le tessere dei giocatori |
 | `src/game/view/models.cpp` | modelli in stile cartone con il contorno scuro: eroi, colpi, oggetti, segni a terra |
 | `src/game/view/level_mesh.cpp` | geometria comune delle mappe: terreno morbido, bordi, acqua, cancelli, paesaggio attorno |
-| `src/game/view/worlds/` | l'aspetto di ogni pianeta: tabelle (`looks.cpp` creature e colpi, `styles.cpp` stili delle mappe); `terra.cpp` mostri e Gladiatore della Terra, `terra_styles.cpp` i suoi quattro stili; `luna.cpp`, `luna_verme.cpp`, `luna_styles.cpp`, `luna_sasso.cpp` la Luna (0.7); `marte.cpp`, `marte_lune.cpp`, `marte_styles.cpp` Marte (0.8) |
+| `src/game/view/worlds/` | l'aspetto di ogni pianeta: tabelle (`looks.cpp` creature e colpi, `styles.cpp` stili delle mappe); `terra.cpp` mostri e Gladiatore della Terra, `terra_styles.cpp` i suoi quattro stili; `luna.cpp`, `luna_verme.cpp`, `luna_styles.cpp`, `luna_sasso.cpp` la Luna (0.7); `marte.cpp`, `marte_lune.cpp`, `marte_styles.cpp` Marte (0.8); `venere.cpp`, `venere_drago.cpp`, `venere_styles.cpp` Venere (0.9) |
 | `src/engine/glr.cpp`, `swr.cpp` | renderer OpenGL ES 2 con antialias (console) e software (riserva e prove) |
 | `src/engine/hud.cpp`, `font_hud.h` | testi (latino, cinese, giapponese, hindi), disegni (cuori, facce degli eroi, stelle) e forme (pannelli con gli angoli tagliati, aloni, sfumature) sopra l'immagine, uguali nei due renderer; caratteri generati da `tools/make_font.py` in `font_hud_data.h` |
 | `src/engine/ui.cpp` | stile dell'interfaccia (Orbita, colori Tramonto): pannelli, voce scelta, titoli, tasti, piede dei menu, margine per i televisori |
@@ -752,7 +753,7 @@ Le cartelle, i livelli e gli schemi usati (Model-View, Observer, State, Strategy
 
 Variabili d'ambiente del core, per le prove: `PUPAZZI_RENDERER` (`gpu`, `software`), `PUPAZZI_RES`
 (`320`, `640`, `960`, `1280`: fissa la risoluzione al posto di quella della GRAFICA), `PUPAZZI_BOT=n` (i primi n giocatori li guida il computer),
-`PUPAZZI_MAPPA=n` (si parte subito dalla mappa n, 1-12: da 5 a 8 la Luna, da 9 a 12 Marte), `PUPAZZI_GIOCATORI`, `PUPAZZI_PERSONAGGI`
+`PUPAZZI_MAPPA=n` (si parte subito dalla mappa n, 1-16: da 5 a 8 la Luna, da 9 a 12 Marte, da 13 a 16 Venere), `PUPAZZI_GIOCATORI`, `PUPAZZI_PERSONAGGI`
 (per esempio `0123`), `PUPAZZI_FRAMES=n`, `PUPAZZI_PERF=1`, `PUPAZZI_HUD` (`0`, `fisso`),
 `PUPAZZI_TRACE` (stato della partita a ogni fotogramma), `PUPAZZI_MAPS` (cartella delle mappe
 personalizzate), `PUPAZZI_OUT` (cartella del registro), `PUPAZZI_MIRA` (`0` extra morbida,

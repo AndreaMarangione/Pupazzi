@@ -396,3 +396,10 @@ battendo Fobos e Deimos. Mostri, numeri e mappe sono proposte: Andrea le corregg
   Riferimento della 0.8.0 in `build/verifica/rif_080` (la Terra e la Luna identiche alla 0.7.0 tranne
   il numero della versione nei menu): è la base per Venere. Visto e lasciato: sulla Valles Marineris
   un giocatore automatico da solo a volte resta fermo per sempre (vedi "Da sistemare più avanti").
+- 7/12/2026: contratto di Venere fatto (identificativi, righe, lava, acido e crosta che bruciano con chi
+  non brucia, la lava che sale, pozze, nuoto nella lava, il boss che vola, l'aria gialla di Venere,
+  giocatori automatici che girano attorno al terreno che brucia, segnaposto giocabili da capo a fine e
+  battuti dai giocatori automatici in 1, 2 e 4; la Terra, la Luna e Marte identiche alla 0.8.0 in tutti
+  gli scenari). Partono le quattro fette V1–V4 (`docs/pianeti/venere.md`). Le mappe segnaposto stanno
+  sotto i 18 mila triangoli: `test_maps` per Venere chiede da 10 mila finché V3 non le rifà. Nel menu il
+  pianeta finto delle prove ora è Mercurio.

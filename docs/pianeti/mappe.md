@@ -113,6 +113,20 @@ ripari per ogni direzione del vento (`tests/test_maps.cpp`, caso 6, ne vuole alm
 attorno ai burroni il vento spinge dentro chi resta fermo sul bordo. Lo stile non disegna niente della
 tempesta: foschia, sabbia che corre e frecce sono della vista comune (`game_draw.cpp`).
 
+## Lava, acido e crosta; la lava che sale (0.9)
+
+Le caselle `L` (lava), `A` (acido) e `l` (crosta) si disegnano dalla vista comune: il terreno ha le
+chiavi `TK_HOT` (`level_mesh.cpp`: lava e acido un po' più bassi, `HOT_SURFACE_Y`, con le rive
+arrotondate; la crosta con le crepe scure girate da `crust_turn`), e `push_hot` (`game_draw.cpp`) ci
+mette sopra la lava che brilla e si muove, i fumi dell'acido e le crepe accese quando la lava sale. Uno
+stile di Venere sceglie solo i colori e l'aria (`StyleAir` in `level_mesh.h`: cielo, velo caldo, lava,
+bagliore, acido, crosta, crepe; 0 per quelli comuni). La lava sale sulle mappe di uno stile con la piena
+(`MapStyleDef::flood_every`, `flood_len`: cupole 35 8, vallis 30 8, maxwell 50 8) o con la riga
+`piena: OGNI DURATA`; `piena: no` la toglie. Ogni zona va lasciata con una strada a piedi che non passa
+su lava, acido e crosta, fino a ogni casella di terreno, ai punti m, agli oggetti, ai bersagli, lungo il
+tracciato e al cancello d'uscita (le isole nella lava a un salto dalla riva): `tests/test_maps.cpp`, caso
+7. Una `B` con la lava sui quattro lati è lava anche lei: il drago parte da sotto.
+
 ## Limiti (da `docs/LAVORARE.md`)
 
 - geometria fissa di una mappa (`LevelMeshes::chunk`) attorno a **20–27 mila triangoli**: oggi la
