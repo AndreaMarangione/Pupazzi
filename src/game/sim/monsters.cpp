@@ -382,6 +382,7 @@ void monsters_update(Game& g) {
   for (int k = 0; k < MAX_MONSTERS; ++k) {
     Monster& m = g.mo[k];
     if (!m.alive) continue;
+    m.braced = 0;                       // (0.8) its step says again whether it holds against the wind (mon::brace); running away, never
     if (m.flee > 0) {                   // (0.6) running away: no more attacks, and soon gone in a puff
       flee_step(g, m);
       continue;
@@ -401,7 +402,6 @@ void monsters_update(Game& g) {
     m.sq += m.sq_v * DT;
     m.sq = clampf(m.sq, -0.4f, 0.4f);
     if (m.target >= 0) m.last_seen = g.pl[m.target].pos;
-    m.braced = 0;                       // (0.8) its step says again whether it holds against the wind (mon::brace)
     const MonDef& d = MONS[m.type];
     if (m.elite && d.elite_update) d.elite_update(g, m, k);     // (0.6) mini-boss
     else d.update(g, m, k);

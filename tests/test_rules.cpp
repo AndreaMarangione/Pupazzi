@@ -1666,6 +1666,27 @@ TEST_CASE("14h) (0.8) Marte: tempeste di sabbia (calendario, vento, riparo, vist
   snprintf(buf, sizeof(buf), "il vento spinge un ragno di %.2f m in un secondo; il ragno gigante si sposta di %.2f m, il diavoletto (vola) di %.2f m",
            (double)drift[0], (double)drift[1], (double)drift[2]);
   EXPECT(drift[0] > 1.4f && drift[0] < 1.6f && drift[1] >= 0.0f && drift[1] < 0.05f && drift[2] >= 0.0f && drift[2] < 0.05f, buf);
+  // A monster that starts running away (Monster::flee: the countdown is over, the mini-boss beaten) while it holds
+  // against the wind in a marked move (braced in its last step, as in the rearing of a spider): running away it is
+  // pushed like any walker (revision of 0.8: it stayed braced until it was gone).
+  quiet();
+  wind_now(0.0f);
+  step();
+  const int kb = monster_at(MO_RAGNO, mp[0], false);
+  float fled = -1.0f;
+  if (kb >= 0) {
+    g.mo[kb].speed = 0.0f;
+    g.mo[kb].braced = 1;
+    g.mo[kb].flee = 120;
+    for (int f = 0; f < 60; ++f) {
+      for (int i = 0; i < 2; ++i) hold(i, far_heroes + v3((float)i, 0.0f, 0.0f));
+      step();
+    }
+    fled = g.mo[kb].alive ? g.mo[kb].pos.z - mp[0].z : -1.0f;
+  }
+  snprintf(buf, sizeof(buf), "un ragno che comincia a scappare mentre si tiene contro il vento in una mossa segnata: il vento lo spinge di %.2f m in un secondo",
+           (double)fled);
+  EXPECT(fled > 1.4f && fled < 1.6f, buf);
 
   // d) What is seen in the wind: the monsters see the heroes only within 7 m (beyond, no new target), and
   // the heroes see the monsters likewise (monster_drawn: the view).
