@@ -123,7 +123,8 @@ void storm_update(Game& g) {
       g.storm_next = 60;                    // (it does not happen: the wait is longer than a storm)
     } else if (g.msg_t > 0) {               // another big message on the screen: the announcement after it
       g.storm_next = g.msg_t + STORM_MSG_GAP;
-      plat_log("tempesta: l'annuncio aspetta la fine del messaggio grande sullo schermo (%d fotogrammi, fotogramma %u)", g.storm_next, g.tick);
+      plat_log("tempesta: l'annuncio aspetta la fine del messaggio grande sullo schermo (%d fotogrammi, fotogramma %u)", g.storm_next,
+               g.tick);
     } else {
       announce(g);
     }
