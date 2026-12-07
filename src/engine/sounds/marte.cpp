@@ -247,7 +247,7 @@ static void song_dune(SongSrc& s) {
   s.tc[T_ARP].ring = 1;
   s.pat[3][0] = "0-2-1-2-0-2-1-2-";
   s.pat[3][1] = "0-1-2-3-4-3-2-1-";
-  s.arr[3] = "..aa aaabaaab aaabaaab ........ aaaa aaabaaab";
+  s.arr[3] = ".aaa aaabaaab aaabaaab ........ aaaa aaabaaab";
   // kick, wooden rim, shaker (the sand), rain stick (the wind), finger cymbals, deep hand drum (three tones),
   // handclaps
   const int dk[ND] = { I_KICK, I_BOMBO_RIM, I_SONAJA, I_RAINSTICK, I_ZILLS, I_HUEHUETL, I_CLAP };
