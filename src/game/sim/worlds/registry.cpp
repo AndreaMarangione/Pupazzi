@@ -256,8 +256,8 @@ const MonDef MONS[MO_NTYPES] = {
     6, 5, PC_MAGMA, 0.0f, 1.0f,
     14, 30, 0,
     1, 3.0f, venere::salamander,
-    18.0f, N_("SALAMANDRA DI FUOCO"), { N_("ARRIVA LA SALAMANDRA DI FUOCO!"), N_("battetela per finire la mappa") },
-    N_("SALAMANDRA DI FUOCO SCONFITTA!"), venere::fire_salamander, 0, true, 0 },
+    18.0f, N_("SALAMANDRA DI FUOCO"), { N_("ECCO LA SALAMANDRA DI FUOCO!"), N_("battetela per finire la mappa") },
+    N_("SALAMANDRA SCONFITTA!"), venere::fire_salamander, 0, true, 0 },
   { "sputacido", "sputacido", "sputacido", { 0, 0 }, WORLD_VENERE,
     50.0f, 1.3f, 12.0f, 0.42f, 1.0f, false,
     5, 5, PC_ACID, 0.0f, 0.6f,
@@ -276,8 +276,8 @@ const MonDef MONS[MO_NTYPES] = {
     32, 12, PC_ASH, 0.14f, 0.3f,
     14, 30, 0,
     2, 0.0f, venere::turtle,
-    5.25f, N_("TARTARUGA MONTAGNA"), { N_("ARRIVA LA TARTARUGA MONTAGNA!"), N_("battetela per finire la mappa") },
-    N_("TARTARUGA MONTAGNA SCONFITTA!"), venere::mountain_turtle, venere::turtle_hurt, true, 0 },
+    5.25f, N_("TARTARUGA MONTAGNA"), { N_("ECCO LA TARTARUGA MONTAGNA!"), N_("battetela per finire la mappa") },
+    N_("TARTARUGA SCONFITTA!"), venere::mountain_turtle, venere::turtle_hurt, true, 0 },
 };
 
 // Bosses (BOSS_*). Every row, in the order of BossDef: word of the "boss:" line; name for the log;

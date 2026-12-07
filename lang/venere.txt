@@ -187,11 +187,13 @@ hi गुब्बारा
 
 # Mini-boss di Venere a fine mappa: annuncio (T32, la riga sotto in S15: "battetela" per la salamandra e
 # la tartaruga in luna.txt; per il fiore una riga sua, perche' in spagnolo e portoghese il fiore e'
-# femminile), nome accanto alla barra della vita in alto (B13), sconfitta (T32).
+# femminile), nome accanto alla barra della vita in alto (B13), sconfitta (T32). I messaggi grandi stanno
+# nei 600 pixel della fascia in mezzo (test_tasks, caso 14): "ARRIVA LA SALAMANDRA DI FUOCO!" e "SALAMANDRA
+# DI FUOCO SCONFITTA!" no, quindi "ECCO..." e la sconfitta senza "di fuoco" (lo stesso per la tartaruga).
 @T32
-it ARRIVA LA SALAMANDRA DI FUOCO!
+it ECCO LA SALAMANDRA DI FUOCO!
 en FIRE SALAMANDER INCOMING!
-es ¡LLEGA LA SALAMANDRA DE FUEGO!
+es ¡LLEGA LA SALAMANDRA!
 pt CHEGA A SALAMANDRA DE FOGO!
 zh 火焰蝾螈来了！
 ja 炎のサラマンダーが来る！
@@ -207,7 +209,7 @@ ja 酸の花が来る！
 hi तेज़ाब का फूल आ रहा है!
 
 @T32
-it ARRIVA LA TARTARUGA MONTAGNA!
+it ECCO LA TARTARUGA MONTAGNA!
 en MOUNTAIN TURTLE INCOMING!
 es ¡LLEGA LA TORTUGA MONTAÑA!
 pt CHEGA A TARTARUGA MONTANHA!
@@ -248,10 +250,10 @@ ja 山ガメ
 hi पहाड़ी कछुआ
 
 @T32
-it SALAMANDRA DI FUOCO SCONFITTA!
+it SALAMANDRA SCONFITTA!
 en FIRE SALAMANDER DEFEATED!
-es ¡SALAMANDRA DE FUEGO DERROTADA!
-pt SALAMANDRA DE FOGO DERROTADA!
+es ¡SALAMANDRA DERROTADA!
+pt SALAMANDRA DERROTADA!
 zh 火焰蝾螈被击败！
 ja 炎のサラマンダーを倒した！
 hi आग की सैलामैंडर हार गई!
@@ -266,10 +268,10 @@ ja 酸の花を倒した！
 hi तेज़ाब का फूल हार गया!
 
 @T32
-it TARTARUGA MONTAGNA SCONFITTA!
+it TARTARUGA SCONFITTA!
 en MOUNTAIN TURTLE DEFEATED!
-es ¡TORTUGA MONTAÑA DERROTADA!
-pt TARTARUGA MONTANHA DERROTADA!
+es ¡TORTUGA DERROTADA!
+pt TARTARUGA DERROTADA!
 zh 山岳巨龟被击败！
 ja 山ガメを倒した！
 hi पहाड़ी कछुआ हार गया!
