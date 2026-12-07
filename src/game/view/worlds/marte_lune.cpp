@@ -19,7 +19,6 @@
 // each moon about as many as a big character.
 #include "game/view/draw_int.h"
 #include "game/sim/worlds/marte.h"
-#include <stdio.h>   // TEMP
 
 namespace look {
 
@@ -106,6 +105,17 @@ Vec3 surface(int f, Vec3 dir) {
   const RockDef& rd = ROCK[f];
   const Vec3 n = normalize(dir);
   return v3(n.x * rd.stretch.x, n.y * rd.stretch.y, n.z * rd.stretch.z) * (MOON_R[f] * rock_at(n, rd));
+}
+
+// A flat disc (r0 = 0) or ring on the ground at height y, unlit, kept with the meshes of the planet files
+// (freed with the models).
+void flat(Mesh* dst, float r0, float r1, int seg, uint32_t col, float y) {
+  begin();
+  unlit(true);
+  if (r0 > 0.0f) mb_ring(&B, v3(0, y, 0), r0, r1, seg, col);
+  else mb_disc(&B, v3(0, y, 0), r1, seg, col);
+  unlit(false);
+  end(dst);
 }
 
 // A rotation that turns +Z towards dir.
@@ -234,19 +244,16 @@ void build_moons(void) {
   unlit(false);
   end(&MV.mouth[marte::FORM_DEIMOS]);
   // The eclipse: its shadow, its reddish edge, the ring of light around the moon above.
-  MV.umbra = flat_disc(1.0f, 24, 0x2A1C1A, 0.012f);
-  MV.umbra_rim = flat_ring(0.93f, 1.0f, 32, 0x7A3424, 0.014f);
+  flat(&MV.umbra, 0.0f, 1.0f, 24, 0x2A1C1A, 0.012f);
+  flat(&MV.umbra_rim, 0.93f, 1.0f, 32, 0x7A3424, 0.014f);
   begin();
   unlit(true);
   mb_ring(&B, v3(0, 0, 0), 1.0f, 1.18f, 24, 0xFFD27A);
   mb_ring(&B, v3(0, 0.01f, 0), 1.18f, 1.3f, 24, 0xFF8A3A);
   unlit(false);
   end(&MV.corona);
-  MV.shade = flat_disc(1.0f, 18, 0x3E2822, 0.02f);
-  MV.shade_rim = flat_ring(0.84f, 1.0f, 18, 0x2A1813, 0.024f);
-  for (int f = 0; f < 2; ++f)   // TEMP: triangle count
-    fprintf(stderr, "TRIANGOLI luna %d: corpo %d, bianchi %d, pupille %d, occhi rossi %d, sopracciglia %d+%d, bocca %d, denti %d\n", f, MV.body[f].nt,
-            MV.whites[f].nt, MV.pupils[f].nt, MV.mad[f].nt, MV.brow[f][0].nt, MV.brow[f][1].nt, MV.mouth[f].nt, f == 0 ? MV.teeth.nt : 0);
+  flat(&MV.shade, 0.0f, 1.0f, 18, 0x3E2822, 0.02f);
+  flat(&MV.shade_rim, 0.84f, 1.0f, 18, 0x2A1813, 0.024f);
 }
 
 namespace {
@@ -519,7 +526,8 @@ Vec3 draw_moon(const Game& g, int form, const MoonPose& p, uint8_t flash, uint8_
   if (!shadow(g, 3)) return c;                      // (low details: no shadows)
   const float gy = ground_under(g, v3(c.x, 9.0f, c.z));
   const float hh = fmaxf(0.0f, c.y - r * 0.95f - gy);
-  const float s = r * k * clampf(1.0f - 0.04f * hh, 0.66f, 1.0f);
+  const float s = r * k * clampf(1.0f - 0.04f * hh, 0.66f, 1.0f) * (1.0f - clampf(p.sink / (1.6f * r), 0.0f, 1.0f));   // (sinking: it goes)
+  if (s < 0.05f) return c;
   const Xform at_g = xf_mul(xf_translate(v3(c.x, gy, c.z)), xf_scale(s, 1.0f, s));
   push(&MV.shade, at_g);
   if (hh > 3.0f) push(&MV.shade_rim, at_g);         // high up: its shadow with an edge, where the meteorites come from

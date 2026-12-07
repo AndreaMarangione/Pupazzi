@@ -46,7 +46,7 @@ const float HIT_TOP = 1.0f;                          // a moon rolling or dashin
 
 // The moon in the sky: its height, how far north of the middle of the fight it hovers, its sway east and
 // west, how fast it drifts (m/s).
-const float SKY_Y = 8.5f, SKY_N = 1.0f, SKY_AWAY = 2.5f, SKY_SWAY = 2.0f, SKY_SPEED = 3.0f, SKY_BACK = 9.0f;
+const float SKY_Y = 8.5f, SKY_N = 1.0f, SKY_AWAY = 3.4f, SKY_SWAY = 1.0f, SKY_SPEED = 3.0f, SKY_BACK = 9.0f;
 // Meteorites: one every METEOR_EVERY frames while the moon down rests, half as many while it attacks; none
 // while the moons change. A lob from the moon in the sky (as high on every planet: lob_time), with its red
 // circle, aimed where the hero will be METEOR_LEAD seconds later.
@@ -117,10 +117,11 @@ Vec3 fight_mid(const Game& g) {
   return v3(0.5f * (x0 + x1), 0.0f, 0.5f * (z0 + z1));
 }
 
-// The moon in the sky drifts at most SKY_SPEED a second towards SKY_N north of the middle of the fight, on the
-// side away from the moon down (at most SKY_AWAY: its shadow on open ground), swaying, always over the arena.
-// In the eclipse it comes down over the moon down (there by ROAR_ALIGN), stays there and at ROAR_BACK goes
-// back up, faster.
+// The moon in the sky drifts at most SKY_SPEED a second towards SKY_N north of the middle of the fight and
+// SKY_AWAY to one side of it, swaying, always over the arena: on the side where it is, unless the moon down is
+// more than a metre on that side too (then on the other one: its shadow on open ground, not behind the moon
+// down). In the eclipse it comes down over the moon down (there by ROAR_ALIGN), stays there and at ROAR_BACK
+// goes back up, faster.
 void sky_step(Game& g) {
   Boss& b = g.boss;
   const ZoneDef& z = g.L.zones[g.zone];
@@ -131,8 +132,10 @@ void sky_step(Game& g) {
     step = b.act_t < ROAR_ALIGN ? length(want - b.sky) / (float)(ROAR_ALIGN - b.act_t) : 1e30f;
   } else {
     const Vec3 c = fight_mid(g);
-    const float sway = SKY_SWAY * d_sin((float)g.tick * 0.006f), away = clampf(c.x - b.pos.x, -SKY_AWAY, SKY_AWAY);
-    want = v3(clampf(c.x + away + sway, z.wx0 + 2.0f, z.wx1 - 2.0f), SKY_Y, clampf(c.z - SKY_N, z.wz0 + 2.0f, z.wz1 - 2.0f));
+    float side = b.sky.x >= c.x ? 1.0f : -1.0f;
+    if ((b.pos.x - c.x) * side > 1.0f) side = -side;
+    const float x = c.x + side * SKY_AWAY + SKY_SWAY * d_sin((float)g.tick * 0.006f);
+    want = v3(clampf(x, z.wx0 + 2.0f, z.wx1 - 2.0f), SKY_Y, clampf(c.z - SKY_N, z.wz0 + 2.0f, z.wz1 - 2.0f));
     if (b.act == FD_ROAR || b.sky.y < SKY_Y - 0.05f) step = SKY_BACK * DT;    // back up after the eclipse
   }
   const Vec3 d = want - b.sky;

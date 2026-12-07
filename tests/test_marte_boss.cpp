@@ -245,7 +245,8 @@ struct Fight {
   int acts[FD_COUNT];
   int hit_by[FD_COUNT + 2];       // hits taken during each move of the moon down (FD_COUNT: at the start; +1: meteorites)
   int meteors, bounces, splinters;
-  int sky_seen, sky_top, shade_seen, looks;   // (with the camera) frames looked at: the moon in the sky in the picture, at its top; its shadow
+  int sky_seen, sky_top, shade_seen, shade_clear, looks;   // (with the camera) frames looked at: the moon in the sky in the picture, at its top;
+                                                           // its shadow (and away from the moon down)
   float boss_hp;
 };
 
@@ -294,7 +295,11 @@ static Fight fight(int n, const char* chars, int max_frames, int pre, bool look 
         r.sky_seen++;
         r.sky_top += sy >= 20 && sy < 100;
       }
-      r.shade_seen += on_screen(v3(b.sky.x, 0.0f, b.sky.z), &sx, &sy);
+      if (on_screen(v3(b.sky.x, 0.0f, b.sky.z), &sx, &sy)) {
+        r.shade_seen++;
+        // (not in the eclipse and in the change, when it is over the other one on purpose)
+        r.shade_clear += b.act == FD_ROAR || b.act == FD_SWITCH || dist2d(b.sky, b.pos) > boss_r(g) + 1.0f;
+      }
     }
     if (g_trace > 0 && f % g_trace == 0 && b.alive) {
       printf("    f%5d luna %d %5.1f %5.1f cielo %5.1f %4.1f %5.1f vita %4.0f az %d/%3d in aria %d fase %d bers %d |", f, b.form, (double)b.pos.x,
@@ -358,14 +363,14 @@ TEST_CASE("1) l'arena: Fobos giu' (grande), Deimos su nel cielo sopra la lotta; 
   EXPECT(in && b.alive && b.form == FORM_FOBOS && boss_r(g) == FOBOS_R && level_fits(&g.L, g.zone, b.pos.x, b.pos.z, boss_r(g) - 0.05f) && b.sky.y > SKY_MIN &&
              sky_over && g.L.ndens == 0 && g.L.storm_every == 0,
          buf);
-  // The moon in the sky drifts over the fight: 1 m north of the middle of the heroes and of the moon down, to
-  // the side away from the moon down (at most 2.5 m), swaying by 2 m (the moon down still).
+  // The moon in the sky drifts over the fight: 1 m north of the middle of the heroes and of the moon down, 3.4 m
+  // to one side, swaying by 1 m (the moon down still): its shadow on open ground, never behind the moon down.
   Vec3 p0 = open_middle(), p1 = p0;
   spot(p0, 5.0f, 0.4f, &p0);
   spot(p1, 6.0f, D_PI + 0.4f, &p1);
   put(0, p0);
   put(1, p1);
-  float far = 0.0f, near_down = 99.0f;
+  float zoff = 0.0f, side_min = 99.0f, side_max = 0.0f, near_down = 99.0f;
   for (int f = 0; f < 700; ++f) {
     keep_alive();
     put(0, p0);
@@ -381,15 +386,16 @@ TEST_CASE("1) l'arena: Fobos giu' (grande), Deimos su nel cielo sopra la lotta; 
       z0 = fminf(z0, m.z - boss_r(g)); z1 = fmaxf(z1, m.z + boss_r(g));
     }
     const float cx = 0.5f * (x0 + x1), cz = 0.5f * (z0 + z1);
-    const Vec3 want = v3(cx + clampf(cx - m.x, -2.5f, 2.5f) + 2.0f * d_sin((float)g.tick * 0.006f), 0.0f, cz - 1.0f);
     if (f > 500) {
-      far = fmaxf(far, dist2d(g.boss.sky, want));
+      zoff = fmaxf(zoff, fabsf(g.boss.sky.z - (cz - 1.0f)));
+      side_min = fminf(side_min, fabsf(g.boss.sky.x - cx));
+      side_max = fmaxf(side_max, fabsf(g.boss.sky.x - cx));
       near_down = fminf(near_down, dist2d(g.boss.sky, m));
     }
   }
-  snprintf(buf, sizeof(buf), "con due eroi fermi la luna del cielo sta al piu' a %.2f m dal suo posto (1 m a nord del mezzo della lotta, dal lato lontano dalla luna "
-           "giu', ondeggiando), a %.1f m d'altezza; la sua ombra ad almeno %.1f m dalla luna giu'", (double)far, (double)g.boss.sky.y, (double)near_down);
-  EXPECT(far < 0.3f && fabsf(g.boss.sky.y - 8.5f) < 0.01f && near_down > 2.0f, buf);
+  snprintf(buf, sizeof(buf), "con due eroi fermi la luna del cielo sta %.2f m fuori dal suo nord (1 m a nord del mezzo della lotta), da %.1f a %.1f m di lato, a %.1f m "
+           "d'altezza; la sua ombra ad almeno %.1f m dalla luna giu'", (double)zoff, (double)side_min, (double)side_max, (double)g.boss.sky.y, (double)near_down);
+  EXPECT(zoff < 0.05f && side_min > 2.3f && side_max < 4.5f && fabsf(g.boss.sky.y - 8.5f) < 0.01f && near_down > 2.3f, buf);
 }
 
 TEST_CASE("2) dove si vede la luna in cielo: in alto nello schermo della TV, e sempre la sua ombra e le meteoriti") {
@@ -407,10 +413,10 @@ TEST_CASE("2) dove si vede la luna in cielo: in alto nello schermo della TV, e s
   const Fight& tv = r[0];
   const Fight& lcd = r[1];
   snprintf(buf, sizeof(buf), "TV: la luna del cielo nell'immagine %d volte su %d (in alto, sotto le barre, %d), la sua ombra %d; schermo della console: la luna %d, "
-           "la sua ombra %d volte su %d; meteoriti %d e %d", tv.sky_seen, tv.looks, tv.sky_top, tv.shade_seen, lcd.sky_seen, lcd.shade_seen, lcd.looks, tv.meteors,
-           lcd.meteors);
+           "la sua ombra %d volte su %d (lontana dalla luna giu' %d); meteoriti %d e %d", tv.sky_seen, tv.looks, tv.sky_top, tv.shade_seen, lcd.sky_seen,
+           lcd.shade_seen, lcd.looks, lcd.shade_clear, tv.meteors, lcd.meteors);
   EXPECT(tv.looks > 100 && tv.sky_seen >= tv.looks * 9 / 10 && tv.sky_top >= tv.looks * 3 / 4 && tv.shade_seen >= tv.looks * 9 / 10 &&
-             lcd.shade_seen >= lcd.looks * 9 / 10 && tv.meteors > 0 && lcd.meteors > 0,
+             lcd.shade_seen >= lcd.looks * 9 / 10 && lcd.shade_clear >= lcd.looks * 17 / 20 && tv.meteors > 0 && lcd.meteors > 0,
          buf);
 }
 
