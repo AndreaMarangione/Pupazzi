@@ -994,6 +994,59 @@ TEST_CASE("7) rover impazzito: segna la corsia lunga e carica; chi resta e' colp
 
 // --- 8) great dust devil -----------------------------------------------------------------------------------
 
+// How far p is from the nearest ravine (to 5 cm; 9: none within 3 m).
+static float pit_gap(Vec3 p) {
+  for (int k = 0; k <= 60; ++k)
+    if (level_pit_near(&g.L, p.x, p.z, 0.05f * (float)k)) return 0.05f * (float)k;
+  return 9.0f;
+}
+
+// The great dust devil at c (it flies: over a ravine too), hero 0 at h standing still (its pushes taken away: only
+// the pull moves it), until the pull is over: whether it pulled and whether the hero fell, how near the ravine the
+// hero got and how far the pull carried it.
+struct PullEdge { bool pulled, fell; float gap, moved; };
+static PullEdge pull_edge_scene(Vec3 c, Vec3 h) {
+  PullEdge o = { false, false, 9.0f, 0.0f };
+  put(0, h);
+  const int k = elite_at(MO_DIAVOLETTO, c);
+  const int deaths0 = g.deaths;
+  for (int f = 0; f < 600 && k >= 0; ++f) {
+    Player& p = g.pl[0];
+    p.vx = p.vz = p.kx = p.kz = 0.0f;
+    step();
+    p.hp = p.hp_max;
+    if (g.deaths != deaths0) {
+      o.fell = true;
+      break;
+    }
+    o.gap = fminf(o.gap, pit_gap(p.pos));
+    if (g.mo[k].el_act == marte::EM_PULL) o.pulled = true;
+    else if (o.pulled) break;
+  }
+  o.moved = dist2d(g.pl[0].pos, h);
+  return o;
+}
+
+// The widest row of the ravine of the current zone (the most ravine cells in a row): the row and its last cell to
+// the east. False if the zone has none.
+static bool ravine_row(int* ex, int* ez) {
+  int best = 0;
+  for (int cz = 0; cz < g.L.H; ++cz) {
+    int n = 0, last = -1;
+    for (int cx = 0; cx < g.L.W; ++cx)
+      if (g.L.cell[cz][cx] == C_PIT && g.L.zone[cz][cx] == g.zone) {
+        n++;
+        last = cx;
+      }
+    if (n > best) {
+      best = n;
+      *ex = last;
+      *ez = cz;
+    }
+  }
+  return best > 0;
+}
+
 TEST_CASE("8) diavolo di polvere: il cerchio segnato, poi tira verso il centro chi sta dentro e non chi sta fuori; i sassi colpiscono chi sta sul loro giro; "
           "quattro diavoletti quando e' ora") {
   start_marte(0, 2, "01");
@@ -1060,6 +1113,37 @@ TEST_CASE("8) diavolo di polvere: il cerchio segnato, poi tira verso il centro c
   step();
   snprintf(buf, sizeof(buf), "quando e' ora chiama %d diavoletti", count_summoned(MO_DIAVOLETTO));
   EXPECT(k3 >= 0 && count_summoned(MO_DIAVOLETTO) == 4, buf);
+
+  // A ravine under it (it flies over the ravines): the pull stops half a metre short of the edge, whoever stands still
+  // in its circle never falls in (revision of 0.8: they were pulled in). A ravine of 3x3 cells under the devil, the
+  // hero 3.2 m away (1.7 m from the edge).
+  start_marte(0, 1, "0");
+  const Vec3 ca = arena(9, 7);
+  cells(ca.x - 1.0f, ca.z - 1.0f, ca.x + 1.0f, ca.z + 1.0f, C_PIT);
+  const PullEdge pa = pull_edge_scene(ca, ca + v3(3.2f, 0.0f, 0.0f));
+  snprintf(buf, sizeof(buf), "il diavolo sopra un burrone di 3x3 caselle, l'eroe fermo a 3,2 m: risucchio %d, tirato di %.2f m, fino a %.2f m dall'orlo; "
+           "caduto %d", pa.pulled, (double)pa.moved, (double)pa.gap, pa.fell);
+  EXPECT(pa.pulled && !pa.fell && pa.moved > 1.0f && pa.gap >= 0.4f && pa.gap <= 0.6f, buf);
+  // The real Dune Rosse, zone 3 (the plain of the devil): its ravine to the north-east, the devil over the east end of
+  // its widest row, a hero standing 1 to 2.5 m east of the edge.
+  int ex = -1, ez = -1, falls = 0, pulls = 0, tries = 0;
+  float least = 9.0f, most = 0.0f;
+  for (int t = 0; t < 4; ++t) {
+    bool in = start_marte(0, 1, "0");
+    for (int z = 0; z < 2 && in; ++z) in = enter_next();
+    quiet();
+    if (!in || !ravine_row(&ex, &ez)) continue;
+    tries++;
+    const Vec3 over = cell_center(&g.L, ex, ez), h = over + v3(0.5f + 1.0f + 0.5f * (float)t, 0.0f, 0.0f);
+    const PullEdge pr = pull_edge_scene(over, h);
+    falls += pr.fell;
+    pulls += pr.pulled;
+    least = fminf(least, pr.gap);
+    most = fmaxf(most, pr.gap);
+  }
+  snprintf(buf, sizeof(buf), "Dune Rosse vere, zona 3: il diavolo sopra il burrone a nord-est (riga %d, colonna %d), l'eroe fermo da 1 a 2,5 m dall'orlo: "
+           "%d prove, %d risucchi, cadute %d; arriva fino a %.2f-%.2f m dall'orlo", ez + 1, ex + 1, tries, pulls, falls, (double)least, (double)most);
+  EXPECT(tries == 4 && pulls == 4 && falls == 0 && least >= 0.4f && most <= 0.6f, buf);
 }
 
 // --- 9) giant spider ---------------------------------------------------------------------------------------

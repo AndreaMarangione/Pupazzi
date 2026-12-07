@@ -32,6 +32,7 @@ namespace {
 
 const int LEAP_FRAMES = 33;
 const float TRAMP_VY = 10.0f, TRAMP_SPEED = 5.6f;
+const float PULL_EDGE = 0.5f;         // (0.8) a pull towards a point stops this short of a ravine on its way
 
 Vec3 muzzle(const Player& p, float yaw) { return p.pos + dir_yaw(yaw) * 0.42f + v3(0, 0.85f, 0); }
 
@@ -498,9 +499,17 @@ void pull_players(Game& g, Vec3 c, float r, float speed) {
     if (!p.active || !p.alive || !p.grounded || p.leap_n > 0) continue;
     const float dx = c.x - p.pos.x, dz = c.z - p.pos.z, d = sqrtf(dx * dx + dz * dz);
     if (d > r || d < 0.05f) continue;
-    const float v = fminf(speed, d / DT);          // never past the point
-    p.pull_x += dx / d * v;
-    p.pull_z += dz / d * v;
+    const float ux = dx / d, uz = dz / d;
+    float v = fminf(speed, d / DT);                // never past the point...
+    // ...nor into a ravine on the way to it (the point may be over one: a flyer's): PULL_EDGE short of its edge,
+    // as the sand jet's push (marte.cpp).
+    for (float s = 0.1f; s <= PULL_EDGE + v * DT; s += 0.1f)
+      if (level_pit_at(&g.L, p.pos.x + ux * s, p.pos.z + uz * s)) {
+        v = fminf(v, fmaxf(0.0f, s - PULL_EDGE) / DT);
+        break;
+      }
+    p.pull_x += ux * v;
+    p.pull_z += uz * v;
   }
 }
 

@@ -850,7 +850,8 @@ void player_launch(Game& g, int i, float height, float vx, float vz);
 void heal_player(Game& g, int i, float amount);
 void push_player(Game& g, int i, float vx, float vz, int frames);
 // (0.8) Every hero on the ground within r of c is pulled towards c at `speed` m/s in this step (call it at
-// every step of the pull): through their normal movement, so never into a wall (Player::pull_x, pull_z).
+// every step of the pull): through their normal movement, so never into a wall (Player::pull_x, pull_z);
+// never past c, and never into a ravine on the way (it stops half a metre short of its edge).
 void pull_players(Game& g, Vec3 c, float r, float speed);
 // --- combat.cpp ---
 Shot* shot_new(Game& g, int kind, int owner, Vec3 pos, Vec3 vel);

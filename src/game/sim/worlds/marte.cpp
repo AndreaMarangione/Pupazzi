@@ -25,8 +25,9 @@
 // The mini-bosses are their giant, crowned versions with one move more, and they call their reinforcements
 // as those of the Earth and of the Moon do:
 //  - great dust devil: the devils' whirling; its tornado (EM_PULL): the circle of 4 m marked while it swells,
-//    then it pulls towards its middle whoever is in it (pull_players: running out, one gets away), with the
-//    stones whirling round it that hit whoever they touch. Four devils every ten seconds.
+//    then it pulls towards its middle whoever is in it (pull_players: running out, one gets away; it stops
+//    short of a ravine, even when the devil hovers over one), with the stones whirling round it that hit
+//    whoever they touch. Four devils every ten seconds.
 //  - giant spider: the spiders' leap, longer; its great leap (EM_GREAT_LEAP) onto a marked circle, also at a
 //    hero in a nook too narrow for it, three cobwebs in a fan where it lands. Three spiders at half health.
 //  - armoured rover: two charges in a row (EM_TWO_CHARGES), each lane marked; near its target the drill all
