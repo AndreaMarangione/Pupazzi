@@ -1931,7 +1931,7 @@ TEST_CASE("8) LEGGIMI delle mappe: tutte le mappe e tutti gli stili, nel loro or
   // Mars and of Venus with their name as the map has it (the others are written without the accents).
   const char* at = text;
   int listed = 0, prev_world = -1;
-  char missing[120] = "";
+  char missing[160] = "";
   for (int i = 0; i < MAP_TEXT_COUNT; ++i) {
     char err[200];
     if (!level_parse(&g_lv, MAP_TEXTS[i].text, err, sizeof(err))) continue;
