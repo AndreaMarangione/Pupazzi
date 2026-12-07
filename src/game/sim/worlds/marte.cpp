@@ -12,8 +12,9 @@
 //    speed); never more than WEB_CAP fresh ones on the map: with more spiders the oldest fade away.
 //  - sand spitter (the shooter): under the sand nothing reaches it (Monster::under, the mound that moves);
 //    it comes out 6-7 m from a hero, with its lane free, marks the lane in front of it for 0.6 s and shoots
-//    a jet of sand 7 m long that hurts and pushes back about 3 m (never into a ravine: there it pushes
-//    less): step out of the lane (or jump it). Then it stays out 2 s, when it can be hit, and dives again.
+//    a jet of sand 7 m long that hurts and pushes back about 3 m (never into a ravine, nor so near one that
+//    a storm's wind blowing that way would carry the hero in before they can react: there it pushes less):
+//    step out of the lane (or jump it). Then it stays out 2 s, when it can be hit, and dives again.
 //    The jets at one hero come one at a time, as the spiders' leaps.
 //  - dust devil (the swarm): a little whirl that flies over the ravines and the low walls, round its target,
 //    and when its pause is over darts in to touch it: 5, and pushed aside the way it spins. In a storm's wind
@@ -300,9 +301,11 @@ bool great_leap_step(Game& g, Monster& m) {
 // range). The jet: SAND_LEN long as far as the first wall or rock (it passes over low walls and ravines),
 // 2 SAND_HALF wide, marked SAND_AIM_T frames; it pushes whoever it hits back along the lane (about 3 m).
 // Out SAND_OUT_T frames, SAND_DIVE_T to dive; SAND_CD before it comes out again.
-// Its push never carries anybody into a ravine: it stops SAND_EDGE short of its edge.
+// Its push never carries anybody into a ravine: it stops SAND_EDGE short of its edge. With a storm's wind
+// blowing the way it pushes, it leaves room for what the wind adds while the push lasts and for SAND_REACT
+// seconds more, the time to turn and walk back against it.
 const float SAND_FAR = 6.5f, SAND_OUT_MIN = 6.0f, SAND_OUT_MAX = 7.2f, SAND_UNDER_K = 1.25f;
-const float SAND_LEN = 7.0f, SAND_HALF = 0.6f, SAND_KNOCK = 62.0f, SAND_EDGE = 0.5f;
+const float SAND_LEN = 7.0f, SAND_HALF = 0.6f, SAND_KNOCK = 62.0f, SAND_EDGE = 0.5f, SAND_REACT = 0.5f;
 const int SAND_AIM_T = 36, SAND_OUT_T = 120, SAND_DIVE_T = 24, SAND_UNDER_MIN = 40, SAND_UNDER_MAX = 480, SAND_CD = 120;
 
 // The jet's lane from p to t: how long it is free (flying: over low walls and ravines), up to SAND_LEN.
@@ -325,23 +328,34 @@ bool jet_at(const Game& g, const Monster& m, int j) {
   return false;
 }
 
-// How far a push of `knock` m/s carries a hero who stands still (player.cpp: the push fades by 0.82 a frame,
-// and nobody moves more than 0.22 m in a frame).
-float push_reach(float knock) {
+// How far a push of `knock` m/s carries a hero who stands still (player.cpp: the push fades by 0.82 a frame
+// until it is under 0.01, and nobody moves more than 0.22 m in a frame), with a storm's wind carrying them
+// `wind` m/s the same way: the wind adds to the push while it lasts, and goes on SAND_REACT seconds after it.
+float push_reach(float knock, float wind) {
   float k = knock, s = 0.0f;
   for (int f = 0; f < 120 && k >= 0.01f; ++f) {
-    s += fminf(0.22f, k * DT);
+    s += fminf(0.22f, (k + wind) * DT);
     k *= 0.82f;
   }
-  return s;
+  return s + wind * SAND_REACT;
+}
+
+// The wind of a storm along the lane d: how fast it carries a hero the way the jet pushes (0 in the calm, or
+// blowing across or the other way). Also while it is announced (its direction is known: it may start while
+// the hero is still near the edge), and also for a hero in the lee (the push may carry them out of it).
+float wind_along(const Game& g, Vec3 d) {
+  if (g.storm == STORM_NONE) return 0.0f;
+  const Vec3 w = storm_dir(g);
+  return fmaxf(0.0f, (w.x * d.x + w.z * d.z) * STORM_PUSH);
 }
 
 // The push of the jet from `from` along yaw for whoever is in its lane now (as lane_blow finds them): about
 // 3 m back (SAND_KNOCK), less if that would carry one of them into a ravine behind them (as the Moon's moles
-// never throw anybody into a crevasse).
+// never throw anybody into a crevasse), counting the wind of a storm (wind_along); none if the wind alone
+// would carry them there before they could react.
 float jet_knock(Game& g, Vec3 from, float yaw, float len) {
   const Vec3 d = dir_yaw(yaw);
-  const float far = push_reach(SAND_KNOCK);
+  const float wind = wind_along(g, d), far = push_reach(SAND_KNOCK, wind);
   float safe = far;
   for (int j = 0; j < MAX_PLAYERS; ++j) {
     const Player& p = g.pl[j];
@@ -355,9 +369,9 @@ float jet_knock(Game& g, Vec3 from, float yaw, float len) {
       }
   }
   if (safe >= far) return SAND_KNOCK;
-  if (safe <= 0.05f) return 0.0f;
+  if (safe <= 0.05f || push_reach(0.0f, wind) >= safe) return 0.0f;
   float k = SAND_KNOCK;
-  while (k > 1.0f && push_reach(k) > safe) k *= 0.9f;
+  while (k > 1.0f && push_reach(k, wind) > safe) k *= 0.9f;
   return k;
 }
 

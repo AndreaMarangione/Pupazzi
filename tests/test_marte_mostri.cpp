@@ -608,6 +608,42 @@ TEST_CASE("4) ragno delle dune: arriva a zig-zag (mai verso un burrone o un muro
 // frames from the lane to the hit, the damage and how far the jet pushed the hero along the lane (hero 0 is
 // no longer held after the hit); whether a hit reached it out of the sand after its jet, and when it was
 // under again.
+// A ravine 2.5 m behind hero 0 along the jet, as below, with a storm's wind blowing towards it from when the sand
+// spitter marks its lane (revision of 0.8: the jet pushed the hero to 0.5 m from the edge and the wind carried them
+// in 25 frames after the hit). react: frames after the hit when hero 0 starts walking back against the wind (-1:
+// never). The damage of the hit, the frames from the hit to a fall (-1: none in 3 s), how far from the edge hero 0
+// is a second after the hit.
+struct JetWind { int hit_at, fell_after; float dmg, edge_1s; };
+static JetWind jet_wind_scene(int react) {
+  JetWind o = { -1, -1, 0.0f, -1.0f };
+  start_marte(0, 1, "0");
+  const Vec3 c = arena(9, 7);
+  cells(c.x - 3.0f, c.z - 5.0f, c.x - 2.6f, c.z + 5.0f, C_PIT);
+  put(0, c);
+  const int k = spawn_at(MO_SPUTASABBIA, c + v3(3.0f, 0.0f, 0.0f));
+  const int deaths0 = g.deaths;
+  for (int f = 0; f < 900 && k >= 0 && (o.hit_at < 0 || f <= o.hit_at + 180); ++f) {
+    if (o.hit_at < 0) put(0, c);
+    if (o.hit_at < 0 && g.mo[k].state == marte::SAND_AIM && g.storm == STORM_NONE) storm_now(D_PI * 1.5f);   // towards -x: the ravine
+    if (o.hit_at >= 0 && react >= 0 && f > o.hit_at + react) g_pads[0].lx = 1.0f;
+    const float hp = g.pl[0].hp;
+    step();
+    if (g.pl[0].hp < hp && o.hit_at < 0) {
+      o.hit_at = f;
+      o.dmg = hp - g.pl[0].hp;
+    }
+    if (g.deaths != deaths0) {
+      o.fell_after = f - o.hit_at;
+      break;
+    }
+    g.pl[0].hp = g.pl[0].hp_max;
+    if (o.hit_at >= 0 && f == o.hit_at + 60) o.edge_1s = g.pl[0].pos.x - (c.x - 2.5f);
+  }
+  memset(g_pads, 0, sizeof(g_pads));
+  calm();
+  return o;
+}
+
 struct Jetted { int mark_at, hit_after, under_after; bool out, hurt; float dist, dmg, pushed; };
 static Jetted sand_scene(int how) {
   Jetted o = { -1, -1, -1, false, false, 0.0f, 0.0f, 0.0f };
@@ -718,6 +754,16 @@ TEST_CASE("5) sputasabbia: sotto la sabbia niente lo tocca; esce a 6-7 m dall'er
   snprintf(buf, sizeof(buf), "un burrone 2,5 m dietro l'eroe: il getto lo colpisce (%.1f) e lo spinge fino a %.2f m dall'orlo, senza farlo cadere (cadute %d)",
            (double)took, (double)edge, g.deaths - deaths0);
   EXPECT(hit_at >= 0 && fabsf(took - dmg) < 0.01f && edge > 0.25f && edge < 1.5f && g.deaths == deaths0 && g.pl[0].alive, buf);
+  // The same with a storm's wind blowing towards the ravine: the push leaves room for what the wind adds while it
+  // lasts and for half a second more. Who stands still is still on their feet a second after the hit (then the wind
+  // carries them in, as it would anyway); who walks back against the wind half a second after the hit never falls.
+  const JetWind ws = jet_wind_scene(-1), wr = jet_wind_scene(30);
+  snprintf(buf, sizeof(buf), "lo stesso con il vento della tempesta verso il burrone: il getto colpisce (%.1f); chi resta fermo e' a %.2f m dall'orlo un "
+           "secondo dopo il colpo e cade dopo %d fotogrammi (portato dal vento); chi torna indietro mezzo secondo dopo il colpo: caduto dopo %d (-1: mai)",
+           (double)ws.dmg, (double)ws.edge_1s, ws.fell_after, wr.fell_after);
+  EXPECT(ws.hit_at >= 0 && fabsf(ws.dmg - dmg) < 0.01f && ws.edge_1s > 0.25f && (ws.fell_after < 0 || ws.fell_after > 60) && wr.hit_at >= 0 &&
+             fabsf(wr.dmg - dmg) < 0.01f && wr.fell_after < 0,
+         buf);
 
   // Three sand spitters round one hero for 20 s: the jets at him come one at a time, with a breath between them
   // (the next one comes out when the last one has dived back: 2 s out, 0.4 s to dive, 0.6 s its lane, 3 s).
