@@ -73,9 +73,9 @@ const float TOSS_SPEED = 1.3f;       // whoever is thrown up is carried this fas
 // A drop or a bubble that would hit a wall, a tree or a rock on its way falls from the sky instead, from SKY_H
 // metres straight above its circle, as long as its flight would have been (the same circle, the same warning).
 const float SKY_H = 9.0f;
-// Pools of acid: at most ACID_CAP fresh ones on the map, the drops in flight counted (as the cobwebs of Mars); the
-// oldest dries up in POOL_FADE frames to make room.
-const int ACID_CAP = 6, POOL_FADE = 20;
+// Pools of acid: at most ACID_CAP fresh ones on the map, the drops in flight counted (as the cobwebs of Mars: the
+// acid flower's rain fits in it alone); the oldest dries up in POOL_FADE frames to make room.
+const int ACID_CAP = 7, POOL_FADE = 20;
 // Clouds of sulfur: CLOUD_R wide for CLOUD_T frames (it burns after SULFUR_GROW, combat.cpp), never two nearer
 // than CLOUD_APART (they never overlap), at most CLOUD_CAP at once.
 const float CLOUD_R = 0.9f, CLOUD_APART = 1.85f;
@@ -199,9 +199,10 @@ bool lob_at(Game& g, int kind, Vec3 from, Vec3 t, float T, float dmg, float r) {
 }
 
 // Pools of acid: room for n more drops. The oldest fresh pools dry up (POOL_FADE frames) until the fresh ones and the
-// drops in flight, with the n to come, are at most ACID_CAP (with more than that in flight, as in the acid flower's
-// rain, the oldest dry up as soon as they have landed: acid_room(g, 0) at every step).
-void acid_room(Game& g, int n) {
+// drops in flight, with the n to come, are at most ACID_CAP. False if there is no room all the same (too many drops in
+// flight already): a spitter then holds its drop a moment. (Only the acid flower's rain never waits: if it finds
+// other drops in flight, the oldest pools dry up as soon as they have landed, acid_room(g, 0) at every step.)
+bool acid_room(Game& g, int n) {
   int flying = 0;
   for (int i = 0; i < MAX_SHOTS; ++i) flying += g.sh[i].alive && g.sh[i].kind == SK_ACID;
   for (;;) {
@@ -212,7 +213,8 @@ void acid_room(Game& g, int n) {
       fresh++;
       if (oldest < 0 || p.t > g.mk[oldest].t) oldest = i;
     }
-    if (fresh + flying + n <= ACID_CAP || oldest < 0) return;
+    if (fresh + flying + n <= ACID_CAP) return true;
+    if (oldest < 0) return false;
     g.mk[oldest].life = g.mk[oldest].t + POOL_FADE;
   }
 }
@@ -562,11 +564,14 @@ void salamander(Game& g, Monster& m, int k) {
   float dvx = 0.0f, dvz = 0.0f;
   if (d > r + PL_R) steer(g, m, to, m.speed * slow, &dvx, &dvz);
   move(g, m, dvx, dvz, 0.2f, true);
+  // Its breath first (the touch would put it off: they share Monster::cd), otherwise its touch.
+  if (m.target >= 0 && m.cd == 0 && d <= SALA_REACH && aimable(g, m.target)) {
+    breath_begin(g, m, yaw_of(to.x - m.pos.x, to.z - m.pos.z), SALA_BREATH_R, SALA_BREATH_HALF, SALA_PUFF_T, SALA_FLAME_T);
+    begin_phase(m, SALA_PUFF, SALA_PUFF_T);
+    m.cd = (int)((float)SALA_CD / shoot_scale(g)) + SALA_PUFF_T + SALA_FLAME_T + SALA_REST_T;
+    return;
+  }
   touch_damage(g, m, m.dmg * SALA_TOUCH_K, 3.0f, 48);
-  if (m.target < 0 || m.cd > 0 || d > SALA_REACH || !aimable(g, m.target)) return;
-  breath_begin(g, m, yaw_of(to.x - m.pos.x, to.z - m.pos.z), SALA_BREATH_R, SALA_BREATH_HALF, SALA_PUFF_T, SALA_FLAME_T);
-  begin_phase(m, SALA_PUFF, SALA_PUFF_T);
-  m.cd = (int)((float)SALA_CD / shoot_scale(g)) + SALA_PUFF_T + SALA_FLAME_T + SALA_REST_T;
 }
 
 void acid_spitter(Game& g, Monster& m, int k) {
@@ -577,9 +582,13 @@ void acid_spitter(Game& g, Monster& m, int k) {
       move(g, m, 0.0f, 0.0f, 0.3f, false);
       if (m.target >= 0) face_to(m, g.pl[m.target].pos, 4.0f);
       if (--m.state_t > 0) return;
-      // The spit, at the hero where they are now (not at one thrown up: they could not get out of its circle).
+      // The spit, at the hero where they are now (not at one thrown up: they could not get out of its circle); with no
+      // room for its pool (too many drops in flight), a moment more.
       if (m.target >= 0 && aimable(g, m.target) && dist2d(g.pl[m.target].pos, m.pos) <= ACID_RANGE + 1.5f) {
-        acid_room(g, 1);
+        if (!acid_room(g, 1)) {
+          m.state_t = 6;
+          return;
+        }
         lob_at(g, SK_ACID, mouth_of(m), g.pl[m.target].pos, ACID_T, m.dmg, ACID_R);
         ev_sound(g, SND_ACID_SPIT, m.pos);
         puff(g, mouth_of(m), PK_PUFF, PC_ACID, v3(0, 1.2f, 0), 0.6f, 16);
@@ -600,9 +609,11 @@ void acid_spitter(Game& g, Monster& m, int k) {
       const float d = dist2d(t, m.pos);
       const bool clear = m.target >= 0 && arc_clear(g, mouth_of(m), t, ACID_T);
       keep_away(g, m, t, d, clear, ACID_KEEP_MIN, ACID_KEEP_MAX, m.speed * slow);
+      if (m.target >= 0 && m.cd == 0 && d <= ACID_RANGE && clear && aimable(g, m.target)) {
+        begin_phase(m, ACID_AIM, ACID_AIM_T);
+        return;
+      }
       touch_damage(g, m, m.dmg * 0.5f, 3.0f, 60);
-      if (m.target < 0 || m.cd > 0 || d > ACID_RANGE || !clear || !aimable(g, m.target)) return;
-      begin_phase(m, ACID_AIM, ACID_AIM_T);
       return;
     }
   }
@@ -772,9 +783,12 @@ void fire_salamander(Game& g, Monster& m, int k) {
   const float d = dist2d(to, m.pos);
   if (d > r + PL_R) elite_steer(g, m, to, m.speed * slow, &dvx, &dvz);
   move(g, m, dvx, dvz, 0.2f, true);
-  touch_damage(g, m, m.dmg * SALA_TOUCH_K, 4.0f, 48);
   const bool nook = stuck(m, d);
-  if (m.target < 0 || m.cd > 0) return;
+  // Its moves first (its touch would put them off: they share Monster::cd), otherwise its touch.
+  if (m.target < 0 || m.cd > 0) {
+    touch_damage(g, m, m.dmg * SALA_TOUCH_K, 4.0f, 48);
+    return;
+  }
   // The dive: at the hero who has hurt it most (its target if nobody, or if that one is not in play), when its time
   // comes and they are far enough; or at once at its target in a nook.
   int who = m.el_swarm >= 0 && m.el_swarm < MAX_PLAYERS && aimable(g, m.el_swarm) ? m.el_swarm : m.target;
@@ -797,7 +811,10 @@ void fire_salamander(Game& g, Monster& m, int k) {
     ev_sound(g, SND_SALA_DIVE, m.pos);
     return;
   }
-  if (d > FIRE_REACH || !aimable(g, m.target)) return;
+  if (d > FIRE_REACH || !aimable(g, m.target)) {
+    touch_damage(g, m, m.dmg * SALA_TOUCH_K, 4.0f, 48);
+    return;
+  }
   breath_begin(g, m, yaw_of(to.x - m.pos.x, to.z - m.pos.z), FIRE_BREATH_R, FIRE_BREATH_HALF, FIRE_BREATH_WIND, FIRE_BREATH_FLAME);
   m.el_act = EM_WIDE_BREATH;
   m.el_t = 0;
@@ -818,11 +835,15 @@ void acid_flower(Game& g, Monster& m, int k) {
     if (m.state == ACID_AIM) {
       if (m.target >= 0) face_to(m, g.pl[m.target].pos, 4.0f);
       if (--m.state_t > 0) return;
-      // The fan: the middle drop on the hero where they are now, the other two FAN_A to each side, as far.
+      // The fan: the middle drop on the hero where they are now, the other two FAN_A to each side, as far (with no room
+      // for their pools, a moment more).
       if (m.target >= 0 && aimable(g, m.target)) {
+        if (!acid_room(g, 3)) {
+          m.state_t = 6;
+          return;
+        }
         const Vec3 t = g.pl[m.target].pos;
         const float d = fmaxf(2.0f, dist2d(t, m.pos)), yaw = yaw_of(t.x - m.pos.x, t.z - m.pos.z);
-        acid_room(g, 3);
         for (int w = 0; w < 3; ++w) {
           const float a = yaw + FAN_A * (float)(w == 0 ? 0 : (w == 1 ? -1 : 1));
           lob_at(g, SK_ACID, mouth_of(m), w == 0 ? t : m.pos + dir_yaw(a) * d, ACID_T, m.dmg, ACID_R);
@@ -888,12 +909,11 @@ void acid_flower(Game& g, Monster& m, int k) {
   const float d = dist2d(t, m.pos);
   const bool clear = m.target >= 0 && arc_clear(g, mouth_of(m), t, ACID_T);
   keep_away(g, m, t, d, clear, FLOWER_KEEP_MIN, FLOWER_KEEP_MAX, m.speed * slow);
-  touch_damage(g, m, m.dmg * 0.5f, 4.0f, 60);
   // A hero in range its arcs do not reach (a nook, behind a wall it cannot get round) for a while: its rain does.
   const bool in_range = m.target >= 0 && d <= FLOWER_RANGE + 2.0f && aimable(g, m.target);
   m.state_t = in_range && !clear ? m.state_t + 1 : 0;
-  if (m.target < 0 || m.cd > 0 || !in_range) return;
-  if (m.el_swarm >= RAIN_EVERY || m.state_t >= FLOWER_NOOK) {
+  // Its moves first (its touch would put them off: they share Monster::cd), otherwise its touch.
+  if (m.target >= 0 && m.cd == 0 && in_range && (m.el_swarm >= RAIN_EVERY || m.state_t >= FLOWER_NOOK)) {
     m.el_act = EM_ACID_RAIN;
     m.el_t = 0;
     begin_phase(m, ACID_AIM, RAIN_WIND);
@@ -901,11 +921,14 @@ void acid_flower(Game& g, Monster& m, int k) {
     ev_sound(g, SND_ACID_SPIT, m.pos);
     return;
   }
-  if (!clear || d > FLOWER_RANGE) return;
-  m.el_act = EM_ACID_FAN;
-  m.el_t = 0;
-  m.el_swarm++;
-  begin_phase(m, ACID_AIM, FLOWER_AIM_T);
+  if (m.target >= 0 && m.cd == 0 && in_range && clear && d <= FLOWER_RANGE) {
+    m.el_act = EM_ACID_FAN;
+    m.el_t = 0;
+    m.el_swarm++;
+    begin_phase(m, ACID_AIM, FLOWER_AIM_T);
+    return;
+  }
+  touch_damage(g, m, m.dmg * 0.5f, 4.0f, 60);
 }
 
 void mountain_turtle(Game& g, Monster& m, int k) {
