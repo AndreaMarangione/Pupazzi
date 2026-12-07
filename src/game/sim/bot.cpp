@@ -163,9 +163,48 @@ bool sees_cell(Game& g, const Player& p, int cx, int cz) {
   return level_trace(&g.L, player_chest(p), v3(c.x, 1.0f, c.z), &t, &hx, &hz) && hx == cx && hz == cz;
 }
 
-// Can a 1.6 m step be taken in that direction (no walls, rocks, tall crates)?
+// (0.9) Venus: what this bot keeps off (BODY_HOT for walk_clear): the lava, the acid and the crust, but not Zolfo,
+// whom they do not burn.
+int hot_avoid(const Game& g, const Player& p) { return g.L.hot_cells > 0 && !pl_fireproof(p) ? BODY_HOT : 0; }
+
+// (0.9) Is the ground at (x, z) one the bot keeps off? The lava and the acid always, the crust from the announcement
+// of the lava that rises until it has cooled down (then it is floor again).
+bool hot_cell_at(const Game& g, float x, float z) {
+  const int c = level_type_at(&g.L, x, z);
+  return c == C_LAVA || c == C_ACID || (c == C_CRUST && g.flood != FLOOD_NONE);
+}
+// ...anywhere under a hero standing at (x, z) (their radius).
+bool hot_under(const Game& g, float x, float z) {
+  return hot_cell_at(g, x, z) || hot_cell_at(g, x + PL_R, z) || hot_cell_at(g, x - PL_R, z) || hot_cell_at(g, x, z + PL_R) ||
+         hot_cell_at(g, x, z - PL_R);
+}
+
+// Can a 1.6 m step be taken in that direction (no walls, rocks, tall crates; (0.9) no lava, acid or crust)?
 bool step_ok(Game& g, const Player& p, float dx, float dz) {
-  return walk_clear(g, p.pos, v3(p.pos.x + dx * 1.6f, 0.0f, p.pos.z + dz * 1.6f), PL_R, false);
+  return walk_clear(g, p.pos, v3(p.pos.x + dx * 1.6f, 0.0f, p.pos.z + dz * 1.6f), PL_R, false, hot_avoid(g, p));
+}
+
+// (0.9) Venus: the way off the ground that burns for a bot standing on it (towards the centre of the nearest cell
+// it keeps off nothing in, within 4 cells; false if there is none).
+bool hot_way_out(const Game& g, const Player& p, float* ox, float* oz) {
+  int cx0, cz0;
+  if (!level_cell(&g.L, p.pos.x, p.pos.z, &cx0, &cz0)) return false;
+  float bd = 1e30f;
+  bool found = false;
+  for (int cz = cz0 - 4; cz <= cz0 + 4; ++cz)
+    for (int cx = cx0 - 4; cx <= cx0 + 4; ++cx) {
+      if (cx < 0 || cz < 0 || cx >= g.L.W || cz >= g.L.H || g.L.zone[cz][cx] != g.zone) continue;
+      const Vec3 c = cell_center(&g.L, cx, cz);
+      if (hot_under(g, c.x, c.z) || level_blocks(&g.L, cx, cz, 0.0f, PL_STEP, BODY_WALK | BODY_PIT)) continue;
+      const float d = dist2d(c, p.pos);
+      if (d < bd) {
+        bd = d;
+        *ox = c.x - p.pos.x;
+        *oz = c.z - p.pos.z;
+        found = true;
+      }
+    }
+  return found;
 }
 
 // Gladiator: inside the sweep sector or the charge lane while they are being prepared (or while he
@@ -432,20 +471,27 @@ void bot_one(Game& g, int i, Pad& pad) {
       have_goal = dist2d(goal, p.pos) > 2.5f;
     }
 
+    // (0.9) Venus: the way avoids the lava, the acid and the crust (they cost much more in the field: it crosses them
+    // only where there is no other way; the crust is a wall while the lava rises); not for Zolfo.
+    const int avoid = hot_avoid(g, p);
+    bool by_field = false;
     if (have_goal && dist2d(goal, p.pos) > 0.5f) {
-      if (walk_clear(g, p.pos, goal, PL_R, false)) {
+      if (walk_clear(g, p.pos, goal, PL_R, false, avoid)) {
         mx = goal.x - p.pos.x;
         mz = goal.z - p.pos.z;
       } else {
-        if (!b.field_ok || --b.field_t <= 0 || dist2d(goal, b.goal) > 1.5f) {
-          flow_build(g, b.field, &goal, 1, -1);
+        if (!b.field_ok || --b.field_t <= 0 || dist2d(goal, b.goal) > 1.5f || (avoid && b.flood_seen != g.flood)) {
+          flow_build(g, b.field, &goal, 1, -1, avoid ? FLOW_HOT_COST : FLOW_HOT_FREE);
           b.field_ok = true;
           b.field_t = 30;
           b.goal = goal;
+          b.flood_seen = g.flood;
         }
         if (!flow_dir(g, b.field, p.pos.x, p.pos.z, &mx, &mz)) {
           mx = goal.x - p.pos.x;
           mz = goal.z - p.pos.z;
+        } else {
+          by_field = true;
         }
       }
     }
@@ -462,9 +508,10 @@ void bot_one(Game& g, int i, Pad& pad) {
         const Marker& m = g.mk[k];
         if (!m.alive || m.t < g.session.bot_lag) continue;
         const bool lob = m.kind == MK_LOB, root = m.kind == MK_ROOT && m.t < m.fire_at;
-        if (!lob && !root) continue;
+        const bool pool = m.kind == MK_POOL && avoid;           // (0.9) the pools that burn, like a circle that is coming
+        if (!lob && !root && !pool) continue;
         const float d = dist2d(p.pos, m.pos);
-        if (d > m.r + (lob ? 0.7f : 0.6f) || d < 1e-3f) continue;
+        if (d > m.r + (lob || pool ? 0.7f : 0.6f) || d < 1e-3f) continue;
         ddx += (p.pos.x - m.pos.x) / d;
         ddz += (p.pos.z - m.pos.z) / d;
       }
@@ -518,6 +565,31 @@ void bot_one(Game& g, int i, Pad& pad) {
             break;
           }
         }
+      }
+    }
+    // (0.9) Venus: off the lava, the acid and the crust while the lava rises (the shortest way out), and never into
+    // them, unless their way goes across because there is no other (by_field); not Zolfo.
+    if (avoid && p.grounded) {
+      float ox, oz;
+      if (hot_under(g, p.pos.x, p.pos.z) && !by_field) {
+        if (hot_way_out(g, p, &ox, &oz)) {
+          mx = ox;
+          mz = oz;
+          const float ol = sqrtf(mx * mx + mz * mz);
+          if (ol > 1e-4f) { mx /= ol; mz /= ol; }
+        }
+      } else if ((mx != 0.0f || mz != 0.0f) && !by_field) {
+        const float dirs[5][2] = { { mx, mz }, { mx - mz, mz + mx }, { mx + mz, mz - mx }, { -mz, mx }, { mz, -mx } };
+        bool moved = false;
+        for (int t = 0; t < 5 && !moved; ++t) {
+          const float dl = sqrtf(dirs[t][0] * dirs[t][0] + dirs[t][1] * dirs[t][1]);
+          const float ux = dirs[t][0] / dl, uz = dirs[t][1] / dl;
+          if (hot_under(g, p.pos.x + ux * 0.6f, p.pos.z + uz * 0.6f)) continue;
+          mx = ux;
+          mz = uz;
+          moved = true;
+        }
+        if (!moved) mx = mz = 0.0f;                 // hot all around: it waits where it is
       }
     }
     // (0.8) Mars, in a storm's wind: away from the edges of the ravines (within 1.8 m), and the stick

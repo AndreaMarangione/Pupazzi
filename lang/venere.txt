@@ -1,0 +1,275 @@
+# Testi di Venere (0.9): nomi delle mappe, dei mini-boss e del drago, messaggi propri delle sue mappe (la
+# lava che sale, i camini di zolfo, il pallone sonda, le voragini). Stesse regole di lang/testi.txt (vedi
+# lassu' le regole e docs/pianeti/suoni_testi.md); i testi comuni a tutti i pianeti restano in testi.txt.
+# Come sugli altri pianeti: @T32 solo per quello che si scrive davvero in grande (il messaggio grande al
+# centro dello schermo); i nomi delle mappe anche nel menu delle mappe (S17), le righe sotto i messaggi
+# grandi in S15, i nomi dei mini-boss e la riga del compito in alto in B13.
+# SEGNAPOSTO del contratto: la fetta V4 rivede tutti i testi (le traduzioni restano da controllare).
+
+# Mappe di Venere: nomi nel menu delle mappe e messaggio grande all'inizio della mappa (T32). Le Cupole
+# sono le cupole di lava schiacciate delle pianure; Baltis Vallis e Maxwell Montes restano in latino nelle
+# lingue latine (in inglese anche Maat Mons), nelle altre lingue con il loro nome.
+@T32
+it Le Cupole
+en The Domes
+es Las Cúpulas
+pt As Cúpulas
+zh 穹丘平原
+ja ドームの平原
+hi गुंबदों का मैदान
+
+@T32
+it Baltis Vallis
+en Baltis Vallis
+es Baltis Vallis
+pt Baltis Vallis
+zh 巴尔蒂斯峡谷
+ja バルティス谷
+hi बाल्टिस घाटी
+
+@T32
+it Maxwell Montes
+en Maxwell Montes
+es Maxwell Montes
+pt Maxwell Montes
+zh 麦克斯韦山脉
+ja マクスウェル山脈
+hi मैक्सवेल पर्वत
+
+@T32
+it Maat Mons
+en Maat Mons
+es El Monte Maat
+pt O Monte Maat
+zh 玛阿特山
+ja マアト山
+hi मात पर्वत
+
+# La riga piccola del messaggio grande all'inizio delle mappe di Venere (S15), al posto di
+# "pronti... via!" (non nell'arena del boss).
+it lava e acido bruciano: saltateli
+en lava and acid burn: jump over them
+es la lava y el ácido queman: sáltalos
+pt a lava e o ácido queimam: salta-os
+zh 熔岩和酸液会烫伤人：跳过去
+ja 溶岩と酸はやけどする：とびこえよう
+hi लावा और तेज़ाब जलाते हैं: इन पर से कूदो
+
+# La lava che sale: l'annuncio (T32) e la riga sotto (S15).
+@T32
+it LA LAVA SALE!
+en THE LAVA IS RISING!
+es ¡SUBE LA LAVA!
+pt A LAVA ESTÁ A SUBIR!
+zh 熔岩上涨了！
+ja 溶岩があふれる！
+hi लावा ऊपर आ रहा है!
+
+it via dalla crosta che brilla
+en get off the glowing crust
+es sal de la costra que brilla
+pt sai da crosta que brilha
+zh 快离开发光的岩壳
+ja 光る岩の上からにげろ
+hi चमकती पपड़ी से हट जाओ
+
+# Il boss di Venere, il Drago di Lava: sconfitto (T32, con la riga sotto in S15), quando cambia fase
+# (T32) e la riga sotto (S15): a ogni fase la lava sale nell'arena. Come "SI ARRABBIA!" e "È FURIOSO!"
+# del gladiatore in testi.txt.
+@T32
+it DRAGO DI LAVA SCONFITTO!
+en LAVA DRAGON DEFEATED!
+es ¡DRAGÓN DE LAVA DERROTADO!
+pt DRAGÃO DE LAVA DERROTADO!
+zh 熔岩巨龙被击败！
+ja 溶岩ドラゴンを倒した！
+hi लावा ड्रैगन हार गया!
+
+it la lava di Maat Mons si calma
+en the lava of Maat Mons calms down
+es la lava del Monte Maat se calma
+pt a lava do Monte Maat acalma
+zh 玛阿特山的熔岩平静下来了
+ja マアト山の溶岩がしずまった
+hi मात पर्वत का लावा शांत हो गया
+
+@T32
+it IL DRAGO SI INFURIA!
+en THE DRAGON IS ENRAGED!
+es ¡EL DRAGÓN SE ENFURECE!
+pt O DRAGÃO ENFURECE-SE!
+zh 巨龙发怒了！
+ja ドラゴンが怒りだした！
+hi ड्रैगन भड़क उठा!
+
+@T32
+it IL DRAGO È FURIOSO!
+en THE DRAGON IS FURIOUS!
+es ¡EL DRAGÓN ESTÁ FURIOSO!
+pt O DRAGÃO ESTÁ FURIOSO!
+zh 巨龙暴怒了！
+ja ドラゴンが激怒した！
+hi ड्रैगन आग-बबूला है!
+
+it la lava sale
+en the lava rises
+es sube la lava
+pt a lava sobe
+zh 熔岩在上涨
+ja 溶岩があふれてくる
+hi लावा ऊपर आ रहा है
+
+# Caduta in una voragine di Venere (T32, come "G%d È CADUTO NEL CENOTE!" in terra.txt; la scritta che
+# vola dove si cade, GIÙ!, e' quella della Luna).
+@T32
+it G%d È CADUTO NELLA VORAGINE!
+en P%d FELL INTO THE CHASM!
+es ¡J%d CAYÓ A LA SIMA!
+pt J%d CAIU NO ABISMO!
+zh P%d掉进了深渊！
+ja %dPが裂け目に落ちた！
+hi P%d दरार में गिर गया!
+
+# Compito "abbattete" su Venere: i camini di zolfo, da cui escono i moscerini (annuncio T32 con la riga
+# sotto in S15; riga del compito in alto, B13).
+@T32
+it ABBATTETE I CAMINI!
+en DESTROY THE CHIMNEYS!
+es ¡DERRIBA LAS CHIMENEAS!
+pt DERRUBA AS CHAMINÉS!
+zh 摧毁烟囱！
+ja 煙突を壊せ！
+hi चिमनियाँ तोड़ दो!
+
+it i camini di zolfo fanno uscire i moscerini
+en the sulfur chimneys let out the gnats
+es las chimeneas de azufre sueltan los mosquitos
+pt as chaminés de enxofre soltam os mosquitos
+zh 硫磺烟囱会放出飞虫
+ja 硫黄の煙突から羽虫が出てくる
+hi गंधक की चिमनियों से मच्छर निकलते हैं
+
+it CAMINI %d/%d
+en CHIMNEYS %d/%d
+es CHIMENEAS %d/%d
+pt CHAMINÉS %d/%d
+zh 烟囱 %d/%d
+ja 煙突 %d/%d
+hi चिमनियाँ %d/%d
+
+# Compito "scorta" su Venere: il pallone sonda con la sua gondola (annuncio e arrivo T32, le righe sotto
+# sono in testi.txt; nome nella riga del compito in alto, B13).
+@T32
+it SCORTATE IL PALLONE!
+en ESCORT THE BALLOON!
+es ¡ESCOLTA EL GLOBO!
+pt ESCOLTA O BALÃO!
+zh 护送气球！
+ja 気球を守れ！
+hi गुब्बारे की रक्षा करो!
+
+@T32
+it IL PALLONE È ARRIVATO!
+en THE BALLOON HAS ARRIVED!
+es ¡EL GLOBO HA LLEGADO!
+pt O BALÃO CHEGOU!
+zh 气球到达了！
+ja 気球がついた！
+hi गुब्बारा पहुँच गया!
+
+it PALLONE
+en BALLOON
+es GLOBO
+pt BALÃO
+zh 气球
+ja 気球
+hi गुब्बारा
+
+# Mini-boss di Venere a fine mappa: annuncio (T32, la riga sotto in S15: "battetela" per la salamandra e
+# la tartaruga in luna.txt; per il fiore una riga sua, perche' in spagnolo e portoghese il fiore e'
+# femminile), nome accanto alla barra della vita in alto (B13), sconfitta (T32).
+@T32
+it ARRIVA LA SALAMANDRA DI FUOCO!
+en FIRE SALAMANDER INCOMING!
+es ¡LLEGA LA SALAMANDRA DE FUEGO!
+pt CHEGA A SALAMANDRA DE FOGO!
+zh 火焰蝾螈来了！
+ja 炎のサラマンダーが来る！
+hi आग की सैलामैंडर आ रही है!
+
+@T32
+it ARRIVA IL FIORE D'ACIDO!
+en ACID FLOWER INCOMING!
+es ¡LLEGA LA FLOR DE ÁCIDO!
+pt CHEGA A FLOR DE ÁCIDO!
+zh 酸液花来了！
+ja 酸の花が来る！
+hi तेज़ाब का फूल आ रहा है!
+
+@T32
+it ARRIVA LA TARTARUGA MONTAGNA!
+en MOUNTAIN TURTLE INCOMING!
+es ¡LLEGA LA TORTUGA MONTAÑA!
+pt CHEGA A TARTARUGA MONTANHA!
+zh 山岳巨龟来了！
+ja 山ガメが来る！
+hi पहाड़ी कछुआ आ रहा है!
+
+it battete il fiore per finire la mappa
+en beat the flower to finish the map
+es derrota a la flor para terminar el mapa
+pt derrota a flor para acabar o mapa
+zh 打败这朵花才能完成地图
+ja 花を倒せばマップクリアだ
+hi मैप पूरा करने के लिए फूल को हराओ
+
+it SALAMANDRA DI FUOCO
+en FIRE SALAMANDER
+es SALAMANDRA DE FUEGO
+pt SALAMANDRA DE FOGO
+zh 火焰蝾螈
+ja 炎のサラマンダー
+hi आग की सैलामैंडर
+
+it FIORE D'ACIDO
+en ACID FLOWER
+es FLOR DE ÁCIDO
+pt FLOR DE ÁCIDO
+zh 酸液花
+ja 酸の花
+hi तेज़ाब का फूल
+
+it TARTARUGA MONTAGNA
+en MOUNTAIN TURTLE
+es TORTUGA MONTAÑA
+pt TARTARUGA MONTANHA
+zh 山岳巨龟
+ja 山ガメ
+hi पहाड़ी कछुआ
+
+@T32
+it SALAMANDRA DI FUOCO SCONFITTA!
+en FIRE SALAMANDER DEFEATED!
+es ¡SALAMANDRA DE FUEGO DERROTADA!
+pt SALAMANDRA DE FOGO DERROTADA!
+zh 火焰蝾螈被击败！
+ja 炎のサラマンダーを倒した！
+hi आग की सैलामैंडर हार गई!
+
+@T32
+it FIORE D'ACIDO SCONFITTO!
+en ACID FLOWER DEFEATED!
+es ¡FLOR DE ÁCIDO DERROTADA!
+pt FLOR DE ÁCIDO DERROTADA!
+zh 酸液花被击败！
+ja 酸の花を倒した！
+hi तेज़ाब का फूल हार गया!
+
+@T32
+it TARTARUGA MONTAGNA SCONFITTA!
+en MOUNTAIN TURTLE DEFEATED!
+es ¡TORTUGA MONTAÑA DERROTADA!
+pt TARTARUGA MONTANHA DERROTADA!
+zh 山岳巨龟被击败！
+ja 山ガメを倒した！
+hi पहाड़ी कछुआ हार गया!

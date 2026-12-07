@@ -263,7 +263,7 @@ const MonDef MONS[MO_NTYPES] = {
     5, 5, PC_ACID, 0.0f, 0.6f,
     14, 50, 40,
     1, 0.0f, venere::acid_spitter,
-    22.0f, N_("FIORE D'ACIDO"), { N_("ARRIVA IL FIORE D'ACIDO!"), N_("battetelo per finire la mappa") },
+    22.0f, N_("FIORE D'ACIDO"), { N_("ARRIVA IL FIORE D'ACIDO!"), N_("battete il fiore per finire la mappa") },
     N_("FIORE D'ACIDO SCONFITTO!"), venere::acid_flower, 0, true, 0 },
   { "moscerino di zolfo", "moscerino", "moscerini", { 0, 0 }, WORLD_VENERE,
     12.0f, 4.4f, 5.0f, 0.26f, 0.5f, true,

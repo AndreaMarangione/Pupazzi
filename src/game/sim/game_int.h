@@ -493,6 +493,7 @@ struct Bot {
   int card_t, card_want, card_wait;
   int cage_t;                         // how long they have been trying to open the explorer's capsule
   int heal_t, heal_off;               // how long they have been chasing a talisman / for how long to leave them alone
+  int flood_seen;                     // (0.9) the phase of the lava that rises when the field was built (FLOOD_*)
   uint16_t field[FLOW_W * FLOW_H];
 };
 

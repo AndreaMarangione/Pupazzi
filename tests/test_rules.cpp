@@ -11,6 +11,7 @@
 #include "game/sim/game_int.h"
 #include "game/sim/worlds/luna.h"
 #include "game/sim/worlds/marte.h"
+#include "game/sim/worlds/venere.h"
 #include "game/sim/monsters_int.h"
 #include "game/view/view.h"
 #include "game/view/level_mesh.h"
@@ -1024,13 +1025,23 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
     reg_check(d.elite_update != 0, "passo", k);
   }
   snprintf(buf, sizeof(buf), "%d mini-boss: nome, annuncio, sconfitta e passo%s", elites, g_reg_why);
-  EXPECT(g_reg_ok && elites == 9 && !monster_elite_ok(MO_ARCIERE) && !monster_elite_ok(MO_SPUTASASSI) && !monster_elite_ok(MO_SPUTASABBIA) &&
-             !monster_elite_ok(-1) && !monster_elite_ok(MO_NTYPES),
+  EXPECT(g_reg_ok && elites == 12 && !monster_elite_ok(MO_ARCIERE) && !monster_elite_ok(MO_SPUTASASSI) && !monster_elite_ok(MO_SPUTASABBIA) &&
+             !monster_elite_ok(MO_MOSCERINO) && monster_elite_ok(MO_SPUTACIDO) && !monster_elite_ok(-1) && !monster_elite_ok(MO_NTYPES),
          buf);
-  // (0.8) The damage a monster really takes (MonDef::hurt): only the rover's (stunned against a wall).
+  // (0.8) The damage a monster really takes (MonDef::hurt): the rover's (stunned against a wall); (0.9) the turtle's
+  // (in its shell it takes nothing).
   bool hurts = true;
-  for (int k = 0; k < MO_NTYPES; ++k) hurts &= (MONS[k].hurt != 0) == (k == MO_ROVER);
-  EXPECT(hurts, "il danno che un mostro prende davvero (MonDef::hurt): solo il rover ne ha uno suo");
+  for (int k = 0; k < MO_NTYPES; ++k) hurts &= (MONS[k].hurt != 0) == (k == MO_ROVER || k == MO_TARTARUGA);
+  EXPECT(hurts, "il danno che un mostro prende davvero (MonDef::hurt): solo il rover e la tartaruga ne hanno uno loro");
+  // (0.9) Who walks on the lava, the acid and the crust (MonDef::hot: the monsters of Venus) and what a monster
+  // leaves when it falls (MonDef::defeated: the gnat's little cloud of sulfur).
+  bool hot_ok = true;
+  for (int k = 0; k < MO_NTYPES; ++k) {
+    hot_ok &= MONS[k].hot == (MONS[k].world == WORLD_VENERE) && (MONS[k].defeated != 0) == (k == MO_MOSCERINO);
+    hot_ok &= monster_walk_body(k) == (BODY_WALK | BODY_PIT | (MONS[k].hot ? 0 : BODY_HOT));
+  }
+  EXPECT(hot_ok, "sulla lava, sull'acido e sulla crosta camminano solo i mostri di Venere (gli altri le evitano come un burrone); il moscerino "
+                 "lascia la sua nuvoletta");
 
   // Bosses: the word of the "boss:" line, name, planet, values and functions.
   g_reg_ok = true;
@@ -1042,9 +1053,10 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
     reg_check(d.start && d.update, "inizio e passo", k);
   }
   snprintf(buf, sizeof(buf), "%d boss: parola delle mappe, nome, pianeta, valori, inizio e passo%s", (int)NBOSSES, g_reg_why);
-  EXPECT(g_reg_ok && boss_by_word("gladiatore") == BOSS_GLADIATORE && boss_by_word("verme") == BOSS_VERME && boss_by_word("drago") == BOSS_NONE &&
+  EXPECT(g_reg_ok && boss_by_word("gladiatore") == BOSS_GLADIATORE && boss_by_word("verme") == BOSS_VERME && boss_by_word("serpente") == BOSS_NONE &&
              BOSSES[BOSS_VERME].world == WORLD_LUNA && boss_by_word("fobos_deimos") == BOSS_FOBOS_DEIMOS &&
-             BOSSES[BOSS_FOBOS_DEIMOS].world == WORLD_MARTE && boss_r() == BOSSES[BOSS_GLADIATORE].r,
+             BOSSES[BOSS_FOBOS_DEIMOS].world == WORLD_MARTE && boss_by_word("drago") == BOSS_DRAGO && BOSSES[BOSS_DRAGO].world == WORLD_VENERE &&
+             BOSSES[BOSS_DRAGO].hp == 4600.0f && boss_r() == BOSSES[BOSS_GLADIATORE].r,
          buf);
 
   // Map styles: word, planet, gates, the announcement of "abbatti"; the default ones.
@@ -1062,12 +1074,18 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
     reg_check(d.pit_dust < NPCOL && d.pit_sound > SND_NONE && d.pit_sound < NSOUNDS && d.pit_word && d.pit_word[0] && d.pit_fall &&
                   strstr(d.pit_fall, "%d"),
               "cenote o crepaccio", k);
-    reg_check(d.pit_water == (d.world == WORLD_TERRA), "acqua sul fondo: i cenote della Terra si', i crepacci della Luna e i burroni di Marte no", k);
-    reg_check(d.pit_name && !strcmp(d.pit_name, d.world == WORLD_TERRA ? "cenote" : (d.world == WORLD_LUNA ? "crepaccio" : "burrone")),
-              "nel registro: cenote sulla Terra, crepaccio sulla Luna, burrone su Marte", k);
+    reg_check(d.pit_water == (d.world == WORLD_TERRA), "acqua sul fondo: i cenote della Terra si', i crepacci della Luna, i burroni di Marte e le "
+              "voragini di Venere no", k);
+    reg_check(d.pit_name && !strcmp(d.pit_name, d.world == WORLD_TERRA ? "nel cenote" : (d.world == WORLD_LUNA ? "nel crepaccio" :
+                                                (d.world == WORLD_MARTE ? "nel burrone" : "nella voragine"))),
+              "nel registro: nel cenote sulla Terra, nel crepaccio sulla Luna, nel burrone su Marte, nella voragine su Venere", k);
     // (0.8) The sand storms: on the maps of Mars every 40 seconds for 8, none in the caldera nor on the other planets.
     const bool storms = d.world == WORLD_MARTE && d.dflt != STYLE_DEF_ARENA;
     reg_check(storms ? d.storm_every == 40 && d.storm_len == 8 : d.storm_every == 0 && d.storm_len == 0, "tempeste di sabbia", k);
+    // (0.9) The lava that rises: on the maps of Venus (the domes every 35 seconds, the valley every 30, Maxwell Montes
+    // every 50, for 8), in the caldera only when the dragon wants it, never on the other planets.
+    const int every = k == STYLE_CUPOLE ? 35 : (k == STYLE_VALLIS ? 30 : (k == STYLE_MAXWELL ? 50 : 0));
+    reg_check(d.flood_every == every && d.flood_len == (every ? 8 : 0), "la lava che sale", k);
   }
   for (int w = 0; w < NWORLDS; ++w)
     for (int arena = 0; arena < 2; ++arena) {
@@ -1079,8 +1097,9 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
   EXPECT(g_reg_ok && style_default(WORLD_TERRA, false) == STYLE_PIRAMIDI && style_default(WORLD_TERRA, true) == STYLE_COLOSSEO &&
              style_default(WORLD_LUNA, false) == STYLE_TRANQUILLITA && style_default(WORLD_LUNA, true) == STYLE_TANA &&
              style_default(WORLD_MARTE, false) == STYLE_DUNE && style_default(WORLD_MARTE, true) == STYLE_OLIMPO &&
-             style_default(WORLD_VENERE, false) == STYLE_PIRAMIDI && style_by_word("tana") == STYLE_TANA && style_by_word("polo") == STYLE_POLO &&
-             style_by_word("giungla") < 0,
+             style_default(WORLD_VENERE, false) == STYLE_CUPOLE && style_default(WORLD_VENERE, true) == STYLE_MAAT &&
+             style_default(WORLD_MERCURIO, false) == STYLE_PIRAMIDI && style_by_word("tana") == STYLE_TANA && style_by_word("polo") == STYLE_POLO &&
+             style_by_word("maxwell") == STYLE_MAXWELL && style_by_word("giungla") < 0,
          buf);
 
   // Planets: word, name, gravity, what is special there. The Earth's gravity is 22, the value of
@@ -1091,7 +1110,8 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
   for (int w = 0; w < NWORLDS; ++w) {
     reg_check(WORLDS[w].word && world_by_word(WORLDS[w].word) == w && WORLDS[w].name && WORLD_NAMES[w] == WORLDS[w].name, "nome", w);
     reg_check(WORLDS[w].gravity == (w == WORLD_LUNA ? 8.8f : 22.0f), "gravita' (la Luna 8.8, gli altri per ora quella della Terra)", w);
-    reg_check(WORLDS[w].hint && (WORLDS[w].hint[0] != 0) == (w == WORLD_LUNA || w == WORLD_MARTE), "la riga all'inizio delle mappe (la Luna e Marte)", w);
+    reg_check(WORLDS[w].hint && (WORLDS[w].hint[0] != 0) == (w == WORLD_LUNA || w == WORLD_MARTE || w == WORLD_VENERE),
+              "la riga all'inizio delle mappe (la Luna, Marte e Venere)", w);
   }
   fresh(0, 1, "0");
   const float gt = grav(g);
@@ -1117,8 +1137,8 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
   const bool m2 = !level_parse(&lv, "miniboss: arciere\n", err, sizeof(err)) && strstr(err, "mini-boss sconosciuto") &&
                   strstr(err, "(scorpione, scarabeo, guerriero)");
   const bool m3 = !level_parse(&lv, "stile: giungla\n", err, sizeof(err)) && strstr(err, "(piramidi, chichenitza, muraglia, colosseo)");
-  const bool m4 = !level_parse(&lv, "boss: drago\n", err, sizeof(err)) && strstr(err, "(gladiatore)");
-  const bool m5 = !level_parse(&lv, "mondo: plutone\n", err, sizeof(err)) && strstr(err, "(terra, luna, marte;");
+  const bool m4 = !level_parse(&lv, "boss: serpente\n", err, sizeof(err)) && strstr(err, "(gladiatore)");
+  const bool m5 = !level_parse(&lv, "mondo: plutone\n", err, sizeof(err)) && strstr(err, "(terra, luna, marte, venere;");
   EXPECT(m1 && m2 && m3 && m4 && m5, "le mappe: per una parola sconosciuta l'elenco viene dal registro (mostri, mini-boss, stili...)");
 }
 
@@ -1903,6 +1923,555 @@ TEST_CASE("14h) (0.8) Marte: tempeste di sabbia (calendario, vento, riparo, vist
            "niente li colpisce (%d), poi giu' Deimos (raggio %.1f, %d) con l'onda d'urto (%d)", (double)BOSSES[BOSS_FOBOS_DEIMOS].r, (double)b.sky.y,
            start_ok, forced, frames, air_ok, (double)boss_r(g), end_ok, wave);
   EXPECT(start_ok && forced && frames > 30 && frames < 120 && air_ok && end_ok && wave && hb1 != hb_deimos && hb0 != hb_deimos, buf);
+}
+
+// --- (0.9) the common mechanics of Venus (docs/pianeti/venere.md, the contract) -----------------------------
+
+static int venere_map(int k) {    // the k-th map of Venus (3: the arena of the lava dragon)
+  for (int i = 0; i < maps_count(); ++i)
+    if (maps_world(i) == WORLD_VENERE && k-- == 0) return i;
+  return -1;
+}
+
+// The log while a test runs: how many lines, the longest, and the last one with `want` in it.
+static int g_log_n, g_log_long;
+static char g_log_want[64], g_log_hit[200], g_log_longest[200];
+static void log_sink(const char* line) {
+  g_log_n++;
+  const int n = (int)strlen(line);
+  if (n > g_log_long) {
+    g_log_long = n;
+    snprintf(g_log_longest, sizeof(g_log_longest), "%s", line);
+  }
+  if (g_log_want[0] && strstr(line, g_log_want)) snprintf(g_log_hit, sizeof(g_log_hit), "%s", line);
+}
+static void log_want(const char* s) {
+  snprintf(g_log_want, sizeof(g_log_want), "%s", s);
+  g_log_hit[0] = 0;
+}
+
+// How much hero i loses standing still at p for n frames (their health topped up first, nothing else hurting them).
+static float burn_over(int i, Vec3 p, int n) {
+  hold(i, p);
+  g.pl[i].hp = g.pl[i].hp_max;
+  g.pl[i].burn_cd = 0;
+  const float hp0 = g.pl[i].hp;
+  for (int f = 0; f < n; ++f) {
+    hold(i, p);
+    step();
+  }
+  return hp0 - g.pl[i].hp;
+}
+
+// How far hero i walks in n frames holding the stick towards +x from p (from standing still).
+static float walk_from(int i, Vec3 p, int n) {
+  hold(i, p);
+  g.pl[i].hp = g.pl[i].hp_max;
+  memset(g_pads, 0, sizeof(g_pads));
+  g_pads[i].lx = 1.0f;
+  for (int f = 0; f < n; ++f) {
+    g.pl[i].hp = g.pl[i].hp_max;
+    step();
+  }
+  memset(g_pads, 0, sizeof(g_pads));
+  return g.pl[i].pos.x - p.x;
+}
+
+// The lava blobs of a frame of the view (what moves on the lava): where the first of them is drawn.
+static bool blob_at(Vec3* out) {
+  static Hud hud;
+  FrameDesc fd{};
+  view_build_frame(v, g, &fd, 640, 480, &hud);
+  for (int k = 0; k < fd.nitems; ++k)
+    if (fd.items[k].mesh == &M.lava_blob) {
+      *out = fd.items[k].xf.p;
+      return true;
+    }
+  return false;
+}
+
+TEST_CASE("14i) (0.9) Venere: lava, acido e crosta che bruciano, la lava che sale (calendario, riga della mappa), pozze, nuoto nella lava, boss che vola, "
+          "insieme alle meccaniche di prima") {
+  open_game(save_dir("venere"));
+  game_init(g);                 // (it reads the maps)
+  const int m1 = venere_map(0), m2 = venere_map(1), mb = venere_map(3);
+  EXPECT(m1 >= 0 && m2 >= 0 && mb >= 0 && maps_is_boss(mb) && venere_map(4) < 0, "le quattro mappe di Venere sono nella campagna");
+  g_log_n = g_log_long = 0;
+  g_log_longest[0] = 0;
+  plat_set_sink(log_sink);
+
+  // a) The calendar of the lava that rises on Le Cupole: the first after half the period (12-22 s), then one every
+  // 35 +- 5 s; 3 s of announcement, 8 of lava on the crust, 1 to cool down. Held at the start, out of the way.
+  game_init(g);
+  game_quick_start(g, m1, 1, "0");
+  const int first = g.flood_next;
+  const Vec3 home = g.pl[0].pos;
+  int warn_at[3] = { -1, -1, -1 }, high_at[3] = { -1, -1, -1 }, cool_at[3] = { -1, -1, -1 }, calm_at[3] = { -1, -1, -1 }, n = 0, prev = FLOOD_NONE;
+  bool msg_ok = true;
+  for (int f = 1; f <= 6000 && n < 3; ++f) {
+    hold(0, home);
+    g.pl[0].hp = g.pl[0].hp_max;
+    step();
+    quiet();
+    if (g.flood == FLOOD_WARN && prev != FLOOD_WARN) {
+      warn_at[n] = f;
+      msg_ok &= !strcmp(g.msg, "LA LAVA SALE!") && !strcmp(g.msg2, "via dalla crosta che brilla");
+    }
+    if (g.flood == FLOOD_HIGH && prev != FLOOD_HIGH) high_at[n] = f;
+    if (g.flood == FLOOD_COOL && prev != FLOOD_COOL) cool_at[n] = f;
+    if (g.flood == FLOOD_NONE && prev == FLOOD_COOL) calm_at[n++] = f;
+    prev = g.flood;
+  }
+  bool cal_ok = n >= 2 && first >= 12 * 60 && first <= 22 * 60 && warn_at[0] == first && msg_ok;
+  for (int k = 0; k < n; ++k)
+    cal_ok &= high_at[k] - warn_at[k] == FLOOD_WARN_FRAMES && cool_at[k] - high_at[k] == 8 * 60 && calm_at[k] - cool_at[k] == FLOOD_COOL_FRAMES;
+  for (int k = 1; k < n; ++k) cal_ok &= warn_at[k] - warn_at[k - 1] >= 30 * 60 && warn_at[k] - warn_at[k - 1] <= 40 * 60;
+  snprintf(buf, sizeof(buf), "Le Cupole: la prima piena dopo %d fotogrammi; annunci a %d, %d, crosta di lava da %d, %d, si raffredda a %d, %d, finita a %d, %d "
+           "(\"%s\")", first, warn_at[0], warn_at[1], high_at[0], high_at[1], cool_at[0], cool_at[1], calm_at[0], calm_at[1], g_lastmsg);
+  EXPECT(cal_ok, buf);
+  // With another big message on the screen when the lava is due, the announcement waits for its end (as the storm).
+  fresh(m1, 1, "0");
+  show_msg(g, "MESSAGGIO DI PROVA", "", 0xFFFFFF, 2, 150);
+  const int msg_len = g.msg_t;
+  g.flood_next = 30;
+  int warn_after = -1;
+  bool kept = true;
+  for (int f = 0; f < 400 && warn_after < 0; ++f) {
+    hold(0, home);
+    step();
+    quiet();
+    if (f < msg_len - 1) kept &= !strcmp(g.msg, "MESSAGGIO DI PROVA");
+    if (g.flood == FLOOD_WARN) warn_after = f;
+  }
+  snprintf(buf, sizeof(buf), "un messaggio grande di %d fotogrammi con la lava dovuta mezzo secondo dopo: resta (%d), l'annuncio %d fotogrammi dopo (\"%s\")",
+           msg_len, kept, warn_after, g.msg);
+  EXPECT(kept && warn_after >= msg_len && warn_after <= msg_len + 30 && !strcmp(g.msg, "LA LAVA SALE!"), buf);
+  // Where the lava does not rise nothing of it moves: the Earth, the Moon, Mars, the caldera of the dragon.
+  bool none = true;
+  char which[120] = "";
+  const int calm_maps[4] = { 0, luna_map(0), marte_map(0), mb };
+  for (int k = 0; k < 4; ++k) {
+    fresh(calm_maps[k], 1, "0");
+    bool calm = g.L.flood_every == 0 && g.flood_next == 0;
+    for (int f = 0; f < 600; ++f) {
+      g.pl[0].hp = g.pl[0].hp_max;
+      step();
+      calm &= g.flood == FLOOD_NONE && g.flood_next == 0 && g.flood_t == 0 && (calm_maps[k] == mb || g.pl[0].hot == HOT_NONE);   // (the dragon's bubbles burn)
+    }
+    if (!calm) snprintf(which, sizeof(which), " (non sulla mappa %d: piena %d, stato %d, prossima %d, eroe %d)", calm_maps[k], g.L.flood_every, g.flood,
+                        g.flood_next, g.pl[0].hot);
+    none &= calm;
+  }
+  snprintf(buf, sizeof(buf), "sulla Terra, sulla Luna, su Marte e nella caldera del drago la lava non sale da sola: il suo stato resta a zero%s", which);
+  EXPECT(none, buf);
+
+  // b) The "piena:" line of the maps, and the style's when there is none; the cells L A l.
+  {
+    static Level lv;
+    char err[300], text[1200];
+    const char* GRID = "    ######\n    #....#\n    #....#\n#####GG###\n#..LAl...#\n#........#\n#..,12,..#\n##########\n";
+    struct Line { const char* head; bool ok; int every, len; };
+    static const Line LINES[] = {
+      { "mondo: venere\npiena: 30 5\n", true, 30, 5 },
+      { "mondo: venere\npiena: no\n", true, 0, 0 },
+      { "mondo: venere\n", true, 35, 8 },
+      { "mondo: venere\nstile: vallis\n", true, 30, 8 },
+      { "mondo: venere\nstile: maxwell\n", true, 50, 8 },
+      { "mondo: venere\nstile: maat\n", true, 0, 0 },
+      { "mondo: terra\n", true, 0, 0 },
+      { "mondo: terra\npiena: 60 10\n", true, 60, 10 },
+      { "mondo: venere\npiena: 10 5\n", false, 0, 0 },
+      { "mondo: venere\npiena: 30 25\n", false, 0, 0 },
+      { "mondo: venere\npiena: 20 10\n", false, 0, 0 },
+      { "mondo: venere\npiena: spesso\n", false, 0, 0 },
+    };
+    bool lines_ok = true;
+    char bad[400] = "";
+    for (const Line& c : LINES) {
+      snprintf(text, sizeof(text), "nome: prova\n%szona 1: %s 1\nzona 2: %s 1\n---\n%s", c.head, strstr(c.head, "terra") ? "scorpioni" : "salamandre",
+               strstr(c.head, "terra") ? "scorpioni" : "salamandre", GRID);
+      const bool ok = level_parse(&lv, text, err, sizeof(err));
+      const bool right = c.ok ? ok && lv.flood_every == c.every && lv.flood_len == c.len && lv.hot_cells == 3 : !ok && strstr(err, "piena");
+      if (!right && !bad[0]) snprintf(bad, sizeof(bad), " (sbagliata: %.60s-> %.300s)", c.head, ok ? "accettata" : err);
+      lines_ok &= right;
+    }
+    int cx, cz;
+    const bool cells = level_parse(&lv, "nome: prova\nmondo: venere\nzona 1: salamandre 1\nzona 2: salamandre 1\n---\n"
+                                        "    ######\n    #....#\n    #....#\n#####GG###\n#..LAl...#\n#........#\n#..,12,..#\n##########\n",
+                                   err, sizeof(err)) &&
+                       level_cell(&lv, cell_center(&lv, 3, 4).x, cell_center(&lv, 3, 4).z, &cx, &cz) && lv.cell[4][3] == C_LAVA &&
+                       lv.cell[4][4] == C_ACID && lv.cell[4][5] == C_CRUST && cell_hot(C_CRUST) && !cell_hot(C_FLOOR);
+    snprintf(buf, sizeof(buf), "la riga \"piena: OGNI DURATA\" o \"piena: no\"; senza, quella dello stile (cupole 35 8, vallis 30 8, maxwell 50 8, maat e la "
+             "Terra nessuna); valori fuori misura rifiutati; L lava, A acido, l crosta%s", bad);
+    EXPECT(lines_ok && cells, buf);
+  }
+
+  // c) What burns, on a bare stretch of zone 1 of Le Cupole: the lava 20 a second, the acid 8 and half speed, the crust
+  // only while the lava is up; the first burn as soon as the feet touch it, then one every quarter of a second; the
+  // orange numbers that add up; no flash of invulnerability; the log when one starts and when one stops burning.
+  fresh(m1, 2, "03");                 // Astro and Zolfo
+  for (int f = 0; f < 400 && g.phase != PH_FIGHT; ++f) step();
+  quiet();
+  g.flood_next = 0;
+  const Vec3 c = bare_middle(8, 6);
+  for (int dx = -6; dx <= -1; ++dx) cell_at(c + v3((float)dx, 0.0f, -3.0f), C_ACID);     // a strip of acid
+  for (int dx = 1; dx <= 3; ++dx) cell_at(c + v3((float)dx, 0.0f, 0.0f), C_LAVA);        // lava
+  for (int dx = 1; dx <= 3; ++dx) cell_at(c + v3((float)dx, 0.0f, 2.0f), C_CRUST);       // crust
+  g.L.hot_cells = 12;
+  const Vec3 lava_p = c + v3(2.0f, 0.0f, 0.0f), acid_p = c + v3(-4.0f, 0.0f, -3.0f), crust_p = c + v3(2.0f, 0.0f, 2.0f), floor_p = c + v3(-4.0f, 0.0f, 3.0f);
+  hold(1, c + v3(-7.0f, 0.0f, 5.0f));
+  log_want("giocatore 1 brucia:");
+  memset(g.ft, 0, sizeof(g.ft));
+  const float on_lava = burn_over(0, lava_p, 60);
+  int shown = -1, flashes = 0;
+  for (int k = 0; k < MAX_FLOATS; ++k)
+    if (g.ft[k].alive && g.ft[k].rgb == BURN_RGB && g.ft[k].key == 400) shown = g.ft[k].value;
+  flashes = g.pl[0].invuln;
+  char started[200];
+  snprintf(started, sizeof(started), "%s", g_log_hit);
+  log_want("giocatore 1 non brucia piu'");
+  const float on_floor = burn_over(0, floor_p, 30);
+  char stopped[200];
+  snprintf(stopped, sizeof(stopped), "%s", g_log_hit);
+  const float on_acid = burn_over(0, acid_p, 60);
+  const float on_crust = burn_over(0, crust_p, 60);
+  snprintf(buf, sizeof(buf), "in un secondo: sulla lava %.1f di danno (i numeri arancioni dicono %d, lampi %d), sull'acido %.1f, sulla crosta fredda %.1f, sul "
+           "terreno %.1f; nel registro \"%s\" e \"%s\"", (double)on_lava, shown, flashes, (double)on_acid, (double)on_crust, (double)on_floor, started, stopped);
+  EXPECT(fabsf(on_lava - 20.0f) < 0.01f && shown == 20 && flashes == 0 && fabsf(on_acid - 8.0f) < 0.01f && on_crust == 0.0f && on_floor == 0.0f &&
+             strstr(started, "giocatore 1 brucia: lava") &&
+             strstr(stopped, "non brucia piu': 20 di danno"),
+         buf);
+  const float w_floor = walk_from(0, c + v3(-7.0f, 0.0f, 4.0f), 45), w_acid = walk_from(0, c + v3(-6.0f, 0.0f, -3.0f), 45);
+  const float z_acid = walk_from(1, c + v3(-6.0f, 0.0f, -3.0f), 45);
+  const float z_lava = burn_over(1, lava_p, 60) + burn_over(1, acid_p, 60);
+  snprintf(buf, sizeof(buf), "in tre quarti di secondo: sul terreno %.2f m, sull'acido %.2f m (%.2f); Zolfo sull'acido %.2f m, e sulla lava e sull'acido non "
+           "brucia (%.1f)", (double)w_floor, (double)w_acid, (double)(w_acid / w_floor), (double)z_acid, (double)z_lava);
+  EXPECT(w_acid / w_floor > 0.4f && w_acid / w_floor < 0.6f && z_acid > 0.9f * w_floor * CHARS[CH_ZOLFO].speed / CHARS[CH_ASTRO].speed && z_lava == 0.0f,
+         buf);
+  // The shield stops one burn, INVINCIBILE all of them, in the air (a jump over the lava) none.
+  g.pl[0].shield = true;
+  const float shielded = burn_over(0, lava_p, 60);
+  g.pl[0].pw_t[PW_INVINCIBLE] = 120;
+  const float invincible = burn_over(0, lava_p, 60);
+  g.pl[0].pw_t[PW_INVINCIBLE] = 0;
+  hold(0, lava_p);
+  g.pl[0].hp = g.pl[0].hp_max;
+  g.pl[0].pos.y = 1.0f;
+  g.pl[0].vy = 4.0f;
+  g.pl[0].grounded = false;
+  float hp_air = g.pl[0].hp;
+  bool airborne = true;
+  for (int f = 0; f < 200 && !g.pl[0].grounded; ++f) {
+    step();
+    airborne &= g.pl[0].grounded || g.pl[0].hp == hp_air;
+  }
+  const bool landed_burns = g.pl[0].grounded && (step(), g.pl[0].hp < hp_air);
+  snprintf(buf, sizeof(buf), "con lo SCUDO %.1f in un secondo (una bruciatura fermata: lo scudo c'e' ancora %d), con INVINCIBILE %.1f; in aria sopra la "
+           "lava niente (%d), toccando terra si' (%d)", (double)shielded, g.pl[0].shield, (double)invincible, airborne, landed_burns);
+  EXPECT(fabsf(shielded - 15.0f) < 0.01f && invincible == 0.0f && airborne && landed_burns, buf);
+  // Burnt down: the log says by what.
+  log_want("giocatore 1 bruciato");
+  hold(0, lava_p);
+  g.pl[0].hp = 3.0f;
+  g.pl[0].burn_cd = 0;
+  step();
+  snprintf(buf, sizeof(buf), "con 3 di vita sulla lava va giu' (\"%s\")", g_log_hit);
+  EXPECT(!g.pl[0].alive && strstr(g_log_hit, "giocatore 1 bruciato: lava"), buf);
+
+  // d) The lava that rises: on the crust nothing during the 3 s of the announcement (the time to step off), 20 a second
+  // while it is up, nothing while it cools; a hero down on it, or in the air, does not burn; in a cobweb on the crust
+  // they burn and go at half speed (not a quarter: the cobweb and the acid do not add up).
+  fresh(m1, 2, "01");
+  for (int f = 0; f < 400 && g.phase != PH_FIGHT; ++f) step();
+  quiet();
+  g.flood_next = 0;
+  {
+    const Vec3 cc = bare_middle(8, 6);
+    for (int dx = 1; dx <= 3; ++dx) cell_at(cc + v3((float)dx, 0.0f, 2.0f), C_CRUST);
+    for (int dx = -6; dx <= -1; ++dx) cell_at(cc + v3((float)dx, 0.0f, -3.0f), C_ACID);
+    g.L.hot_cells = 9;
+    const Vec3 cp = cc + v3(2.0f, 0.0f, 2.0f);
+    hold(1, cc + v3(-7.0f, 0.0f, 5.0f));
+    g.msg_t = 0;
+    lava_rise(g, 120);
+    const float warn = burn_over(0, cp, FLOOD_WARN_FRAMES);
+    const float high = burn_over(0, cp, 60);
+    const int during = g.flood;
+    for (int f = 0; f < 60 && g.flood == FLOOD_HIGH; ++f) {
+      hold(0, cc);
+      step();
+    }
+    const float cool = burn_over(0, cp, 50);
+    // Down on the crust while it is lava; in the air over it.
+    g.msg_t = 0;
+    lava_rise(g, 200);
+    for (int f = 0; f < 600 && g.flood != FLOOD_HIGH; ++f) {
+      hold(0, cc);
+      hold(1, cc + v3(-7.0f, 0.0f, 5.0f));
+      step();
+    }
+    kill_player(1);
+    g.pl[1].pos = cp;
+    const float hp_down = g.pl[1].hp;
+    hold(0, cp + v3(0.0f, 0.0f, 0.0f));
+    g.pl[0].pos.y = 2.0f;
+    g.pl[0].grounded = false;
+    g.pl[0].vy = 6.0f;
+    g.pl[0].hp = g.pl[0].hp_max;
+    const float hp_up = g.pl[0].hp;
+    bool up_ok = true;
+    for (int f = 0; f < 12; ++f) {
+      step();
+      up_ok &= g.pl[0].grounded || g.pl[0].hp == hp_up;
+    }
+    const bool down_ok = !g.pl[1].alive && g.pl[1].hp == hp_down && g.pl[1].hot == HOT_NONE;
+    // A cobweb on the crust while it is lava; the cobweb on the acid.
+    const float w_floor2 = walk_from(0, cc + v3(-7.0f, 0.0f, 4.0f), 45);
+    web_new(g, cc + v3(-4.0f, 0.0f, -3.0f), 3.0f, 600);
+    const float w_web_acid = walk_from(0, cc + v3(-6.0f, 0.0f, -3.0f), 45);
+    web_new(g, cp, 1.5f, 600);
+    const float web_crust = burn_over(0, cp, 60);
+    snprintf(buf, sizeof(buf), "sulla crosta: durante l'annuncio %.1f (stato %d dopo), con la crosta di lava %.1f in un secondo, mentre si raffredda %.1f; a "
+             "terra non brucia (%d), in aria nemmeno (%d); ragnatela sulla crosta di lava %.1f; ragnatela e acido insieme %.2f m contro %.2f (%.2f)",
+             (double)warn, during, (double)high, (double)cool, down_ok, up_ok, (double)web_crust, (double)w_web_acid, (double)w_floor2,
+             (double)(w_web_acid / w_floor2));
+    EXPECT(warn == 0.0f && during == FLOOD_HIGH && fabsf(high - 20.0f) < 0.01f && cool == 0.0f && down_ok && up_ok && fabsf(web_crust - 20.0f) < 0.01f &&
+               w_web_acid / w_floor2 > 0.4f && w_web_acid / w_floor2 < 0.6f,
+           buf);
+  }
+
+  // e) Pushed, thrown, pulled, in the wind: the lava burns whoever ends up on it; the monsters of the other planets never
+  // step on it, not even pushed, those of Venus walk on it.
+  fresh(m1, 2, "01");
+  for (int f = 0; f < 400 && g.phase != PH_FIGHT; ++f) step();
+  quiet();
+  g.flood_next = 0;
+  {
+    const Vec3 cc = bare_middle(8, 6);
+    for (int dz = -5; dz <= 5; ++dz)
+      for (int dx = 1; dx <= 2; ++dx) cell_at(cc + v3((float)dx, 0.0f, (float)dz), C_LAVA);     // a river of lava, two cells wide
+    g.L.hot_cells = 22;
+    // Pushed onto it (a strong hit's push), pulled onto it (Mars's pull), thrown over it (player_launch): it burns after landing.
+    hold(0, cc + v3(-0.4f, 0.0f, -3.0f));
+    hold(1, cc + v3(-0.4f, 0.0f, 3.0f));
+    push_player(g, 0, 14.0f, 0.0f, 10);
+    for (int f = 0; f < 40; ++f) {
+      pull_players(g, cc + v3(1.5f, 0.0f, 3.0f), 3.0f, 2.5f);
+      step();
+    }
+    const bool pushed = g.pl[0].hot == HOT_LAVA || g.pl[0].hp < g.pl[0].hp_max, pulled = g.pl[1].hot == HOT_LAVA || g.pl[1].hp < g.pl[1].hp_max;
+    hold(0, cc + v3(-0.8f, 0.0f, 0.0f));
+    g.pl[0].hp = g.pl[0].hp_max;
+    player_launch(g, 0, 1.2f, 3.5f, 0.0f);
+    bool air_free = true;
+    int land_hot = -1;
+    for (int f = 0; f < 120 && land_hot < 0; ++f) {
+      step();
+      if (!g.pl[0].grounded) air_free &= g.pl[0].hp == g.pl[0].hp_max;
+      else land_hot = level_type_at(&g.L, g.pl[0].pos.x, g.pl[0].pos.z);
+    }
+    // The wind of a storm (a line "tempesta:" can be put on any map): it pushes onto the lava.
+    g.L.storm_every = 40;
+    g.L.storm_len = 8;
+    hold(1, cc + v3(-0.5f, 0.0f, -4.0f));
+    g.pl[1].hp = g.pl[1].hp_max;
+    wind_now(D_HALF_PI);
+    for (int f = 0; f < 120; ++f) {
+      hold(0, cc + v3(-6.0f, 0.0f, 4.0f));
+      step();
+    }
+    const bool windy = g.pl[1].hp < g.pl[1].hp_max;
+    g.storm = STORM_NONE;
+    g.storm_next = 0;
+    g.L.storm_every = g.L.storm_len = 0;
+    snprintf(buf, sizeof(buf), "spinto sulla lava brucia (%d), risucchiato sulla lava brucia (%d), lanciato sopra la lava non brucia in aria (%d) e "
+             "atterra (casella %d), il vento lo porta sulla lava (%d)", pushed, pulled, air_free, land_hot, windy);
+    EXPECT(pushed && pulled && air_free && land_hot >= 0 && windy, buf);
+    // A scorpion (the Earth) next to the lava, pushed hard towards it: it stays off; a salamander walks over it.
+    quiet();
+    hold(0, cc + v3(6.0f, 0.0f, 0.0f));
+    hold(1, cc + v3(6.0f, 0.0f, 1.0f));
+    const int ks = monster_at(MO_SCORPIONE, cc + v3(-0.5f, 0.0f, -2.0f), false);
+    const int kv = monster_at(MO_SALAMANDRA, cc + v3(-5.0f, 0.0f, 3.0f), false);
+    bool off = ks >= 0, crossed = false;
+    if (ks >= 0 && kv >= 0) {
+      g.mo[ks].kx = 25.0f;
+      for (int f = 0; f < 240; ++f) {
+        hold(0, cc + v3(6.0f, 0.0f, 0.0f));
+        hold(1, cc + v3(6.0f, 0.0f, 1.0f));
+        g.pl[0].hp = g.pl[0].hp_max;
+        g.pl[1].hp = g.pl[1].hp_max;
+        if (f < 30) g.mo[ks].kx = fmaxf(g.mo[ks].kx, 10.0f);
+        step();
+        if (g.mo[ks].alive) off &= !level_hot_at(&g.L, g.mo[ks].pos.x, g.mo[ks].pos.z);
+        if (g.mo[kv].alive) crossed |= level_type_at(&g.L, g.mo[kv].pos.x, g.mo[kv].pos.z) == C_LAVA;
+      }
+    }
+    snprintf(buf, sizeof(buf), "uno scorpione spinto verso la lava non ci entra (%d); una salamandra ci cammina sopra (%d)", off, crossed);
+    EXPECT(ks >= 0 && kv >= 0 && off && crossed, buf);
+  }
+
+  // f) The pools: a drop of acid leaves a pool of acid where it lands (it burns as the acid and slows), a bubble of lava
+  // a pool of lava (not on the lava, not down a hole); at most MAX_POOLS (the oldest gives way); the little cloud of
+  // sulfur of a gnat burns also who is in the air, once it has puffed up. All in the hash.
+  fresh(m1, 1, "0");
+  for (int f = 0; f < 400 && g.phase != PH_FIGHT; ++f) step();
+  quiet();
+  g.flood_next = 0;
+  {
+    const Vec3 cc = bare_middle(8, 6);
+    hold(0, cc + v3(-6.0f, 0.0f, 5.0f));
+    mon::lob(g, SK_ACID, -1, cc + v3(-3.0f, 1.0f, 0.0f), cc, 1.0f, 10.0f, 1.0f, 1.0f);
+    int pools = 0, kind = -1, life = 0;
+    float pr = 0.0f;
+    for (int f = 0; f < 120 && pools == 0; ++f) {
+      hold(0, cc + v3(-6.0f, 0.0f, 5.0f));
+      step();
+      for (int k = 0; k < MAX_MARKERS; ++k)
+        if (g.mk[k].alive && g.mk[k].kind == MK_POOL) {
+          pools++;
+          kind = g.mk[k].pool;
+          life = g.mk[k].life;
+          pr = g.mk[k].r;
+        }
+    }
+    const uint64_t h_pool = game_state_hash(g);
+    const float in_pool = burn_over(0, cc, 60);
+    snprintf(buf, sizeof(buf), "la goccia d'acido lascia %d pozza (tipo %d, raggio %.1f, %d fotogrammi): chi ci sta brucia %.1f in un secondo", pools, kind,
+             (double)pr, life, (double)in_pool);
+    EXPECT(pools == 1 && kind == POOL_ACID && pr == 1.0f && life == ACID_POOL_T && fabsf(in_pool - 8.0f) < 0.01f, buf);
+    quiet();
+    for (int k = 0; k < MAX_POOLS + 2; ++k) pool_new(g, cc + v3(-4.0f + 0.5f * (float)k, 0.0f, -3.0f), 0.4f, 600, POOL_LAVA);
+    int alive = 0;
+    for (int k = 0; k < MAX_MARKERS; ++k) alive += g.mk[k].alive && g.mk[k].kind == MK_POOL;
+    cell_at(cc + v3(4.0f, 0.0f, 4.0f), C_PIT);
+    const bool hole = pool_new(g, cc + v3(4.0f, 0.0f, 4.0f), 0.5f, 100, POOL_LAVA) == 0;
+    EXPECT(alive == MAX_POOLS && hole, "al massimo MAX_POOLS pozze (le piu' vecchie lasciano il posto), nessuna in un buco");
+    // The gnat's little cloud.
+    quiet();
+    const int kg = monster_at(MO_MOSCERINO, cc + v3(3.0f, 0.0f, -3.0f), false);
+    if (kg >= 0) {
+      g.mo[kg].pos = cc + v3(3.0f, 0.0f, -3.0f);
+      damage_monster(g, kg, 1000.0f, 0, v3(0, 0, 0), 0.0f, false);
+    }
+    const Vec3 cloud = cc + v3(3.0f, 0.0f, -3.0f);
+    int clouds = 0;
+    for (int k = 0; k < MAX_MARKERS; ++k) clouds += g.mk[k].alive && g.mk[k].kind == MK_POOL && g.mk[k].pool == POOL_SULFUR;
+    // In the air over it (2 m up): nothing while it puffs up, then it burns.
+    Player& p = g.pl[0];
+    float early = 0.0f, later = 0.0f;
+    for (int f = 0; f < 50; ++f) {
+      hold(0, cloud);
+      p.pos.y = 2.0f;
+      p.grounded = false;
+      p.vy = 0.0f;
+      const float hp0 = p.hp = p.hp_max;
+      step();
+      if (f < SULFUR_GROW - 2) early += hp0 - p.hp;
+      else later += hp0 - p.hp;
+    }
+    snprintf(buf, sizeof(buf), "il moscerino che cade lascia %d nuvola di zolfo: chi ci vola dentro non brucia finche' si gonfia (%.1f), poi si' (%.1f)", clouds,
+             (double)early, (double)later);
+    EXPECT(kg >= 0 && clouds == 1 && early == 0.0f && later > 0.0f, buf);
+    fresh(m1, 1, "0");
+    const uint64_t h_none = game_state_hash(g);
+    pool_new(g, g.pl[0].pos + v3(3.0f, 0.0f, 0.0f), 1.0f, 100, POOL_ACID);
+    EXPECT(game_state_hash(g) != h_none && h_pool != h_none, "le pozze sono nell'impronta della partita");
+  }
+
+  // g) Swimming in the lava: a salamander on a lake of lava with its target far away dives (nothing reaches it), moves only
+  // over the lava, and comes out at the shore near its target.
+  fresh(m1, 1, "0");
+  for (int f = 0; f < 400 && g.phase != PH_FIGHT; ++f) step();
+  quiet();
+  g.flood_next = 0;
+  {
+    const Vec3 cc = bare_middle(9, 6);
+    for (int dz = -1; dz <= 1; ++dz)
+      for (int dx = -8; dx <= 3; ++dx) cell_at(cc + v3((float)dx, 0.0f, (float)dz), C_LAVA);   // a lake 12 x 3
+    g.L.hot_cells = 36;
+    const Vec3 hero = cc + v3(5.0f, 0.0f, 3.0f);
+    hold(0, hero);
+    const int ks = monster_at(MO_SALAMANDRA, cc + v3(-7.0f, 0.0f, 0.0f), false);
+    bool dove = false, on_lava = true, came_out = false;
+    float out_d = 99.0f;
+    if (ks >= 0) {
+      for (int f = 0; f < 600 && !came_out; ++f) {
+        hold(0, hero);
+        g.pl[0].hp = g.pl[0].hp_max;
+        step();
+        const Monster& m = g.mo[ks];
+        if (m.under) {
+          dove = true;
+          on_lava &= mon::lava_under(g, m.pos);
+        } else if (dove) {
+          came_out = true;
+          out_d = dist2d(m.pos, hero);
+        }
+      }
+    }
+    Vec3 shore;
+    const bool shore_ok = mon::lava_shore(g, hero, &shore) && dist2d(shore, hero) < 4.5f && mon::lava_under(g, shore);
+    snprintf(buf, sizeof(buf), "la salamandra si tuffa (%d), sotto resta sempre sulla lava (%d), esce (%d) a %.1f m dal suo bersaglio; la riva vicina all'eroe "
+             "e' sulla lava (%d)", dove, on_lava, came_out, (double)out_d, shore_ok);
+    EXPECT(ks >= 0 && dove && on_lava && came_out && out_d < 5.0f && shore_ok, buf);
+  }
+
+  // h) A boss that flies: from BOSS_ALOFT up nothing hits it, lower it is hit; how high it is is in the hash.
+  fresh(mb, 1, "0");
+  {
+    Boss& b = g.boss;
+    const bool there = b.alive && b.type == BOSS_DRAGO;
+    boss_force_act(g, venere::DA_REST);
+    boss_fly(g, 3.0f);
+    const bool high_safe = b.under && boss_hurt(g, 10.0f) == 0.0f;
+    const uint64_t h_high = game_state_hash(g);
+    boss_fly(g, 1.0f);
+    const bool low_hit = !b.under && boss_hurt(g, 10.0f) == 10.0f;
+    const uint64_t h_low = game_state_hash(g);
+    boss_fly(g, 0.0f);
+    snprintf(buf, sizeof(buf), "il drago (%d): a 3 m in aria nessuno lo colpisce (%d), a 1 m si' (%d); l'altezza e' nell'impronta (%d)", there, high_safe, low_hit,
+             h_high != h_low);
+    EXPECT(there && high_safe && low_hit && h_high != h_low, buf);
+  }
+
+  // i) The view: the lava blobs move with the time of the game (Game::tick), not with the frames of the menus; the sky of
+  // Venus is yellow and its warm veil lies over the world, the Earth keeps its blue sky.
+  fresh(m1, 1, "0");
+  {
+    view_camera(v, g, CAM_CUT);
+    for (int k = 0; k < 4; ++k) {               // the hero next to a stretch of lava of the map, in the framing
+      bool found = false;
+      for (int cz = 0; cz < g.L.H && !found; ++cz)
+        for (int cx = 0; cx < g.L.W && !found; ++cx)
+          if (g.L.cell[cz][cx] == C_LAVA && g.L.zone[cz][cx] == g.zone) {
+            g.pl[0].pos = cell_center(&g.L, cx, cz);
+            found = true;
+          }
+    }
+    view_camera(v, g, CAM_CUT);
+    Vec3 a, b2, c2;
+    const bool got = blob_at(&a);
+    g.ui_tick += 37;
+    blob_at(&b2);
+    g.tick += 37;
+    blob_at(&c2);
+    static Hud hud;
+    FrameDesc fd{};
+    view_build_frame(v, g, &fd, 640, 480, &hud);
+    const uint32_t sky = fd.sky_top, veil = fd.haze_top;
+    fresh(0, 1, "0");
+    view_build_frame(v, g, &fd, 640, 480, &hud);
+    snprintf(buf, sizeof(buf), "una macchia di lava (%d): con i fotogrammi dei menu resta dov'e' (%.3f m), col tempo della partita si muove (%.3f m); il cielo di "
+             "Venere %06X con il velo %08X, quello della Terra %06X senza velo (%08X)", got, (double)dist2d(a, b2), (double)dist2d(a, c2), sky, veil, fd.sky_top,
+             fd.haze_top);
+    EXPECT(got && dist2d(a, b2) < 1e-4f && dist2d(a, c2) > 0.01f && sky == 0xD8962E && (veil >> 24) > 0 && fd.sky_top == 0x6FB8F0 && fd.haze_top == 0, buf);
+  }
+
+  plat_set_sink(0);
+  snprintf(buf, sizeof(buf), "le righe del registro di questa prova (%d) stanno entro 140 caratteri (la piu' lunga %d: \"%s\")", g_log_n, g_log_long,
+           g_log_longest);
+  EXPECT(g_log_n > 0 && g_log_long <= 140, buf);
 }
 
 int main(int argc, char** argv) {
