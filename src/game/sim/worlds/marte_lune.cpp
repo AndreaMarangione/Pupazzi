@@ -13,17 +13,16 @@
 //  - Deimos (small, 0.9 m, fast) dashes three times in a row, each time along a short lane marked before it
 //    (FD_DASH). Or it spins on itself and shoots a ring of slow splinters, each along its spoke marked on the
 //    ground: whoever stands between two spokes, or jumps over the splinter, is not hit (FD_RING).
-// The moon in the sky hovers over the fight (a little north of the middle of the heroes and of the moon down,
-// on the side away from the moon down: where the camera of the TV shows it, at the top of the screen; on the
-// console's own screen, closer, it is often just above it, but its shadow on the ground below it and its
-// meteorites falling from there are always in the picture) and drops meteorites at the heroes in turn, each
-// with its red circle where it falls: half as many while the moon down attacks.
+// The moon in the sky hovers over the fight (north of the middle of the heroes and of the moon down, to the
+// side away from the moon down, drawn smaller: in a top corner of the picture, on the console's own screen as
+// on the TV, above the north side of the fight; its shadow on the ground below it) and drops meteorites at the
+// heroes in turn, each with its red circle where it falls: half as many while the moon down attacks.
 // After two attacks the change (FD_SWITCH): the moon down flies up into the sky and the other one falls on a
 // circle marked under a hero, with the shock wave; in the last phase after every attack.
 // At 2/3 and at 1/3 of the health, as soon as the move in progress is over: the card choice (as with the
-// gladiator and the worm), then the eclipse (FD_ROAR): the moon in the sky comes down over the other one,
-// the two align and roar (the hits take a quarter), a meteorite falls at every hero; from then on shorter
-// windups, faster rolls and dashes, more meteorites, more splinters.
+// gladiator and the worm), then the eclipse (FD_ROAR): the moon in the sky comes over the other one, the two
+// align and roar (the hits take a quarter), the sky darkens (BossLook::gloom), a meteorite falls at every hero;
+// from then on shorter windups, faster rolls and dashes, more meteorites, more splinters.
 // One thing at a time from the moon down: a move is over when its splinters have gone; the meteorites keep
 // falling meanwhile (fewer), each one marked.
 #include "game/sim/worlds/marte.h"
@@ -44,9 +43,11 @@ const int REST_T[3] = { 66, 52, 40 };                // between two attacks
 const int ATTACKS[3] = { 2, 2, 1 };                  // attacks of the moon down before the change
 const float HIT_TOP = 1.0f;                          // a moon rolling or dashing misses whoever's feet are higher (top of a jump)
 
-// The moon in the sky: its height, how far north of the middle of the fight it hovers, its sway east and
-// west, how fast it drifts (m/s).
-const float SKY_Y = 8.5f, SKY_N = 1.0f, SKY_AWAY = 3.4f, SKY_SWAY = 1.0f, SKY_SPEED = 3.0f, SKY_BACK = 9.0f;
+// The moon in the sky: its height, how far north of the middle of the fight it hovers and to one side of it,
+// its sway east and west, how fast it drifts (m/s). There, drawn SKY_SCALE smaller (marte.h), it is in the top
+// corner of the picture of the console's own screen (camera at 15 m) as of the TV's (22 m), above the north
+// side of the fight: tests/test_marte_boss.cpp, 2), counts how often it is in the picture and what it hides.
+const float SKY_Y = 5.0f, SKY_N = 2.5f, SKY_AWAY = 5.0f, SKY_SWAY = 1.0f, SKY_SPEED = 3.0f, SKY_BACK = 9.0f;
 // Meteorites: one every METEOR_EVERY frames while the moon down rests, half as many while it attacks; none
 // while the moons change. A lob from the moon in the sky (as high on every planet: lob_time), with its red
 // circle, aimed where the hero will be METEOR_LEAD seconds later.
@@ -72,7 +73,7 @@ const float SPLINTER_V[3] = { 4.0f, 4.5f, 5.0f }, SPLINTER_RANGE = 9.0f, SPLINTE
 const float SPOKE_HW = 0.3f, SPLINTER_OUT = 0.15f;   // half width of a spoke's mark; the splinters start this far out of its skin
 
 // The change; the eclipse (FD_ROAR: ROAR_ALIGN and ROAR_BACK in marte.h), its meteorites, how high the moon in
-// the sky comes down over the other one.
+// the sky stays over the other one (drawn as big as it, the view: close).
 const int SWITCH_T = 70;
 const int ROAR_T = 100, ROAR_VOLLEY = 56;
 const float ECLIPSE_Y = 6.0f, ROAR_HURT_K = 0.25f;
@@ -120,8 +121,8 @@ Vec3 fight_mid(const Game& g) {
 // The moon in the sky drifts at most SKY_SPEED a second towards SKY_N north of the middle of the fight and
 // SKY_AWAY to one side of it, swaying, always over the arena: on the side where it is, unless the moon down is
 // more than a metre on that side too (then on the other one: its shadow on open ground, not behind the moon
-// down). In the eclipse it comes down over the moon down (there by ROAR_ALIGN), stays there and at ROAR_BACK
-// goes back up, faster.
+// down). In the eclipse it comes over the moon down (there by ROAR_ALIGN), stays there and at ROAR_BACK goes
+// back to its place, faster.
 void sky_step(Game& g) {
   Boss& b = g.boss;
   const ZoneDef& z = g.L.zones[g.zone];
@@ -136,7 +137,7 @@ void sky_step(Game& g) {
     if ((b.pos.x - c.x) * side > 1.0f) side = -side;
     const float x = c.x + side * SKY_AWAY + SKY_SWAY * d_sin((float)g.tick * 0.006f);
     want = v3(clampf(x, z.wx0 + 2.0f, z.wx1 - 2.0f), SKY_Y, clampf(c.z - SKY_N, z.wz0 + 2.0f, z.wz1 - 2.0f));
-    if (b.act == FD_ROAR || b.sky.y < SKY_Y - 0.05f) step = SKY_BACK * DT;    // back up after the eclipse
+    if (b.act == FD_ROAR) step = SKY_BACK * DT;     // back to its place after the eclipse, faster
   }
   const Vec3 d = want - b.sky;
   const float l = length(d);
@@ -214,7 +215,7 @@ void meteor_at(Game& g, int j, Vec3 off) {
   const bool open = level_zone_at(&g.L, dest.x, dest.z) == g.zone &&
                     level_body_ok(&g.L, dest.x, dest.z, 0.0f, PL_R, PL_STEP, BODY_WALK | BODY_PIT);
   if (!open) dest = p.pos;
-  const float r = radius_of(b.form == FORM_FOBOS ? FORM_DEIMOS : FORM_FOBOS);
+  const float r = radius_of(b.form == FORM_FOBOS ? FORM_DEIMOS : FORM_FOBOS) * SKY_SCALE;   // (as it is drawn up there)
   const float dx = dest.x - b.sky.x, dz = dest.z - b.sky.z, dl = sqrtf(dx * dx + dz * dz);
   const Vec3 from = b.sky + (dl > 0.1f ? v3(dx / dl, 0.0f, dz / dl) * (0.7f * r) : v3(0, 0, 0)) - v3(0.0f, 0.55f * r, 0.0f);
   lob(g, SK_METEOR, -2, from, v3(dest.x, 0.0f, dest.z), METEOR_T, METEOR_DMG * diff_dmg(g), METEOR_R, METEOR_R);

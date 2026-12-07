@@ -96,9 +96,9 @@ enum {
                         // comes down on a marked circle (MK_LOB), with the shock wave (MK_WAVE)
   FD_SWITCH,            // the change: in the first half of Boss::wind the moon down flies up into the sky, in the second the
                         // other falls on a marked circle with the wave (Boss::form changes half way)
-  FD_ROAR,              // at 2/3 and at 1/3 of the health (after the cards): the eclipse. The moon in the sky comes down over
-                        // the other one (Boss::sky, by ROAR_ALIGN), they roar aligned, a meteorite at every hero, then it
-                        // goes back up; from then on faster
+  FD_ROAR,              // at 2/3 and at 1/3 of the health (after the cards): the eclipse. The moon in the sky comes over the
+                        // other one (Boss::sky, by ROAR_ALIGN), they roar aligned, a meteorite at every hero, then it goes
+                        // back to its place; from then on faster
   FD_REST,              // a moment still between two attacks
   FD_DASH,              // Deimos: three dashes in a row, each along a short lane marked before it (MK_LANE)
   FD_RING,              // Deimos spins on itself (Boss::wind) and shoots a ring of slow splinters (SK_SPLINTER), each along
@@ -107,5 +107,8 @@ enum {
 };
 // The eclipse (FD_ROAR): the moon in the sky is over the moon down from act_t ROAR_ALIGN to ROAR_BACK (the drawing).
 const int ROAR_ALIGN = 30, ROAR_BACK = 84;
+// The moon in the sky is drawn this much smaller (far away; as big as the other one when it comes close, in the
+// change and in the eclipse): its meteorites start from its face.
+const float SKY_SCALE = 0.65f;
 
 }  // namespace marte

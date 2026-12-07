@@ -1779,7 +1779,7 @@ TEST_CASE("14h) (0.8) Marte: tempeste di sabbia (calendario, vento, riparo, vist
   g.pl[0].invuln = 1 << 20;
   Boss& b = g.boss;
   const bool start_ok = b.alive && b.type == BOSS_FOBOS_DEIMOS && b.form == marte::FORM_FOBOS && boss_r(g) == BOSSES[BOSS_FOBOS_DEIMOS].r &&
-                        boss_h(g) == BOSSES[BOSS_FOBOS_DEIMOS].h && b.sky.y > 8.0f;
+                        boss_h(g) == BOSSES[BOSS_FOBOS_DEIMOS].h && b.sky.y > 4.0f;
   const uint64_t hb0 = game_state_hash(g);
   const bool forced = boss_force_act(g, marte::FD_SWITCH);
   bool air_ok = true, wave = false;

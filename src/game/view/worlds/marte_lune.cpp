@@ -10,13 +10,13 @@
 // they blink, look at their target, frown and open their mouth. The moon down rocks and leans back before
 // rolling, rolls (and squashes against the wall where it bounces), crouches, somersaults in its jump and
 // squashes when it lands; Deimos crouches and trembles before each dash, tumbles along it stretched, spins
-// faster and faster before its ring. The moon in the sky hovers turning slowly, its face towards the camera
-// and its eyes on the heroes, its shadow on the ground, and opens its mouth at every meteorite it spits. In
-// the change one flies up, the other falls. In the eclipse the moon in the sky comes down over the other one:
-// both darken, their eyes burn red, a ring of light around the one above, the shadow of the eclipse spreads on
-// the ground (darkening the sky and the light of the whole picture would take a hook of the common view, which
-// the boss's look cannot reach). Beaten, the one in the sky falls and both crumble into the dust. Triangles:
-// each moon about as many as a big character.
+// faster and faster before its ring. The moon in the sky, smaller (far away: marte::SKY_SCALE), hovers turning
+// slowly, its face towards the camera and its eyes on the heroes, its shadow on the ground, and opens its mouth
+// at every meteorite it spits. In the change one flies up getting smaller, the other falls getting bigger. In
+// the eclipse the moon in the sky comes over the other one, as big as it: both darken, their eyes burn red, a
+// ring of light around the one above, the shadow of the eclipse spreads on the ground (darkening the sky and the
+// light of the whole picture would take a hook of the common view, which the boss's look cannot reach). Beaten,
+// the one in the sky falls and both crumble into the dust. Triangles: each moon about as many as a big character.
 #include "game/view/draw_int.h"
 #include "game/sim/worlds/marte.h"
 
@@ -274,6 +274,7 @@ struct MoonPose {
   bool mad;                     // the eyes burn
   float shake;
   float sink, shrink;           // beaten: into the ground, smaller
+  float size;                   // 1 down, marte::SKY_SCALE far up in the sky
 };
 
 float clamp1(float x) { return clampf(x, -1.0f, 1.0f); }
@@ -308,6 +309,7 @@ MoonPose base_pose(const Game& g, const Boss& b, int form) {
   p.mad = b.stage >= 2;
   p.shake = 0.0f;
   p.sink = p.shrink = 0.0f;
+  p.size = 1.0f;
   return p;
 }
 
@@ -409,12 +411,16 @@ MoonPose pose_down(const Game& g, const Boss& b, int form) {
   return p;
 }
 
-// The moon in the sky: at Boss::sky, bobbing, turning a little, its face towards the camera and its eyes on
-// the heroes; its mouth open for a moment at every meteorite it spits.
+// The moon in the sky: at Boss::sky, smaller (far away), bobbing, turning a little, its face towards the camera
+// and its eyes on the heroes; its mouth open for a moment at every meteorite it spits. In the eclipse, as it
+// comes over the other one, as big as it (close), and smaller again going back (in the rest after it).
 MoonPose pose_sky(const Game& g, const Boss& b, int form) {
   MoonPose p = base_pose(g, b, form);
   const float tk = (float)g.tick;
   p.c = b.sky + v3(0.0f, 0.15f * d_sin(tk * 0.05f + 1.0f), 0.0f);
+  p.size = marte::SKY_SCALE;
+  if (b.act == marte::FD_ROAR || b.act == marte::FD_REST)
+    p.size += (1.0f - marte::SKY_SCALE) * (1.0f - span(dist2d(b.sky, b.pos), 0.5f, 3.0f));
   float to = 0.0f;
   if (has_target(g, b)) to = yaw_of(g.pl[b.target].pos.x - p.c.x, g.pl[b.target].pos.z - p.c.z);
   p.yaw = 0.45f * d_wrap_pi(to) + 0.18f * d_sin(tk * 0.013f + (float)form);
@@ -444,16 +450,18 @@ MoonPose pose_switch(const Game& g, const Boss& b, int form) {
   MoonPose p = base_pose(g, b, form);
   const float r = MOON_R[form];
   const Vec3 low = u < 0.5f ? v3(b.check.x, r * 0.95f, b.check.z) : v3(b.aim.x, r * 0.95f, b.aim.z);
-  if (u < 0.5f) {                                   // up, turning over once
+  if (u < 0.5f) {                                   // up, turning over once, smaller and smaller
     const float f = smooth01(u * 2.0f);
     p.c = low + (b.sky - low) * f;
     p.roll = SKY_ROLL * f + D_TWO_PI * f;
     p.tall = 1.0f + 0.15f * d_sin(f * D_PI);
     p.mouth = 0.4f;
-  } else {                                          // down, faster and faster
+    p.size = 1.0f + (marte::SKY_SCALE - 1.0f) * f;
+  } else {                                          // down, faster and faster, bigger and bigger
     const float f = (u - 0.5f) * 2.0f, ff = f * f;
     p.c = b.sky + (low - b.sky) * ff;
     p.roll = SKY_ROLL * (1.0f - ff);
+    p.size = marte::SKY_SCALE + (1.0f - marte::SKY_SCALE) * ff;
     p.yaw = b.face;
     p.mouth = 0.7f;
     p.look_y = -0.8f;
@@ -476,6 +484,7 @@ MoonPose pose_dead(const Game& g, const Boss& b, int form) {
     p.c = b.sky + (land - b.sky) * (f * f);
     p.ground = f >= 1.0f;
     p.roll = SKY_ROLL * (1.0f - f) + 2.0f * f;
+    p.size = marte::SKY_SCALE + (1.0f - marte::SKY_SCALE) * f;
     if (t > 26.0f && t < 36.0f) {                   // the thud
       p.tall = 1.0f - 0.2f * d_sin((t - 26.0f) / 10.0f * D_PI);
       p.wide = p.along = 1.0f / sqrtf(p.tall);
@@ -495,7 +504,7 @@ MoonPose pose_dead(const Game& g, const Boss& b, int form) {
 // One moon in its pose: the body, the face (the whites, the pupils or the burning eyes, the brows, the
 // mouth), its shadow on the ground (smaller the higher it is). Returns where its middle is drawn.
 Vec3 draw_moon(const Game& g, int form, const MoonPose& p, uint8_t flash, uint8_t dim) {
-  const float r = MOON_R[form], tk = (float)g.tick, k = 1.0f - p.shrink;
+  const float r = MOON_R[form], tk = (float)g.tick, k = (1.0f - p.shrink) * p.size;
   Vec3 c = p.c;
   if (p.ground) c.y = r * 0.95f * p.tall * k;
   c.y -= p.sink;
@@ -534,7 +543,7 @@ Vec3 draw_moon(const Game& g, int form, const MoonPose& p, uint8_t flash, uint8_
   }
   if (!shadow(g, 3)) return c;                      // (low details: no shadows)
   const float gy = ground_under(g, v3(c.x, 9.0f, c.z));
-  const float hh = fmaxf(0.0f, c.y - r * 0.95f - gy);
+  const float hh = fmaxf(0.0f, c.y - r * k * 0.95f - gy);
   const float s = r * k * clampf(1.0f - 0.04f * hh, 0.66f, 1.0f) * (1.0f - clampf(p.sink / (1.6f * r), 0.0f, 1.0f));   // (sinking: it goes)
   if (s < 0.05f) return c;
   const Xform at_g = xf_mul(xf_translate(v3(c.x, gy, c.z)), xf_scale(s, 1.0f, s));
@@ -567,7 +576,7 @@ void draw_moons(const Game& g, const Boss& b, uint8_t flash, uint8_t dim) {
     else p = form == b.form ? pose_down(g, b, form) : pose_sky(g, b, form);
     const Vec3 c = draw_moon(g, form, p, form == b.form ? flash : 0, dark);
     if (form != b.form && ecl > 0.01f) {
-      const float s = MOON_R[form] * (1.0f + 0.06f * d_sin(tk * 0.4f)) * ecl;
+      const float s = MOON_R[form] * p.size * (1.0f + 0.06f * d_sin(tk * 0.4f)) * ecl;
       push(&MV.corona, xf_mul(xf_translate(c), xf_mul(xf_rot_x(D_HALF_PI - 0.98f), xf_scale(s, 1.0f, s))));
     }
   }

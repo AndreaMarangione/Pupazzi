@@ -43,7 +43,7 @@ static int g_trace;                // --traccia N
 static const char* g_only;         // --solo HEROES
 
 // The moons' numbers that the tests check (game/sim/worlds/marte_lune.cpp).
-const float FOBOS_R = 1.5f, DEIMOS_R = 0.9f, METEOR_R = 1.1f, SKY_MIN = 8.0f, SPOKE_HW = 0.3f;
+const float FOBOS_R = 1.5f, DEIMOS_R = 0.9f, METEOR_R = 1.1f, SKY_Y = 5.0f, SPOKE_HW = 0.3f;
 const float LAND_R[2] = { 2.5f, 2.0f };
 const float ROLL_HIT = 24.0f, LAND_HIT = 22.0f, WAVE_HIT = 16.0f, METEOR_HIT = 18.0f, DASH_HIT = 18.0f, SPLINTER_HIT = 12.0f;
 const int RING_N[3] = { 8, 10, 12 };
@@ -230,12 +230,51 @@ static bool in_mark(const Marker& m, Vec3 p, float tol) {
 
 // --- where the camera shows the moon in the sky ----------------------------------------------------------
 
-// The game as the view of this program frames it now (TV or the console's own screen): where p is on the
-// HUD's 320x240 grid; false if it is out of the picture.
-static bool on_screen(Vec3 p, int* sx, int* sy) {
-  FrameDesc fd{};
-  view_build_frame(v, g, &fd, 640, 480, 0);
-  return to_screen(fd.cam, p, sx, sy) && *sx >= 0 && *sx < 320 && *sy >= 0 && *sy < 240;
+// Where p falls on the HUD's 320x240 grid seen by the camera c (false: behind it).
+static bool proj(const Camera& c, Vec3 p, float* sx, float* sy) {
+  const float* m = c.vp.m;
+  const float x = m[0] * p.x + m[4] * p.y + m[8] * p.z + m[12];
+  const float y = m[1] * p.x + m[5] * p.y + m[9] * p.z + m[13];
+  const float w = m[3] * p.x + m[7] * p.y + m[11] * p.z + m[15];
+  if (w < 0.1f) return false;
+  *sx = (x / w * 0.5f + 0.5f) * 320.0f;
+  *sy = (0.5f - y / w * 0.5f) * 240.0f;
+  return true;
+}
+
+// The moon in the sky on the screen: the disc of its drawn radius (about boss_r of that moon), how far from
+// the camera its near side is.
+struct Disc { float x, y, r, near; bool ok; };
+static Disc sky_disc(const Camera& c) {
+  const Boss& b = g.boss;
+  const float R = (b.form == FORM_FOBOS ? 0.95f : 1.55f) * SKY_SCALE;
+  Disc d = { 0.0f, 0.0f, 0.0f, 0.0f, false };
+  float ex, ey;
+  d.ok = proj(c, b.sky, &d.x, &d.y) && proj(c, b.sky + v3(R, 0.0f, 0.0f), &ex, &ey);
+  d.r = fabsf(ex - d.x);
+  d.near = length(b.sky - c.eye) - R;
+  return d;
+}
+
+// Does the moon in the sky (its disc d) hide the point p: on the screen within the disc, farther from the camera?
+static bool hides(const Camera& c, const Disc& d, Vec3 p) {
+  float x, y;
+  return d.ok && proj(c, p, &x, &y) && (x - d.x) * (x - d.x) + (y - d.y) * (y - d.y) < d.r * d.r && length(p - c.eye) > d.near;
+}
+
+// Points of the mark m on the ground: a lane along its middle, a circle its middle and its rim, a wave its front.
+static int mark_points(const Marker& m, Vec3* p, int max) {
+  int n = 0;
+  if (m.kind == MK_LANE) {
+    const Vec3 d = dir_yaw(m.yaw);
+    const float step = fmaxf(0.5f, m.len / (float)(max - 1));
+    for (float t = 0.0f; t <= m.len + 0.01f && n < max; t += step) p[n++] = m.pos + d * t;
+    return n;
+  }
+  const float rr = m.kind == MK_WAVE ? wave_front(m) : 0.9f * m.r;
+  if (m.kind != MK_WAVE) p[n++] = m.pos;
+  for (int j = 0; j < 12 && n < max; ++j) p[n++] = m.pos + dir_yaw(D_TWO_PI * (float)j / 12.0f) * rr;
+  return n;
 }
 
 // --- fights: whole games with the bots ------------------------------------------------------------
@@ -246,8 +285,9 @@ struct Fight {
   int acts[FD_COUNT];
   int hit_by[FD_COUNT + 2];       // hits taken during each move of the moon down (FD_COUNT: at the start; +1: meteorites)
   int meteors, bounces, splinters;
-  // (with the camera) frames looked at; the moon in the sky in the picture, at its top; its shadow, away from the moon down
-  int looks, sky_seen, sky_top, shade_seen, shade_clear;
+  // (with the camera) frames looked at; the moon in the sky in the picture, whole below the bars, at the top; its shadow,
+  // away from the moon down; what it hides (out of the eclipse and of the change): a hero, the moon down, points of the marks
+  int looks, sky_seen, sky_whole, sky_top, shade_seen, shade_clear, hide_hero, hide_moon, mark_pts, mark_hidden;
   float boss_hp;
 };
 
@@ -291,16 +331,38 @@ static Fight fight(int n, const char* chars, int max_frames, int pre, bool look 
       hp[i] = g.pl[i].hp;
     }
     if (look && b.alive && f % 10 == 0) {
-      int sx, sy;
+      FrameDesc fd{};
+      view_build_frame(v, g, &fd, 640, 480, 0);
+      const Camera& c = fd.cam;
+      const Disc d = sky_disc(c);
       r.looks++;
-      if (on_screen(b.sky, &sx, &sy)) {
-        r.sky_seen++;
-        r.sky_top += sy >= 20 && sy < 100;
-      }
-      if (on_screen(v3(b.sky.x, 0.0f, b.sky.z), &sx, &sy)) {
+      r.sky_seen += d.ok && d.x >= 0.0f && d.x < 320.0f && d.y >= 0.0f && d.y < 240.0f;
+      // (whole: in the picture and below the HUD, which at the left goes lower, with the faces of the heroes)
+      r.sky_whole += d.ok && d.x - d.r >= 0.0f && d.x + d.r < 320.0f && d.y - d.r >= (d.x - d.r < 95.0f ? 36.0f : 20.0f) &&
+                     d.y + d.r < 240.0f;
+      r.sky_top += d.ok && d.y >= 20.0f && d.y < 100.0f;
+      float sx, sy;
+      if (proj(c, v3(b.sky.x, 0.0f, b.sky.z), &sx, &sy) && sx >= 0.0f && sx < 320.0f && sy >= 0.0f && sy < 240.0f) {
         r.shade_seen++;
         // (not in the eclipse and in the change, when it is over the other one on purpose)
         r.shade_clear += b.act == FD_ROAR || b.act == FD_SWITCH || dist2d(b.sky, b.pos) > boss_r(g) + 1.0f;
+      }
+      if (b.act != FD_ROAR && b.act != FD_SWITCH) {
+        bool hero = false;                              // (their feet, their middle, their head)
+        for (int i = 0; i < n; ++i)
+          for (int k = 0; k < 3 && g.pl[i].active && g.pl[i].alive; ++k)
+            hero |= hides(c, d, g.pl[i].pos + v3(0.0f, 0.1f + 0.8f * (float)k, 0.0f));
+        r.hide_hero += hero;
+        r.hide_moon += hides(c, d, b.pos + v3(0.0f, boss_r(g), 0.0f)) || hides(c, d, b.pos + v3(0.0f, boss_h(g), 0.0f));
+        for (int k = 0; k < MAX_MARKERS; ++k) {
+          if (!g.mk[k].alive) continue;
+          Vec3 p[24];
+          const int np = mark_points(g.mk[k], p, 24);
+          for (int j = 0; j < np; ++j) {
+            r.mark_pts++;
+            r.mark_hidden += hides(c, d, p[j] + v3(0.0f, 0.02f, 0.0f));
+          }
+        }
       }
     }
     if (g_trace > 0 && f % g_trace == 0 && b.alive) {
@@ -366,10 +428,10 @@ TEST_CASE("1) l'arena: Fobos giu' (grande), Deimos su nel cielo sopra la lotta; 
   snprintf(buf, sizeof(buf), "arena %d: vivo %d, giu' %s (raggio %.1f, altezza %.1f), dentro l'arena e libero %d; il cielo a %.1f m sopra "
            "l'arena %d; tane %d, tempeste ogni %d s", in, b.alive, b.form == FORM_FOBOS ? "Fobos" : "Deimos", (double)boss_r(g),
            (double)boss_h(g), fits, (double)b.sky.y, sky_over, g.L.ndens, g.L.storm_every);
-  EXPECT(in && b.alive && b.form == FORM_FOBOS && boss_r(g) == FOBOS_R && fits && b.sky.y > SKY_MIN && sky_over && g.L.ndens == 0 &&
-             g.L.storm_every == 0,
+  EXPECT(in && b.alive && b.form == FORM_FOBOS && boss_r(g) == FOBOS_R && fits && fabsf(b.sky.y - SKY_Y) < 0.01f && sky_over &&
+             g.L.ndens == 0 && g.L.storm_every == 0,
          buf);
-  // The moon in the sky drifts over the fight: 1 m north of the middle of the heroes and of the moon down, 3.4 m
+  // The moon in the sky drifts over the fight: 2.5 m north of the middle of the heroes and of the moon down, 5 m
   // to one side, swaying by 1 m (the moon down still): its shadow on open ground, never behind the moon down.
   Vec3 p0 = open_middle(), p1 = p0;
   spot(p0, 5.0f, 0.4f, &p0);
@@ -393,19 +455,19 @@ TEST_CASE("1) l'arena: Fobos giu' (grande), Deimos su nel cielo sopra la lotta; 
     }
     const float cx = 0.5f * (x0 + x1), cz = 0.5f * (z0 + z1);
     if (f > 500) {
-      zoff = fmaxf(zoff, fabsf(g.boss.sky.z - (cz - 1.0f)));
+      zoff = fmaxf(zoff, fabsf(g.boss.sky.z - (cz - 2.5f)));
       side_min = fminf(side_min, fabsf(g.boss.sky.x - cx));
       side_max = fmaxf(side_max, fabsf(g.boss.sky.x - cx));
       near_down = fminf(near_down, dist2d(g.boss.sky, m));
     }
   }
-  snprintf(buf, sizeof(buf), "con due eroi fermi la luna del cielo sta %.2f m fuori dal suo nord (1 m a nord del mezzo della lotta), "
+  snprintf(buf, sizeof(buf), "con due eroi fermi la luna del cielo sta %.2f m fuori dal suo nord (2,5 m a nord del mezzo della lotta), "
            "da %.1f a %.1f m di lato, a %.1f m d'altezza; la sua ombra ad almeno %.1f m dalla luna giu'", (double)zoff, (double)side_min,
            (double)side_max, (double)g.boss.sky.y, (double)near_down);
-  EXPECT(zoff < 0.05f && side_min > 2.3f && side_max < 4.5f && fabsf(g.boss.sky.y - 8.5f) < 0.01f && near_down > 2.3f, buf);
+  EXPECT(zoff < 0.05f && side_min > 3.9f && side_max < 6.1f && fabsf(g.boss.sky.y - SKY_Y) < 0.01f && near_down > 2.3f, buf);
 }
 
-TEST_CASE("2) dove si vede la luna in cielo: in alto nello schermo della TV, e sempre la sua ombra e le meteoriti") {
+TEST_CASE("2) dove si vede la luna in cielo: in alto, intera, sullo schermo della console e della TV; non copre la lotta ne' i segni") {
   // Whole fights with two bots, looked at with the camera of the TV and of the console's own screen.
   game_set_cards_enabled(g, true);
   Fight r[2];
@@ -417,14 +479,21 @@ TEST_CASE("2) dove si vede la luna in cielo: in alto nello schermo della TV, e s
   view_set_hdmi(v, true);
   game_set_cards_enabled(g, false);
   open_game(save_dir("prove"));
-  const Fight& tv = r[0];
-  const Fight& lcd = r[1];
-  snprintf(buf, sizeof(buf), "TV: la luna del cielo nell'immagine %d volte su %d (in alto, sotto le barre, %d), la sua ombra %d; schermo "
-           "della console: la luna %d, la sua ombra %d volte su %d (lontana dalla luna giu' %d); meteoriti %d e %d", tv.sky_seen, tv.looks,
-           tv.sky_top, tv.shade_seen, lcd.sky_seen, lcd.shade_seen, lcd.looks, lcd.shade_clear, tv.meteors, lcd.meteors);
-  EXPECT(tv.looks > 100 && tv.sky_seen >= tv.looks * 9 / 10 && tv.sky_top >= tv.looks * 3 / 4 && tv.shade_seen >= tv.looks * 9 / 10 &&
-             lcd.shade_seen >= lcd.looks * 9 / 10 && lcd.shade_clear >= lcd.looks * 17 / 20 && tv.meteors > 0 && lcd.meteors > 0,
-         buf);
+  // In the picture nearly always, in its top part (below the bars), whole (on the console's screen, closer, its
+  // top sometimes behind the HUD); it hides a hero or the moon down at most once in 50 looks, at most 1.5% of the
+  // points of the marks on the ground.
+  for (int lcd = 0; lcd < 2; ++lcd) {
+    const Fight& s = r[lcd];
+    const int n = s.looks;
+    snprintf(buf, sizeof(buf), "%s: la luna del cielo nell'immagine %d volte su %d (intera sotto l'HUD %d, in alto %d), la sua ombra %d "
+             "(lontana dalla luna giu' %d); copre un eroe %d volte, la luna giu' %d, punti dei segni %d su %d; meteoriti %d",
+             lcd ? "schermo della console" : "TV", s.sky_seen, n, s.sky_whole, s.sky_top, s.shade_seen, s.shade_clear, s.hide_hero,
+             s.hide_moon, s.mark_hidden, s.mark_pts, s.meteors);
+    EXPECT(n > 100 && s.sky_seen >= n * 19 / 20 && s.sky_whole >= (lcd ? n * 11 / 20 : n * 9 / 10) && s.sky_top >= n * 3 / 4 &&
+               s.shade_seen >= n * 9 / 10 && s.hide_hero <= n / 50 && s.hide_moon <= n / 50 && s.mark_hidden * 200 <= s.mark_pts * 3 &&
+               s.meteors > 0,
+           buf);
+  }
 }
 
 // Phobos where it starts, hero 0 6 m from it in a direction where its roll bounces off a wall (looking all
@@ -935,7 +1004,7 @@ static Cycle watch_cycle(int frames) {
   return c;
 }
 
-TEST_CASE("10) a 2/3 e a 1/3 l'eclissi: la luna del cielo scende sopra l'altra, ruggiscono allineate, una meteorite per eroe; poi piu' veloci, piu' meteoriti") {
+TEST_CASE("10) a 2/3 e a 1/3 l'eclissi: la luna del cielo viene sopra l'altra, ruggiscono allineate, una meteorite per eroe; poi piu' veloci, piu' meteoriti") {
   arena(2, "01");
   Boss& b = g.boss;
   for (int f = 0; f < 600 && b.act == FD_NONE; ++f) step();
@@ -947,7 +1016,7 @@ TEST_CASE("10) a 2/3 e a 1/3 l'eclissi: la luna del cielo scende sopra l'altra, 
     if (b.act == FD_ROAR) roar = f;
   }
   const bool msg1 = !strcmp(g.msg, "SI ARRABBIANO!") && !strcmp(g.msg2, "le lune vanno più veloci") && b.stage == 1;
-  // The moon in the sky over the other one from ROAR_ALIGN to ROAR_BACK, then back up; a meteorite at each hero.
+  // The moon in the sky over the other one from ROAR_ALIGN to ROAR_BACK, then back to its place; a meteorite at each hero.
   float worst = 0.0f, lowest = 99.0f;
   int aligned = 0, meteors = 0, volley_at = -1;
   for (int f = 0; f < 200 && b.act == FD_ROAR; ++f) {
@@ -966,13 +1035,13 @@ TEST_CASE("10) a 2/3 e a 1/3 l'eclissi: la luna del cielo scende sopra l'altra, 
       }
   }
   int up = 0;
-  for (; up < 300 && b.sky.y < 8.49f; ++up) {
+  for (; up < 300 && (fabsf(b.sky.y - SKY_Y) > 0.01f || dist2d(b.sky, b.pos) < 3.0f); ++up) {
     keep_alive();
     step();
   }
   snprintf(buf, sizeof(buf), "a 2/3 finiscono la mossa e c'e' l'eclissi (%d fotogrammi dopo), \"%s / %s\", fase %d; allineate per %d "
-           "fotogrammi (la luna del cielo a %.2f m in pianta, a %.1f m d'altezza); %d meteoriti al fotogramma %d; di nuovo su in %d "
-           "fotogrammi", roar, g.msg, g.msg2, b.stage + 1, aligned, (double)worst, (double)lowest, meteors, volley_at, up);
+           "fotogrammi (la luna del cielo a %.2f m in pianta, a %.1f m d'altezza); %d meteoriti al fotogramma %d; di nuovo al suo posto "
+           "in %d fotogrammi", roar, g.msg, g.msg2, b.stage + 1, aligned, (double)worst, (double)lowest, meteors, volley_at, up);
   EXPECT(roar > 0 && msg1 && aligned == ROAR_BACK - ROAR_ALIGN && worst < 0.01f && lowest > 5.0f && lowest < 7.0f && meteors == 2 &&
              up < 120,
          buf);
@@ -1106,7 +1175,7 @@ TEST_CASE("12) 20000 fotogrammi con due eroi che corrono nell'arena: mai bloccat
     air_run = b.under ? air_run + 1 : 0;
     air_max = air_run > air_max ? air_run : air_max;
     if (level_zone_at(&g.L, b.pos.x, b.pos.z) != g.zone) outside++;
-    if (b.sky.x < z.wx0 || b.sky.x > z.wx1 || b.sky.z < z.wz0 || b.sky.z > z.wz1 || b.sky.y < 5.0f) sky_out++;
+    if (b.sky.x < z.wx0 || b.sky.x > z.wx1 || b.sky.z < z.wz0 || b.sky.z > z.wz1 || b.sky.y < SKY_Y - 0.01f) sky_out++;
     if (!b.under && !level_fits(&g.L, g.zone, b.pos.x, b.pos.z, boss_r(g) - 0.05f)) {
       inside++;
       bad_at = b.pos;
@@ -1181,8 +1250,8 @@ TEST_CASE("15) la stessa lotta due volte, fotogramma per fotogramma") {
 // --- 16) triangles ---------------------------------------------------------------------------------------
 
 // The triangles that only the moons draw in this frame (the moving things of the frame with the moons and
-// without them), split by height: the one in the sky is higher than 5 m. Their shadows (flat meshes on the
-// ground) are not counted.
+// without them), each piece to the nearer of the two moons. Their shadows (flat meshes on the ground) are not
+// counted.
 static void moon_tris(int* down, int* sky) {
   static const Mesh* without[4096];
   FrameDesc fd{};
@@ -1200,7 +1269,8 @@ static void moon_tris(int* down, int* sky) {
     for (int k = 0; k < n && !common; ++k) common = without[k] == it.mesh;
     for (int k = 1; k < it.mesh->nv && flat; ++k) flat = fabsf(it.mesh->v[k].y - it.mesh->v[0].y) < 0.005f;
     if (common || flat) continue;
-    *(it.xf.p.y > 5.0f ? sky : down) += it.mesh->nt;
+    const Vec3 mid = g.boss.pos + v3(0.0f, boss_r(g), 0.0f);
+    *(length(it.xf.p - g.boss.sky) < length(it.xf.p - mid) ? sky : down) += it.mesh->nt;
   }
 }
 
@@ -1341,7 +1411,7 @@ static void pictures(void) {
   shot("16_meteorite");
   step(40);
   shot("17_meteorite_cade");
-  // The eclipse: coming down, aligned and roaring.
+  // The eclipse: coming over the other one, aligned and roaring.
   scene();
   g.boss.stage = 1;
   boss_force_act(g, FD_ROAR);
