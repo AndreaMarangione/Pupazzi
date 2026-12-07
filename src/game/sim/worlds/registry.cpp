@@ -225,7 +225,7 @@ const BossDef BOSSES[NBOSSES] = {
     luna::worm_start, luna::worm_update, luna::worm_force_act, luna::worm_hurt, luna::worm_on_lane },
   // Phobos and Deimos (0.8, worlds/marte_lune.cpp): one boss with one health and two bodies, one down in the
   // arena and the other up in the sky; the radius and the height of the row are Phobos's (the big one),
-  // Deimos's are in Boss::body_r, body_h while it is down. PLACEHOLDER row of the contract (slice M2).
+  // Deimos's are in Boss::body_r, body_h while it is down.
   { "fobos_deimos", "FOBOS E DEIMOS", WORLD_MARTE, 1.5f, 3.2f, 4200.0f,
     marte::moons_start, marte::moons_update, marte::moons_force_act, marte::moons_hurt, marte::moons_on_lane },
 };

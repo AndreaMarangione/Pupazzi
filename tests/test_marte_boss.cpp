@@ -7,8 +7,9 @@
 // it, or jumps the shock wave or the splinter, is not; no hit at all without a mark half a second old); in the
 // air nothing reaches them, in the eclipse they take a quarter; the phases at 2/3 and 1/3 with the card
 // choice and the eclipse, faster at every phase; never stuck nor out of the arena, beaten by 1, 2 and 4 bots,
-// they beat a hero who stands still, the same fight twice. The game without a frontend (like test_boss) and a
-// save in a temporary directory. The tests use the arena as it is, never fixed coordinates.
+// they beat a hero who stands still, the same fight twice; each moon 1,000-1,500 triangles. The game without a
+// frontend (like test_boss) and a save in a temporary directory. The tests use the arena as it is, never fixed
+// coordinates.
 //   make build/native/test_marte_boss && ./build/native/test_marte_boss [--immagini DIR] [--lotte [N]] [--ritardo F]
 //                                                                    [--solo HEROES] [--traccia N]
 // --immagini: also the screens of the moves (PPM 640x480, software renderer) in DIR.
@@ -1175,6 +1176,62 @@ TEST_CASE("15) la stessa lotta due volte, fotogramma per fotogramma") {
   snprintf(buf, sizeof(buf), "5000 fotogrammi con 3 giocatori automatici e le carte: impronte %016llx e %016llx", (unsigned long long)h[0],
            (unsigned long long)h[1]);
   EXPECT(h[0] == h[1], buf);
+}
+
+// --- 16) triangles ---------------------------------------------------------------------------------------
+
+// The triangles that only the moons draw in this frame (the moving things of the frame with the moons and
+// without them), split by height: the one in the sky is higher than 5 m. Their shadows (flat meshes on the
+// ground) are not counted.
+static void moon_tris(int* down, int* sky) {
+  static const Mesh* without[4096];
+  FrameDesc fd{};
+  g.boss.alive = false;
+  view_build_frame(v, g, &fd, 640, 480, 0);
+  int n = 0;
+  for (int i = 0; i < fd.nitems && n < 4096; ++i) without[n++] = fd.items[i].mesh;
+  g.boss.alive = true;
+  view_build_frame(v, g, &fd, 640, 480, 0);
+  *down = *sky = 0;
+  for (int i = 0; i < fd.nitems; ++i) {
+    const DrawItem& it = fd.items[i];
+    if ((it.flags & ITEM_STATIC) || !it.mesh) continue;
+    bool common = false, flat = true;
+    for (int k = 0; k < n && !common; ++k) common = without[k] == it.mesh;
+    for (int k = 1; k < it.mesh->nv && flat; ++k) flat = fabsf(it.mesh->v[k].y - it.mesh->v[0].y) < 0.005f;
+    if (common || flat) continue;
+    *(it.xf.p.y > 5.0f ? sky : down) += it.mesh->nt;
+  }
+}
+
+TEST_CASE("16) quanti triangoli: ogni luna tra 1.000 e 1.500 in ogni posa, giu' nell'arena e in cielo") {
+  arena(2, "01");
+  Vec3 p0 = open_middle(), p1 = p0;
+  spot(p0, 6.0f, 0.4f, &p0);
+  spot(p1, 7.0f, 2.6f, &p1);
+  put(0, p0);
+  put(1, p1);
+  int least[2][2] = { { 1 << 30, 1 << 30 }, { 1 << 30, 1 << 30 } }, most[2][2] = { { 0, 0 }, { 0, 0 } }, seen[2] = { 0, 0 };
+  for (int f = 0; f < 3600; ++f) {
+    keep_alive();
+    for (int i = 0; i < 2; ++i) g.pl[i].invuln = 2;
+    step();
+    const Boss& b = g.boss;
+    if (f % 6 || !b.alive || b.under || b.act == FD_SWITCH || b.act == FD_ROAR) continue;   // (in the air: by height no more)
+    int down, sky;
+    moon_tris(&down, &sky);
+    const int fd = b.form == FORM_DEIMOS ? 1 : 0, fs = 1 - fd;   // [moon][0 down, 1 in the sky]
+    least[fd][0] = down < least[fd][0] ? down : least[fd][0];
+    most[fd][0] = down > most[fd][0] ? down : most[fd][0];
+    least[fs][1] = sky < least[fs][1] ? sky : least[fs][1];
+    most[fs][1] = sky > most[fs][1] ? sky : most[fs][1];
+    seen[fd]++;
+  }
+  for (int m = 0; m < 2; ++m) {
+    snprintf(buf, sizeof(buf), "%s: giu' da %d a %d triangoli, in cielo da %d a %d (%d pose giu')", m ? "Deimos" : "Fobos", least[m][0],
+             most[m][0], least[m][1], most[m][1], seen[m]);
+    EXPECT(seen[m] > 20 && least[m][0] >= 1000 && most[m][0] <= 1500 && least[m][1] >= 1000 && most[m][1] <= 1500, buf);
+  }
 }
 
 // --- screens --------------------------------------------------------------------------------------
