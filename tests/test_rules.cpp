@@ -1521,6 +1521,40 @@ TEST_CASE("14h) (0.8) Marte: tempeste di sabbia (calendario, vento, riparo, vist
   snprintf(buf, sizeof(buf), "Dune Rosse: la prima tempesta dopo %d fotogrammi; annunci a %d, %d, %d, vento da %d, %d, %d a %d, %d, %d (\"%s\")", first,
            warn_at[0], warn_at[1], warn_at[2], wind_at[0], wind_at[1], wind_at[2], calm_at[0], calm_at[1], calm_at[2], g_lastmsg);
   EXPECT(cal_ok, buf);
+  // With another big message on the screen when a storm is due (here the mini-boss that arrives) the announcement
+  // waits for its end and a third of a second more: neither hides the other (revision of 0.8: "ARRIVA LA TEMPESTA!"
+  // took the place of "ARRIVA IL DIAVOLO DI POLVERE!" half a second after it, as it did of "VITA PERSA!"...).
+  fresh(m1, 1, "0");
+  for (int f = 0; f < 400 && g.phase != PH_FIGHT; ++f) step();
+  const bool last = enter_next() && enter_next();
+  g.storm_next = 1 << 30;
+  g.spawn_wait = 0;                                       // (the waves are over: the mini-boss comes)
+  g.wave = g.L.zones[g.zone].nwaves - 1;
+  int boss_at = -1, boss_len = 0, warn_after = -1, warn_len = 0;
+  bool kept = true;
+  char boss_msg[160] = "", storm_msg[160] = "";
+  for (int f = 0; f < 900 && warn_after < 0; ++f) {
+    hold(0, g.pl[0].pos);
+    g.pl[0].hp = g.pl[0].hp_max;
+    step();
+    if (boss_at < 0 && g.mb_state == MB_WARN && g.msg_t > 0 && strstr(g.msg, "DIAVOLO")) {
+      boss_at = f;
+      boss_len = g.msg_t;
+      snprintf(boss_msg, sizeof(boss_msg), "%s", g.msg);
+      g.storm_next = 30;                                  // a storm due half a second later
+    }
+    if (boss_at >= 0 && f < boss_at + boss_len) kept &= !strcmp(g.msg, boss_msg);
+    if (boss_at >= 0 && g.storm == STORM_WARN) {
+      warn_after = f - boss_at;
+      warn_len = g.msg_t;
+      snprintf(storm_msg, sizeof(storm_msg), "%s", g.msg_t > 0 ? g.msg : "");
+    }
+  }
+  snprintf(buf, sizeof(buf), "\"%s\" per %d fotogrammi, con una tempesta dovuta mezzo secondo dopo: resta sullo schermo fino alla fine (%d); la tempesta "
+           "annunciata %d fotogrammi dopo di lui (\"%s\" per %d)", boss_msg, boss_len, kept, warn_after, storm_msg, warn_len);
+  EXPECT(last && boss_at >= 0 && strstr(boss_msg, "DIAVOLO") && kept && warn_after >= boss_len && warn_after <= boss_len + 30 &&
+             !strcmp(storm_msg, "ARRIVA LA TEMPESTA!") && warn_len >= 150,
+         buf);
   // Where there are no storms nothing of it moves: the Earth, the Moon, the caldera of the arena.
   bool none = true;
   const int calm_maps[3] = { 0, luna_map(0), mb };

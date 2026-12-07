@@ -39,7 +39,9 @@ controlla in tutte le lingue). Se M3 o M4 vogliono la caldera nel nome, deve sta
   - calendario: una ogni `Level::storm_every` secondi ±5 (un numero del generatore, in un'istruzione
     sua, solo sulle mappe con le tempeste), la prima dopo metà del periodo, contando dall'inizio della
     mappa o della zona rifatta; 3 secondi di annuncio (`STORM_WARN`), poi `storm_len` secondi di vento
-    (`STORM_WIND`) verso una delle 8 direzioni. Con la mappa vinta il vento si ferma;
+    (`STORM_WIND`) verso una delle 8 direzioni. Se quando tocca a lei c'è già un messaggio grande sullo schermo
+    (il mini-boss che arriva, una vita persa, un compito, una zona libera...), la tempesta aspetta che finisca e
+    un terzo di secondo: nessuno dei due copre l'altro. Con la mappa vinta il vento si ferma;
   - riga della mappa `tempesta: OGNI DURATA` (da 20 a 120 e da 3 a 20 secondi, OGNI almeno 13 più di
     DURATA) o `tempesta: no`; senza, quella dello stile (`MapStyleDef::storm_every`, `storm_len`):
     dune, canyon e polo 40 e 8, olimpo, la Terra e la Luna niente;

@@ -2,7 +2,9 @@
 // (Level::storm_every > 0: the "tempesta:" line of the map, or the default of its style) one storm every
 // storm_every seconds, +-5 (the first one of a map, or of a zone played again, after half of it):
 //  - STORM_WARN, 3 seconds: "ARRIVA LA TEMPESTA!", the arrow on the edge of the screen that shows where
-//    the wind will come from (the view), the sky turning orange;
+//    the wind will come from (the view), the sky turning orange. If another big message is on the screen
+//    then (a mini-boss arriving, a life lost, a task, a zone cleared...), the whole storm waits until it
+//    is over and STORM_MSG_GAP frames more: neither message hides the other;
 //  - STORM_WIND, storm_len seconds: the wind pushes whoever walks at STORM_PUSH m/s where it blows
 //    (heroes in player.cpp, monsters in mon::move: always through their normal movement, so never into a
 //    wall or a den; the heroes into a ravine yes, the walkers among the monsters avoid them), except in
@@ -21,6 +23,7 @@ namespace {
 
 const int STORM_JITTER = 5;            // seconds, either way, around Level::storm_every
 const int STORM_GUST_EVERY = 100;      // frames between two gusts (the sound)
+const int STORM_MSG_GAP = 20;          // frames between the end of another big message and the storm's announcement
 
 bool has_storms(const Game& g) { return g.L.storm_every > 0 && g.L.storm_len > 0; }
 
@@ -116,8 +119,14 @@ void storm_update(Game& g) {
     }
   }
   if (g.storm_next > 0 && --g.storm_next == 0) {
-    if (g.storm == STORM_NONE) announce(g);
-    else g.storm_next = 60;                 // (it does not happen: the wait is longer than a storm)
+    if (g.storm != STORM_NONE) {
+      g.storm_next = 60;                    // (it does not happen: the wait is longer than a storm)
+    } else if (g.msg_t > 0) {               // another big message on the screen: the announcement after it
+      g.storm_next = g.msg_t + STORM_MSG_GAP;
+      plat_log("tempesta: l'annuncio aspetta la fine del messaggio grande sullo schermo (%d fotogrammi, fotogramma %u)", g.storm_next, g.tick);
+    } else {
+      announce(g);
+    }
   }
 }
 

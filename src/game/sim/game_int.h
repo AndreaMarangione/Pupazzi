@@ -955,10 +955,11 @@ bool task_layout_ok(Game& g, char* why, int n);  // tests: task line and mini-bo
 // --- storm.cpp (0.8, Mars): the sand storms ---
 // On the maps with storms (Level::storm_every > 0) one storm every storm_every seconds (+-5: one number
 // of the game's generator, in a statement of its own, when a storm is announced; the first one of a map
-// after half of it): STORM_WARN for STORM_WARN_FRAMES (the big message, the arrow), then STORM_WIND for
-// storm_len seconds. The wind pushes whoever walks at STORM_PUSH m/s, unless they are in the lee of a
-// windbreak (walls, rocks, trees, blocks and whatever is at least 1 m high, up to STORM_LEE cells upwind),
-// and during it the monsters see the heroes, and the heroes the monsters, only within STORM_SIGHT.
+// after half of it; with another big message on the screen, after that): STORM_WARN for STORM_WARN_FRAMES
+// (the big message, the arrow), then STORM_WIND for storm_len seconds. The wind pushes whoever walks at
+// STORM_PUSH m/s, unless they are in the lee of a windbreak (walls, rocks, trees, blocks and whatever is at
+// least 1 m high, up to STORM_LEE cells upwind), and during it the monsters see the heroes, and the heroes
+// the monsters, only within STORM_SIGHT.
 enum { STORM_NONE = 0, STORM_WARN, STORM_WIND };
 const int STORM_WARN_FRAMES = 180, STORM_LEE = 3;
 const float STORM_PUSH = 1.5f, STORM_SIGHT = 7.0f;
