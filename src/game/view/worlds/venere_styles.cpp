@@ -502,19 +502,23 @@ void venus_spawn(MeshBuilder* mb, const Style& S, Vec3 c) {
 // lava still glows; rubble at its foot.
 void pancake(MeshBuilder* mb, const Style& S, const BlockRect& r) {
   const uint32_t h = hash2(r.bx, r.bz, 5);
-  const float hx = 0.5f * (r.x1 - r.x0) + 0.14f, hz = 0.5f * (r.z1 - r.z0) + 0.14f, rad = fminf(hx, hz);
-  const float H = fminf(1.35f + 0.1f * r.shortest, 1.85f), pr = 0.36f * rad;
+  const float hx = 0.5f * (r.x1 - r.x0) + 0.2f, hz = 0.5f * (r.z1 - r.z0) + 0.2f, rad = fminf(hx, hz);
+  const float H = fminf(1.25f + 0.08f * r.shortest, 1.6f), pr = 0.34f * rad;
   const int N = 16;
-  // the profile from the foot up: inset from the outline and height; the last ring is the rim of the summit pit
-  const float PIN[5] = { 0.0f, 0.05f, 0.16f, 0.34f, rad - pr };
-  static const float PY[5] = { -0.06f, 0.42f, 0.86f, 1.0f, 1.0f };
+  // the profile from the foot up, a rounded edge: inset from the outline and height; the last ring is the rim of
+  // the summit pit
+  const float PIN[5] = { 0.0f, 0.1f, 0.3f, 0.62f, rad - pr };
+  static const float PY[5] = { -0.06f, 0.42f, 0.78f, 0.96f, 1.0f };
   const uint32_t PC[4] = { S.wall_dark, S.wall, S.wall_band, S.wall_top };
   const Part p = part(mb);
   int ring[5];
   for (int j = 0; j < 5; ++j) {
     ring[j] = mb->nv;
     for (int k = 0; k < N; ++k) {
-      const Vec3 q = squircle(k, N, j == 4 ? pr * hx / rad : hx - PIN[j], j == 4 ? pr * hz / rad : hz - PIN[j]);
+      // between an ellipse and a rounded rectangle: round, yet it covers most of its cells
+      const float ax = j == 4 ? pr * hx / rad : hx - PIN[j], az = j == 4 ? pr * hz / rad : hz - PIN[j];
+      const float a = D_TWO_PI * (float)k / (float)N;
+      const Vec3 q = squircle(k, N, ax, az) * 0.55f + v3(ax * d_cos(a), 0.0f, az * d_sin(a)) * 0.45f;
       mb_vert(mb, v3(q.x, PY[j] * H + (j == 3 ? 0.03f * hs((int)h, k, j) : 0.0f), q.z));
     }
   }
@@ -529,8 +533,8 @@ void pancake(MeshBuilder* mb, const Style& S, const BlockRect& r) {
   for (int k = 0; k < N; ++k) mb_tri(mb, ring[4] + k, bottom, ring[4] + (k + 1) % N, lighten(S.wall_dark, -0.1f));
   // the fractures in a ring at the edge of the top (dark), the radial cracks that glow
   for (int k = 0; k < N; k += 2) {
-    const Vec3 a = squircle(k, N, hx - 0.3f, hz - 0.3f), b = squircle(k + 1, N, hx - 0.3f, hz - 0.3f);
-    const Vec3 sd = normalize(a) * 0.03f, y = v3(0, H + 0.012f, 0);
+    const Vec3 a = squircle(k, N, hx - 0.66f, hz - 0.66f), b = squircle(k + 1, N, hx - 0.66f, hz - 0.66f);
+    const Vec3 sd = normalize(a) * 0.03f, y = v3(0, 0.965f * H + 0.012f, 0);
     quad_f(mb, a - sd + y, a + sd + y, b + sd + y, b - sd + y, v3(0, 1, 0), lighten(S.wall_top, -0.3f));
   }
   unlit(mb, true);
@@ -597,10 +601,10 @@ void tumulus(MeshBuilder* mb, const Style& S, const BlockRect& r) {
 void peak(MeshBuilder* mb, const Style& S, const BlockRect& r) {
   const uint32_t h = hash2(r.bx, r.bz, 5);
   const float hx = 0.5f * (r.x1 - r.x0) + 0.1f, hz = 0.5f * (r.z1 - r.z0) + 0.1f;
-  const float H = 2.6f + 0.55f * r.shortest + 0.4f * hf(r.bx, r.bz, 6);
+  const float H = 2.1f + 0.42f * r.shortest + 0.3f * hf(r.bx, r.bz, 6);
   const int N = 9;
-  static const float RS[5] = { 1.0f, 0.78f, 0.55f, 0.32f, 0.12f };
-  static const float RY[5] = { -0.05f, 0.24f, 0.5f, 0.74f, 0.92f };
+  static const float RS[5] = { 1.04f, 0.84f, 0.6f, 0.36f, 0.14f };
+  static const float RY[5] = { -0.05f, 0.3f, 0.56f, 0.78f, 0.93f };
   const Vec3 top = v3(0.15f * hx * hs((int)h, 1, 2), H, 0.12f * hz * hs((int)h, 2, 2));
   const Part p = part(mb);
   int ring[5];
@@ -608,7 +612,7 @@ void peak(MeshBuilder* mb, const Style& S, const BlockRect& r) {
     ring[j] = mb->nv;
     for (int k = 0; k < N; ++k) {
       const Vec3 q = squircle(k, N, hx * RS[j], hz * RS[j]);
-      const float jag = j == 0 ? 0.0f : 0.12f * hs((int)h, k * 5 + j, 3);
+      const float jag = j == 0 ? 0.0f : 0.2f * hs((int)h, k * 5 + j, 3);
       mb_vert(mb, top * (RY[j] * (j ? 1.0f : 0.0f)) + v3(q.x * (1.0f + jag), RY[j] * H, q.z * (1.0f + jag)));
     }
   }
@@ -619,7 +623,7 @@ void peak(MeshBuilder* mb, const Style& S, const BlockRect& r) {
       // faces turned to the light (south-east) lighter, the others in shade; the snow from the third ring up
       const Vec3 mid = squircle(k, N, 1.0f, 1.0f) + squircle(k1, N, 1.0f, 1.0f);
       const bool lit = mid.x * 0.35f + mid.z * 0.4f > 0.0f;
-      const uint32_t col = j >= 2 ? (lit ? SNOW : SNOW_SHADE) : (lit ? S.wall : S.wall_dark);
+      const uint32_t col = j >= 3 || (j == 2 && (k & 1)) ? (lit ? SNOW : SNOW_SHADE) : (lit ? S.wall : S.wall_dark);
       mb_quad(mb, ring[j] + k, ring[j + 1] + k, ring[j + 1] + k1, ring[j] + k1, col);
     }
   for (int k = 0; k < N; ++k) mb_tri(mb, ring[4] + k, ring[4] + (k + 1) % N, apex, SNOW);
@@ -680,7 +684,7 @@ void cupole_wall(Profile* p, const Style& S, float ybot, float yh) {
 void vallis_wall(Profile* p, const Style& S, float ybot, float yh) {
   pf_pt(p, 0.2f, ybot);
   pf_seg(p, 0.2f, 0.2f, S.wall_dark);
-  pf_seg(p, 0.08f, 0.26f, LAVA_DIM, true);
+  pf_seg(p, 0.08f, 0.26f, 0x8A3A1E);
   pf_seg(p, 0.08f, 0.54f, S.wall_band2);
   pf_seg(p, 0.12f, 0.6f, S.wall_band);
   pf_seg(p, 0.06f, 0.9f, S.wall);
@@ -706,9 +710,9 @@ void maxwell_wall(Profile* p, const Style& S, float ybot, float yh) {
 void maat_wall(Profile* p, const Style& S, float ybot, float yh) {
   pf_pt(p, 0.18f, ybot);
   pf_seg(p, 0.18f, 0.2f, S.wall_dark);
-  pf_seg(p, 0.1f, 0.27f, LAVA_DIM, true);
+  pf_seg(p, 0.1f, 0.25f, 0x9A3014, true);
   pf_seg(p, 0.08f, 0.62f, S.wall);
-  pf_seg(p, 0.12f, 0.68f, 0xB83A1C, true);
+  pf_seg(p, 0.12f, 0.68f, 0x7A2A18);
   pf_seg(p, 0.06f, 1.06f, S.wall_band2);
   pf_seg(p, 0.04f, 1.46f, S.wall);
   pf_seg(p, 0.0f, yh, S.wall_top);
@@ -847,25 +851,29 @@ void venus_sky(const uint32_t* band, uint32_t sun, uint32_t ridge) {
   unlit(mb, false);
 }
 
-// A pancake dome far away on the plain at (x, z), of radius s: flat on top, steep at its edge (unlit and hazy when
-// far, lit on the strip).
+// A pancake dome far away on the plain at (x, z), of radius s: flat on top, steep at its rounded edge, its summit
+// pit (lit, in the colours of the walls; or hazy and unlit when it is very far).
 void far_dome(MeshBuilder* mb, float x, float z, float s, uint32_t side, uint32_t top, int seg) {
-  mb_cylinder(mb, v3(x, -0.2f, z), s, 0.88f * s, 0.32f * s, seg, side);
-  dome(mb, v3(x, 0.12f * s, z), 0.88f * s, 0.06f * s, 0.88f * s, seg, 1, top);
-  mb_disc(mb, v3(x, 0.19f * s, z), 0.25f * s, seg, lighten(top, -0.25f));
+  mb_cylinder(mb, v3(x, -0.2f, z), s, 0.9f * s, 0.2f * s, seg, lighten(side, -0.06f));
+  mb_cylinder(mb, v3(x, 0.0f, z), 0.9f * s, 0.7f * s, 0.14f * s, seg, side);
+  dome(mb, v3(x, 0.14f * s, z), 0.7f * s, 0.04f * s, 0.7f * s, seg, 1, top);
+  mb_disc(mb, v3(x, 0.185f * s, z), 0.22f * s, seg, lighten(top, -0.3f));
 }
 
-// The plain of Le Cupole around the map: domes, rocks and spikes on the strip, the big domes far to the south
-// under the sky; the river of lava that comes from under the east wall goes on beyond it.
+// The plain of Le Cupole around the map: domes, rocks and spikes on the strip; further away, where the menus look,
+// the great domes on the plain, a river of lava winding across it and the fumes rising, the farthest domes in the
+// haze under the yellow sky; the river of lava that comes from under the east wall goes on beyond it.
 void cupole_far(const Style& S) {
   float cx, cz, hx, hz;
   map_box(&cx, &cz, &hx, &hz);
+  const uint32_t haze = 0xE8B060;
   for (int gz = -16; gz <= 16; ++gz)
     for (int gx = -11; gx <= 11; ++gx) {
       const float x = cx + (float)gx * 7.5f + 2.8f * hs(gx, gz, 601), z = cz + (float)gz * 7.5f + 2.8f * hs(gx, gz, 602);
       const float d = out_dist(x, z);
-      if (d < 3.0f || d > 90.0f || hf(gx, gz, 603) > 0.42f) continue;
+      if (d < 3.0f || d > 100.0f) continue;
       const bool strip = in_ring(x, z, 0.0f);
+      if (hf(gx, gz, 603) > (strip ? 0.42f : 0.6f)) continue;
       if (!strip && !far_seen(x, z, 8.0f)) continue;
       MeshBuilder* mb = scene_mb(x, z);
       const uint32_t h = hash2(gx, gz, 604);
@@ -873,12 +881,35 @@ void cupole_far(const Style& S) {
         if (h % 3u == 0u) far_dome(mb, x, z, 1.8f + 0.8f * hf(gx, gz, 605), S.wall, S.wall_top, 8);
         else if (h % 3u == 1u) basalt_spike(mb, S, v3(x, 0, z), 0.9f + 0.3f * hf(gx, gz, 606), h, false);
         else lump(mb, S, v3(x, 0, z), 0.8f + 0.6f * hf(gx, gz, 606), h, false, S.rock);
+      } else if (d < 55.0f) {
+        if (h % 4u == 3u) fumes(mb, v3(x, 0, z), 0.9f + 0.6f * hf(gx, gz, 606), 3, h);
+        else far_dome(mb, x, z, 3.0f + 3.5f * hf(gx, gz, 605), mix(S.wall, haze, 0.2f), mix(S.wall_top, haze, 0.2f), 12);
       } else {
         unlit(mb, true);                         // hazy far away
-        far_dome(mb, x, z, 4.0f + 5.0f * hf(gx, gz, 605), mix(S.wall, 0xE8B060, 0.5f), mix(S.wall_top, 0xE8B060, 0.45f), 12);
+        far_dome(mb, x, z, 6.0f + 6.0f * hf(gx, gz, 605), mix(S.wall, haze, 0.55f), mix(S.wall_top, haze, 0.5f), 12);
         unlit(mb, false);
       }
     }
+  // a river of lava winding across the plain to the south, where the menus look
+  Vec3 st = v3(0, 0, 0);
+  for (int k = 0; k < 4; ++k) st = st + B.L->zones[0].start[k] * 0.25f;
+  float rx = st.x + 26.0f, rz = st.z + 16.0f;
+  for (int k = 0; k < 18; ++k) {
+    const float nx = rx - 2.6f + 3.0f * d_sin(0.7f * (float)k), nz = rz + 5.0f;
+    if (far_seen(0.5f * (rx + nx), 0.5f * (rz + nz), 3.0f) && !in_ring(rx, rz, 1.0f)) {
+      MeshBuilder* mb = scene_mb(0.5f * (rx + nx), 0.5f * (rz + nz));
+      const float w = 0.9f + 0.02f * (float)k;
+      quad_f(mb, v3(rx - w - 0.8f, 0.01f, rz), v3(nx - w - 0.8f, 0.01f, nz), v3(nx + w + 0.8f, 0.01f, nz), v3(rx + w + 0.8f, 0.01f, rz), v3(0, 1, 0),
+             style_crust(STYLE_CUPOLE));
+      unlit(mb, true);
+      quad_f(mb, v3(rx - w, 0.02f, rz), v3(nx - w, 0.02f, nz), v3(nx + w, 0.02f, nz), v3(rx + w, 0.02f, rz), v3(0, 1, 0), style_lava(STYLE_CUPOLE));
+      quad_f(mb, v3(rx - 0.3f * w, 0.03f, rz), v3(nx - 0.3f * w, 0.03f, nz), v3(nx + 0.3f * w, 0.03f, nz), v3(rx + 0.3f * w, 0.03f, rz), v3(0, 1, 0),
+             LAVA_HOT);
+      unlit(mb, false);
+    }
+    rx = nx;
+    rz = nz;
+  }
   // the river of lava beyond the east wall, where the map's comes from (a ribbon that glows, its banks of crust)
   const Level* L = B.L;
   for (int cz2 = 1; cz2 + 1 < L->H; ++cz2) {
@@ -981,51 +1012,54 @@ void vallis_far(const Style& S) {
         slabs(mb, S, v3(x, 0, z), 1.0f + 0.5f * hf(gx, gz, 626), h);
       }
     }
-  // the curbs of the bridges: low blocks of basalt along the edges of a crossing over the lava (low: they stop
-  // nobody, they only show where the bridge ends)
+  // the bridges: where a crossing of slabs passes over the lava, the seams of its slabs, its sides of dark basalt
+  // going down into the lava and the low curbs along its edges (low: they stop nobody, they show where it ends)
   for (int cz2 = 1; cz2 + 1 < L->H; ++cz2)
     for (int cx2 = 1; cx2 + 1 < L->W; ++cx2) {
       const int c = L->cell[cz2][cx2];
       if (c != C_PATH && c != C_FLOOR) continue;
+      if (L->cell[cz2][cx2 - 1] == C_WALL || L->cell[cz2][cx2 + 1] == C_WALL) continue;
+      const Vec3 m0 = ccenter(cx2, cz2);
+      bool over = false;
       for (int s = -1; s <= 1; s += 2) {
         if (L->cell[cz2 + s][cx2] != C_LAVA) continue;                  // the lava along the bridge's edge (north, south)
-        if (L->cell[cz2][cx2 - 1] == C_WALL || L->cell[cz2][cx2 + 1] == C_WALL) continue;
-        const Vec3 m = ccenter(cx2, cz2) + v3(0, 0, 0.43f * (float)s);
+        over = true;
         const uint32_t h = hash2(cx2, cz2, 631 + s);
-        MeshBuilder* mb = scene_mb(m.x, m.z);
+        MeshBuilder* mb = scene_mb(m0.x, m0.z);
+        const float ez = m0.z + 0.52f * (float)s;
+        quad_f(mb, v3(m0.x - 0.5f, 0.02f, ez), v3(m0.x + 0.5f, 0.02f, ez), v3(m0.x + 0.5f, -0.3f, ez), v3(m0.x - 0.5f, -0.3f, ez), v3(0, 0.2f, (float)s),
+               S.wall_dark);
+        const Vec3 m = m0 + v3(0, 0, 0.43f * (float)s);
         const Part p = part(mb);
         box5(mb, v3(-0.42f, -0.06f, -0.065f), v3(0.42f, 0.12f + 0.05f * hf(cx2, cz2, 632), 0.065f), (h & 1u) ? S.block : S.wall_band);
         jitter(mb, p.v0, 0.02f, h);
         place(mb, p, m, 0.05f * hs(cx2, cz2, 633), 1.0f);
       }
+      if (over) slab_seams(scene_mb(m0.x, m0.z), m0, hash2(cx2, cz2, 634), lighten(S.path, -0.2f));
     }
   static const uint32_t BAND[5] = { 0xF2D07E, 0xEDBE66, 0xE4A84E, 0xDA9236, 0xD0802A };
   venus_sky(BAND, 0xFFF4D8, 0xA87048);
 }
 
 // A mountain at (x, z) of size s: a cone of light rock with its crags, the faces in light and in shade, the metal
-// snow on its top (unlit and hazy when far away).
-void mountain(MeshBuilder* mb, const Style& S, float x, float z, float s, uint32_t h, bool far) {
-  const int N = far ? 7 : 6;
-  const float H = s * (1.1f + 0.4f * hf((int)h, 1, 2));
+// snow on its upper part (far away it fades into the haze).
+void mountain(MeshBuilder* mb, const Style& S, float x, float z, float s, uint32_t h, float haze_k) {
+  const int N = 7;
+  const float H = s * (0.9f + 0.35f * hf((int)h, 1, 2));
   const Vec3 top = v3(x + 0.2f * s * hs((int)h, 2, 3), H, z + 0.15f * s * hs((int)h, 3, 3));
   Vec3 base[8], mid[8];
   for (int k = 0; k < N; ++k) {
     const float a = D_TWO_PI * (float)k / (float)N + 0.3f * hs((int)h, k, 4);
     const float rr = s * (0.9f + 0.25f * hf((int)h, k, 5));
     base[k] = v3(x + rr * d_cos(a), -0.3f, z + rr * d_sin(a));
-    mid[k] = base[k] + (top - base[k]) * 0.62f + v3(0.12f * s * hs((int)h, k, 6), 0, 0.12f * s * hs((int)h, k, 7));
+    mid[k] = base[k] + (top - base[k]) * (0.5f + 0.12f * hf((int)h, k, 8)) + v3(0.12f * s * hs((int)h, k, 6), 0, 0.12f * s * hs((int)h, k, 7));
   }
-  const uint32_t haze = 0xEAC07A;
+  const uint32_t haze = 0xECC27C;
   for (int k = 0; k < N; ++k) {
     const int k1 = (k + 1) % N;
     const Vec3 out = (base[k] + base[k1]) * 0.5f - v3(x, 0, z);
     const bool lit = out.x * 0.35f + out.z * 0.4f > 0.0f;
-    uint32_t rock = lit ? S.wall : S.wall_dark, snow = lit ? SNOW : SNOW_SHADE;
-    if (far) {
-      rock = mix(rock, haze, 0.5f);
-      snow = mix(snow, haze, 0.3f);
-    }
+    const uint32_t rock = mix(lit ? S.wall : S.wall_dark, haze, haze_k), snow = mix(lit ? SNOW : SNOW_SHADE, haze, 0.6f * haze_k);
     quad_f(mb, base[k], base[k1], mid[k1], mid[k], out + v3(0, 0.5f, 0), rock);
     tri_f(mb, mid[k], mid[k1], top, out + v3(0, 0.8f, 0), snow);
   }
@@ -1047,11 +1081,9 @@ void maxwell_far(const Style& S) {
       const uint32_t h = hash2(gx, gz, 644);
       if (strip) {
         if (h % 3u == 0u) crag(mb, S, v3(x, 0, z), 1.0f + 0.4f * hf(gx, gz, 645), h, false);
-        else mountain(mb, S, x, z, 2.0f + 1.6f * hf(gx, gz, 645), h, false);
+        else mountain(mb, S, x, z, 2.0f + 1.6f * hf(gx, gz, 645), h, 0.0f);
       } else {
-        unlit(mb, true);
-        mountain(mb, S, x, z, 6.0f + 7.0f * hf(gx, gz, 645), h, true);
-        unlit(mb, false);
+        mountain(mb, S, x, z, 5.0f + 6.0f * hf(gx, gz, 645), h, clampf((d - 15.0f) / 80.0f, 0.0f, 0.6f));
       }
     }
   static const uint32_t BAND[5] = { 0xF6E2A0, 0xF2D486, 0xECC26C, 0xE4AE54, 0xDCA040 };
@@ -1249,37 +1281,38 @@ void vent_pad(MeshBuilder* mb, const Style& S) {
   mb_ring(mb, v3(0, 0.12f, 0), 0.34f, 0.46f, 10, S.tramp_skin);
 }
 
-// The chimney of sulfur (target of "abbatti"): a tall chimney of rock that the fumes built, crusted with yellow
-// sulfur at its mouth and in streaks down its sides, the fumes rising from it; the signs that pulse are the vents
-// glowing on its sides and the mouth.
-const float CHIMNEY_TOP = 1.91f;
+// The chimney of sulfur (target of "abbatti"): a tall chimney of rock that the fumes built on its mound of yellow
+// crust, sulfur on its flared mouth and in streaks down its sides, the fumes rising from it; the signs that pulse
+// are the vents glowing on its sides and the ring of its mouth.
+const float CHIMNEY_TOP = 2.26f;
 void chimney_target(MeshBuilder* mb, const Style& S, int d) {
   if (d == DM_TARGET) {
     const Part p = part(mb);
-    mb_cylinder(mb, v3(0, -0.02f, 0), 0.78f, 0.55f, 0.45f, 9, S.target_band2);
-    mb_cylinder(mb, v3(0, 0.4f, 0), 0.55f, 0.36f, 1.2f, 9, S.target_stone);
-    mb_cylinder(mb, v3(0, 1.55f, 0), 0.38f, 0.32f, 0.36f, 9, S.target_band);    // the crust of sulfur at its mouth
-    jitter(mb, p.v0, 0.035f, 41u);
+    mb_cylinder(mb, v3(0, -0.04f, 0), 0.84f, 0.5f, 0.38f, 9, S.target_band2);          // the mound
+    mb_cylinder(mb, v3(0, 0.3f, 0), 0.5f, 0.28f, 1.56f, 9, S.target_stone);             // the chimney
+    mb_cylinder(mb, v3(0, 1.82f, 0), 0.29f, 0.42f, CHIMNEY_TOP - 1.82f, 9, S.target_band);   // its flared mouth
+    jitter(mb, p.v0, 0.03f, 41u);
     outline(mb, p, 0.045f, TARGET_INK);
-    for (int k = 0; k < 4; ++k) {                // the streaks of sulfur down its sides
-      const float a = D_HALF_PI * (float)k + 0.5f;
-      const Vec3 u = v3(d_cos(a), 0, d_sin(a)), sd = v3(-u.z, 0, u.x) * 0.06f;
-      const Vec3 t0 = u * 0.37f + v3(0, 1.58f, 0), t1 = u * 0.5f + v3(0, 0.9f - 0.2f * (float)(k & 1), 0);
-      quad_f(mb, t0 - sd, t0 + sd, t1 + sd * 0.5f, t1 - sd * 0.5f, u, SULFUR);
+    mb_ring(mb, v3(0, 0.35f, 0), 0.5f, 0.74f, 9, SULFUR_DARK);                         // the crust on the mound
+    for (int k = 0; k < 5; ++k) {                // the streaks of sulfur down its sides
+      const float a = D_TWO_PI * (float)k / 5.0f + 0.5f, r0 = 0.3f, r1 = 0.43f;
+      const Vec3 u = v3(d_cos(a), 0, d_sin(a)), sd = v3(-u.z, 0, u.x) * 0.055f;
+      const Vec3 t0 = u * r0 + v3(0, 1.84f, 0), t1 = u * r1 + v3(0, 1.05f - 0.25f * (float)(k & 1), 0);
+      quad_f(mb, t0 - sd, t0 + sd, t1 + sd * 0.4f, t1 - sd * 0.4f, u, SULFUR);
     }
     unlit(mb, true);
-    mb_disc(mb, v3(0, CHIMNEY_TOP - 0.01f, 0), 0.24f, 9, 0x2A1A0A);
+    mb_disc(mb, v3(0, CHIMNEY_TOP - 0.01f, 0), 0.3f, 9, 0x2A1A0A);
     unlit(mb, false);
-    fumes(mb, v3(0, CHIMNEY_TOP - 0.06f, 0), 0.22f, 2, 9);
+    fumes(mb, v3(0, CHIMNEY_TOP - 0.05f, 0), 0.24f, 3, 9);
     return;
   }
   const uint32_t col = TARGET_GLOW[d - DM_TARGET_GLOW0];
   unlit(mb, true);
   for (int k = 0; k < 3; ++k) {                  // the vents on its sides
-    const float a = D_TWO_PI * (float)k / 3.0f + 1.2f, y = 0.55f + 0.38f * (float)k, r = 0.53f - 0.06f * (float)k;
+    const float a = D_TWO_PI * (float)k / 3.0f + 1.2f, y = 0.62f + 0.4f * (float)k, r = 0.48f - 0.06f * (float)k;
     mb_ellipsoid(mb, v3(d_cos(a) * r, y, d_sin(a) * r), v3(0.1f, 0.075f, 0.1f), 5, 3, col);
   }
-  mb_ring(mb, v3(0, CHIMNEY_TOP + 0.005f, 0), 0.2f, 0.3f, 9, col);
+  mb_ring(mb, v3(0, CHIMNEY_TOP + 0.005f, 0), 0.3f, 0.42f, 9, col);
   unlit(mb, false);
 }
 
@@ -1349,11 +1382,11 @@ namespace mapstyle {
   { SKY_TOP, SKY_BOT, VEIL, LAVA_C, GLOW_C, ACID_C, CRUST_C, CRACK_C }
 
 const Style LOOK_CUPOLE = {
-  { MUS_CUPOLE, 2.6f, N_("CAMINI %d/%d"), N_("PALLONE"),
+  { MUS_CUPOLE, 2.8f, N_("CAMINI %d/%d"), N_("PALLONE"),
     VENERE_AIR(0xD8962E, 0xF4D67A, 0x30F0C860, 0xFF8C1E, 0xFFD050, 0x6CD838, 0x2E2420, 0x0E0806) },
   // Le Cupole: warm grey basalt under the orange light (the crust much darker), the old smooth flow lighter and
   // greyer, the domes darker with a lighter top.
-  0x8A7460, 0x9C8C7A, 0x7E6A58, 0x6E5A4A, 0x2A1A12, 0x1A100A, 0x86705C, 0x7A6654, 0xA89480, 0.06f, 0.06f,
+  0x7A6250, 0x8E7C6A, 0x705A48, 0x604E3E, 0x2A1A12, 0x1A100A, 0x765E4A, 0x6C5644, 0x9C8672, 0.08f, 0.06f,
   0xF0D8C8, 0x5A4638,
   0x5E4C42, 0x7A685A, 0x3A2E28, 0x6E5A4C, 0x4E3E36, 0x8A786A, 0x2A201A, 0.3f,
   0x6A584C, 0x8A7868, 0x4E3E34, 0.22f,
@@ -1379,7 +1412,7 @@ const Style LOOK_CUPOLE = {
 };
 
 const Style LOOK_VALLIS = {
-  { MUS_VALLIS, 2.6f, N_("CAMINI %d/%d"), N_("PALLONE"),
+  { MUS_VALLIS, 2.8f, N_("CAMINI %d/%d"), N_("PALLONE"),
     VENERE_AIR(0xD0802A, 0xF0C86A, 0x34F0B850, 0xFF8A1C, 0xFFCC4C, 0x6CD838, 0x2C1E1A, 0x0C0604) },
   // Baltis Vallis: the red-brown basalt of the plain along the channel, the slabs of the bridges and of the ways
   // greyer, the banks and the levees in bold layers of red-brown, ochre and dark.
@@ -1403,7 +1436,7 @@ const Style LOOK_VALLIS = {
 };
 
 const Style LOOK_MAXWELL = {
-  { MUS_MAXWELL, 2.6f, N_("CAMINI %d/%d"), N_("PALLONE"),
+  { MUS_MAXWELL, 2.8f, N_("CAMINI %d/%d"), N_("PALLONE"),
     VENERE_AIR(0xDCA040, 0xF6DE90, 0x2CF2D070, 0xFF9426, 0xFFD458, 0x5CE030, 0x3A3030, 0x100A08) },
   // Maxwell Montes: light rock, beige and grey, the trail paler, the cliffs and the peaks in steps of light rock
   // with the metal snow on their tops (lit: SNOW in the hooks), the crags with their snowy tips.
@@ -1427,7 +1460,7 @@ const Style LOOK_MAXWELL = {
 };
 
 const Style LOOK_MAAT = {
-  { MUS_MAAT, 2.6f, N_("CAMINI %d/%d"), N_("PALLONE"),
+  { MUS_MAAT, 2.8f, N_("CAMINI %d/%d"), N_("PALLONE"),
     VENERE_AIR(0xB85A2A, 0xEAA454, 0x38F09848, 0xFF8A1C, 0xFFC448, 0x6CD838, 0x221614, 0x0A0403) },
   // Maat Mons: the floor of the caldera, black basalt warmed by the red light (not too dark: whoever plays and the
   // dragon must stand out), the walls of black lava with the seams still glowing, the obsidian.
