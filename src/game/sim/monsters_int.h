@@ -101,10 +101,12 @@ void lane_marks_off(Game& g);                   // the lanes marked on the groun
 // (8 neighbours, no corner of the shore cut), its centre always on the lava; it comes out where the lava touches
 // free ground (the shore). The view draws its crest or its wake of bubbles (draw_int.h: push_lava_wake).
 bool lava_under(const Game& g, Vec3 p);                          // is p over a lava cell of the current zone?
-bool lava_nearest(const Game& g, Vec3 p, float max, Vec3* out);  // the centre of the lava cell nearest to p, within max
+// The centre of the lava cell nearest to p, within max; with fit_r, only where a body that wide is not in a wall (the
+// boss that comes out of the lava there, or comes down into it).
+bool lava_nearest(const Game& g, Vec3 p, float max, Vec3* out, float fit_r = 0.0f);
 // The shore nearest to p (a hero): the centre of the lava cell that touches free ground by a side, nearest to p;
-// with `lake`, only on the lake of that point (a swimmer's: the shore it can swim to).
-bool lava_shore(const Game& g, Vec3 p, Vec3* out, const Vec3* lake = 0);
+// with `lake`, only on the lake of that point (a swimmer's: the shore it can swim to); with fit_r, as lava_nearest.
+bool lava_shore(const Game& g, Vec3 p, Vec3* out, const Vec3* lake = 0, float fit_r = 0.0f);
 // Where to go from `from` to reach `to` swimming (both over the lava): the next cell on the way (WAY_GO), WAY_NONE
 // if one of the two is not on the lava or they are not on the same lake, WAY_THERE already there.
 int swim_way(Game& g, Vec3 from, Vec3 to, Vec3* way);

@@ -929,7 +929,10 @@ bool lava_under(const Game& g, Vec3 p) {
   return level_cell(&g.L, p.x, p.z, &cx, &cz) && lava_cell(g, cx, cz);
 }
 
-bool lava_nearest(const Game& g, Vec3 p, float max, Vec3* out) {
+// Is there room at c for a body of radius r (walls, rocks... not the lava)?
+static bool lava_room(const Game& g, Vec3 c, float r) { return r <= 0.0f || level_body_ok(&g.L, c.x, c.z, 0.0f, r, PL_STEP, BODY_WALK | BODY_PIT); }
+
+bool lava_nearest(const Game& g, Vec3 p, float max, Vec3* out, float fit_r) {
   const ZoneDef& zd = g.L.zones[g.zone];
   float bd = max;
   bool found = false;
@@ -937,13 +940,14 @@ bool lava_nearest(const Game& g, Vec3 p, float max, Vec3* out) {
     for (int cx = zd.x0; cx <= zd.x1; ++cx) {
       if (!lava_cell(g, cx, cz)) continue;
       const Vec3 c = cell_center(&g.L, cx, cz);
+      if (!lava_room(g, c, fit_r)) continue;
       const float d = dist2d(c, p);
       if (d < bd) { bd = d; *out = c; found = true; }
     }
   return found;
 }
 
-bool lava_shore(const Game& g, Vec3 p, Vec3* out, const Vec3* lake) {
+bool lava_shore(const Game& g, Vec3 p, Vec3* out, const Vec3* lake, float fit_r) {
   const ZoneDef& zd = g.L.zones[g.zone];
   static const int D4[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
   if (lake) {                                   // the cells of the lake of `lake` (8 neighbours, as swim_way)
@@ -981,6 +985,7 @@ bool lava_shore(const Game& g, Vec3 p, Vec3* out, const Vec3* lake) {
       for (int k = 0; k < 4 && !shore; ++k) shore = shore_ground(g, cx + D4[k][0], cz + D4[k][1]);
       if (!shore) continue;
       const Vec3 c = cell_center(&g.L, cx, cz);
+      if (!lava_room(g, c, fit_r)) continue;
       const float d = dist2d(c, p);
       if (d < bd) { bd = d; *out = c; found = true; }
     }

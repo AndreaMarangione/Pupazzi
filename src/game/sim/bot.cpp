@@ -179,9 +179,36 @@ bool hot_under(const Game& g, float x, float z) {
          hot_cell_at(g, x, z - PL_R);
 }
 
-// Can a 1.6 m step be taken in that direction (no walls, rocks, tall crates; (0.9) no lava, acid or crust)?
+// Can a 1.6 m step be taken in that direction (no walls, rocks, tall crates; (0.9) no lava or acid, no crust while
+// the lava rises, for whom they burn)?
 bool step_ok(Game& g, const Player& p, float dx, float dz) {
-  return walk_clear(g, p.pos, v3(p.pos.x + dx * 1.6f, 0.0f, p.pos.z + dz * 1.6f), PL_R, false, hot_avoid(g, p));
+  if (!walk_clear(g, p.pos, v3(p.pos.x + dx * 1.6f, 0.0f, p.pos.z + dz * 1.6f), PL_R, false)) return false;
+  if (!hot_avoid(g, p)) return true;
+  for (int s = 1; s <= 4; ++s)
+    if (hot_under(g, p.pos.x + dx * 0.4f * (float)s, p.pos.z + dz * 0.4f * (float)s)) return false;
+  return true;
+}
+
+// (0.9) Venus: a goal on the ground that burns (the middle of an arena that is a lake of lava...) moved to the nearest
+// cell of the zone the bot can stand on (within 6 cells; it stays where it is if there is none).
+void cool_goal(const Game& g, Vec3* goal) {
+  if (!hot_under(g, goal->x, goal->z)) return;
+  int gx, gz;
+  if (!level_cell(&g.L, goal->x, goal->z, &gx, &gz)) return;
+  float bd = 1e30f;
+  Vec3 best = *goal;
+  for (int cz = gz - 6; cz <= gz + 6; ++cz)
+    for (int cx = gx - 6; cx <= gx + 6; ++cx) {
+      if (cx < 0 || cz < 0 || cx >= g.L.W || cz >= g.L.H || g.L.zone[cz][cx] != g.zone) continue;
+      const Vec3 c = cell_center(&g.L, cx, cz);
+      if (hot_under(g, c.x, c.z) || level_blocks(&g.L, cx, cz, 0.0f, PL_STEP, BODY_WALK | BODY_PIT)) continue;
+      const float d = dist2d(c, *goal);
+      if (d < bd) {
+        bd = d;
+        best = c;
+      }
+    }
+  *goal = best;
 }
 
 // (0.9) Venus: the way off the ground that burns for a bot standing on it (towards the centre of the nearest cell
@@ -217,7 +244,7 @@ bool boss_escape(Game& g, const Player& p, int i, float* ox, float* oz) {
     const float vx = p.pos.x - m.pos.x, vz = p.pos.z - m.pos.z;
     float ax, az, bx, bz;                      // the best way and the other one
     if (m.kind == MK_SWEEP) {
-      if (m.t > m.fire_at) continue;
+      if (m.t > m.fire_at && !(m.dmg > 0.0f && m.t < m.life - 4)) continue;   // (0.9) a flame: until it is out
       const float d = sqrtf(vx * vx + vz * vz), half = marker_sweep_half(m) + 0.3f;   // (0.6) the general's swing is wider
       const float off = d > 0.3f ? d_wrap_pi(yaw_of(vx, vz) - m.yaw) : 0.0f;
       if (d > m.r + PL_R + 0.6f || fabsf(off) > half) continue;
@@ -475,6 +502,7 @@ void bot_one(Game& g, int i, Pad& pad) {
     // only where there is no other way; the crust is a wall while the lava rises); not for Zolfo.
     const int avoid = hot_avoid(g, p);
     bool by_field = false;
+    if (have_goal && avoid) cool_goal(g, &goal);      // never a goal on the lava, the acid or the crust that burns
     if (have_goal && dist2d(goal, p.pos) > 0.5f) {
       if (walk_clear(g, p.pos, goal, PL_R, false, avoid)) {
         mx = goal.x - p.pos.x;

@@ -212,6 +212,7 @@ void breath_begin(Game& g, Monster& m, float yaw, float r, float half, int wind,
     mk->yaw = yaw;
     mk->len = half;
     mk->fire_at = wind;
+    mk->dmg = m.dmg;                              // (the flame burns until the mark fades)
   }
   ev_sound(g, SND_SALA_BREATH, m.pos);
 }

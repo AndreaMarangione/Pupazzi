@@ -391,7 +391,8 @@ struct Marker {
   bool crash;                 // charge: the lane ends against an obstacle (it crashes there)
   float yaw, len;             // cracks, slash, charge: direction; charge: length (m); slash (0.6): half of its span if not
                               // the gladiator's (radians; 0: BOSS_SWEEP_HALF)
-  float dmg;                  // (0.7) shock wave, crack: the damage it carries
+  float dmg;                  // (0.7) shock wave, crack: the damage it carries; (0.9) a sector (MK_SWEEP) of a flame that burns
+                              // from fire_at until the mark fades (the breaths of Venus): its damage (0: a blow at fire_at)
   uint8_t hitmask;            // ...and the players it has already hit (a crack: hit by its attack)
   uint8_t pool;               // (0.9) a pool (MK_POOL): of what (POOL_*)
 };

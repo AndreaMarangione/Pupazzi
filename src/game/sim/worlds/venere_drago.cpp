@@ -186,6 +186,7 @@ void begin_breath(Game& g) {
     mk->yaw = b.act_yaw;
     mk->len = DRAGON_BREATH_HALF;
     mk->fire_at = DRAGON_BREATH_WIND;
+    mk->dmg = BREATH_DMG * diff_dmg(g);           // (the flame burns until the mark fades)
   }
   act_begin(g, DA_BREATH);
   b.wind = DRAGON_BREATH_WIND;
@@ -215,7 +216,7 @@ bool begin_dive(Game& g) {
 bool begin_fly(Game& g, int then) {
   Boss& b = g.boss;
   Vec3 lv;
-  if (then == DA_DIVE && !lava_nearest(g, b.pos, 80.0f, &lv)) return false;
+  if (then == DA_DIVE && !lava_nearest(g, b.pos, 80.0f, &lv, DRAGON_R)) return false;
   if (then == DA_SWOOP && !has_target(g)) return false;
   act_begin(g, DA_FLY);
   b.queued = then;
@@ -335,7 +336,7 @@ void dragon_start(Game& g) {
   const Vec3 spot = boss_spot(g, DRAGON_R);
   Vec3 lv;
   b.pos = spot;
-  if (lava_nearest(g, spot, 40.0f, &lv)) {      // in the lava nearest to its cell B
+  if (lava_nearest(g, spot, 40.0f, &lv, DRAGON_R) || lava_nearest(g, spot, 40.0f, &lv)) {   // in the lava nearest to its cell B
     b.pos = lv;
     b.under = true;
   }
@@ -397,7 +398,7 @@ void dragon_update(Game& g) {
     case DA_SWIM: {
       if (b.act_t % 30 == 1) {                    // the shore near its target
         Vec3 sh;
-        if (has_target(g) && lava_shore(g, g.pl[b.target].pos, &sh, &b.pos)) b.aim = sh;
+        if (has_target(g) && (lava_shore(g, g.pl[b.target].pos, &sh, &b.pos, DRAGON_R) || lava_shore(g, g.pl[b.target].pos, &sh, &b.pos))) b.aim = sh;
       }
       if (--b.repath <= 0 || dist2d(b.pos, b.way) < 0.25f) {
         b.repath = 6;
