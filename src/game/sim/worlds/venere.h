@@ -98,30 +98,45 @@ const int DIVE_T = 60;
 
 // Boss::act of the lava dragon (worlds/venere_drago.cpp; its look in view/worlds/venere_drago.cpp). Besides what
 // every boss has, the dragon uses these fields of Boss:
-//   under      under the lava (swimming: nothing reaches it, the view draws its wake) or high in the air (boss_fly);
+//   under      under the lava (swimming: nothing reaches it, the view draws its wake on the lava) or high in the air
+//              (boss_fly: from BOSS_ALOFT up);
 //   fly_h      how high it flies (boss_fly; 0 on the ground or in the lava);
-//   aim        where it comes out of the lava (the shore near a hero), where it dives in the air;
-//   way        swimming: the next cell of its way over the lava; flying: where it goes;
-//   act_yaw    the direction of its breath; wind: the frames of the windup of the move in progress (the drawing
-//              reads act_t / wind);
-//   shots      bubbles of lava still to come in a volley; alt: how many attacks since it came out of the lava.
+//   aim        where it comes out of the lava (the shore near a hero), where it swoops down;
+//   way        swimming: the next cell of its way (under the lava, or under a bridge); flying: where it goes;
+//   check      where a swoop starts from (in the air);
+//   act_yaw    the direction of its breath, of its tail blow; wind: the frames of the windup of the move in progress (the
+//              drawing reads act_t / wind); run: the height a dive or a swoop starts from;
+//   shots      bubbles of lava still to come in a volley; end_t: act_t of the last one (the drawing: the head snaps);
+//   alt        attacks made since it came out of the lava; cd: frames still out of the lava (before the start: the wait);
+//   queued     what follows the flight: DA_SWOOP, or DA_DIVE (back into the lava);
+//   idle_t     the hero it came out at last (the turn); stuck_n: how many times it has come out (in the last phase every
+//              other time it flies instead);
+//   amp        how far out of the lava it is, 0..1; check_t: frames since it came out; phase: the metres it swam (the
+//              drawing);
+//   aggro      the recent damage of every hero (whoever hurt it the most lately is the one it comes out at);
+//   hitmask    the heroes already hit by the move in progress (the flame: by its blast, then they burn while in it).
 enum {
   DA_NONE = -1,
-  DA_SWIM = 0,          // under the lava towards the shore near a hero (the wake of bubbles that moves)
+  DA_SWIM = 0,          // under the lava towards the shore near a hero (the wake of bubbles that moves, only on the lava)
   DA_EMERGE,            // the lava boils on the circle marked at the shore (MK_LOB, 1 s), then it comes out: whoever is there is thrown in the air
   DA_BREATH,            // the breath of fire: a sector marked in front of it, then the flame (MK_SWEEP)
   DA_BUBBLES,           // bubbles of lava in an arc at the heroes far away (SK_MAGMA, each with its circle)
   DA_DIVE,              // it dives back into the lava
   DA_ROAR,              // at 2/3 and at 1/3 of its health (after the cards): it roars and the lava rises (lava_rise), then faster
   DA_FLY,               // (the last phase) it rises out of the lava and flies over the arena (Boss::fly_h): nothing hits it up there
-  DA_SWOOP,             // it swoops down on a marked circle with the shock wave, then it lies there (more damage)
+  DA_SWOOP,             // it swoops down on a marked circle with the shock wave
   DA_REST,              // a moment still out of the lava
+  DA_TAIL,              // the blow of the tail at whoever stands behind it: the sector behind marked (MK_SWEEP), then the sweep
+  DA_DAZED,             // lying where it swooped down, dazed: the hits deal 50% more
   DA_COUNT
 };
-// What the drawing needs of the moves: the breath's sector (DRAGON_BREATH_R long, 2 * DRAGON_BREATH_HALF wide),
-// the windups (frames), the height of the flight.
+// What the drawing needs of the moves: the breath's sector (DRAGON_BREATH_R long, 2 * DRAGON_BREATH_HALF wide), the
+// tail's (DRAGON_TAIL_R, behind it), the windups and the lengths (frames), the height of the flight.
 const float DRAGON_BREATH_R = 8.0f, DRAGON_BREATH_HALF = 0.42f;
 const int DRAGON_EMERGE_T = 60, DRAGON_BREATH_WIND = 60, DRAGON_FLAME_T = 90, DRAGON_DIVE_T = 40;
+const float DRAGON_TAIL_R = 4.6f;
+const int DRAGON_TAIL_WIND = 36, DRAGON_TAIL_SWEEP = 10;
+const int DRAGON_SWOOP_T = 72, DRAGON_DAZED_T = 120, DRAGON_RISE_T = 14;
 const float DRAGON_FLY_H = 4.5f;
 
 }  // namespace venere

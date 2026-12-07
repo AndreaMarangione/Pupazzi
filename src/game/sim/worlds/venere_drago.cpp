@@ -1,17 +1,32 @@
-// Venus's boss (0.9): the lava dragon, in its arena Maat Mons (a lake of lava with islands of basalt). Under the
-// lava most of the time (Boss::under: nothing reaches it, the view draws its wake of bubbles), it chooses the shore
-// near a hero, comes out there (the lava boils on a marked circle, whoever is in it is thrown up), makes one or two
-// attacks out of the lava and dives back. Its row is in BOSSES (worlds/registry.cpp), its actions (DA_*) and what the
-// drawing reads of them in worlds/venere.h.
+// Venus's boss (0.9): the lava dragon, in its arena Maat Mons (the caldera of the highest volcano of Venus: a lake of
+// lava with islands of basalt and bridges). Its row is in BOSSES (worlds/registry.cpp), its actions (DA_*), the times
+// it shares with its drawing and the fields of Boss it uses in worlds/venere.h, its look in view/worlds/venere_drago.cpp,
+// its tests in tests/test_venere_boss.cpp.
 //
-// PLACEHOLDER of the contract of Venus (docs/pianeti/venere.md, slice V2): a simple cycle that works with the common
-// mechanics (swimming in the lava: mon::swim_way, swim_step; the lava that rises: lava_rise; the flight: boss_fly).
-// Out of the lava: the breath of fire in a sector marked in front of it (DA_BREATH) at a hero near, the bubbles of
-// lava in an arc at the heroes far away (DA_BUBBLES). At 2/3 and at 1/3 of the health the card choice, then the roar
-// (DA_ROAR): the lava rises in the arena, and everything goes faster. In the last phase, every other time, instead
-// of diving it flies over the arena (DA_FLY: high up nothing hits it) and swoops down on a marked circle with the
-// shock wave (DA_SWOOP), then lies there two seconds taking more damage and flies back to the lava. No tail blow
-// yet: the final dragon is written in this file.
+// It lives under the lava, where nothing reaches it (Boss::under): only its wake of bubbles shows, and only on the lava.
+// One cycle:
+//  - under the lava (DA_SWIM) it swims to the shore near a hero: whoever hurt it the most lately, otherwise the heroes
+//    in turn. It passes under the bridges and the strips of rock between two stretches of lava (at most TUNNEL cells
+//    of ground in a row): the whole lake is its own;
+//  - there the lava boils on a circle of 2.5 m marked 1 s (DA_EMERGE) and it comes out: whoever is still in the circle
+//    with the feet on the ground is hurt and thrown up, always onto ground from which one walks away (never into the
+//    lava, the acid, the crust that burns, a pool, a hole, a wall, the mark of a blow still to come);
+//  - out of the lava for 4-5 s, open to every hit, it makes one or two attacks: the breath of fire at a hero within its
+//    reach (DA_BREATH: a sector 8 m long marked 1 s, then the flame for 1.5 s: whoever stays in it is hit and burns,
+//    whoever leaves it is not), the blow of the tail at whoever stands behind it (DA_TAIL: the sector behind marked
+//    0.6 s, then it sweeps them away, onto safe ground), the bubbles of lava in an arc at the heroes far away
+//    (DA_BUBBLES: SK_MAGMA, each with its red circle, a pool of lava for 3 s where it lands). Then it dives back (DA_DIVE);
+//  - at 2/3 and at 1/3 of its health, as soon as the move in progress is over: the card choice (as with the gladiator,
+//    the worm, Phobos and Deimos), then it roars (DA_ROAR: "IL DRAGO SI INFURIA!", the hits take a quarter) and makes
+//    the lava rise in the arena (lava_rise: the crust of the shore is lava for 8 s); then it is faster (it swims faster,
+//    stays under and rests less, more bubbles);
+//  - in the last phase, every other time, it rises out of the lake instead (DA_FLY): high up nothing reaches it; it
+//    circles over the fight, its shadow on the ground, then swoops down (DA_SWOOP) on a circle marked 1.2 s under a hero,
+//    with the shock wave (wave_new); it lies there 2 s, dazed (DA_DAZED: the hits deal 50% more), then flies back to the
+//    lava and dives.
+// Whoever keeps away from the shore is reached anyway: by the bubbles, and in the last phase by the flight. Whoever it
+// hits is pushed or thrown towards safe ground. It never gets stuck: under the lava it comes out within SWIM_MAX, in
+// the air it always comes down, on the ground (a map without lava) it goes on attacking.
 #include "game/sim/worlds/venere.h"
 #include "game/sim/monsters_int.h"
 #include "platform/plat.h"
@@ -22,30 +37,64 @@ using namespace mon;
 
 namespace {
 
-// The blows (damage in round 1 with one hero: diff_dmg scales them) and their circles.
-const float DRAGON_R = 1.4f;                         // the row's radius (boss_r)
-const float EMERGE_R = 2.5f, EMERGE_UP = 1.6f, EMERGE_DMG = 18.0f, EMERGE_KNOCK = 7.0f;
-const float BREATH_DMG = 24.0f, BREATH_KNOCK = 5.0f, FLAME_TOP = 1.2f;
-const float BUBBLE_R = 1.1f, BUBBLE_T = 1.2f, BUBBLE_DMG = 18.0f, BUBBLE_FAR = 6.0f;
-const float SWOOP_R = 2.5f, SWOOP_DMG = 30.0f, WAVE_R = 6.0f, WAVE_DMG = 14.0f;
+// Times in frames (60 a second), lengths in metres, damage in round 1 (diff_dmg scales it). The stages (0, 1, 2) are
+// the thirds of its health.
+const float DRAGON_R = 1.4f;                          // the row's radius (boss_r): its body
+const int START_WAIT = 90;                            // under the lava at the start, before it swims
+// Under the lava: how fast it swims (the heroes run at 4.7-5), how long it stays under at least (it comes out within
+// SWIM_MAX anyway), how often it looks again for the shore near its hero and for its way; under the ground between two
+// stretches of lava (a bridge, an island, a strip of rock) at most TUNNEL cells in a row.
+const float SWIM_V[3] = { 3.6f, 4.3f, 5.0f };
+const int UNDER_MIN[3] = { 110, 85, 65 };
+const int SWIM_MAX = 540, SHORE_EVERY = 30, REPATH = 8;
+const int TUNNEL = 3;
+// Coming out: the circle (DRAGON_EMERGE_T frames), its blow, how high it throws whoever is in it.
+const float EMERGE_R = 2.5f, EMERGE_DMG = 18.0f, EMERGE_UP = 1.6f;
+// Out of the lava: for OUT_T frames, at most ATTACKS moves, REST_T between two (half of it after coming out); it goes
+// back under when less than LEAVE_T frames are left.
+const int OUT_T[3] = { 270, 270, 300 };
+const int ATTACKS[3] = { 2, 2, 2 };
+const int REST_T[3] = { 42, 32, 24 };
+const int LEAVE_T = 36;
+// The breath: its blow (once, whoever is in the sector when the flame comes or walks into it), then the burn while one
+// stays in it (as the lava: LAVA_DPS, one every HOT_EVERY frames; not Zolfo); the feet higher than FLAME_TOP are over it.
+const float BREATH_DMG = 22.0f, BREATH_KNOCK = 4.0f, FLAME_TOP = 1.2f;
+// The tail: whoever is behind it within DRAGON_TAIL_R (the gladiator's sector, BOSS_SWEEP_HALF on each side), the feet
+// lower than TAIL_TOP: its blow, and swept away TAIL_UP high onto safe ground. It turns to it only within TAIL_IN of it.
+const float TAIL_DMG = 20.0f, TAIL_UP = 0.7f, TAIL_TOP = 1.0f, TAIL_IN = 0.3f;
+// The bubbles: how many in a volley, one every BUBBLE_EVERY after BUBBLE_WIND; their flight (on the Earth), their circle,
+// their blow; at the heroes farther than BUBBLE_FAR, where they will be BUBBLE_LEAD seconds later.
+const int BUBBLE_N[3] = { 3, 4, 5 };
+const int BUBBLE_WIND = 24, BUBBLE_EVERY = 14, BUBBLE_REST = 12;
+const float BUBBLE_T = 1.2f, BUBBLE_R = 1.1f, BUBBLE_DMG = 16.0f, BUBBLE_FAR = 6.5f, BUBBLE_LEAD = 0.3f;
+const float MOUTH_Y = 3.0f, MOUTH_Z = 1.8f;          // where the bubbles leave its mouth (as drawn when it spits)
+// The roar at 2/3 and at 1/3: how long, how much of a hit it takes meanwhile, how long the crust is lava.
+const int ROAR_T = 90;
+const float ROAR_K = 0.25f;
+const int LAVA_RISE_T = 8 * 60;
+// The flight (last phase): up and down at CLIMB_V, across at FLY_V, round the middle of the fight (FLY_SOUTH metres south
+// of it, so that the camera, which looks down from the south, shows it over the heroes) at FLY_RING; the swoop after
+// FLY_T frames up there, back to the lava after FLY_MAX if it cannot.
+const float CLIMB_V = 4.0f, FLY_V = 7.0f, FLY_RING = 4.5f, FLY_SOUTH = 1.5f, FLY_EDGE = 3.0f;
+const int FLY_T = 150, FLY_MAX = 600;
+// The swoop: its circle, its blow, the shock wave; dazed after it (DRAGON_DAZED_T frames) it takes DAZED_K.
+const float SWOOP_R = 2.5f, SWOOP_DMG = 26.0f, SWOOP_KNOCK = 6.0f, WAVE_R = 6.0f, WAVE_DMG = 14.0f;
 const int WAVE_T = 60;
-// Times (frames) and speeds, by stage where they change.
-const float SWIM_V[3] = { 3.0f, 3.6f, 4.2f };       // m/s under the lava
-const int REST_T[3] = { 60, 45, 35 };                 // between two moves out of the lava
-const int BUBBLE_N[3] = { 3, 4, 5 };                  // bubbles in a volley
-const int BUBBLE_EVERY = 14, BUBBLE_REAR = 20;
-const int UNDER_MIN = 90, SWIM_MAX = 600;             // under the lava at least / at most this long
-const int ATTACKS_OUT = 2;                            // moves out of the lava before it dives again
-const int ROAR_T = 80, START_WAIT = 90, FLY_T = 180, SWOOP_MARK = 72, GROUNDED_T = 120;
-const float FLY_V = 6.0f, CLIMB_V = 4.0f, FLY_RING = 5.0f;
-const float ROAR_K = 0.25f, GROUNDED_K = 1.5f;
-const int LAVA_RISE_T = 8 * 60;                       // the roar makes the lava rise for 8 seconds
-const float TOSS_SPEED = 1.3f;
+const float DAZED_K = 1.5f;
+// Whom it comes out at: the hero who hurt it the most lately (at least AGGRO_MIN, the one of the last time AGGRO_AGAIN
+// more), otherwise the heroes in turn. The damage fades by AGGRO_FADE a frame (about a third a second).
+const float AGGRO_MIN = 40.0f, AGGRO_AGAIN = 60.0f, AGGRO_FADE = 0.993f;
+// Whoever it throws up lands TOSS_MIN to TOSS_FAR metres away, TOSS_PREF if it can, never faster than TOSS_VMAX.
+const float TOSS_MIN = 1.2f, TOSS_PREF = 2.6f, TOSS_FAR = 6.0f, TOSS_VMAX = 9.0f;
 
 int stage_of(const Game& g) { return g.boss.stage < 0 ? 0 : (g.boss.stage > 2 ? 2 : g.boss.stage); }
-bool in_play(const Game& g, int j) { return g.pl[j].active && g.pl[j].alive; }
-bool has_target(const Game& g) { return g.boss.target >= 0 && in_play(g, g.boss.target); }
+int stage_by_hp(const Boss& b) { return b.hp < b.hp_max / 3.0f ? 2 : (b.hp < b.hp_max * 2.0f / 3.0f ? 1 : 0); }
+bool in_play(const Game& g, int j) { return j >= 0 && j < MAX_PLAYERS && g.pl[j].active && g.pl[j].alive; }
+bool has_target(const Game& g) { return in_play(g, g.boss.target); }
+// Thrown up and not yet able to get out of the way (player_launch; back on the ground less than 20 frames ago).
 bool thrown(const Player& p) { return p.tramp_t != 0; }
+
+Vec3 flat(Vec3 p) { return v3(p.x, 0.0f, p.z); }
 
 // Middle of the arena (its zone), on the ground.
 Vec3 arena_mid(const Game& g) {
@@ -53,7 +102,18 @@ Vec3 arena_mid(const Game& g) {
   return v3(0.5f * (z.wx0 + z.wx1), 0.0f, 0.5f * (z.wz0 + z.wz1));
 }
 
-// The nearest hero in play (those not hidden first): kept for at least two seconds.
+void face_toward(Game& g, Vec3 p, float rate) {
+  Boss& b = g.boss;
+  if (dist2d(p, b.pos) < 0.05f) return;
+  b.face = d_wrap_pi(b.face + clampf(d_wrap_pi(yaw_of(p.x - b.pos.x, p.z - b.pos.z) - b.face), -rate * DT, rate * DT));
+}
+
+void face_yaw_to(Game& g, float yaw, float rate) {
+  Boss& b = g.boss;
+  b.face = d_wrap_pi(b.face + clampf(d_wrap_pi(yaw - b.face), -rate * DT, rate * DT));
+}
+
+// Out of the lava: the hero it faces, the nearest in play (those not hidden first), kept at least two seconds.
 void pick_target_of(Game& g) {
   Boss& b = g.boss;
   if (b.target_t < 100000) b.target_t++;
@@ -70,9 +130,23 @@ void pick_target_of(Game& g) {
   b.target = best;
 }
 
-void face_toward(Game& g, Vec3 p, float rate) {
-  Boss& b = g.boss;
-  b.face = d_wrap_pi(b.face + clampf(d_wrap_pi(yaw_of(p.x - b.pos.x, p.z - b.pos.z) - b.face), -rate * DT, rate * DT));
+// Under the lava: the hero it goes to. Whoever hurt it the most lately (the one of the last time only with much more
+// than the others), otherwise the next one in turn after the one of the last time (Boss::idle_t).
+int pick_hero(const Game& g) {
+  const Boss& b = g.boss;
+  int best = -1;
+  float bs = AGGRO_MIN;
+  for (int j = 0; j < MAX_PLAYERS; ++j) {
+    if (!in_play(g, j)) continue;
+    const float s = b.aggro[j] - (j == b.idle_t ? AGGRO_AGAIN : 0.0f);
+    if (s >= bs) { bs = s; best = j; }
+  }
+  if (best >= 0) return best;
+  for (int k = 1; k <= MAX_PLAYERS; ++k) {
+    const int j = ((b.idle_t < 0 ? -1 : b.idle_t) + k + MAX_PLAYERS) % MAX_PLAYERS;
+    if (in_play(g, j)) return j;
+  }
+  return -1;
 }
 
 void act_begin(Game& g, int act) {
@@ -80,58 +154,319 @@ void act_begin(Game& g, int act) {
   b.act = act;
   b.act_t = 0;
   b.hitmask = 0;
-  if (act == DA_BREATH || act == DA_BUBBLES || act == DA_SWOOP) {
+  if (act == DA_BREATH || act == DA_BUBBLES || act == DA_TAIL || act == DA_SWOOP) {
     b.last[1] = b.last[0];
     b.last[0] = act;
     g.boss_seq++;
   }
 }
 
-// Hero j thrown up h metres by a blow at c: carried a little away from c, towards firm ground (never into a hole,
-// onto the lava or against a wall; if every way out has one, straight up).
-void toss(Game& g, int j, Vec3 c, float h) {
+// --- under the lava: its way ----------------------------------------------------------------------------------------
+// It swims over the lava cells of the zone, from cell to cell (8 neighbours, never cutting a corner that is not lava),
+// and under the ground between two stretches of lava, along a row or a column, at most TUNNEL cells in a row (a bridge,
+// a strip of rock; never under a wall, a rock, a hole). Scratch of the ways (no state of the game: worked out again
+// whenever needed): steps from every cell, with r cells of ground in a row from there towards where the way began.
+int16_t g_steps[LV_MAX_H][LV_MAX_W][TUNNEL + 1];
+int16_t g_q[LV_MAX_W * LV_MAX_H * (TUNNEL + 1)][3];
+const int D8[8][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } };
+
+bool lava_cell(const Game& g, int cx, int cz) {
+  return cx >= 0 && cz >= 0 && cx < g.L.W && cz < g.L.H && g.L.cell[cz][cx] == C_LAVA && g.L.zone[cz][cx] == g.zone;
+}
+
+// Ground it passes under: a cell of its zone, not lava, that stops nobody who walks.
+bool under_ok(const Game& g, int cx, int cz) {
+  return cx >= 0 && cz >= 0 && cx < g.L.W && cz < g.L.H && g.L.zone[cz][cx] == g.zone && g.L.cell[cz][cx] != C_LAVA &&
+         !level_blocks(&g.L, cx, cz, 0.0f, PL_STEP, BODY_WALK | BODY_PIT);
+}
+
+// Can it go from cell (x, z) to its neighbour k? Then *lava says whether that one is lava.
+bool swim_move(const Game& g, int x, int z, int k, bool* lava) {
+  const int nx = x + D8[k][0], nz = z + D8[k][1];
+  *lava = lava_cell(g, nx, nz);
+  if (k >= 4) return *lava && lava_cell(g, x, z) && lava_cell(g, nx, z) && lava_cell(g, x, nz);
+  return *lava || under_ok(g, nx, nz);
+}
+
+// The steps from (sx, sz) (a lava cell) to every cell it can swim to, in g_steps.
+void swim_field(const Game& g, int sx, int sz) {
+  const ZoneDef& zd = g.L.zones[g.zone];
+  for (int cz = zd.z0; cz <= zd.z1; ++cz)
+    for (int cx = zd.x0; cx <= zd.x1; ++cx)
+      for (int r = 0; r <= TUNNEL; ++r) g_steps[cz][cx][r] = -1;
+  if (!lava_cell(g, sx, sz)) return;
+  int qn = 0, qh = 0;
+  g_steps[sz][sx][0] = 0;
+  g_q[qn][0] = (int16_t)sx;
+  g_q[qn][1] = (int16_t)sz;
+  g_q[qn][2] = 0;
+  qn++;
+  while (qh < qn) {
+    const int x = g_q[qh][0], z = g_q[qh][1], r = g_q[qh][2];
+    qh++;
+    const int d = g_steps[z][x][r];
+    for (int k = 0; k < 8; ++k) {
+      bool lava;
+      if (!swim_move(g, x, z, k, &lava)) continue;
+      const int nx = x + D8[k][0], nz = z + D8[k][1], nr = lava ? 0 : r + 1;
+      if (nr > TUNNEL || g_steps[nz][nx][nr] >= 0) continue;
+      g_steps[nz][nx][nr] = (int16_t)(d + 1);
+      g_q[qn][0] = (int16_t)nx;
+      g_q[qn][1] = (int16_t)nz;
+      g_q[qn][2] = (int16_t)nr;
+      qn++;
+    }
+  }
+}
+
+int steps_at(int cx, int cz) {
+  int best = -1;
+  for (int r = 0; r <= TUNNEL; ++r)
+    if (g_steps[cz][cx][r] >= 0 && (best < 0 || g_steps[cz][cx][r] < best)) best = g_steps[cz][cx][r];
+  return best;
+}
+
+// Is there room for its body at c, out of the lava (walls, rocks, holes; not the lava)?
+bool body_room(const Game& g, Vec3 c, float r) { return level_body_ok(&g.L, c.x, c.z, 0.0f, r, PL_STEP, BODY_WALK | BODY_PIT); }
+
+// The shore near p (a hero) that it can swim to from where it is: the centre of a lava cell it reaches that touches by a
+// side ground one walks on, with room for its body (if there is one at all), nearest to p.
+bool shore_near(Game& g, Vec3 p, Vec3* out) {
+  const Boss& b = g.boss;
+  int bx, bz;
+  if (!level_cell(&g.L, b.pos.x, b.pos.z, &bx, &bz)) return false;
+  swim_field(g, bx, bz);
+  const ZoneDef& zd = g.L.zones[g.zone];
+  static const int D4[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+  float bd[2] = { 1e30f, 1e30f };
+  Vec3 best[2] = { b.pos, b.pos };
+  for (int cz = zd.z0; cz <= zd.z1; ++cz)
+    for (int cx = zd.x0; cx <= zd.x1; ++cx) {
+      if (!lava_cell(g, cx, cz) || g_steps[cz][cx][0] < 0) continue;
+      bool shore = false;
+      for (int k = 0; k < 4 && !shore; ++k) {
+        const int x = cx + D4[k][0], z = cz + D4[k][1];
+        shore = under_ok(g, x, z) && g.L.cell[z][x] != C_ACID;
+      }
+      if (!shore) continue;
+      const Vec3 c = cell_center(&g.L, cx, cz);
+      const float d = dist2d(c, p);
+      const int room = body_room(g, c, DRAGON_R) ? 0 : 1;
+      if (d < bd[room]) { bd[room] = d; best[room] = c; }
+    }
+  if (bd[0] < 1e29f) *out = best[0];
+  else if (bd[1] < 1e29f) *out = best[1];
+  else return false;
+  return true;
+}
+
+// The next point of its way from where it is to `to` (a lava cell): the centre of the next cell, `to` in the last one;
+// where it is if it cannot get there.
+Vec3 swim_next(Game& g, Vec3 to) {
+  const Boss& b = g.boss;
+  int tx, tz, fx, fz;
+  if (!level_cell(&g.L, to.x, to.z, &tx, &tz) || !level_cell(&g.L, b.pos.x, b.pos.z, &fx, &fz)) return b.pos;
+  if (tx == fx && tz == fz) return v3(to.x, 0.0f, to.z);
+  swim_field(g, tx, tz);
+  const int here = steps_at(fx, fz);
+  int best = 1 << 30, bx = -1, bz = -1;
+  for (int k = 0; k < 8; ++k) {
+    bool lava;
+    if (!swim_move(g, fx, fz, k, &lava)) continue;
+    const int nx = fx + D8[k][0], nz = fz + D8[k][1], s = steps_at(nx, nz);
+    if (s < 0 || s >= best || (here >= 0 && s >= here)) continue;
+    best = s;
+    bx = nx;
+    bz = nz;
+  }
+  if (bx < 0) return b.pos;
+  return best == 0 ? v3(to.x, 0.0f, to.z) : cell_center(&g.L, bx, bz);
+}
+
+// The lava nearest to p with room for its body coming down into it (any lava, if none has room); false if there is none.
+bool lava_spot(const Game& g, Vec3 p, Vec3* out) {
+  return lava_nearest(g, p, 80.0f, out, DRAGON_R) || lava_nearest(g, p, 80.0f, out);
+}
+
+// --- where whoever it hits ends up ------------------------------------------------------------------------------------
+// Ground a hero can land on and walk away from: a cell of the zone that stops nobody who walks, no hole, no lava or
+// acid, no crust while the lava rises or is about to. Of these, the largest piece that holds together (the ground round
+// the lake, with the islands joined to it by a bridge) and the one the hero stands on (an island: they jumped there).
+int16_t g_land[LV_MAX_H][LV_MAX_W];                 // (scratch: the piece of every cool cell, -1 none)
+
+bool cool_cell(const Game& g, int cx, int cz) {
+  if (cx < 0 || cz < 0 || cx >= g.L.W || cz >= g.L.H || g.L.zone[cz][cx] != g.zone) return false;
+  if (level_blocks(&g.L, cx, cz, 0.0f, PL_STEP, BODY_WALK | BODY_PIT)) return false;
+  const int c = g.L.cell[cz][cx];
+  if (c == C_LAVA || c == C_ACID) return false;
+  return c != C_CRUST || (g.flood == FLOOD_NONE && g.flood_high == 0);
+}
+
+// Labels the pieces of cool ground of the zone in g_land; returns the largest.
+int land_pieces(const Game& g) {
+  const ZoneDef& zd = g.L.zones[g.zone];
+  for (int cz = zd.z0; cz <= zd.z1; ++cz)
+    for (int cx = zd.x0; cx <= zd.x1; ++cx) g_land[cz][cx] = -1;
+  static int16_t q[LV_MAX_W * LV_MAX_H][2];
+  static const int D4[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+  int n = 0, big = -1, big_n = 0;
+  for (int cz = zd.z0; cz <= zd.z1; ++cz)
+    for (int cx = zd.x0; cx <= zd.x1; ++cx) {
+      if (g_land[cz][cx] >= 0 || !cool_cell(g, cx, cz)) continue;
+      int qn = 0, qh = 0;
+      g_land[cz][cx] = (int16_t)n;
+      q[qn][0] = (int16_t)cx;
+      q[qn][1] = (int16_t)cz;
+      qn++;
+      while (qh < qn) {
+        const int x = q[qh][0], z = q[qh][1];
+        qh++;
+        for (int k = 0; k < 4; ++k) {
+          const int nx = x + D4[k][0], nz = z + D4[k][1];
+          if (nx < zd.x0 || nz < zd.z0 || nx > zd.x1 || nz > zd.z1 || g_land[nz][nx] >= 0 || !cool_cell(g, nx, nz)) continue;
+          g_land[nz][nx] = (int16_t)n;
+          q[qn][0] = (int16_t)nx;
+          q[qn][1] = (int16_t)nz;
+          qn++;
+        }
+      }
+      if (qn > big_n) {
+        big_n = qn;
+        big = n;
+      }
+      n++;
+    }
+  return big;
+}
+
+int piece_at(const Game& g, Vec3 p) {
+  int cx, cz;
+  if (!level_cell(&g.L, p.x, p.z, &cx, &cz) || g.L.zone[cz][cx] != g.zone) return -1;
+  return g_land[cz][cx];
+}
+
+// Is p (where a hero would stand) on the pieces a or b, all of their body on them, with nothing that burns or hurts
+// there: no pool, no circle or sector of a blow still to come, not in the dragon's body?
+bool safe_at(const Game& g, Vec3 p, int a, int b) {
+  static const float OFF[5][2] = { { 0.0f, 0.0f }, { PL_R, 0.0f }, { -PL_R, 0.0f }, { 0.0f, PL_R }, { 0.0f, -PL_R } };
+  for (const auto& o : OFF) {
+    const int k = piece_at(g, v3(p.x + o[0], 0.0f, p.z + o[1]));
+    if (k < 0 || (k != a && k != b)) return false;
+  }
+  if (!level_body_ok(&g.L, p.x, p.z, 0.0f, PL_R, PL_STEP, BODY_WALK | BODY_PIT)) return false;
+  const Boss& bs = g.boss;
+  if (bs.alive && !bs.under && dist2d(p, bs.pos) < boss_r(g) + PL_R + 0.3f) return false;
+  for (int i = 0; i < MAX_MARKERS; ++i) {
+    const Marker& m = g.mk[i];
+    if (!m.alive) continue;
+    const float d = dist2d(p, m.pos);
+    if ((m.kind == MK_POOL || m.kind == MK_LOB) && d < m.r + PL_R + 0.2f) return false;
+    if (m.kind == MK_SWEEP && d < m.r + PL_R + 0.3f) {
+      const float half = marker_sweep_half(m) + 0.2f;
+      if (d < 0.5f || fabsf(d_wrap_pi(yaw_of(p.x - m.pos.x, p.z - m.pos.z) - m.yaw)) < half + PL_R / d) return false;
+    }
+  }
+  return true;
+}
+
+// Frames in the air of whoever is thrown up h metres (as player_update moves them).
+int air_frames(const Game& g, float h) {
+  float vy = sqrtf(2.0f * grav(g) * h), y = 0.0f;
+  int n = 0;
+  do {
+    vy -= grav(g) * DT;
+    y += vy * DT;
+    n++;
+  } while (y > 0.0f && n < 600);
+  return n;
+}
+
+// Hero j, hit by a blow from c, thrown up h metres: onto the safe ground (safe_at) nearest to TOSS_PREF metres from where
+// they are, away from c if it can, along a way free of walls and of the dragon's body; straight up if there is none.
+// Returns where they will land.
+Vec3 toss(Game& g, int j, Vec3 c, float h) {
   const Player& p = g.pl[j];
-  const float far = TOSS_SPEED * 2.0f * sqrtf(2.0f * h / grav(g));
+  const int main = land_pieces(g), own = piece_at(g, p.pos);
+  const int n = air_frames(g, h);
+  const float reach = fminf(TOSS_FAR, TOSS_VMAX * (float)n * DT);
+  float ax = p.pos.x - c.x, az = p.pos.z - c.z, al = sqrtf(ax * ax + az * az);
+  if (al < 0.05f) {
+    ax = d_sin(p.yaw + D_PI);
+    az = d_cos(p.yaw + D_PI);
+    al = 1.0f;
+  }
+  ax /= al;
+  az /= al;
+  int pcx, pcz;
+  if (!level_cell(&g.L, p.pos.x, p.pos.z, &pcx, &pcz)) pcx = pcz = 0;
+  const int span = (int)reach + 1;
+  float bs = -1e30f;
+  Vec3 best = flat(p.pos);
+  for (int cz = pcz - span; cz <= pcz + span; ++cz)
+    for (int cx = pcx - span; cx <= pcx + span; ++cx) {
+      if (cx < 0 || cz < 0 || cx >= g.L.W || cz >= g.L.H) continue;
+      const Vec3 q = cell_center(&g.L, cx, cz);
+      const float dx = q.x - p.pos.x, dz = q.z - p.pos.z, d = sqrtf(dx * dx + dz * dz);
+      if (d < TOSS_MIN || d > reach) continue;
+      const bool own_land = main < 0 || piece_at(g, q) == main;
+      const float score = (dx * ax + dz * az) / d * 1.5f - fabsf(d - TOSS_PREF) - (own_land ? 0.0f : 2.0f) -
+                          (g.L.cell[cz][cx] == C_CRUST ? 0.6f : 0.0f);
+      if (score <= bs || !safe_at(g, q, main, own)) continue;
+      bool clear = true;                            // the way in the air: no wall, nothing tall, not through its body
+      const int steps = (int)(d / 0.25f) + 1;
+      for (int s = 1; s <= steps && clear; ++s) {
+        const float f = (float)s / (float)steps;
+        const Vec3 w = v3(p.pos.x + dx * f, 0.0f, p.pos.z + dz * f);
+        clear = level_body_ok(&g.L, w.x, w.z, 0.0f, PL_R * 0.8f, PL_STEP, BODY_WALK) &&
+                (g.boss.under || dist2d(w, g.boss.pos) > boss_r(g) + PL_R);
+      }
+      if (!clear) continue;
+      bs = score;
+      best = q;
+    }
+  const float t = (float)n * DT;
+  player_launch(g, j, h, (best.x - p.pos.x) / t, (best.z - p.pos.z) / t);
+  return best;
+}
+
+// The push of a blow from c on hero j (knock, as hurt_player: about knock / 11 metres): away from c, or turned as little
+// as it takes to end on safe ground; none if there is no such way. Returns the point to push away from.
+Vec3 push_from(Game& g, int j, Vec3 c, float knock) {
+  const Player& p = g.pl[j];
+  const int main = land_pieces(g), own = piece_at(g, p.pos);
   const float dx = p.pos.x - c.x, dz = p.pos.z - c.z;
   const float yaw = dx * dx + dz * dz > 0.0025f ? yaw_of(dx, dz) : p.yaw + D_PI;
-  static const float TURN[5] = { 0.0f, 0.7f, -0.7f, 1.4f, -1.4f };
+  static const float TURN[9] = { 0.0f, 0.5f, -0.5f, 1.0f, -1.0f, 1.6f, -1.6f, 2.3f, -2.3f };
+  const float len = knock * DT / 0.18f + 0.3f;
   for (const float a : TURN) {
     const Vec3 d = dir_yaw(yaw + a);
     bool ok = true;
-    for (float s = 0.3f; s < far + 0.29f && ok; s += 0.3f) {
-      const float u = fminf(s, far), x = p.pos.x + d.x * u, z = p.pos.z + d.z * u;
-      ok = level_body_ok(&g.L, x, z, p.pos.y, PL_R, PL_STEP, BODY_WALK | BODY_HOT) && !level_pit_near(&g.L, x, z, PL_R + 0.25f);
+    for (float s = 0.25f; s <= len + 0.01f && ok; s += 0.25f) {
+      const Vec3 q = flat(p.pos) + d * s;
+      ok = level_body_ok(&g.L, q.x, q.z, p.pos.y, PL_R, PL_STEP, BODY_WALK | BODY_PIT) && piece_at(g, q) >= 0 &&
+           (piece_at(g, q) == main || piece_at(g, q) == own);
     }
-    if (ok) {
-      player_launch(g, j, h, d.x * TOSS_SPEED, d.z * TOSS_SPEED);
-      return;
-    }
+    if (ok) return flat(p.pos) - d;
   }
-  player_launch(g, j, h, 0.0f, 0.0f);
+  return flat(p.pos);                               // (no safe way: hurt_player does not push from where they are)
 }
 
-// Whoever has their feet on the ground within the circle (c, r) when the blow comes: dmg, pushed away from c,
-// thrown up `up` metres (0: not). Not who came down into it from a throw.
+void hit(Game& g, int j, float dmg, Vec3 c, float knock) {
+  const Vec3 from = push_from(g, j, c, knock);
+  hurt_player(g, j, dmg, from, dist2d(from, g.pl[j].pos) > 0.01f ? knock : 0.0f);
+}
+
+// Whoever has their feet on the ground within the circle (c, r) when the blow comes (not who was thrown up and came down
+// into it): dmg, then thrown up `up` metres onto safe ground or (up 0) pushed away.
 void ground_blow(Game& g, Vec3 c, float r, float dmg, float knock, float up) {
   for (int j = 0; j < MAX_PLAYERS; ++j) {
     const Player& p = g.pl[j];
     if (!in_play(g, j) || !p.grounded || p.pos.y > c.y + 0.3f || thrown(p) || dist2d(p.pos, c) > r + PL_R * 0.5f) continue;
-    if (hurt_player(g, j, dmg, c, knock) && up > 0.0f) toss(g, j, c, up);
-  }
-}
-
-// The flame of the breath: whoever stands in the sector (not jumping over it, not just thrown up) and has not been
-// hit by this breath yet.
-void flame_sector(Game& g, Vec3 c, float r, float half, float yaw, float dmg) {
-  Boss& b = g.boss;
-  for (int j = 0; j < MAX_PLAYERS; ++j) {
-    const Player& p = g.pl[j];
-    if (!in_play(g, j) || ((b.hitmask >> j) & 1u) || p.pos.y > c.y + FLAME_TOP || thrown(p)) continue;
-    const float dx = p.pos.x - c.x, dz = p.pos.z - c.z, dl = sqrtf(dx * dx + dz * dz);
-    if (dl > r + PL_R) continue;
-    if (dl > 0.3f && fabsf(d_wrap_pi(yaw_of(dx, dz) - yaw)) > half + PL_R / dl) continue;
-    b.hitmask |= (uint8_t)(1u << j);
-    hurt_player(g, j, dmg, c, BREATH_KNOCK);
+    if (up > 0.0f) {
+      if (hurt_player(g, j, dmg, c, 0.0f)) toss(g, j, c, up);
+    } else {
+      hit(g, j, dmg, c, knock);
+    }
   }
 }
 
@@ -139,11 +474,257 @@ void splash(Game& g, Vec3 p, int n, float rr, float size) {
   for (int k = 0; k < n; ++k) {
     const float a = D_TWO_PI * (float)k / (float)n;
     puff(g, p + v3(d_cos(a) * rr, 0.2f, d_sin(a) * rr), (k & 1) ? PK_FLAME : PK_PUFF, (k & 1) ? PC_FIRE : PC_MAGMA,
-         v3(d_cos(a) * 2.0f, 2.2f, d_sin(a) * 2.0f), size, 30);
+         v3(d_cos(a) * 2.0f, 2.4f, d_sin(a) * 2.0f), size, 30);
   }
 }
 
-// A spot where the dragon fits near p (p itself, or the nearest within 3 m on rings around it); false if none.
+// --- the moves ----------------------------------------------------------------------------------------------------------
+
+// Under the lava, towards the shore near the hero it chose.
+void begin_swim(Game& g) {
+  Boss& b = g.boss;
+  act_begin(g, DA_SWIM);
+  b.under = true;
+  boss_fly(g, 0.0f);
+  b.under = true;
+  b.amp = 0.0f;
+  b.repath = 0;
+  b.target = pick_hero(g);
+  b.target_t = 0;
+  b.way = b.aim = flat(b.pos);
+}
+
+// The lava boils on the circle where it comes out (where it is: a shore), then it comes out.
+void begin_emerge(Game& g) {
+  Boss& b = g.boss;
+  act_begin(g, DA_EMERGE);
+  b.under = true;
+  b.wind = DRAGON_EMERGE_T;
+  b.aim = flat(b.pos);
+  marker_new(g, MK_LOB, b.aim, EMERGE_R, DRAGON_EMERGE_T + 2);    // (still on the ground in the frame it comes out)
+  ev_sound(g, SND_LAVA_BUBBLE, b.pos);
+}
+
+// Out of the lava: whoever is in the circle thrown up, the splash, out for OUT_T, a moment before the first move.
+void emerge(Game& g) {
+  Boss& b = g.boss;
+  const int st = stage_of(g);
+  b.under = false;
+  b.amp = 0.0f;
+  b.check_t = 0;
+  ground_blow(g, b.aim, EMERGE_R, EMERGE_DMG * diff_dmg(g), 0.0f, EMERGE_UP);
+  splash(g, b.pos, 14, 1.2f, 1.4f);
+  burst(g, b.pos + v3(0, 1.0f, 0), 12, PC_MAGMA, 4.5f);
+  add_shake(g, 0.35f);
+  ev_sound(g, SND_DRAGON_EMERGE, b.pos);
+  b.sq_v += 3.0f;
+  if (has_target(g)) b.idle_t = b.target;
+  b.stuck_n++;
+  b.alt = 0;
+  b.cd = OUT_T[st];
+  b.target_t = 100000;                              // out of the lava: the nearest hero
+  pick_target_of(g);
+  if (has_target(g)) b.face = yaw_of(g.pl[b.target].pos.x - b.pos.x, g.pl[b.target].pos.z - b.pos.z);
+  act_begin(g, DA_REST);
+  b.act_t = REST_T[st] / 2;
+  plat_log("boss: il drago esce dalla lava a %.1f %.1f (fotogramma %u)", (double)b.pos.x, (double)b.pos.z, g.tick);
+}
+
+// The breath at hero j: the sector marked in front of it towards them, then the flame.
+void begin_breath(Game& g, int j) {
+  Boss& b = g.boss;
+  const Vec3 t = g.pl[j].pos;
+  act_begin(g, DA_BREATH);
+  b.target = j;
+  b.target_t = 0;
+  b.act_yaw = yaw_of(t.x - b.pos.x, t.z - b.pos.z);
+  b.wind = DRAGON_BREATH_WIND;
+  Marker* mk = marker_new(g, MK_SWEEP, flat(b.pos), DRAGON_BREATH_R, DRAGON_BREATH_WIND + DRAGON_FLAME_T + 4);
+  if (mk) {
+    mk->yaw = b.act_yaw;
+    mk->len = DRAGON_BREATH_HALF;
+    mk->fire_at = DRAGON_BREATH_WIND;
+    mk->dmg = BREATH_DMG * diff_dmg(g);             // (the flame burns until the mark fades)
+  }
+  ev_sound(g, SND_DRAGON_ROAR, b.pos);
+}
+
+// The flame in the sector: whoever is in it (feet low, not thrown up, nothing in between) and was not hit by it yet takes
+// its blow; whoever stays in it burns (not Zolfo).
+void flame(Game& g) {
+  Boss& b = g.boss;
+  const Vec3 c = flat(b.pos), mouth = c + dir_yaw(b.act_yaw) * MOUTH_Z + v3(0.0f, 1.6f, 0.0f);
+  const bool burn = (b.act_t - b.wind) % HOT_EVERY == HOT_EVERY - 1;
+  for (int j = 0; j < MAX_PLAYERS; ++j) {
+    const Player& p = g.pl[j];
+    if (!in_play(g, j) || p.pos.y > FLAME_TOP || thrown(p)) continue;
+    const float dx = p.pos.x - c.x, dz = p.pos.z - c.z, dl = sqrtf(dx * dx + dz * dz);
+    if (dl > DRAGON_BREATH_R + PL_R) continue;
+    if (dl > 0.3f && fabsf(d_wrap_pi(yaw_of(dx, dz) - b.act_yaw)) > DRAGON_BREATH_HALF + PL_R / dl) continue;
+    if (dl > boss_r(g) && level_blocked(&g.L, mouth, player_chest(p))) continue;   // behind a wall or a rock
+    if (!((b.hitmask >> j) & 1u)) {
+      b.hitmask |= (uint8_t)(1u << j);
+      hit(g, j, BREATH_DMG * diff_dmg(g), c, BREATH_KNOCK);
+    } else if (burn && !pl_fireproof(p)) {
+      burn_player(g, j, LAVA_DPS * (float)HOT_EVERY / 60.0f * diff_dmg(g), HOT_LAVA);
+    }
+  }
+  if ((b.act_t & 1) == 0)
+    for (int s = 0; s < 3; ++s) {
+      const float a = b.act_yaw + DRAGON_BREATH_HALF * 0.75f * (float)(s - 1);
+      const float d = DRAGON_BREATH_R * (0.25f + 0.17f * (float)((b.act_t / 2 + s) % 5));
+      const Vec3 dir = dir_yaw(a);
+      puff(g, c + dir * d + v3(0, 0.6f, 0), PK_FLAME, (s & 1) ? PC_FIRE : PC_MAGMA, dir * 3.0f + v3(0, 1.2f, 0), 1.3f, 18);
+    }
+}
+
+// The hero behind it within reach of its tail (feet low, not thrown up), the nearest; -1 none. `in`: how far inside the
+// sector they must be.
+int tail_hero(const Game& g, float in) {
+  const Boss& b = g.boss;
+  const float back = d_wrap_pi(b.face + D_PI);
+  int best = -1;
+  float bd = 1e30f;
+  for (int j = 0; j < MAX_PLAYERS; ++j) {
+    const Player& p = g.pl[j];
+    if (!in_play(g, j) || p.pos.y > TAIL_TOP || thrown(p)) continue;
+    const float dx = p.pos.x - b.pos.x, dz = p.pos.z - b.pos.z, dl = sqrtf(dx * dx + dz * dz);
+    if (dl > DRAGON_TAIL_R + PL_R - in || dl < 0.3f) continue;
+    if (fabsf(d_wrap_pi(yaw_of(dx, dz) - back)) > BOSS_SWEEP_HALF + PL_R / dl - in / dl) continue;
+    if (dl < bd) { bd = dl; best = j; }
+  }
+  return best;
+}
+
+// The tail: the sector behind it marked (the gladiator's sector), then the sweep.
+void begin_tail(Game& g) {
+  Boss& b = g.boss;
+  act_begin(g, DA_TAIL);
+  b.act_yaw = d_wrap_pi(b.face + D_PI);
+  b.wind = DRAGON_TAIL_WIND;
+  Marker* mk = marker_new(g, MK_SWEEP, flat(b.pos), DRAGON_TAIL_R, DRAGON_TAIL_WIND + DRAGON_TAIL_SWEEP + 4);
+  if (mk) {
+    mk->yaw = b.act_yaw;
+    mk->fire_at = DRAGON_TAIL_WIND;
+  }
+  ev_sound(g, SND_BOSS_SWEEP_WARN, b.pos);
+}
+
+// The sweep of the tail: whoever is in its sector (feet low, not thrown up, nothing in between) is hit and swept away.
+void tail_sweep(Game& g) {
+  Boss& b = g.boss;
+  const Vec3 c = flat(b.pos);
+  for (int j = 0; j < MAX_PLAYERS; ++j) {
+    const Player& p = g.pl[j];
+    if (!in_play(g, j) || ((b.hitmask >> j) & 1u) || p.pos.y > TAIL_TOP || thrown(p)) continue;
+    const float dx = p.pos.x - c.x, dz = p.pos.z - c.z, dl = sqrtf(dx * dx + dz * dz);
+    if (dl > DRAGON_TAIL_R + PL_R) continue;
+    if (dl > 0.5f && fabsf(d_wrap_pi(yaw_of(dx, dz) - b.act_yaw)) > BOSS_SWEEP_HALF + PL_R / dl) continue;
+    if (level_blocked(&g.L, c + v3(0.0f, 0.8f, 0.0f), player_chest(p))) continue;
+    b.hitmask |= (uint8_t)(1u << j);
+    if (hurt_player(g, j, TAIL_DMG * diff_dmg(g), c, 0.0f)) toss(g, j, c, TAIL_UP);
+  }
+  for (int k = 0; k < 7; ++k) {                     // sparks and ash along the arc of the tail
+    const float a = b.act_yaw + BOSS_SWEEP_HALF * ((float)k / 3.0f - 1.0f);
+    const Vec3 d = dir_yaw(a);
+    puff(g, c + d * 3.4f + v3(0, 0.3f, 0), (k & 1) ? PK_FLAME : PK_PUFF, (k & 1) ? PC_FIRE : PC_ASH, d * 2.5f + v3(0, 0.8f, 0), 1.0f, 22);
+  }
+  add_shake(g, 0.15f);
+  ev_sound(g, SND_BOSS_SWEEP, b.pos);
+  b.sq_v -= 1.5f;
+}
+
+// The heroes farther than BUBBLE_FAR; the first of them in *first (-1 none).
+int far_heroes(const Game& g, int* who) {
+  int n = 0;
+  for (int j = 0; j < MAX_PLAYERS; ++j)
+    if (in_play(g, j) && dist2d(g.pl[j].pos, g.boss.pos) > BUBBLE_FAR) who[n++] = j;
+  return n;
+}
+
+void begin_bubbles(Game& g) {
+  Boss& b = g.boss;
+  act_begin(g, DA_BUBBLES);
+  b.wind = BUBBLE_WIND;
+  b.shots = BUBBLE_N[stage_of(g)];
+  b.end_t = -100;
+}
+
+// A bubble of lava out of its mouth at a hero far away (in turn), or at its target if nobody is far: where they will be
+// in a moment if that is open ground of the arena (where they are, if not).
+void bubble(Game& g) {
+  Boss& b = g.boss;
+  int who[MAX_PLAYERS];
+  const int n = far_heroes(g, who);
+  int j = -1;
+  if (n > 0) j = who[(g.boss_seq + b.shots) % n];
+  else if (has_target(g)) j = b.target;
+  if (j < 0) return;
+  const Player& p = g.pl[j];
+  Vec3 dest = flat(p.pos) + v3(p.vx * BUBBLE_LEAD, 0.0f, p.vz * BUBBLE_LEAD);
+  if (level_zone_at(&g.L, dest.x, dest.z) != g.zone || !level_body_ok(&g.L, dest.x, dest.z, 0.0f, PL_R, PL_STEP, BODY_WALK | BODY_PIT))
+    dest = flat(p.pos);
+  if (level_zone_at(&g.L, dest.x, dest.z) != g.zone) return;
+  face_toward(g, dest, 30.0f);
+  const Vec3 from = flat(b.pos) + dir_yaw(b.face) * MOUTH_Z + v3(0.0f, MOUTH_Y, 0.0f);
+  lob(g, SK_MAGMA, -2, from, dest, BUBBLE_T, BUBBLE_DMG * diff_dmg(g), BUBBLE_R, BUBBLE_R);
+  ev_sound(g, SND_LAVA_BUBBLE, from);
+  b.end_t = b.act_t;
+  b.sq_v -= 1.5f;
+}
+
+// Back into the lava (from the shore, or from the air over it). False if it is not over the lava.
+bool begin_dive(Game& g) {
+  Boss& b = g.boss;
+  if (!lava_under(g, b.pos)) return false;
+  act_begin(g, DA_DIVE);
+  b.wind = DRAGON_DIVE_T;
+  b.run = b.fly_h;                                  // the height it starts from (0 on the shore)
+  ev_sound(g, SND_SALA_DIVE, b.pos);
+  return true;
+}
+
+// The middle of the fight seen from above, where it circles: the middle of the heroes in play, FLY_SOUTH south of it,
+// FLY_EDGE inside the arena at least (the middle of the arena if nobody is in play).
+Vec3 fly_centre(const Game& g) {
+  const ZoneDef& z = g.L.zones[g.zone];
+  float x = 0.0f, zz = 0.0f, n = 0.0f;
+  for (int j = 0; j < MAX_PLAYERS; ++j)
+    if (in_play(g, j)) {
+      x += g.pl[j].pos.x;
+      zz += g.pl[j].pos.z;
+      n += 1.0f;
+    }
+  Vec3 c = n > 0.0f ? v3(x / n, 0.0f, zz / n + FLY_SOUTH) : arena_mid(g);
+  const float m = FLY_EDGE + FLY_RING;
+  c.x = z.wx1 - z.wx0 > 2.0f * m ? clampf(c.x, z.wx0 + m, z.wx1 - m) : 0.5f * (z.wx0 + z.wx1);
+  c.z = z.wz1 - z.wz0 > 2.0f * m ? clampf(c.z, z.wz0 + m, z.wz1 - m) : 0.5f * (z.wz0 + z.wz1);
+  return c;
+}
+
+// Up in the air: then (DA_SWOOP) a while round the fight and the swoop at a hero, or (DA_DIVE) to the lava nearest to it
+// and down into it. False if it cannot (a dive with no lava in the arena).
+bool begin_fly(Game& g, int then) {
+  Boss& b = g.boss;
+  Vec3 lv = b.pos;
+  if (then == DA_DIVE && !lava_spot(g, b.pos, &lv)) return false;
+  act_begin(g, DA_FLY);
+  b.queued = then;
+  b.way = then == DA_DIVE ? lv : fly_centre(g);
+  b.phase = yaw_of(b.pos.x - b.way.x, b.pos.z - b.way.z);   // (round the fight: from the side where it is)
+  b.amp = 1.0f;
+  if (b.under && b.fly_h < BOSS_ALOFT) boss_fly(g, 0.05f);  // out of the lava: hit as on the ground until it is high
+  ev_sound(g, SND_DRAGON_WINGS, b.pos);
+  if (then == DA_SWOOP) {
+    splash(g, b.pos, 12, 1.0f, 1.3f);
+    ev_sound(g, SND_DRAGON_ROAR, b.pos);
+    b.stuck_n++;
+    plat_log("boss: il drago si alza in volo dal lago (fotogramma %u)", g.tick);
+  }
+  return true;
+}
+
+// A spot where its body fits near p (p itself, or the nearest within 3 m on rings around it); false if none.
 bool landing_spot(Game& g, Vec3 p, Vec3* out) {
   if (fits(g, p.x, p.z, DRAGON_R)) { *out = v3(p.x, 0.0f, p.z); return true; }
   for (int ring = 1; ring <= 6; ++ring)
@@ -155,135 +736,119 @@ bool landing_spot(Game& g, Vec3 p, Vec3* out) {
   return false;
 }
 
-// Under the lava, towards the shore near its target (computed again every half second).
-void begin_swim(Game& g) {
-  Boss& b = g.boss;
-  act_begin(g, DA_SWIM);
-  b.under = true;
-  b.fly_h = 0.0f;
-  b.repath = 0;
-  b.way = b.aim = b.pos;
-  b.crash = false;
-}
-
-// The lava boils on the circle where it comes out (where it is: a shore), then it comes out.
-void begin_emerge(Game& g) {
-  Boss& b = g.boss;
-  act_begin(g, DA_EMERGE);
-  b.wind = DRAGON_EMERGE_T;
-  b.aim = b.pos;
-  marker_new(g, MK_LOB, v3(b.pos.x, 0.0f, b.pos.z), EMERGE_R, DRAGON_EMERGE_T);
-  ev_sound(g, SND_LAVA_BUBBLE, b.pos);
-}
-
-// The breath at its target: the sector marked in front of it, then the flame.
-void begin_breath(Game& g) {
-  Boss& b = g.boss;
-  const Vec3 t = g.pl[b.target].pos;
-  b.act_yaw = yaw_of(t.x - b.pos.x, t.z - b.pos.z);
-  Marker* mk = marker_new(g, MK_SWEEP, v3(b.pos.x, 0.0f, b.pos.z), DRAGON_BREATH_R, DRAGON_BREATH_WIND + DRAGON_FLAME_T + 4);
-  if (mk) {
-    mk->yaw = b.act_yaw;
-    mk->len = DRAGON_BREATH_HALF;
-    mk->fire_at = DRAGON_BREATH_WIND;
-    mk->dmg = BREATH_DMG * diff_dmg(g);           // (the flame burns until the mark fades)
-  }
-  act_begin(g, DA_BREATH);
-  b.wind = DRAGON_BREATH_WIND;
-  ev_sound(g, SND_DRAGON_ROAR, b.pos);
-}
-
-void begin_bubbles(Game& g) {
-  Boss& b = g.boss;
-  act_begin(g, DA_BUBBLES);
-  b.wind = BUBBLE_REAR;
-  b.shots = BUBBLE_N[stage_of(g)];
-}
-
-// Back into the lava (from the shore, or from the air over it). False if it is not over the lava.
-bool begin_dive(Game& g) {
-  Boss& b = g.boss;
-  if (!lava_under(g, b.pos)) return false;
-  act_begin(g, DA_DIVE);
-  b.wind = DRAGON_DIVE_T;
-  b.run = b.fly_h;                                // the height it starts from (0 on the shore)
-  ev_sound(g, SND_SALA_DIVE, b.pos);
-  return true;
-}
-
-// Up in the air: then (DA_SWOOP) after a while over the arena the swoop at a hero, or (DA_DIVE) to the lava nearest
-// to it, and down into it. False if it cannot (a swoop without a target, a dive with no lava in the arena).
-bool begin_fly(Game& g, int then) {
-  Boss& b = g.boss;
-  Vec3 lv;
-  if (then == DA_DIVE && !lava_nearest(g, b.pos, 80.0f, &lv, DRAGON_R)) return false;
-  if (then == DA_SWOOP && !has_target(g)) return false;
-  act_begin(g, DA_FLY);
-  b.queued = then;
-  b.way = then == DA_DIVE ? lv : arena_mid(g);
-  b.wind = FLY_T;
-  b.crash = false;
-  ev_sound(g, SND_DRAGON_WINGS, b.pos);
-  return true;
-}
-
-// The swoop: the circle marked under its target (where it fits), then down on it.
+// The swoop: the circle marked under a hero (whoever hurt it the most, or in turn; where it fits), then down on it.
 bool begin_swoop(Game& g) {
   Boss& b = g.boss;
+  int j = pick_hero(g);
+  if (j < 0) return false;
   Vec3 spot;
-  if (!has_target(g) || !landing_spot(g, g.pl[b.target].pos, &spot)) return false;
+  if (!landing_spot(g, g.pl[j].pos, &spot)) return false;
   act_begin(g, DA_SWOOP);
+  b.target = j;
+  b.target_t = 0;
+  b.idle_t = j;
   b.aim = spot;
-  b.check = b.pos;                                // where it swoops from
+  b.check = flat(b.pos);                            // where it swoops from
   b.run = b.fly_h;
-  b.wind = SWOOP_MARK;
-  marker_new(g, MK_LOB, spot, SWOOP_R, SWOOP_MARK);
+  b.wind = DRAGON_SWOOP_T;
+  marker_new(g, MK_LOB, spot, SWOOP_R, DRAGON_SWOOP_T + 2);   // (still on the ground in the frame it lands)
   ev_sound(g, SND_DRAGON_ROAR, b.pos);
   return true;
 }
 
-// After a rest out of the lava: a move at its target (the breath if it is near, the bubbles if it is far), or,
-// with its moves done, back into the lava (in the last phase every other time the flight and the swoop).
+// Down at the end of the swoop: the blow in its circle, the shock wave, dazed.
+void land(Game& g) {
+  Boss& b = g.boss;
+  b.pos = b.aim;
+  boss_fly(g, 0.0f);
+  b.under = false;
+  ground_blow(g, b.aim, SWOOP_R, SWOOP_DMG * diff_dmg(g), SWOOP_KNOCK, 0.0f);
+  wave_new(g, b.aim, WAVE_R, WAVE_T, WAVE_DMG * diff_dmg(g));
+  splash(g, b.aim, 12, DRAGON_R, 1.4f);
+  burst(g, b.aim + v3(0, 0.4f, 0), 12, PC_ASH, 4.0f);
+  add_shake(g, 0.45f);
+  ev_sound(g, SND_BOSS_IMPACT, b.aim);
+  b.sq_v -= 3.5f;
+  b.cd = 0;
+  act_begin(g, DA_DAZED);
+  b.wind = DRAGON_DAZED_T;
+  b.check_t = 0;
+  plat_log("boss: il drago e' a terra, stordito (fotogramma %u)", g.tick);
+}
+
+// At 2/3 and at 1/3 of the health (after the card choice): the roar, the lava rises in the arena.
+void begin_roar(Game& g, int stage) {
+  Boss& b = g.boss;
+  b.stage = stage;
+  act_begin(g, DA_ROAR);
+  b.wind = b.roar = ROAR_T;
+  add_shake(g, 0.35f);
+  show_msg(g, stage <= 1 ? tr("IL DRAGO SI INFURIA!") : tr("IL DRAGO È FURIOSO!"), tr("la lava sale"), 0xFF8A5C, 2, 120);
+  ev_sound(g, SND_DRAGON_ROAR, b.pos);
+  lava_rise(g, LAVA_RISE_T);
+  b.cd += ROAR_T;                                   // (the roar does not eat its time out of the lava)
+  plat_log("boss: il drago, fase %d (fotogramma %u)", stage + 1, g.tick);
+}
+
+// The hero for a breath: the nearest within its reach (the target first if it is), not thrown up; -1 none.
+int breath_hero(const Game& g) {
+  const Boss& b = g.boss;
+  const float reach = DRAGON_BREATH_R - 0.5f;
+  if (has_target(g) && !thrown(g.pl[b.target]) && dist2d(g.pl[b.target].pos, b.pos) < reach) return b.target;
+  int best = -1;
+  float bd = reach;
+  for (int j = 0; j < MAX_PLAYERS; ++j) {
+    if (!in_play(g, j) || thrown(g.pl[j])) continue;
+    const float d = dist2d(g.pl[j].pos, b.pos);
+    if (d < bd) { bd = d; best = j; }
+  }
+  return best;
+}
+
+// Its moves done (or its time out nearly over): back into the lava; on the ground without lava under it (a map without
+// lava) it stays out and goes on. False if it stays.
+bool leave(Game& g) {
+  Boss& b = g.boss;
+  if (begin_dive(g)) return true;
+  if (begin_fly(g, DA_DIVE)) return true;
+  b.alt = 0;
+  b.cd = OUT_T[stage_of(g)];
+  return false;
+}
+
+// After a rest out of the lava: the tail at whoever is behind it, the breath at a hero within its reach, the bubbles at
+// the heroes far away (breath and bubbles in turn when both could be); with its moves done, back into the lava.
 void next_move(Game& g) {
   Boss& b = g.boss;
-  if (b.alt >= ATTACKS_OUT) {
-    if (stage_of(g) == 2 && (g.boss_seq & 1) == 0 && begin_fly(g, DA_SWOOP)) return;
-    if (begin_dive(g)) return;
-    b.alt = 0;                                    // no lava under it (a map without lava): it stays out
+  const int st = stage_of(g);
+  if (b.alt >= ATTACKS[st] || b.cd < LEAVE_T) {
+    if (leave(g)) return;
   }
-  if (!has_target(g)) {
-    act_begin(g, DA_REST);
-    b.act_t = REST_T[stage_of(g)] - 30;           // nobody to go for: it looks again in half a second
+  int who[MAX_PLAYERS];
+  const int tail = tail_hero(g, TAIL_IN), breath = breath_hero(g), far = far_heroes(g, who);
+  const bool can_breath = breath >= 0 && b.cd >= DRAGON_BREATH_WIND + DRAGON_FLAME_T / 2;
+  const bool can_bubbles = far > 0 && b.cd >= BUBBLE_WIND + BUBBLE_N[st] * BUBBLE_EVERY / 2;
+  if (tail >= 0 && b.cd >= DRAGON_TAIL_WIND + DRAGON_TAIL_SWEEP) {
+    begin_tail(g);
+  } else if (can_breath && (!can_bubbles || b.last[0] != DA_BREATH)) {
+    begin_breath(g, breath);
+  } else if (can_bubbles) {
+    begin_bubbles(g);
+  } else {
+    act_begin(g, DA_REST);                          // nothing to do now: it looks again in a moment
+    b.act_t = REST_T[st] - 10;
     return;
   }
   b.alt++;
-  if (dist2d(g.pl[b.target].pos, b.pos) <= DRAGON_BREATH_R + 1.0f) begin_breath(g);
-  else begin_bubbles(g);
-}
-
-// A bubble of lava at a hero far away (in turn), or at its target if nobody is far.
-void bubble(Game& g) {
-  Boss& b = g.boss;
-  int who[MAX_PLAYERS], n = 0;
-  for (int j = 0; j < MAX_PLAYERS; ++j)
-    if (in_play(g, j) && dist2d(g.pl[j].pos, b.pos) > BUBBLE_FAR) who[n++] = j;
-  int j = -1;
-  if (n > 0) j = who[(g.boss_seq + b.shots) % n];
-  else if (has_target(g)) j = b.target;
-  if (j < 0) return;
-  const Vec3 dest = g.pl[j].pos;
-  if (level_zone_at(&g.L, dest.x, dest.z) != g.zone) return;
-  lob(g, SK_MAGMA, -2, b.pos + v3(0, 3.2f, 0), dest, BUBBLE_T, BUBBLE_DMG * diff_dmg(g), BUBBLE_R, BUBBLE_R);
-  ev_sound(g, SND_LAVA_BUBBLE, b.pos);
 }
 
 }  // namespace
 
 float dragon_hurt(const Game& g, float dmg) {
   const Boss& b = g.boss;
-  if (b.under) return 0.0f;                       // under the lava or high in the air
+  if (b.under) return 0.0f;                         // under the lava or high in the air
   if (b.act == DA_ROAR) return dmg * ROAR_K;
-  if (b.act == DA_REST && b.crash) return dmg * GROUNDED_K;   // lying where it swooped down
+  if (b.act == DA_DAZED) return dmg * DAZED_K;      // lying where it swooped down
   return dmg;
 }
 
@@ -296,36 +861,59 @@ bool dragon_force_act(Game& g, int act) {
     b.target_t = 100000;
     pick_target_of(g);
   }
+  auto out = [&]() {                                // out of the lava where it is, for a whole stay
+    b.under = false;
+    boss_fly(g, 0.0f);
+    b.amp = 1.0f;
+    b.alt = 0;
+    b.cd = OUT_T[stage_of(g)];
+  };
   switch (act) {
     case DA_SWIM:
       if (!lava_under(g, b.pos)) return false;
       begin_swim(g);
       return true;
     case DA_EMERGE:
+      if (!lava_under(g, b.pos)) return false;
       b.under = true;
+      b.amp = 0.0f;
       begin_emerge(g);
       return true;
     case DA_BREATH:
       if (!has_target(g)) return false;
-      b.under = false;
-      boss_fly(g, 0.0f);
-      begin_breath(g);
+      out();
+      begin_breath(g, b.target);
+      return true;
+    case DA_TAIL:
+      out();
+      begin_tail(g);
       return true;
     case DA_BUBBLES:
-      b.under = false;
-      boss_fly(g, 0.0f);
+      out();
       begin_bubbles(g);
       return true;
-    case DA_DIVE: return begin_dive(g);
-    case DA_FLY: return begin_fly(g, DA_SWOOP);
+    case DA_DIVE:
+      out();
+      return begin_dive(g);
+    case DA_FLY:
+      return begin_fly(g, DA_SWOOP);
     case DA_SWOOP:
+      b.amp = 1.0f;
       boss_fly(g, DRAGON_FLY_H);
       return begin_swoop(g);
+    case DA_ROAR:
+      out();
+      begin_roar(g, b.stage);
+      return true;
+    case DA_DAZED:
+      out();
+      b.aim = flat(b.pos);
+      act_begin(g, DA_DAZED);
+      b.wind = DRAGON_DAZED_T;
+      return true;
     default:
-      b.under = false;
-      boss_fly(g, 0.0f);
+      out();
       act_begin(g, act);
-      if (act == DA_ROAR) b.wind = b.roar = ROAR_T;
       return true;
   }
 }
@@ -336,11 +924,14 @@ void dragon_start(Game& g) {
   const Vec3 spot = boss_spot(g, DRAGON_R);
   Vec3 lv;
   b.pos = spot;
-  if (lava_nearest(g, spot, 40.0f, &lv, DRAGON_R) || lava_nearest(g, spot, 40.0f, &lv)) {   // in the lava nearest to its cell B
+  b.amp = 1.0f;
+  if (lava_spot(g, spot, &lv) && dist2d(lv, spot) < 40.0f) {   // in the lava nearest to its cell B
     b.pos = lv;
     b.under = true;
+    b.amp = 0.0f;
   }
   b.target = -1;
+  b.idle_t = -1;
   b.act = DA_NONE;
   b.queued = DA_NONE;
   b.last[0] = b.last[1] = DA_NONE;
@@ -354,7 +945,7 @@ void dragon_start(Game& g) {
 void dragon_update(Game& g) {
   Boss& b = g.boss;
   if (!b.alive) {
-    if (b.dead_t > 0 && b.dead_t < 1000) b.dead_t++;     // drawing: it sinks in the lava
+    if (b.dead_t > 0 && b.dead_t < 1000) b.dead_t++;     // drawing: it collapses and sinks
     return;
   }
   if (b.hurt > 0) b.hurt--;
@@ -363,12 +954,13 @@ void dragon_update(Game& g) {
   b.sq_v += (-200.0f * b.sq - 10.0f * b.sq_v) * DT;
   b.sq += b.sq_v * DT;
   b.sq = clampf(b.sq, -0.25f, 0.25f);
+  for (int j = 0; j < MAX_PLAYERS; ++j) b.aggro[j] *= AGGRO_FADE;
   if (b.hp <= 0.0f) {
     b.alive = false;
     b.hp = 0.0f;
     b.dead_t = 1;
-    b.act = DA_NONE;
     b.under = false;
+    b.roar = 0;
     boss_fly(g, 0.0f);
     boss_sweep_away(g, PC_MAGMA);
     ev_sound(g, SND_DRAGON_ROAR, b.pos);
@@ -385,172 +977,181 @@ void dragon_update(Game& g) {
     plat_log("boss sconfitto: drago di lava (fotogramma %u)", g.tick);
     return;
   }
-  pick_target_of(g);
   const int st = stage_of(g);
-  if (b.act == DA_NONE) {                         // at the start: a moment still (in the lava, if there is some)
+  if (b.act == DA_NONE) {                           // at the start: a moment still (in the lava, if there is some)
     if (--b.cd > 0) return;
     if (b.under) begin_swim(g);
-    else act_begin(g, DA_REST);
+    else {
+      b.cd = OUT_T[st];
+      act_begin(g, DA_REST);
+    }
     return;
+  }
+  if (!b.under && b.fly_h <= 0.0f && b.act != DA_DIVE) {   // out of the lava, on the ground
+    if (b.amp < 1.0f) b.amp = fminf(1.0f, b.amp + 1.0f / (float)DRAGON_RISE_T);
+    if (b.check_t < 100000) b.check_t++;
+    if (b.cd > 0 && b.act != DA_DAZED) b.cd--;
   }
   b.act_t++;
   switch (b.act) {
     case DA_SWIM: {
-      if (b.act_t % 30 == 1) {                    // the shore near its target
+      if (!has_target(g)) {
+        b.target = pick_hero(g);
+        b.repath = 0;
+      }
+      if (b.act_t % SHORE_EVERY == 1) {             // the shore near its hero, worked out again (they move)
         Vec3 sh;
-        if (has_target(g) && (lava_shore(g, g.pl[b.target].pos, &sh, &b.pos, DRAGON_R) || lava_shore(g, g.pl[b.target].pos, &sh, &b.pos))) b.aim = sh;
+        if (has_target(g) && shore_near(g, g.pl[b.target].pos, &sh)) b.aim = sh;
+        b.repath = 0;
       }
-      if (--b.repath <= 0 || dist2d(b.pos, b.way) < 0.25f) {
-        b.repath = 6;
-        Vec3 w;
-        b.way = swim_way(g, b.pos, b.aim, &w) == WAY_GO ? w : b.pos;
+      if (st == 2 && (b.stuck_n & 1) && b.act_t >= UNDER_MIN[st] && lava_under(g, b.pos)) {   // the last phase: every other time it flies
+        begin_fly(g, DA_SWOOP);
+        break;
       }
-      const Vec3 np = swim_step(g, b.pos, b.way, SWIM_V[st] * DT);
-      const float moved = dist2d(np, b.pos);
-      if (moved > 1e-4f) b.face = d_wrap_pi(b.face + clampf(d_wrap_pi(yaw_of(np.x - b.pos.x, np.z - b.pos.z) - b.face), -4.0f * DT, 4.0f * DT));
-      b.pos.x = np.x;
-      b.pos.z = np.z;
-      b.phase = d_wrap_pi(b.phase + moved * 2.0f);
-      if ((b.act_t % 8) == 0) puff(g, b.pos + v3(0, 0.15f, 0), PK_FLAME, PC_MAGMA, v3(0, 1.0f, 0), 0.9f, 18);
-      const bool there = dist2d(b.pos, b.aim) < 0.3f;
-      if ((there && b.act_t >= UNDER_MIN) || b.act_t >= SWIM_MAX) begin_emerge(g);
+      if (--b.repath <= 0 || dist2d(b.pos, b.way) < 0.1f) {
+        b.repath = REPATH;
+        b.way = swim_next(g, b.aim);
+      }
+      const float dx = b.way.x - b.pos.x, dz = b.way.z - b.pos.z, d = sqrtf(dx * dx + dz * dz);
+      const float step = fminf(d, SWIM_V[st] * diff_speed(g) * DT);
+      if (d > 1e-4f) {
+        b.pos.x += dx / d * step;
+        b.pos.z += dz / d * step;
+        face_yaw_to(g, yaw_of(dx, dz), 4.0f);
+      }
+      b.phase = d_wrap_pi(b.phase + step * 2.0f);
+      if ((b.act_t % 8) == 0 && lava_under(g, b.pos)) puff(g, b.pos + v3(0, 0.15f, 0), PK_FLAME, PC_MAGMA, v3(0, 1.0f, 0), 0.9f, 18);
+      const bool there = dist2d(b.pos, b.aim) < 0.25f;
+      const bool room = lava_under(g, b.pos) && body_room(g, b.pos, DRAGON_R - 0.2f);
+      if ((there && b.act_t >= UNDER_MIN[st] && room) || (b.act_t >= SWIM_MAX && room) || b.act_t >= 2 * SWIM_MAX) {
+        if (lava_under(g, b.pos)) begin_emerge(g);
+        else b.act_t = SWIM_MAX;                    // (under a bridge: out on the lava past it)
+      }
       break;
     }
     case DA_EMERGE:
-      if ((b.act_t % 6) == 0) {                   // the lava boils on the circle
-        const Vec3 vel = rng_vec(g, 1.2f, 1.0f, 1.0f, 1.2f);
-        puff(g, b.aim + v3(0, 0.2f, 0), PK_FLAME, PC_FIRE, vel, 1.0f, 20);
+      if ((b.act_t % 5) == 0) {                     // the lava boils on the circle
+        const float a = (float)b.act_t * 2.4f, r = EMERGE_R * 0.8f * (float)((b.act_t / 5) % 4) / 3.0f;
+        puff(g, b.aim + v3(d_cos(a) * r, 0.2f, d_sin(a) * r), PK_FLAME, PC_FIRE, v3(0, 1.4f, 0), 1.0f, 20);
       }
-      if (b.act_t < b.wind) break;
-      b.under = false;
-      ground_blow(g, v3(b.pos.x, 0.0f, b.pos.z), EMERGE_R, EMERGE_DMG * diff_dmg(g), EMERGE_KNOCK, EMERGE_UP);
-      splash(g, b.pos, 14, 1.2f, 1.4f);
-      add_shake(g, 0.35f);
-      ev_sound(g, SND_DRAGON_EMERGE, b.pos);
-      b.sq_v += 3.0f;
-      b.alt = 0;
-      act_begin(g, DA_REST);
-      b.act_t = REST_T[st] / 2;                   // a moment before the first move: who was thrown up comes down
+      if (b.act_t >= b.wind) emerge(g);
       break;
     case DA_REST: {
-      if (has_target(g)) face_toward(g, g.pl[b.target].pos, 3.0f);
-      if (b.crash) {                              // lying where it swooped down: then up again, back to the lava
-        if (b.act_t < GROUNDED_T) break;
-        b.crash = false;
-        b.alt = ATTACKS_OUT;
-        if (begin_fly(g, DA_DIVE)) break;
-        act_begin(g, DA_REST);
-        break;
-      }
+      pick_target_of(g);
+      if (has_target(g)) face_toward(g, g.pl[b.target].pos, 2.5f + 0.5f * (float)st);
       if (b.act_t < REST_T[st]) break;
       // First, if it is the time, the card choice and the roar (at 2/3 and at 1/3 of the health).
-      const int stage = b.hp < b.hp_max / 3.0f ? 2 : (b.hp < b.hp_max * 2.0f / 3.0f ? 1 : 0);
+      const int stage = stage_by_hp(b);
       if (stage > b.stage) {
         if (cards_enabled(g) && stage > g.boss_thirds) {
-          g.boss_card_due = stage;                 // the choice at the end of this step (game.cpp), then the roar
+          g.boss_card_due = stage;                  // the choice at the end of this step (game.cpp), then the roar
           b.act_t = REST_T[st] - 1;
           break;
         }
-        b.stage = stage;
-        act_begin(g, DA_ROAR);
-        b.wind = b.roar = ROAR_T;
+        begin_roar(g, stage);
         break;
       }
       next_move(g);
       break;
     }
     case DA_BREATH:
-      if (b.act_t < b.wind) {
-        face_toward(g, b.pos + dir_yaw(b.act_yaw), 6.0f);
+      if (b.act_t < b.wind) {                       // it turns to the sector and swells its chest
+        face_yaw_to(g, b.act_yaw, 6.0f);
         break;
       }
       if (b.act_t == b.wind) {
+        b.face = b.act_yaw;
         ev_sound(g, SND_DRAGON_BREATH, b.pos);
         b.sq_v -= 2.0f;
       }
-      flame_sector(g, v3(b.pos.x, 0.0f, b.pos.z), DRAGON_BREATH_R, DRAGON_BREATH_HALF, b.act_yaw, BREATH_DMG * diff_dmg(g));
-      if ((b.act_t & 1) == 0)
-        for (int s = 0; s < 3; ++s) {
-          const float a = b.act_yaw + DRAGON_BREATH_HALF * 0.8f * (float)(s - 1);
-          const float d = DRAGON_BREATH_R * (0.3f + 0.15f * (float)((b.act_t / 2 + s) % 5));
-          const Vec3 dir = dir_yaw(a);
-          puff(g, b.pos + dir * d + v3(0, 0.8f, 0), PK_FLAME, (s & 1) ? PC_FIRE : PC_MAGMA, dir * 3.0f + v3(0, 1.2f, 0), 1.2f, 18);
-        }
+      flame(g);
       if (b.act_t >= b.wind + DRAGON_FLAME_T) act_begin(g, DA_REST);
       break;
+    case DA_TAIL:
+      if (b.act_t == b.wind) tail_sweep(g);
+      if (b.act_t >= b.wind + DRAGON_TAIL_SWEEP + 8) {
+        act_begin(g, DA_REST);
+        b.act_t = REST_T[st] / 2;
+      }
+      break;
     case DA_BUBBLES:
-      if (has_target(g)) face_toward(g, g.pl[b.target].pos, 3.0f);
+      if (b.act_t < b.wind && has_target(g)) face_toward(g, g.pl[b.target].pos, 3.0f);
       if (b.act_t >= b.wind && b.shots > 0 && (b.act_t - b.wind) % BUBBLE_EVERY == 0) {
         bubble(g);
         b.shots--;
-        b.sq_v -= 1.5f;
       }
-      if (b.shots <= 0 && b.act_t >= b.wind + BUBBLE_N[st] * BUBBLE_EVERY + 10) act_begin(g, DA_REST);
+      if (b.shots <= 0 && b.act_t >= b.end_t + BUBBLE_REST) act_begin(g, DA_REST);
       break;
     case DA_DIVE: {
       const float f = clampf((float)b.act_t / (float)b.wind, 0.0f, 1.0f);
       if (b.run > 0.0f) boss_fly(g, b.run * (1.0f - f));     // from the air: down into the lava
+      b.amp = 1.0f - f;
       if (b.act_t < b.wind) break;
       splash(g, b.pos, 10, 1.0f, 1.2f);
       begin_swim(g);
       break;
     }
     case DA_ROAR:
-      if (b.act_t == 1) {
-        add_shake(g, 0.35f);
-        show_msg(g, b.stage == 1 ? tr("IL DRAGO SI INFURIA!") : tr("IL DRAGO È FURIOSO!"), tr("la lava sale"), 0xFF8A5C, 2, 120);
-        ev_sound(g, SND_DRAGON_ROAR, b.pos);
-        lava_rise(g, LAVA_RISE_T);
-        plat_log("boss: fase %d (fotogramma %u)", b.stage + 1, g.tick);
-      }
-      if (b.act_t >= ROAR_T) {
+      if (has_target(g)) face_toward(g, g.pl[b.target].pos, 1.5f);
+      if (b.act_t >= b.wind) {
         act_begin(g, DA_REST);
         b.act_t = REST_T[st] / 2;
       }
       break;
     case DA_FLY: {
       boss_fly(g, fminf(DRAGON_FLY_H, b.fly_h + CLIMB_V * DT));
-      if (b.queued == DA_SWOOP) {                 // round the middle of the arena
-        const Vec3 c = arena_mid(g);
-        const float a = (float)b.act_t * 0.012f + b.face;
-        b.way = v3(c.x + d_cos(a) * FLY_RING, 0.0f, c.z + d_sin(a) * FLY_RING);
+      if (b.queued == DA_SWOOP) {                   // round the middle of the fight
+        const Vec3 c = fly_centre(g);
+        b.phase = d_wrap_pi(b.phase + FLY_V / FLY_RING * DT);
+        b.way = c + dir_yaw(b.phase) * FLY_RING;
       }
       const float dx = b.way.x - b.pos.x, dz = b.way.z - b.pos.z, d = sqrtf(dx * dx + dz * dz);
       if (d > 1e-3f) {
-        const float step = fminf(d, FLY_V * DT);
+        const float step = fminf(d, FLY_V * 1.3f * DT);
         b.pos.x += dx / d * step;
         b.pos.z += dz / d * step;
         face_toward(g, b.way, 4.0f);
       }
       if ((b.act_t % 40) == 0) ev_sound(g, SND_DRAGON_WINGS, b.pos);
-      if (b.fly_h < DRAGON_FLY_H) break;
       if (b.queued == DA_DIVE) {
-        if (d < 0.2f && !begin_dive(g)) begin_fly(g, DA_DIVE);
+        if (d < 0.2f && !begin_dive(g)) {           // (the lava went away under it: the nearest again)
+          if (!begin_fly(g, DA_DIVE)) {
+            boss_fly(g, 0.0f);
+            b.under = false;
+            b.cd = OUT_T[st];
+            act_begin(g, DA_REST);
+          }
+        }
         break;
       }
-      if (b.act_t >= b.wind && !begin_swoop(g) && b.act_t >= 2 * b.wind) begin_fly(g, DA_DIVE);
+      if (b.fly_h < DRAGON_FLY_H) break;
+      if (b.act_t >= FLY_T && begin_swoop(g)) break;
+      if (b.act_t >= FLY_MAX && !begin_fly(g, DA_DIVE)) {   // nobody to swoop at, and no lava: it comes down where it is
+        boss_fly(g, 0.0f);
+        b.under = false;
+        b.cd = OUT_T[st];
+        act_begin(g, DA_REST);
+      }
       break;
     }
     case DA_SWOOP: {
-      const float f = clampf((float)b.act_t / (float)b.wind, 0.0f, 1.0f);
-      const float down = f < 0.6f ? 0.0f : (f - 0.6f) / 0.4f;
-      b.pos.x = b.check.x + (b.aim.x - b.check.x) * f;
-      b.pos.z = b.check.z + (b.aim.z - b.check.z) * f;
+      const float f = clampf((float)b.act_t / (float)b.wind, 0.0f, 1.0f), glide = f * f * (3.0f - 2.0f * f);
+      const float down = f < 0.5f ? 0.0f : (f - 0.5f) / 0.5f;
+      b.pos.x = b.check.x + (b.aim.x - b.check.x) * glide;
+      b.pos.z = b.check.z + (b.aim.z - b.check.z) * glide;
       boss_fly(g, b.run * (1.0f - down * down));
       face_toward(g, b.aim, 6.0f);
-      if (b.act_t < b.wind) break;
-      b.pos = b.aim;
-      boss_fly(g, 0.0f);
-      ground_blow(g, b.aim, SWOOP_R, SWOOP_DMG * diff_dmg(g), 8.0f, 0.0f);
-      wave_new(g, b.aim, WAVE_R, WAVE_T, WAVE_DMG * diff_dmg(g));
-      splash(g, b.aim, 12, DRAGON_R, 1.4f);
-      add_shake(g, 0.45f);
-      ev_sound(g, SND_DRAGON_EMERGE, b.aim);
-      b.sq_v -= 3.0f;
-      act_begin(g, DA_REST);
-      b.crash = true;                             // it lies there: more damage
+      if (b.act_t >= b.wind) land(g);
       break;
     }
+    case DA_DAZED:
+      if (b.act_t < b.wind) break;
+      b.alt = ATTACKS[st];
+      if (!begin_dive(g) && !begin_fly(g, DA_DIVE)) {   // (no lava in the arena: it gets up and goes on)
+        b.cd = OUT_T[st];
+        act_begin(g, DA_REST);
+      }
+      break;
     default:
       act_begin(g, DA_REST);
       break;
