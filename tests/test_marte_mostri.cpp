@@ -847,12 +847,29 @@ static Charged rover_scene(bool leave, bool wall) {
   return o;
 }
 
+// The requests of a drill's sound (SND_DRILL) in a scene: the frame of the first and of the last one, how
+// many, the longest wait between two of them. drill_heard after each frame f (`before`: the count before it).
+struct DrillSound { int first, last, n, gap; };
+static void drill_heard(DrillSound* s, int f, int before) {
+  if (g_snd[SND_DRILL] == before) return;
+  if (s->n == 0) s->first = f;
+  if (s->n > 0 && f - s->last > s->gap) s->gap = f - s->last;
+  s->last = f;
+  s->n += g_snd[SND_DRILL] - before;
+}
+
+// Its sound asked for as the drill starts (the frame of its mark) and then every 12-20 frames until it stops
+// (frame `end`): the sound dies away by itself 0.4 s after the last request.
+static bool drill_heard_ok(const DrillSound& s, int mark_at, int end) {
+  return s.n >= 2 && s.first == mark_at && s.gap >= 12 && s.gap <= 20 && end - s.last <= 20;
+}
+
 // A rover 2 m from hero 0: its drill. how 0: hero 0 stays; 1: when the sector appears hero 0 walks back out
 // of it; 2: hero 0 jumps as it bites. The frame of the sector, its radius and half span, the frames to the
-// bite, the damage, the drill's sounds.
-struct Drilled { int mark_at, hit_after, sounds; float r, half, dmg; };
+// bite, the damage, the frame the drill stops, the drill's sounds.
+struct Drilled { int mark_at, hit_after, end; float r, half, dmg; DrillSound snd; };
 static Drilled drill_scene(int how) {
-  Drilled o = { -1, -1, 0, 0.0f, 0.0f, 0.0f };
+  Drilled o = { -1, -1, -1, 0.0f, 0.0f, 0.0f, { -1, -1, 0, 0 } };
   start_marte(0, 1, "0");
   const Vec3 c = arena(9, 7);
   put(0, c);
@@ -867,7 +884,9 @@ static Drilled drill_scene(int how) {
       jump(0);
       jumped = true;
     }
+    const int heard = g_snd[SND_DRILL];
     const Hits h = how == 2 ? step_jump() : step_hits();
+    drill_heard(&o.snd, f, heard);
     const Marker* mk = newest(MK_SWEEP);
     if (o.mark_at < 0 && mk) {
       o.mark_at = f;
@@ -884,9 +903,11 @@ static Drilled drill_scene(int how) {
     } else {
       o.dmg += h.dmg[0];
     }
-    if (o.mark_at >= 0 && m.state == marte::ROVER_DRIVE) break;
+    if (o.mark_at >= 0 && m.state == marte::ROVER_DRIVE) {
+      o.end = f;
+      break;
+    }
   }
-  o.sounds = g_snd[SND_DRILL];
   memset(g_pads, 0, sizeof(g_pads));
   return o;
 }
@@ -909,9 +930,11 @@ TEST_CASE("7) rover impazzito: segna la corsia lunga e carica; chi resta e' colp
 
   const Drilled d = drill_scene(0);
   snprintf(buf, sizeof(buf), "a 2 m dall'eroe il trapano: il settore di %.1f m (mezza apertura %.2f) segnato, il morso dopo %d fotogrammi: %.1f (%.1f); "
-           "suoni del trapano %d", (double)d.r, (double)d.half, d.hit_after, (double)d.dmg, (double)(dmg * 0.8f), d.sounds);
+           "il suono chiesto %d volte, dal fotogramma %d (segno %d) al %d (fermo al %d), al piu' ogni %d",
+           (double)d.r, (double)d.half, d.hit_after, (double)d.dmg, (double)(dmg * 0.8f), d.snd.n, d.snd.first, d.mark_at, d.snd.last, d.end,
+           d.snd.gap);
   EXPECT(d.mark_at >= 0 && fabsf(d.r - 2.3f) < 0.01f && d.half > 0.5f && d.hit_after >= marte::DRILL_WIND - 2 && d.hit_after <= marte::DRILL_WIND + 2 &&
-             fabsf(d.dmg - dmg * 0.8f) < 0.01f && d.sounds >= 2,
+             fabsf(d.dmg - dmg * 0.8f) < 0.01f && d.end > d.mark_at && drill_heard_ok(d.snd, d.mark_at, d.end),
          buf);
   const Drilled dl = drill_scene(1), dj = drill_scene(2);
   snprintf(buf, sizeof(buf), "visto il settore l'eroe arretra: il trapano non lo prende (%.1f); saltando gli passa sopra (%.1f)", (double)dl.dmg, (double)dj.dmg);
@@ -1085,10 +1108,10 @@ TEST_CASE("9) ragno gigante: il balzo del ragno; il gran balzo sul cerchio segna
 
 // The armoured rover 1.8 m from hero 0: its drill all round. how 0: hero 0 stays; 1: when the circle appears
 // hero 0 walks out of it; 2: hero 0 jumps as it bites. The frame of the circle and its radius, the frames to
-// the bite, the damage.
-struct Ring { int mark_at, hit_after; float r, dmg; };
+// the bite, the damage, the frame the drill stops, the drill's sounds.
+struct Ring { int mark_at, hit_after, end; float r, dmg; DrillSound snd; };
 static Ring ring_scene(int how) {
-  Ring o = { -1, -1, 0.0f, 0.0f };
+  Ring o = { -1, -1, -1, 0.0f, 0.0f, { -1, -1, 0, 0 } };
   start_marte(2, 1, "0");
   const Vec3 c = arena(9, 7);
   put(0, c);
@@ -1103,7 +1126,9 @@ static Ring ring_scene(int how) {
       jump(0);
       jumped = true;
     }
+    const int heard = g_snd[SND_DRILL];
     const Hits h = how == 2 ? step_jump() : step_hits();
+    drill_heard(&o.snd, f, heard);
     const Marker* mk = newest(MK_LOB);
     if (o.mark_at < 0 && mk && m.el_act == marte::EM_DRILL_RING) {
       o.mark_at = f;
@@ -1118,7 +1143,10 @@ static Ring ring_scene(int how) {
     } else {
       o.dmg += h.dmg[0];
     }
-    if (o.mark_at >= 0 && m.el_act == EM_NONE) break;
+    if (o.mark_at >= 0 && m.el_act == EM_NONE) {
+      o.end = f;
+      break;
+    }
   }
   memset(g_pads, 0, sizeof(g_pads));
   return o;
@@ -1159,10 +1187,11 @@ TEST_CASE("10) rover corazzato: due cariche di fila, ognuna con la sua corsia se
 
   const Ring a = ring_scene(0);
   const float ring = k >= 0 ? g.mo[k].dmg * 0.8f : 0.0f;
-  snprintf(buf, sizeof(buf), "a 1,8 m dall'eroe il trapano a giro intero: il cerchio di %.1f m segnato, il morso dopo %d fotogrammi: %.1f (%.1f)", (double)a.r,
-           a.hit_after, (double)a.dmg, (double)ring);
+  snprintf(buf, sizeof(buf), "a 1,8 m dall'eroe il trapano a giro intero: il cerchio di %.1f m segnato, il morso dopo %d fotogrammi: %.1f (%.1f); "
+           "il suono chiesto %d volte, dal fotogramma %d (segno %d) al %d (fermo al %d), al piu' ogni %d",
+           (double)a.r, a.hit_after, (double)a.dmg, (double)ring, a.snd.n, a.snd.first, a.mark_at, a.snd.last, a.end, a.snd.gap);
   EXPECT(a.mark_at >= 0 && fabsf(a.r - marte::DRILL_RING_R) < 0.01f && a.hit_after >= marte::RING_WIND - 2 && a.hit_after <= marte::RING_WIND + 2 &&
-             fabsf(a.dmg - ring) < 0.01f,
+             fabsf(a.dmg - ring) < 0.01f && a.end > a.mark_at && drill_heard_ok(a.snd, a.mark_at, a.end),
          buf);
   const Ring b = ring_scene(1), j = ring_scene(2);
   snprintf(buf, sizeof(buf), "visto il cerchio l'eroe ne esce: niente (%.1f); saltando gli passa sopra (%.1f)", (double)b.dmg, (double)j.dmg);

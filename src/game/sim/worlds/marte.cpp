@@ -538,6 +538,13 @@ bool charge_step(Game& g, Monster& m, float dmg, float top, bool* crashed) {
   return true;
 }
 
+// The sound of a drill that turns (SND_DRILL): asked for when it starts and then every DRILL_SOUND frames while
+// it turns (`turned`: frames since it started); it dies away by itself a little after the last time.
+const int DRILL_SOUND = 15;
+void drill_sound(Game& g, const Monster& m, int turned) {
+  if (turned % DRILL_SOUND == 0) ev_sound(g, SND_DRILL, m.pos);
+}
+
 // The drill in front of it: the sector marked, towards its target.
 void drill_begin(Game& g, Monster& m, Vec3 t) {
   m.state = ROVER_DRILL;
@@ -550,7 +557,7 @@ void drill_begin(Game& g, Monster& m, Vec3 t) {
     s->len = DRILL_HALF;
     s->fire_at = DRILL_WIND;
   }
-  ev_sound(g, SND_DRILL, m.pos);
+  drill_sound(g, m, 0);
 }
 
 // One step of the drill: it turns while the sector fills, bites, turns a while more. True while it lasts.
@@ -561,10 +568,10 @@ bool drill_step(Game& g, Monster& m) {
   if (--m.state_t == DRILL_SPIN) {
     sector_blow(g, v3(m.pos.x, 0.0f, m.pos.z), DRILL_R, DRILL_HALF, m.el_yaw, m.dmg * DRILL_K, DRILL_KNOCK);
     burst(g, m.pos + dir_yaw(m.el_yaw) * 1.0f + v3(0, 0.45f, 0), 8, PC_STONE, 3.5f);
-    ev_sound(g, SND_DRILL, m.pos);
     add_shake(g, 0.06f);
     m.sq_v -= 2.0f;
   }
+  if (m.state_t > 0) drill_sound(g, m, m.windup - m.state_t);
   return m.state_t > 0;
 }
 
@@ -847,13 +854,13 @@ void armored_rover(Game& g, Monster& m, int k) {
       const Vec3 c = v3(m.pos.x, 0.0f, m.pos.z);
       ground_blow(g, c, DRILL_RING_R, DRILL_TOP, m.dmg * RING_K, RING_KNOCK);
       for (int s = 0; s < 6; ++s) burst(g, c + dir_yaw(D_TWO_PI * (float)s / 6.0f) * (r + 0.4f) + v3(0, 0.4f, 0), 3, PC_STONE, 3.0f);
-      ev_sound(g, SND_DRILL, m.pos);
       add_shake(g, 0.15f);
       m.sq_v -= 2.0f;
-    } else if (m.el_t > RING_WIND && (m.el_t % 12) == 0) {
-      ev_sound(g, SND_DRILL, m.pos);
     }
-    if (m.el_t < RING_WIND + RING_SPIN) return;
+    if (m.el_t < RING_WIND + RING_SPIN) {
+      drill_sound(g, m, m.el_t);
+      return;
+    }
     m.el_act = EM_NONE;
     m.state = ROVER_DRIVE;
     m.cd = (int)(60.0f / shoot_scale(g));
@@ -884,7 +891,7 @@ void armored_rover(Game& g, Monster& m, int k) {
     m.state_t = 0;
     m.vx = m.vz = 0.0f;
     marker_new(g, MK_LOB, v3(m.pos.x, 0.0f, m.pos.z), DRILL_RING_R, RING_WIND + 2);
-    ev_sound(g, SND_DRILL, m.pos);
+    drill_sound(g, m, 0);
     return;
   }
   if (d >= ROVER_MIN - 0.5f && d <= ROVER_MAX && charge_begin(g, m, to, TWO_WIND1)) {
