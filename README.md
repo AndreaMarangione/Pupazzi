@@ -4,9 +4,10 @@ Gioco cooperativo da 1 a 4 giocatori per le console Anbernic con RetroArch (fatt
 con la Stock OS MOD), ispirato a Brawl Stars: il giro del **sistema solare**, pianeta dopo pianeta,
 attraversando mappe fatte di zone piene di mostri. Si gioca sullo schermo della console, sulla TV con
 l'HDMI e in rete, ognuno sulla sua console. Oggi ci sono la **Terra**, con **Le Piramidi**, **La
-Grande Muraglia**, **Chichén Itzá** e il boss nel **Colosseo**, e la **Luna** (dalla 0.7), con il
+Grande Muraglia**, **Chichén Itzá** e il boss nel **Colosseo**, la **Luna** (dalla 0.7), con il
 **Mare della Tranquillità**, **I Crateri**, **Il Lato Nascosto** e il verme nella **Tana del
-Verme**; gli eroi sono **Astro**, **Mochi**, **Marzio** e **Zolfo**.
+Verme**, e **Marte** (dalla 0.8), con **Le Dune Rosse**, **Valles Marineris**, **Il Polo Nord** e
+**Fobos e Deimos** sul **Monte Olimpo**; gli eroi sono **Astro**, **Mochi**, **Marzio** e **Zolfo**.
 
 - Le novità di ogni versione sono in `CHANGELOG.md`.
 - La specifica completa, decisa insieme, è in `SPECIFICA.md`.
@@ -162,7 +163,9 @@ comandi, A o B lo chiudono), scegliere la sua mira, regolare la grafica di quest
 - **Stelle**: ogni mappa ne dà 3: mappa finita; **esploratore** salvato; mappa finita senza
   ricominciarla da capo. La capsula dell'esploratore è nascosta fuori strada (tra i papiri, tra i
   bambù, dietro le felci della giungla, dietro le colonne cadute dell'arena; sulla Luna oltre un
-  crepaccio, dentro un cratere basso, tra i cristalli, contro l'orlo della conca): quando ci si
+  crepaccio, dentro un cratere basso, tra i cristalli, contro l'orlo della conca; su Marte dietro
+  una cresta di sabbia, su una terrazza del canyon, tra le guglie di ghiaccio, contro la parete
+  della caldera): quando ci si
   passa vicino lui chiama "AIUTO!". La capsula si apre a colpi o con una bomba (regge tre volte una
   cassa).
 - **Giri**: ogni pianeta ha il suo giro, sempre scritto in alto in partita, nei menu e a fine
@@ -182,11 +185,14 @@ comandi, A o B lo chiudono), scegliere la sua mira, regolare la grafica di quest
     vicino e nessun mostro addosso; i mostri arrivano man mano che avanza.
   Sulla Luna (dalla 0.7) gli stessi compiti: *Abbattete le antenne* aliene (Mare della
   Tranquillità), *Resistete* (I Crateri), *Scortate il rover* (Il Lato Nascosto). I bersagli
-  chiamano solo i mostri piccoli e medi: golem e guerrieri arrivano con le ondate.
+  chiamano solo i mostri piccoli e medi: golem e guerrieri arrivano con le ondate. Su Marte (dalla
+  0.8): *Abbattete i nidi* dei ragni (Le Dune Rosse), *Resistete* con una tempesta in mezzo (Valles
+  Marineris), *Scortate la sonda*, un piccolo robot che cammina (Il Polo Nord).
   Rifacendo la zona il compito riparte da capo.
 - **Mini-boss** (dalla 0.6): finita l'ultima zona di una mappa arriva la versione gigante di un
   mostro, con il suo nome e la sua barra in alto; la mappa è completata quando cade (vedi **Mostri
-  della Terra** e **Mostri della Luna**). Chi gioca da solo e cade ritrova solo lui, non le ondate.
+  della Terra**, **Mostri della Luna** e **Mostri di Marte**). Chi gioca da solo e cade ritrova
+  solo lui, non le ondate.
 - **Livelli degli eroi** (dalla 0.6): la squadra guadagna esperienza con i mostri sconfitti, i
   mini-boss, il boss, la mappa finita e le stelle; a fine tentativo va a ogni eroe in partita e
   resta nel salvataggio. Ogni eroe sale fino al livello 10: ogni livello dà il 4% di vita e il 3%
@@ -228,6 +234,17 @@ comandi, A o B lo chiudono), scegliere la sua mira, regolare la grafica di quest
     terra quando passano, si saltano;
   - chi viene lanciato in aria (dalle talpe) non prende subito un altro colpo: il successivo si
     vede sempre arrivare.
+- **Marte** (dalla 0.8), si apre battendo il verme; la gravità è quella della Terra:
+  - **tempeste di sabbia** (non nell'arena): ogni 35–45 secondi per tre secondi il cielo si fa
+    arancione, "ARRIVA LA TEMPESTA!" e le frecce al bordo dello schermo dicono da dove soffierà;
+    poi per 8 secondi
+    il vento spinge eroi e mostri che camminano (controvento si avanza piano) e la sabbia nasconde:
+    si vede solo fino a circa 7 m dagli eroi, e i mostri non vedono chi è più lontano. Dietro muri,
+    rocce e blocchi alti (fino a 3 caselle sottovento) si è al riparo: in ogni zona ce n'è uno
+    vicino, da qualunque parte soffi. I colpi volano dritti e i segni a terra si vedono sempre;
+  - **burroni**: chi ci finisce sopra coi piedi a terra cade e perde una vita; in volo si passano;
+    il vento ci spinge dentro chi resta fermo sul bordo;
+  - **ragnatele**: cerchi bianchi dove è atterrato un ragno; chi ci cammina va a metà velocità.
 
 ### Eroi
 
@@ -349,6 +366,46 @@ Dalla 0.7. Ogni colpo è segnato a terra prima che arrivi, e ognuno chiede una c
   A due terzi e a un terzo della vita si scelgono le carte, poi ruggisce, chiama le pulci dalle tane
   e diventa più veloce (nell'ultima fase caccia due volte di fila).
 
+### Mostri di Marte
+
+Dalla 0.8. Come sulla Luna, ogni colpo è segnato a terra prima che arrivi.
+
+- **Ragni delle dune** (dalle Dune Rosse): veloci, si avvicinano a zig-zag; a pochi metri si
+  impennano, la corsia corta del balzo si segna a terra, e saltano addosso. Dove atterrano lasciano
+  una **ragnatela** che rallenta.
+- **Diavoletti di polvere** (dalle Dune Rosse): piccoli mulinelli che volano sopra burroni e
+  muretti girando attorno agli eroi; al contatto fanno poco male e spingono di lato. Nel vento vanno
+  più veloci.
+- **Vermi sputasabbia** (da Valles Marineris): sotto la sabbia non si colpiscono (si vede il cumulo
+  che si muove); escono a 6–7 m da un eroe, la corsia davanti si segna a terra e sparano un getto di
+  sabbia che fa male e spinge indietro (mai dentro un burrone). Restano fuori due secondi, poi si
+  rituffano.
+- **Rover impazziti** (dal Polo Nord): lenti e resistentissimi; segnano una corsia lunga e caricano
+  travolgendo chi ci resta; contro un muro restano storditi e prendono più danni. Da vicino girano il
+  **trapano** davanti a sé (il settore si segna prima).
+- **Mini-boss**, grandi e con la corona:
+  - **Diavolo di polvere** (Le Dune Rosse): un piccolo tornado; segna un cerchio di 4 m attorno a sé
+    e risucchia chi ci resta dentro, con tre sassi che gli girano attorno; chiama i diavoletti.
+  - **Ragno gigante** (Valles Marineris): un gran balzo su un cerchio segnato, e dove atterra tre
+    ragnatele a ventaglio; chiama i ragni.
+  - **Rover corazzato** (Il Polo Nord): due cariche di fila, ognuna con la sua corsia, e il trapano
+    a giro intero; a due terzi e a un terzo della vita chiama gli sputasabbia.
+- **Fobos e Deimos** (boss del Monte Olimpo): le due lune di Marte diventate mostri. Una è giù
+  nell'arena, l'altra in cielo (in alto nello schermo); la vita è una sola.
+  - **Fobos**, grande: rotola lungo una corsia segnata e rimbalza una volta sul muro (anche la
+    corsia dopo il rimbalzo è segnata); oppure salta e ricade su un cerchio segnato, con l'onda
+    d'urto da saltare;
+  - **Deimos**, piccola e veloce: tre scatti di fila, ognuno lungo la sua corsia segnata; oppure
+    gira su se stessa e spara un anello di schegge lente, ognuna sul suo raggio segnato: si passa
+    tra due raggi o si salta;
+  - quella in cielo fa cadere **meteoriti**, ognuna con il suo cerchio rosso (meno mentre l'altra
+    attacca);
+  - **cambio**: dopo due attacchi quella giù vola in cielo e l'altra cade su un cerchio segnato,
+    con l'onda; nell'ultima fase dopo ogni attacco;
+  - a due terzi e a un terzo della vita si scelgono le carte, poi l'**eclissi**: le lune si
+    allineano, il mondo si scurisce, "SI ARRABBIANO!", e da lì sono più veloci e fanno cadere più
+    meteoriti.
+
 ## Cosa si vede a schermo
 
 La telecamera va da 15 a 30 m sullo schermo della console e da 22 a 30 m con l'HDMI collegato
@@ -374,9 +431,10 @@ in rete anche il tempo di andata e ritorno e, su chi si è unito, la scorta di f
 
 ## Sonoro
 
-Effetti per colpi, speciali, esplosioni, salti, raccolte, mostri, capsula, cancelli e menu; dieci
-musiche: titolo e menu, una per ogni mappa della Terra (Egitto, Cina, i Maya, l'arena di Roma per
-il boss) e della Luna (dalla 0.7: la Tranquillità, i Crateri, il Lato Nascosto, la tana del verme) e
+Effetti per colpi, speciali, esplosioni, salti, raccolte, mostri, capsula, cancelli, tempesta e
+menu; quattordici musiche: titolo e menu, una per ogni mappa della Terra (Egitto, Cina, i Maya,
+l'arena di Roma per il boss), della Luna (dalla 0.7: la Tranquillità, i Crateri, il Lato Nascosto,
+la tana del verme) e di Marte (dalla 0.8: le dune, il canyon, il polo, la lotta con le due lune) e
 la vittoria a fine mappa, tutto generato dal gioco mentre gira. I suoni lontani dal
 centro dello schermo si sentono più a sinistra o a destra e più piano. In pausa e durante la scelta
 delle carte la musica si abbassa. Volumi da 0 a 10 nella pausa, voci **MUSICA** (di partenza 6) e
@@ -441,7 +499,7 @@ caratteri cinesi, giapponesi o parole hindi nuove, `python3 tools/make_font.py` 
 Ogni mappa è un file di testo con una griglia di caratteri: le istruzioni sono in
 `maps/LEGGIMI.txt` (e sulla console in `pupazzi/mappe/LEGGIMI.txt`), compresa la riga `stile:`
 che sceglie l'aspetto (piramidi, muraglia, chichenitza, colosseo; sulla Luna tranquillita, crateri,
-lato_nascosto, tana). Per provarne una modificata:
+lato_nascosto, tana; su Marte dune, canyon, polo, olimpo). Per provarne una modificata:
 
     ./deploy.sh mappa terra1.txt        # la mette sulla console, al posto di quella di serie
     ./deploy.sh togli-mappa terra1      # torna quella di serie
@@ -461,6 +519,11 @@ Dalla 0.7 la riga `mondo: luna` fa una mappa della Luna: gravità bassa, le case
 invece di cenote, i mostri `pulce`, `talpa`, `sputasassi` e `golem` (mini-boss `pulce`, `talpa` o
 `golem`), il boss `verme` con le sue tane (caselle `V`, solo nell'arena). Se una parola non è del
 pianeta della mappa, il menu delle mappe elenca quelle giuste.
+
+Dalla 0.8 la riga `mondo: marte` fa una mappa di Marte: le caselle `O` burroni, i mostri `ragno`,
+`sputasabbia`, `diavoletto` e `rover` (mini-boss `diavoletto`, `ragno` o `rover`), il boss
+`fobos_deimos`, e le tempeste con la riga `tempesta: OGNI DURATA` (in secondi; di serie quelle
+dello stile, `tempesta: no` per toglierle).
 
 ## Gioco in rete
 
@@ -688,7 +751,7 @@ Le cartelle, i livelli e gli schemi usati (Model-View, Observer, State, Strategy
 
 Variabili d'ambiente del core, per le prove: `PUPAZZI_RENDERER` (`gpu`, `software`), `PUPAZZI_RES`
 (`320`, `640`, `960`, `1280`: fissa la risoluzione al posto di quella della GRAFICA), `PUPAZZI_BOT=n` (i primi n giocatori li guida il computer),
-`PUPAZZI_MAPPA=n` (si parte subito dalla mappa n, 1-8: da 5 a 8 la Luna), `PUPAZZI_GIOCATORI`, `PUPAZZI_PERSONAGGI`
+`PUPAZZI_MAPPA=n` (si parte subito dalla mappa n, 1-12: da 5 a 8 la Luna, da 9 a 12 Marte), `PUPAZZI_GIOCATORI`, `PUPAZZI_PERSONAGGI`
 (per esempio `0123`), `PUPAZZI_FRAMES=n`, `PUPAZZI_PERF=1`, `PUPAZZI_HUD` (`0`, `fisso`),
 `PUPAZZI_TRACE` (stato della partita a ogni fotogramma), `PUPAZZI_MAPS` (cartella delle mappe
 personalizzate), `PUPAZZI_OUT` (cartella del registro), `PUPAZZI_MIRA` (`0` extra morbida,

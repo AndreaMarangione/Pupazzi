@@ -6,6 +6,54 @@ Le note di ogni release su GitHub si prendono da qui (la sezione con il numero d
 
 ## [Non rilasciato]
 
+## [0.8.0] - 2026-12-07
+
+Marte, il terzo pianeta: tempeste di sabbia che spingono e nascondono, burroni, quattro mostri nuovi
+con i loro mini-boss e Fobos e Deimos, le due lune di Marte. Si apre battendo il verme della Luna
+(anche nei salvataggi in cui è già stato battuto). In rete gioca solo con console alla 0.8.
+
+### Aggiunto
+
+- Le mappe di Marte, ognuna con il suo aspetto e la sua musica: *Le Dune Rosse* (dune e rocce
+  scolpite dal vento, la vecchia sonda con il paracadute), *Valles Marineris* (il grande canyon a
+  terrazze, burroni che si passano sui ponti di roccia), *Il Polo Nord* (ghiaccio bianco e rosa,
+  crepe, le cupole di una base) e l'arena *Il Monte Olimpo*, nella caldera del vulcano.
+- Tempeste di sabbia (non nell'arena): ogni 35–45 secondi il cielo si fa arancione, "ARRIVA LA
+  TEMPESTA!" e le frecce al bordo dello schermo dicono da dove soffierà; poi per 8 secondi il vento
+  spinge eroi e mostri che camminano e la sabbia nasconde (si vede fino a circa 7 m dagli eroi, e i
+  mostri non vedono chi è più lontano). Dietro muri, rocce e blocchi alti si è al riparo: in ogni
+  zona ce n'è uno a pochi metri, da qualunque parte soffi. I segni a terra si vedono sempre.
+- Burroni: chi ci finisce sopra coi piedi a terra cade e perde una vita; in volo si passano.
+- Mostri di Marte, ognuno con il suo colpo segnato a terra prima che arrivi:
+  - **ragno delle dune**: veloce, a zig-zag; si impenna e balza lungo una corsia corta, e dove
+    atterra lascia una **ragnatela** che rallenta;
+  - **verme sputasabbia**: sotto la sabbia non si colpisce; esce, segna la corsia e spara un getto
+    che fa male e spinge indietro (mai dentro un burrone), poi si rituffa;
+  - **diavoletti di polvere**: mulinelli che volano sopra burroni e muretti e spingono di lato;
+    nel vento più veloci;
+  - **rover impazzito**: carica lungo una corsia lunga, contro un muro resta stordito; da vicino
+    gira il trapano.
+- Mini-boss di Marte: il **Diavolo di polvere** (un piccolo tornado che risucchia chi resta nel suo
+  cerchio, con i sassi che gli girano attorno; chiama i diavoletti), il **Ragno gigante** (un gran
+  balzo su un cerchio segnato e tre ragnatele a ventaglio; chiama i ragni), il **Rover corazzato**
+  (due cariche di fila e il trapano a giro intero; chiama gli sputasabbia).
+- **Fobos e Deimos**, il boss di Marte: una luna giù nell'arena e l'altra in cielo, con una vita
+  sola. Fobos rotola lungo una corsia e rimbalza sul muro, o salta e ricade con l'onda d'urto;
+  Deimos fa tre scatti di fila o spara un anello di schegge lente; quella in cielo fa cadere
+  meteoriti; si danno il cambio cadendo su un cerchio segnato. A due terzi e a un terzo della vita
+  le carte e l'**eclissi**: le lune si allineano, il mondo si scurisce, "SI ARRABBIANO!", e da lì
+  sono più veloci.
+- Compiti di Marte nella seconda zona: *Abbattete i nidi* dei ragni (Le Dune Rosse), *Resistete* 60
+  secondi con una tempesta in mezzo (Valles Marineris), *Scortate la sonda* (Il Polo Nord).
+- Quindici effetti e quattro musiche nuove; i testi di Marte nelle 7 lingue.
+- Mappe personalizzate su Marte: `mondo: marte`, stili `dune`, `canyon`, `polo` e `olimpo`, mostri
+  `ragno`, `sputasabbia`, `diavoletto` e `rover`, boss `fobos_deimos`, riga `tempesta: OGNI DURATA`
+  o `tempesta: no` (`maps/LEGGIMI.txt`).
+
+### Cambiato
+
+- `PUPAZZI_MAPPA` va da 1 a 12 (da 9 a 12 le mappe di Marte).
+
 ## [0.7.0] - 2026-12-07
 
 La Luna, il secondo pianeta del viaggio: gravità bassa, crepacci, quattro mostri nuovi con i loro

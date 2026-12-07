@@ -12,8 +12,8 @@ Ciò che è indicato come *prototipo* è il comportamento della versione 0.2.0, 
 console l'11/10/2026; *0.3*, *0.4* indicano come quella versione realizza una voce (valori da
 provare sulla console e da confermare).
 
-Ultimo aggiornamento: 7/12/2026 (0.7 fatta: la Luna con la gravità bassa, i crepacci, quattro mostri
-con i loro mini-boss e il verme dei crateri; 0.6 il 6/12: compiti nelle zone, mini-boss, livelli
+Ultimo aggiornamento: 7/12/2026 (0.8 fatta: Marte con le tempeste di sabbia, i burroni, quattro mostri
+con i loro mini-boss e Fobos e Deimos; 0.7 lo stesso giorno: la Luna; 0.6 il 6/12: compiti nelle zone, mini-boss, livelli
 degli eroi e carte di livello, bonus dai mostri, menu dei nove pianeti, eroi da sbloccare; piano fino
 alla 1.0 approvato il 5/12, ordine dei lavori in `docs/PIANO.md`).
 
@@ -544,6 +544,33 @@ triangoli a 60 fps fissi; con la visuale larga della 0.3.2 se ne inquadrano circ
     cacce di fila).
   - Chi viene lanciato in aria non prende un colpo a terra né un graffio finché non è tornato a terra
     da un terzo di secondo: il colpo dopo un lancio si vede sempre arrivare (revisione della 0.7).
+- [fatto 0.8, proposta di Claude dal piano del 5/12: Andrea la corregge dopo averla giocata] **Marte**.
+  Ogni colpo è segnato a terra prima che arrivi.
+  - Ragno delle dune (corridore; vita 60, danno 14, 4,2 m/s): si avvicina a zig-zag, mai verso muri,
+    rocce o burroni; a 1–3 m si impenna (la corsia corta segnata 0,5 s) e balza; dove atterra lascia
+    una ragnatela (cerchio bianco di 1,2 m per 6 s: chi ci cammina va a metà velocità; al più 6
+    fresche, un balzo alla volta sullo stesso eroe).
+  - Verme sputasabbia (tiratore; 55, 16): sotto la sabbia non si colpisce; esce a 6–7,2 m da un
+    eroe, segna la corsia 0,6 s e spara il getto di 7 m che spinge indietro di 2,9 m, mai dentro un
+    burrone; resta fuori 2 s e si rituffa; un getto alla volta per eroe.
+  - Diavoletti di polvere (sciame; 14, 5): volano sopra burroni e muretti girando attorno all'eroe,
+    al contatto spingono di lato; nel vento una volta e mezza più veloci.
+  - Rover impazzito (grosso; 300, 28): carica lungo una corsia lunga segnata 0,8 s; contro un muro
+    stordito 2 s con il 50% di danni in più; da vicino il trapano nel settore davanti (segnato 0,7 s).
+  - Mini-boss: Diavolo di polvere (700: cerchio di 4 m segnato, poi risucchio per 2,5 s con tre sassi
+    che girano; chiama 4 diavoletti), Ragno gigante (gran balzo da 5–10 m su un cerchio segnato 1 s,
+    tre ragnatele a ventaglio; chiama 3 ragni a metà vita), Rover corazzato (1680: due cariche di fila
+    segnate, trapano a giro intero di 2,4 m; contatto a metà danno; 2 sputasabbia a 2/3 e a 1/3). Se
+    un eroe sta in una nicchia dove non arrivano, il gran balzo o il trapano a giro intero lo
+    raggiungono.
+  - Fobos e Deimos (boss, 4200 di vita, una sola barra): una luna giù nell'arena, l'altra in cielo
+    (5 m, in un angolo in alto dello schermo). Fobos (1,5 m) rotola lungo una corsia segnata e
+    rimbalza una volta sul muro, o salta su un cerchio di 2,5 m segnato 1 s con l'onda d'urto; Deimos
+    (0,9 m) fa tre scatti lungo corsie corte segnate una per volta, o spara un anello di 8–12 schegge
+    lente, ognuna sul suo raggio segnato. Quella in cielo fa cadere meteoriti col cerchio rosso (la
+    metà mentre l'altra attacca). Il cambio dopo due attacchi, dopo ognuno nell'ultima fase. A 2/3 e a
+    1/3 le carte e l'eclissi (le lune allineate, il mondo scuro, "SI ARRABBIANO!"), poi più veloci e
+    più meteoriti.
 - [deciso 13/10, sostituito il 17/10 dalla tabella qui sopra] Mostri e boss:
 
   | Mondo | Mostri | Boss |
@@ -629,6 +656,18 @@ triangoli a 60 fps fissi; con la visuale larga della 0.3.2 se ne inquadrano circ
   *La Tana del Verme* (una conca rotonda con sei tane `V`). La capsula dell'esploratore oltre un
   crepaccio, in un cratere basso, tra i cristalli, contro l'orlo della conca. Una musica per mappa.
   Si apre battendo il gladiatore.
+- [fatto 0.8] **Marte**: gravità come sulla Terra; la novità sono le tempeste di sabbia (non
+  nell'arena): ogni 35–45 s, 3 s di annuncio (cielo arancione, "ARRIVA LA TEMPESTA!", frecce al bordo
+  dello schermo da dove soffierà) e 8 s di vento che spinge eroi e mostri che camminano a 1,5 m/s; al
+  riparo fino a 3 caselle sottovento da muri, rocce e blocchi alti (in ogni zona, per ognuno degli 8
+  venti, un riparo entro 7 m); la sabbia nasconde i mostri oltre 7 m dagli eroi e i mostri non vedono
+  gli eroi più lontani. Burroni (`O`): ci si cade come nei crepacci. Mappe: *Le Dune Rosse* (la
+  vecchia sonda col paracadute; compito: abbattere i tre nidi dei ragni; mini-boss il Diavolo di
+  polvere), *Valles Marineris* (canyon a terrazze, burroni con i ponti di roccia; resistere 60
+  secondi, sempre con una tempesta in mezzo; il Ragno gigante), *Il Polo Nord* (ghiaccio, crepe, la
+  base; scortare la sonda fino alla cupola; il Rover corazzato) e l'arena *Il Monte Olimpo* (la
+  caldera; "La Caldera del Monte Olimpo" non stava nel menu). Una musica per mappa. Si apre battendo
+  il verme. Riga delle mappe `tempesta: OGNI DURATA` o `tempesta: no`.
 - **Ambientazione** [deciso 13/10, sostituita il 17/10 dai pianeti]: 4 mondi all'aperto, classici da cartone animato:
   1. Prateria — elemento speciale: erba alta dove si nascondono anche i nemici;
   2. Deserto — sabbie mobili che rallentano;
@@ -801,6 +840,13 @@ triangoli a 60 fps fissi; con la visuale larga della 0.3.2 se ne inquadrano circ
   vittoria (do maggiore). Effetti nuovi per eroi, mostri, gladiatore e capsula. Musica di partenza
   6 (effetti 8). Avvio del sonoro da circa 441 ms a pochi millisecondi (livelli degli effetti
   già misurati nel codice).
+- *0.8*, Marte: quattro musiche da 40 battute: Le Dune Rosse (fa diesis dorico, 100 battiti: basso che
+  cammina, flauto ney ed erhu, il bastone della pioggia come vento), Valles Marineris (mi bemolle, 88 a
+  mezzo tempo: il corno con l'ocarina che fa da eco, frasi a terrazze), Il Polo Nord (la maggiore, 112:
+  carillon, dizi, pizzicati, sonagli), Il Monte Olimpo (fa minore frigio, 150: due temi che si danno
+  il cambio come le lune, Fobos grave e Deimos veloce). Quindici effetti: ragno, ragnatela,
+  sputasabbia, diavoletto, rover (motore, schianto, trapano che gira finché serve), tempesta (arriva,
+  raffiche che fanno un vento continuo), lune (cadono, si alzano, ruggiscono insieme), meteorite.
 - *0.7*, la Luna: quattro musiche con il cielo del titolo (campana, vetro, tappeti, eco), ognuna col
   suo carattere: Mare della Tranquillità (re maggiore con il tocco lidio, 104 battiti a tempo
   dimezzato: meraviglia, il "theremin" dei film dei primi sbarchi), I Crateri (sol misolidio, 120
@@ -887,7 +933,7 @@ Il gioco completo si consegna a tappe; ognuna si prova sulla console prima della
 | 0.5.6 | [deciso 3/11] GRAFICA nella pausa (distanza e inclinazione della telecamera, antialias, risoluzione fino a 1280×960, dettagli, margine TV); carte al gladiatore a 2/3 e a 1/3 della vita; partita in rete salvata anche su chi si unisce — consegnata il 3/11, da provare |
 | 0.6 | [deciso 5/12] **Terra completa**, modello per gli altri pianeti: compiti nelle zone, mini-boss a fine mappa, livelli degli eroi (1–10, sbloccano carte), bonus anche dai mostri, menu dei 9 pianeti, eroi da sbloccare — fatta il 6/12, da provare |
 | 0.7 | **Luna**: gravità bassa, crepacci; pulci lunari, talpe dei crateri, sputasassi, golem di regolite e i loro mini-boss; il verme dei crateri; tre mappe con i compiti e l'arena — fatta il 7/12, da provare |
-| 0.8 | Marte |
+| 0.8 | **Marte**: tempeste di sabbia che spingono e nascondono, burroni; ragno delle dune, verme sputasabbia, diavoletti di polvere, rover impazzito e i loro mini-boss; Fobos e Deimos; tre mappe con i compiti e l'arena — fatta il 7/12, da provare |
 | 0.9 | Venere |
 | 0.10 | Mercurio (eroe: Lesto) |
 | 0.11 | Giove (eroe: Nembo) |
@@ -1011,3 +1057,6 @@ versione in corso. Ordine dei lavori e stato: `docs/PIANO.md`.
   console, come deciso il 5/12; nessuna decisione nuova sul gioco. I lavori della Luna in parallelo,
   ognuno sui suoi file, approvati da Andrea ("agenti in parallelo"). Mostri, mini-boss, verme e mappe
   della Luna restano proposte da correggere dopo averle giocate.
+- **7/12/2026**: 0.7 (Luna) e 0.8 (Marte) fatte; nessuna decisione nuova sul gioco ("continua").
+  Mostri, mini-boss, Fobos e Deimos, tempeste e mappe di Marte restano proposte da correggere dopo
+  averle giocate.
