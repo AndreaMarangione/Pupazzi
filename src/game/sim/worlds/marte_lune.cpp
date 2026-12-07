@@ -211,7 +211,9 @@ void meteor_at(Game& g, int j, Vec3 off) {
   const Boss& b = g.boss;
   const Player& p = g.pl[j];
   Vec3 dest = p.pos + v3(p.vx * METEOR_LEAD, 0.0f, p.vz * METEOR_LEAD) + off;
-  if (level_zone_at(&g.L, dest.x, dest.z) != g.zone || !level_body_ok(&g.L, dest.x, dest.z, 0.0f, PL_R, PL_STEP, BODY_WALK | BODY_PIT)) dest = p.pos;
+  const bool open = level_zone_at(&g.L, dest.x, dest.z) == g.zone &&
+                    level_body_ok(&g.L, dest.x, dest.z, 0.0f, PL_R, PL_STEP, BODY_WALK | BODY_PIT);
+  if (!open) dest = p.pos;
   const float r = radius_of(b.form == FORM_FOBOS ? FORM_DEIMOS : FORM_FOBOS);
   const float dx = dest.x - b.sky.x, dz = dest.z - b.sky.z, dl = sqrtf(dx * dx + dz * dz);
   const Vec3 from = b.sky + (dl > 0.1f ? v3(dx / dl, 0.0f, dz / dl) * (0.7f * r) : v3(0, 0, 0)) - v3(0.0f, 0.55f * r, 0.0f);
@@ -394,7 +396,8 @@ void first_lane_off(Game& g) {
   const Boss& b = g.boss;
   for (int i = 0; i < MAX_MARKERS; ++i) {
     Marker& m = g.mk[i];
-    if (m.alive && m.kind == MK_LANE && dist2d(m.pos, b.check) < 0.01f && fabsf(d_wrap_pi(m.yaw - b.act_yaw)) < 1e-3f && m.life > m.t + 4) m.life = m.t + 4;
+    const bool first = m.alive && m.kind == MK_LANE && dist2d(m.pos, b.check) < 0.01f && fabsf(d_wrap_pi(m.yaw - b.act_yaw)) < 1e-3f;
+    if (first && m.life > m.t + 4) m.life = m.t + 4;
   }
 }
 
@@ -425,7 +428,8 @@ bool run_lane(Game& g, float speed, float dmg) {
     hurt_player(g, j, dmg * diff_dmg(g), p.pos - n - d * 0.3f, 9.0f);
     add_shake(g, 0.15f);
   }
-  if ((b.act_t & 3) == 0) puff(g, b.pos - d * (0.6f * r) + v3(0, 0.15f, 0), PK_PUFF, PC_MARS_DUST, v3(-d.x * 1.2f, 0.7f, -d.z * 1.2f), 0.7f + 0.4f * r, 20);
+  if ((b.act_t & 3) == 0)
+    puff(g, b.pos - d * (0.6f * r) + v3(0, 0.15f, 0), PK_PUFF, PC_MARS_DUST, v3(-d.x * 1.2f, 0.7f, -d.z * 1.2f), 0.7f + 0.4f * r, 20);
   return !ok || b.run >= b.lane - 1e-3f;
 }
 
@@ -609,7 +613,8 @@ void ring_update(Game& g) {
   if (b.act_t < b.wind) {                          // spinning faster and faster: dust around it
     if (b.act_t % 6 == 0) {
       const float a = (float)b.act_t * 0.9f;
-      puff(g, b.pos + v3(d_cos(a) * DEIMOS_R, 0.2f, d_sin(a) * DEIMOS_R), PK_PUFF, PC_MARS_DUST, v3(d_sin(a) * 2.0f, 0.8f, -d_cos(a) * 2.0f), 1.0f, 20);
+      const Vec3 at = b.pos + v3(d_cos(a) * DEIMOS_R, 0.2f, d_sin(a) * DEIMOS_R);
+      puff(g, at, PK_PUFF, PC_MARS_DUST, v3(d_sin(a) * 2.0f, 0.8f, -d_cos(a) * 2.0f), 1.0f, 20);
     }
     return;
   }

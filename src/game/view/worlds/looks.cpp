@@ -48,7 +48,7 @@ const ShotLook SHOT_LOOKS[] = {
   { build_javelin,  draw_javelin, 0.6f },   // SK_JAVELIN  (Gladiator)
   { build_stone,    draw_stone,   0.0f },   // SK_STONE    (0.7, the Moon: its shadow is in draw_stone)
   { build_meteor,   draw_meteor,  0.0f },   // SK_METEOR   (0.8, Phobos and Deimos: its shadow is in draw_meteor)
-  { 0,              draw_splinter, 0.0f },  // SK_SPLINTER (0.8, Deimos's ring: its mesh is built with the meteorite's, its shadow in draw_splinter)
+  { 0,              draw_splinter, 0.0f },  // SK_SPLINTER (0.8, Deimos's ring: built with the meteorite, its shadow in draw_splinter)
 };
 static_assert(sizeof(SHOT_LOOKS) / sizeof(SHOT_LOOKS[0]) == NSHOTKINDS, "a row for every SK_* id of game/sim/game_int.h");
 

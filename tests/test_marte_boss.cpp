@@ -245,8 +245,8 @@ struct Fight {
   int acts[FD_COUNT];
   int hit_by[FD_COUNT + 2];       // hits taken during each move of the moon down (FD_COUNT: at the start; +1: meteorites)
   int meteors, bounces, splinters;
-  int sky_seen, sky_top, shade_seen, shade_clear, looks;   // (with the camera) frames looked at: the moon in the sky in the picture, at its top;
-                                                           // its shadow (and away from the moon down)
+  // (with the camera) frames looked at; the moon in the sky in the picture, at its top; its shadow, away from the moon down
+  int looks, sky_seen, sky_top, shade_seen, shade_clear;
   float boss_hp;
 };
 
@@ -283,7 +283,8 @@ static Fight fight(int n, const char* chars, int max_frames, int pre, bool look 
       if (g.pl[i].active && g.pl[i].alive && g.pl[i].hp < hp[i] - 0.5f) {
         r.hits++;
         bool meteor = false;
-        for (int k = 0; k < MAX_MARKERS; ++k) meteor |= g.mk[k].alive && g.mk[k].kind == MK_BLAST && g.mk[k].t <= 1 && dist2d(g.mk[k].pos, g.pl[i].pos) < 2.0f;
+        for (int k = 0; k < MAX_MARKERS; ++k)
+          meteor |= g.mk[k].alive && g.mk[k].kind == MK_BLAST && g.mk[k].t <= 1 && dist2d(g.mk[k].pos, g.pl[i].pos) < 2.0f;
         r.hit_by[meteor ? FD_COUNT + 1 : (b.act >= 0 && b.act < FD_COUNT ? b.act : FD_COUNT)]++;
       }
       hp[i] = g.pl[i].hp;
@@ -302,10 +303,13 @@ static Fight fight(int n, const char* chars, int max_frames, int pre, bool look 
       }
     }
     if (g_trace > 0 && f % g_trace == 0 && b.alive) {
-      printf("    f%5d luna %d %5.1f %5.1f cielo %5.1f %4.1f %5.1f vita %4.0f az %d/%3d in aria %d fase %d bers %d |", f, b.form, (double)b.pos.x,
-             (double)b.pos.z, (double)b.sky.x, (double)b.sky.y, (double)b.sky.z, (double)b.hp, b.act, b.act_t, b.under, b.stage + 1, b.target);
-      for (int i = 0; i < n; ++i)
-        printf(" G%d %5.1f %5.1f v %3.0f%s", i + 1, (double)g.pl[i].pos.x, (double)g.pl[i].pos.z, (double)g.pl[i].hp, g.pl[i].alive ? "" : "x");
+      printf("    f%5d luna %d %5.1f %5.1f cielo %5.1f %4.1f %5.1f vita %4.0f az %d/%3d in aria %d fase %d bers %d |", f, b.form,
+             (double)b.pos.x, (double)b.pos.z, (double)b.sky.x, (double)b.sky.y, (double)b.sky.z, (double)b.hp, b.act, b.act_t, b.under,
+             b.stage + 1, b.target);
+      for (int i = 0; i < n; ++i) {
+        const Player& p = g.pl[i];
+        printf(" G%d %5.1f %5.1f v %3.0f%s", i + 1, (double)p.pos.x, (double)p.pos.z, (double)p.hp, p.alive ? "" : "x");
+      }
       printf("\n");
     }
     if (g.screen == SC_PLAY && g.phase == PH_MAP_DONE && maps_is_boss(g.map_idx)) {
@@ -327,8 +331,8 @@ static void print_fight(int n, const char* chars, int k, const Fight& r) {
          " anelli %d (schegge %d), cambi %d, eclissi %d, meteoriti %d%s\n",
          n, chars, k + 1, r.won ? "battute" : "NON battute", r.frames, (double)r.frames / 3600.0, r.deaths, r.wipes, r.restarts, r.hits,
          r.hit_by[FD_ROLL], r.hit_by[FD_JUMP], r.hit_by[FD_SWITCH], r.hit_by[FD_DASH], r.hit_by[FD_RING], r.hit_by[FD_COUNT + 1],
-         r.hit_by[FD_REST] + r.hit_by[FD_ROAR] + r.hit_by[FD_COUNT], r.acts[FD_ROLL], r.bounces, r.acts[FD_JUMP], r.acts[FD_DASH], r.acts[FD_RING],
-         r.splinters, r.acts[FD_SWITCH], r.acts[FD_ROAR], r.meteors, r.won ? "" : " (limite)");
+         r.hit_by[FD_REST] + r.hit_by[FD_ROAR] + r.hit_by[FD_COUNT], r.acts[FD_ROLL], r.bounces, r.acts[FD_JUMP], r.acts[FD_DASH],
+         r.acts[FD_RING], r.splinters, r.acts[FD_SWITCH], r.acts[FD_ROAR], r.meteors, r.won ? "" : " (limite)");
   fflush(stdout);
 }
 
@@ -357,11 +361,12 @@ TEST_CASE("1) l'arena: Fobos giu' (grande), Deimos su nel cielo sopra la lotta; 
   const Boss& b = g.boss;
   const ZoneDef& z = g.L.zones[g.zone];
   const bool sky_over = b.sky.x > z.wx0 && b.sky.x < z.wx1 && b.sky.z > z.wz0 && b.sky.z < z.wz1;
-  snprintf(buf, sizeof(buf), "arena %d: vivo %d, giu' %s (raggio %.1f, altezza %.1f), dentro l'arena e libero %d; il cielo a %.1f m sopra l'arena %d; tane %d, "
-           "tempeste ogni %d s", in, b.alive, b.form == FORM_FOBOS ? "Fobos" : "Deimos", (double)boss_r(g), (double)boss_h(g),
-           level_fits(&g.L, g.zone, b.pos.x, b.pos.z, boss_r(g) - 0.05f), (double)b.sky.y, sky_over, g.L.ndens, g.L.storm_every);
-  EXPECT(in && b.alive && b.form == FORM_FOBOS && boss_r(g) == FOBOS_R && level_fits(&g.L, g.zone, b.pos.x, b.pos.z, boss_r(g) - 0.05f) && b.sky.y > SKY_MIN &&
-             sky_over && g.L.ndens == 0 && g.L.storm_every == 0,
+  const bool fits = level_fits(&g.L, g.zone, b.pos.x, b.pos.z, boss_r(g) - 0.05f);
+  snprintf(buf, sizeof(buf), "arena %d: vivo %d, giu' %s (raggio %.1f, altezza %.1f), dentro l'arena e libero %d; il cielo a %.1f m sopra "
+           "l'arena %d; tane %d, tempeste ogni %d s", in, b.alive, b.form == FORM_FOBOS ? "Fobos" : "Deimos", (double)boss_r(g),
+           (double)boss_h(g), fits, (double)b.sky.y, sky_over, g.L.ndens, g.L.storm_every);
+  EXPECT(in && b.alive && b.form == FORM_FOBOS && boss_r(g) == FOBOS_R && fits && b.sky.y > SKY_MIN && sky_over && g.L.ndens == 0 &&
+             g.L.storm_every == 0,
          buf);
   // The moon in the sky drifts over the fight: 1 m north of the middle of the heroes and of the moon down, 3.4 m
   // to one side, swaying by 1 m (the moon down still): its shadow on open ground, never behind the moon down.
@@ -393,8 +398,9 @@ TEST_CASE("1) l'arena: Fobos giu' (grande), Deimos su nel cielo sopra la lotta; 
       near_down = fminf(near_down, dist2d(g.boss.sky, m));
     }
   }
-  snprintf(buf, sizeof(buf), "con due eroi fermi la luna del cielo sta %.2f m fuori dal suo nord (1 m a nord del mezzo della lotta), da %.1f a %.1f m di lato, a %.1f m "
-           "d'altezza; la sua ombra ad almeno %.1f m dalla luna giu'", (double)zoff, (double)side_min, (double)side_max, (double)g.boss.sky.y, (double)near_down);
+  snprintf(buf, sizeof(buf), "con due eroi fermi la luna del cielo sta %.2f m fuori dal suo nord (1 m a nord del mezzo della lotta), "
+           "da %.1f a %.1f m di lato, a %.1f m d'altezza; la sua ombra ad almeno %.1f m dalla luna giu'", (double)zoff, (double)side_min,
+           (double)side_max, (double)g.boss.sky.y, (double)near_down);
   EXPECT(zoff < 0.05f && side_min > 2.3f && side_max < 4.5f && fabsf(g.boss.sky.y - 8.5f) < 0.01f && near_down > 2.3f, buf);
 }
 
@@ -412,9 +418,9 @@ TEST_CASE("2) dove si vede la luna in cielo: in alto nello schermo della TV, e s
   open_game(save_dir("prove"));
   const Fight& tv = r[0];
   const Fight& lcd = r[1];
-  snprintf(buf, sizeof(buf), "TV: la luna del cielo nell'immagine %d volte su %d (in alto, sotto le barre, %d), la sua ombra %d; schermo della console: la luna %d, "
-           "la sua ombra %d volte su %d (lontana dalla luna giu' %d); meteoriti %d e %d", tv.sky_seen, tv.looks, tv.sky_top, tv.shade_seen, lcd.sky_seen,
-           lcd.shade_seen, lcd.looks, lcd.shade_clear, tv.meteors, lcd.meteors);
+  snprintf(buf, sizeof(buf), "TV: la luna del cielo nell'immagine %d volte su %d (in alto, sotto le barre, %d), la sua ombra %d; schermo "
+           "della console: la luna %d, la sua ombra %d volte su %d (lontana dalla luna giu' %d); meteoriti %d e %d", tv.sky_seen, tv.looks,
+           tv.sky_top, tv.shade_seen, lcd.sky_seen, lcd.shade_seen, lcd.looks, lcd.shade_clear, tv.meteors, lcd.meteors);
   EXPECT(tv.looks > 100 && tv.sky_seen >= tv.looks * 9 / 10 && tv.sky_top >= tv.looks * 3 / 4 && tv.shade_seen >= tv.looks * 9 / 10 &&
              lcd.shade_seen >= lcd.looks * 9 / 10 && lcd.shade_clear >= lcd.looks * 17 / 20 && tv.meteors > 0 && lcd.meteors > 0,
          buf);
@@ -448,9 +454,9 @@ TEST_CASE("3) la rotolata di Fobos e il rimbalzo: le due corsie segnate insieme 
   const Marker* l1 = find_marker(MK_LANE, g.boss.check, 0.01f);
   const Marker* l2 = find_marker(MK_LANE, g.boss.aim, 0.01f);
   const float v1 = 8.0f;
-  snprintf(buf, sizeof(buf), "trovato un rimbalzo (%d): corsia 1 lunga %.1f m fino al muro (%d), corsia 2 dal rimbalzo lunga %.1f m, segnata subito (%d) e piena al "
-           "rimbalzo (fotogramma %d, la corsia 1 si riempie in %d)", found, l1 ? (double)l1->len : 0.0, l1 ? l1->crash : 0, l2 ? (double)l2->len : 0.0, l2 != 0,
-           l2 ? l2->fire_at : 0, l1 ? l1->fire_at : 0);
+  snprintf(buf, sizeof(buf), "trovato un rimbalzo (%d): corsia 1 lunga %.1f m fino al muro (%d), corsia 2 dal rimbalzo lunga %.1f m, "
+           "segnata subito (%d) e piena al rimbalzo (fotogramma %d, la corsia 1 si riempie in %d)", found, l1 ? (double)l1->len : 0.0,
+           l1 ? l1->crash : 0, l2 ? (double)l2->len : 0.0, l2 != 0, l2 ? l2->fire_at : 0, l1 ? l1->fire_at : 0);
   EXPECT(found && l1 && l2 && l1->crash && l2->t == 0 && l1->t == 0 && l1->fire_at == 50 &&
              abs(l2->fire_at - (50 + (int)(b.lane / v1 * 60.0f))) <= 1 && fabsf(l1->len - (b.lane + FOBOS_R)) < 0.01f,
          buf);
@@ -467,9 +473,11 @@ TEST_CASE("3) la rotolata di Fobos e il rimbalzo: le due corsie segnate insieme 
     }
   }
   const float hit = ROLL_HIT * diff_dmg(g);
-  snprintf(buf, sizeof(buf), "fermi: il primo colpito al fotogramma %d (%.1f di danno), rimbalzo al %d, il secondo colpito al %d (%.1f); poi riposa (%d)", hit_at[0],
-           (double)dmg[0], bounce, hit_at[1], (double)dmg[1], g.boss.act);
-  EXPECT(hit_at[0] >= 50 && bounce > hit_at[0] && hit_at[1] > bounce && fabsf(dmg[0] - hit) < 0.01f && fabsf(dmg[1] - hit) < 0.01f && g.boss.act == FD_REST, buf);
+  snprintf(buf, sizeof(buf), "fermi: il primo colpito al fotogramma %d (%.1f di danno), rimbalzo al %d, il secondo colpito al %d (%.1f); "
+           "poi riposa (%d)", hit_at[0], (double)dmg[0], bounce, hit_at[1], (double)dmg[1], g.boss.act);
+  EXPECT(hit_at[0] >= 50 && bounce > hit_at[0] && hit_at[1] > bounce && fabsf(dmg[0] - hit) < 0.01f && fabsf(dmg[1] - hit) < 0.01f &&
+             g.boss.act == FD_REST,
+         buf);
   // Both see the lanes and walk out of their own sideways, on the side away from the other one: nothing.
   bounce_scene();
   const Marker* lane[2] = { find_marker(MK_LANE, g.boss.check, 0.01f), find_marker(MK_LANE, g.boss.aim, 0.01f) };
@@ -541,10 +549,10 @@ static Landed land_scene(bool change, bool leave) {
 TEST_CASE("4) il salto di Fobos: il cerchio di 2,5 m sotto l'eroe un secondo prima, poi la luna e l'onda d'urto; chi resta e' colpito, chi esce e salta l'onda no") {
   const Landed a = land_scene(false, false);
   const float dmg = (LAND_HIT + WAVE_HIT) * diff_dmg(g);
-  snprintf(buf, sizeof(buf), "il cerchio di %.1f m sull'eroe (a %.2f m) subito; la luna arriva dopo %d fotogrammi: %.1f di danno (colpo e onda, %.1f), l'onda %d",
-           (double)a.r, (double)a.off, a.hit_after, (double)a.dmg, (double)dmg, a.waved);
-  EXPECT(a.mark_at == 0 && fabsf(a.r - LAND_R[FORM_FOBOS]) < 0.01f && a.off < 0.05f && a.hit_after >= 58 && a.hit_after <= 61 && fabsf(a.dmg - dmg) < 0.01f &&
-             a.waved,
+  snprintf(buf, sizeof(buf), "il cerchio di %.1f m sull'eroe (a %.2f m) subito; la luna arriva dopo %d fotogrammi: %.1f di danno (colpo "
+           "e onda, %.1f), l'onda %d", (double)a.r, (double)a.off, a.hit_after, (double)a.dmg, (double)dmg, a.waved);
+  EXPECT(a.mark_at == 0 && fabsf(a.r - LAND_R[FORM_FOBOS]) < 0.01f && a.off < 0.05f && a.hit_after >= 58 && a.hit_after <= 61 &&
+             fabsf(a.dmg - dmg) < 0.01f && a.waved,
          buf);
   const Landed b = land_scene(false, true);
   snprintf(buf, sizeof(buf), "visto il cerchio l'eroe se ne va e salta l'onda: %.1f di danno", (double)b.dmg);
@@ -554,11 +562,11 @@ TEST_CASE("4) il salto di Fobos: il cerchio di 2,5 m sotto l'eroe un secondo pri
 TEST_CASE("5) il cambio: la luna giu' vola in cielo, l'altra cade sul cerchio segnato con l'onda; in aria niente le tocca; Deimos e' piu' piccolo") {
   const Landed a = land_scene(true, false);
   const float dmg = LAND_HIT * diff_dmg(g);
-  snprintf(buf, sizeof(buf), "il cerchio di %.1f m sull'eroe (a %.2f m) subito; Deimos cade dopo %d fotogrammi: %.1f di danno (almeno %.1f), l'onda %d; ora giu' "
-           "%s (raggio %.1f)", (double)a.r, (double)a.off, a.hit_after, (double)a.dmg, (double)dmg, a.waved, g.boss.form == FORM_DEIMOS ? "Deimos" : "Fobos",
-           (double)boss_r(g));
-  EXPECT(a.mark_at == 0 && fabsf(a.r - LAND_R[FORM_DEIMOS]) < 0.01f && a.off < 1.0f && a.hit_after >= 68 && a.hit_after <= 71 && a.dmg >= dmg - 0.01f && a.waved &&
-             g.boss.form == FORM_DEIMOS && boss_r(g) == DEIMOS_R,
+  snprintf(buf, sizeof(buf), "il cerchio di %.1f m sull'eroe (a %.2f m) subito; Deimos cade dopo %d fotogrammi: %.1f di danno (almeno "
+           "%.1f), l'onda %d; ora giu' %s (raggio %.1f)", (double)a.r, (double)a.off, a.hit_after, (double)a.dmg, (double)dmg, a.waved,
+           g.boss.form == FORM_DEIMOS ? "Deimos" : "Fobos", (double)boss_r(g));
+  EXPECT(a.mark_at == 0 && fabsf(a.r - LAND_R[FORM_DEIMOS]) < 0.01f && a.off < 1.0f && a.hit_after >= 68 && a.hit_after <= 71 &&
+             a.dmg >= dmg - 0.01f && a.waved && g.boss.form == FORM_DEIMOS && boss_r(g) == DEIMOS_R,
          buf);
   const Landed b = land_scene(true, true);
   snprintf(buf, sizeof(buf), "visto il cerchio l'eroe se ne va e salta l'onda: %.1f di danno", (double)b.dmg);
@@ -583,8 +591,8 @@ TEST_CASE("5) il cambio: la luna giu' vola in cielo, l'altra cade sul cerchio se
   const float h2 = g.boss.hp;
   damage_boss(g, 100.0f, 0, false);
   const float roar = h2 - g.boss.hp;
-  snprintf(buf, sizeof(buf), "in aria: vita %s; l'esplosione sotto la luna del cielo non la tocca (%d); giu' 100 ne tolgono %.0f, nell'eclissi %.0f",
-           air ? "uguale" : "CAMBIATA", sky, (double)down, (double)roar);
+  snprintf(buf, sizeof(buf), "in aria: vita %s; l'esplosione sotto la luna del cielo non la tocca (%d); giu' 100 ne tolgono %.0f, "
+           "nell'eclissi %.0f", air ? "uguale" : "CAMBIATA", sky, (double)down, (double)roar);
   EXPECT(air && sky && fabsf(down - 100.0f) < 0.01f && fabsf(roar - 25.0f) < 0.01f, buf);
 }
 
@@ -626,10 +634,11 @@ TEST_CASE("6) le meteoriti dalla luna in cielo: ognuna col suo cerchio rosso piu
     memset(g_pads, 0, sizeof(g_pads));
   }
   const float dmg = METEOR_HIT * diff_dmg(g);
-  snprintf(buf, sizeof(buf), "una meteorite (%d) dalla luna del cielo (a %.1f m dal suo centro) col cerchio di %.1f m: chi resta e' colpito %d fotogrammi dopo il "
-           "cerchio (%.1f di danno, %.1f); chi esce dal cerchio (%d) prende %.1f", meteors[0], (double)from, (double)r[0], lead[0], (double)took[0], (double)dmg,
-           meteors[1], (double)took[1]);
-  EXPECT(meteors[0] == 1 && meteors[1] == 1 && from < 1.5f && fabsf(r[0] - METEOR_R) < 0.01f && lead[0] >= 60 && fabsf(took[0] - dmg) < 0.01f && took[1] == 0.0f,
+  snprintf(buf, sizeof(buf), "una meteorite (%d) dalla luna del cielo (a %.1f m dal suo centro) col cerchio di %.1f m: chi resta e' "
+           "colpito %d fotogrammi dopo il cerchio (%.1f di danno, %.1f); chi esce dal cerchio (%d) prende %.1f", meteors[0], (double)from,
+           (double)r[0], lead[0], (double)took[0], (double)dmg, meteors[1], (double)took[1]);
+  EXPECT(meteors[0] == 1 && meteors[1] == 1 && from < 1.5f && fabsf(r[0] - METEOR_R) < 0.01f && lead[0] >= 60 &&
+             fabsf(took[0] - dmg) < 0.01f && took[1] == 0.0f,
          buf);
   // Half as many while the moon down attacks: a minute with it resting, a minute in an endless attack (Deimos
   // spinning: its ring never comes).
@@ -672,7 +681,8 @@ TEST_CASE("7) i tre scatti di Deimos: tre corsie corte, ognuna segnata prima del
         if (g.mk[i].alive && g.mk[i].kind == MK_LANE && (!nl || g.mk[i].t < nl->t)) nl = &g.mk[i];
       if (nl && (dist2d(nl->pos, last_pos) > 0.01f || fabsf(nl->yaw - last_yaw) > 1e-4f)) {     // a new lane
         lanes++;
-        for (int i = 0; i < MAX_MARKERS; ++i) overlap += &g.mk[i] != nl && g.mk[i].alive && g.mk[i].kind == MK_LANE && g.mk[i].life - g.mk[i].t > 4;
+        for (int i = 0; i < MAX_MARKERS; ++i)                 // (one still there, not fading)
+          overlap += &g.mk[i] != nl && g.mk[i].alive && g.mk[i].kind == MK_LANE && g.mk[i].life - g.mk[i].t > 4;
         last_pos = nl->pos;
         last_yaw = nl->yaw;
         fire = nl->fire_at - nl->t;                      // frames before its dash
@@ -696,11 +706,11 @@ TEST_CASE("7) i tre scatti di Deimos: tre corsie corte, ognuna segnata prima del
     }
     memset(g_pads, 0, sizeof(g_pads));
     if (!dodge) {
-      snprintf(buf, sizeof(buf), "forzati (%d): %d corsie una dopo l'altra (sovrapposte %d), ognuna piena prima dello scatto (almeno %d fotogrammi, colpi prima %d); fermo: "
-               "colpito %d volte (%.1f di danno, %.1f l'una); a %.1f m/s; %d fotogrammi", forced, lanes, overlap, wind_min, early, hits, (double)dmg,
-               (double)(DASH_HIT * diff_dmg(g)), (double)vmax, frames);
-      EXPECT(forced && lanes == 3 && overlap == 0 && wind_min >= 36 && early == 0 && hits == 3 && fabsf(dmg - 3.0f * DASH_HIT * diff_dmg(g)) < 0.01f && vmax > 11.0f &&
-                 g.boss.act == FD_REST,
+      snprintf(buf, sizeof(buf), "forzati (%d): %d corsie una dopo l'altra (sovrapposte %d), ognuna piena prima dello scatto (almeno %d "
+               "fotogrammi, colpi prima %d); fermo: colpito %d volte (%.1f di danno, %.1f l'una); a %.1f m/s; %d fotogrammi", forced, lanes,
+               overlap, wind_min, early, hits, (double)dmg, (double)(DASH_HIT * diff_dmg(g)), (double)vmax, frames);
+      EXPECT(forced && lanes == 3 && overlap == 0 && wind_min >= 36 && early == 0 && hits == 3 &&
+                 fabsf(dmg - 3.0f * DASH_HIT * diff_dmg(g)) < 0.01f && vmax > 11.0f && g.boss.act == FD_REST,
              buf);
     } else {
       snprintf(buf, sizeof(buf), "visto ogni corsia esce di lato: %d corsie, %.1f di danno", lanes, (double)dmg);
@@ -729,8 +739,8 @@ TEST_CASE("7) i tre scatti di Deimos: tre corsie corte, ognuna segnata prima del
       speed[st] = fmaxf(speed[st], dist2d(p0, g.boss.pos) / DT);
     }
   }
-  snprintf(buf, sizeof(buf), "nelle tre fasi: corsia segnata %d, %d, %d fotogrammi prima dello scatto, scatto a %.1f, %.1f, %.1f m/s", wind[0], wind[1], wind[2],
-           (double)speed[0], (double)speed[1], (double)speed[2]);
+  snprintf(buf, sizeof(buf), "nelle tre fasi: corsia segnata %d, %d, %d fotogrammi prima dello scatto, scatto a %.1f, %.1f, %.1f m/s",
+           wind[0], wind[1], wind[2], (double)speed[0], (double)speed[1], (double)speed[2]);
   EXPECT(wind[0] > wind[1] && wind[1] > wind[2] && wind[2] >= 30 && speed[0] < speed[1] && speed[1] < speed[2], buf);
 }
 
@@ -762,8 +772,6 @@ TEST_CASE("8) l'anello di schegge di Deimos: i raggi segnati mentre gira, una sc
     const float k = d_wrap_pi(m.yaw - a0) / gap;
     spokes &= fabsf(k - floorf(k + 0.5f)) < 0.01f && fabsf(m.r - SPOKE_HW) < 0.01f && m.fire_at == wind && dist2d(m.pos, c) < 0.01f;
     longer += m.len > 6.0f;                              // (shorter where something stops the splinters)
-    if (getenv("DEBUG_SALTO"))
-      printf("raggio a %.3f (k %.3f) r %.2f fire %d len %.2f d %.3f\n", (double)m.yaw, (double)k, (double)m.r, m.fire_at, (double)m.len, (double)dist2d(m.pos, c));
   }
   spokes &= longer >= n / 2;
   float dmg[3] = { 0, 0, 0 };
@@ -779,13 +787,6 @@ TEST_CASE("8) l'anello di schegge di Deimos: i raggi segnati mentre gira, una sc
     if (hop > 0) hop--;
     if (g.pl[2].grounded && hop == 0) put(2, h2);
     const Hits hh = step_hits();
-    if (getenv("DEBUG_SALTO")) {
-      float nd = 99.0f;
-      for (int k = 0; k < MAX_SHOTS; ++k)
-        if (g.sh[k].alive && g.sh[k].kind == SK_SPLINTER) nd = fminf(nd, dist2d(g.sh[k].pos, g.pl[2].pos));
-      printf("f%d G3 y %.2f a terra %d hop %d btn %d scheggia a %.2f danno %.1f\n", frames, (double)g.pl[2].pos.y, g.pl[2].grounded, hop, g_pads[2].btn,
-             (double)nd, (double)hh.dmg[2]);
-    }
     if (fired < 0 && count_shots(SK_SPLINTER) > 0) {
       fired = frames;
       splinters = count_shots(SK_SPLINTER);
@@ -794,12 +795,12 @@ TEST_CASE("8) l'anello di schegge di Deimos: i raggi segnati mentre gira, una sc
     if (hh.dmg[0] > 0.0f && hit0 < 0) hit0 = frames;
   }
   memset(g_pads, 0, sizeof(g_pads));
-  snprintf(buf, sizeof(buf), "forzato (%d): %d raggi segnati, uno verso l'eroe, larghi %.1f m, %d piu' lunghi di 6 m (%s); le schegge (%d) dopo %d fotogrammi; colpiti: "
-           "sul raggio %.1f (al %d), tra due raggi %.1f, chi salta %.1f; finito dopo %d fotogrammi (%d)", forced, n, (double)(2.0f * SPOKE_HW), longer,
-           spokes ? "si" : "NO", splinters, fired,
-           (double)dmg[0], hit0, (double)dmg[1], (double)dmg[2], frames, g.boss.act);
-  EXPECT(spokes && abs(fired - wind) <= 1 && splinters == RING_N[0] && fabsf(dmg[0] - SPLINTER_HIT * diff_dmg(g)) < 0.01f && hit0 > fired + 30 && dmg[1] == 0.0f &&
-             dmg[2] == 0.0f && k1 > 0 && k2 > 0 && g.boss.act == FD_REST,
+  snprintf(buf, sizeof(buf), "forzato (%d): %d raggi segnati, uno verso l'eroe, larghi %.1f m, %d piu' lunghi di 6 m (%s); le schegge "
+           "(%d) dopo %d fotogrammi; colpiti: sul raggio %.1f (al %d), tra due raggi %.1f, chi salta %.1f; finito dopo %d fotogrammi "
+           "(%d)", forced, n, (double)(2.0f * SPOKE_HW), longer, spokes ? "si" : "NO", splinters, fired, (double)dmg[0], hit0,
+           (double)dmg[1], (double)dmg[2], frames, g.boss.act);
+  EXPECT(spokes && abs(fired - wind) <= 1 && splinters == RING_N[0] && fabsf(dmg[0] - SPLINTER_HIT * diff_dmg(g)) < 0.01f &&
+             hit0 > fired + 30 && dmg[1] == 0.0f && dmg[2] == 0.0f && k1 > 0 && k2 > 0 && g.boss.act == FD_REST,
          buf);
   // More splinters, faster, a shorter spin at every phase.
   int nn[3], ww[3];
@@ -816,10 +817,10 @@ TEST_CASE("8) l'anello di schegge di Deimos: i raggi segnati mentre gira, una sc
     for (int k = 0; k < MAX_SHOTS; ++k)
       if (g.sh[k].alive && g.sh[k].kind == SK_SPLINTER) sp[st] = length(g.sh[k].vel);
   }
-  snprintf(buf, sizeof(buf), "nelle tre fasi: %d, %d, %d schegge a %.1f, %.1f, %.1f m/s, dopo %d, %d, %d fotogrammi", nn[0], nn[1], nn[2], (double)sp[0], (double)sp[1],
-           (double)sp[2], ww[0], ww[1], ww[2]);
-  EXPECT(nn[0] == RING_N[0] && nn[1] == RING_N[1] && nn[2] == RING_N[2] && sp[0] < sp[1] && sp[1] < sp[2] && sp[2] < 6.0f && ww[0] > ww[1] && ww[1] > ww[2] &&
-             ww[2] >= 36,
+  snprintf(buf, sizeof(buf), "nelle tre fasi: %d, %d, %d schegge a %.1f, %.1f, %.1f m/s, dopo %d, %d, %d fotogrammi", nn[0], nn[1], nn[2],
+           (double)sp[0], (double)sp[1], (double)sp[2], ww[0], ww[1], ww[2]);
+  EXPECT(nn[0] == RING_N[0] && nn[1] == RING_N[1] && nn[2] == RING_N[2] && sp[0] < sp[1] && sp[1] < sp[2] && sp[2] < 6.0f &&
+             ww[0] > ww[1] && ww[1] > ww[2] && ww[2] >= 36,
          buf);
 }
 
@@ -867,33 +868,36 @@ TEST_CASE("9) nessun colpo delle lune senza il suo segno sotto l'eroe da almeno 
       for (int k = 0; k < MAX_MARKERS && !marked; ++k) {
         const Marker& m = before[k];
         if (!m.alive) continue;
-        if (m.kind == MK_WAVE && fabsf(wave_front(m) - dist2d(at[i], m.pos)) < 1.0f) {     // the wave: its ring on the ground, where it runs
+        if (m.kind == MK_WAVE && fabsf(wave_front(m) - dist2d(at[i], m.pos)) < 1.0f) {   // the wave: its ring where it runs
           marked = true;
           by_kind[2]++;
         } else if ((m.kind == MK_LOB || m.kind == MK_LANE) && m.t >= 30 && in_mark(m, at[i], PL_R + 0.3f)) {
           marked = true;
           bool splinter = false;
-          for (int s = 0; s < MAX_SHOTS; ++s) splinter |= shots[s].alive && shots[s].kind == SK_SPLINTER && dist2d(shots[s].pos, at[i]) < 1.2f;
+          for (int s = 0; s < MAX_SHOTS; ++s)
+            splinter |= shots[s].alive && shots[s].kind == SK_SPLINTER && dist2d(shots[s].pos, at[i]) < 1.2f;
           by_kind[splinter ? 3 : (m.kind == MK_LANE ? 1 : 0)]++;
         }
       }
       if (!marked) {
         bad++;
         snprintf(why, sizeof(why), " (G%d al fotogramma %d, lune: azione %d al %d)", i + 1, f, g.boss.act, g.boss.act_t);
-        if (getenv("DEBUG_SEGNI")) {
-          printf("DBG f%d G%d a %.2f %.2f y %.2f danno %.1f; luna %d a %.2f %.2f az %d/%d aim %.2f %.2f\n", f, i + 1, (double)at[i].x, (double)at[i].z,
-                 (double)g.pl[i].pos.y, (double)(hp[i] - g.pl[i].hp), g.boss.form, (double)g.boss.pos.x, (double)g.boss.pos.z, g.boss.act, g.boss.act_t,
-                 (double)g.boss.aim.x, (double)g.boss.aim.z);
-          for (int k = 0; k < MAX_MARKERS; ++k)
-            if (before[k].alive)
-              printf("    segno %d tipo %d a %.2f %.2f r %.2f t %d/%d d %.2f\n", k, before[k].kind, (double)before[k].pos.x, (double)before[k].pos.z,
-                     (double)before[k].r, before[k].t, before[k].life, (double)dist2d(before[k].pos, at[i]));
+        if (getenv("DEBUG_SEGNI")) {                       // (who was hit where, and the marks of the frame before)
+          printf("DBG f%d G%d a %.2f %.2f y %.2f danno %.1f; luna %d a %.2f %.2f az %d/%d aim %.2f %.2f\n", f, i + 1,
+                 (double)at[i].x, (double)at[i].z, (double)g.pl[i].pos.y, (double)(hp[i] - g.pl[i].hp), g.boss.form,
+                 (double)g.boss.pos.x, (double)g.boss.pos.z, g.boss.act, g.boss.act_t, (double)g.boss.aim.x, (double)g.boss.aim.z);
+          for (int k = 0; k < MAX_MARKERS; ++k) {
+            const Marker& m = before[k];
+            if (m.alive)
+              printf("    segno %d tipo %d a %.2f %.2f r %.2f t %d/%d d %.2f\n", k, m.kind, (double)m.pos.x, (double)m.pos.z,
+                     (double)m.r, m.t, m.life, (double)dist2d(m.pos, at[i]));
+          }
         }
       }
     }
   }
-  snprintf(buf, sizeof(buf), "%d colpi in %d fotogrammi: nei cerchi %d, nelle corsie %d, dall'onda %d, dalle schegge sui raggi %d, senza segno da mezzo secondo %d%s", hits,
-           frames, by_kind[0], by_kind[1], by_kind[2], by_kind[3], bad, why);
+  snprintf(buf, sizeof(buf), "%d colpi in %d fotogrammi: nei cerchi %d, nelle corsie %d, dall'onda %d, dalle schegge sui raggi %d, "
+           "senza segno da mezzo secondo %d%s", hits, frames, by_kind[0], by_kind[1], by_kind[2], by_kind[3], bad, why);
   EXPECT(hits >= 20 && by_kind[0] > 0 && by_kind[1] > 0 && by_kind[2] > 0 && by_kind[3] > 0 && bad == 0, buf);
   memset(g_pads, 0, sizeof(g_pads));
 }
@@ -965,10 +969,12 @@ TEST_CASE("10) a 2/3 e a 1/3 l'eclissi: la luna del cielo scende sopra l'altra, 
     keep_alive();
     step();
   }
-  snprintf(buf, sizeof(buf), "a 2/3 finiscono la mossa e c'e' l'eclissi (%d fotogrammi dopo), \"%s / %s\", fase %d; allineate per %d fotogrammi (la luna del cielo a %.2f m "
-           "in pianta, a %.1f m d'altezza); %d meteoriti al fotogramma %d; di nuovo su in %d fotogrammi", roar, g.msg, g.msg2, b.stage + 1, aligned, (double)worst,
-           (double)lowest, meteors, volley_at, up);
-  EXPECT(roar > 0 && msg1 && aligned == ROAR_BACK - ROAR_ALIGN && worst < 0.01f && lowest > 5.0f && lowest < 7.0f && meteors == 2 && up < 120, buf);
+  snprintf(buf, sizeof(buf), "a 2/3 finiscono la mossa e c'e' l'eclissi (%d fotogrammi dopo), \"%s / %s\", fase %d; allineate per %d "
+           "fotogrammi (la luna del cielo a %.2f m in pianta, a %.1f m d'altezza); %d meteoriti al fotogramma %d; di nuovo su in %d "
+           "fotogrammi", roar, g.msg, g.msg2, b.stage + 1, aligned, (double)worst, (double)lowest, meteors, volley_at, up);
+  EXPECT(roar > 0 && msg1 && aligned == ROAR_BACK - ROAR_ALIGN && worst < 0.01f && lowest > 5.0f && lowest < 7.0f && meteors == 2 &&
+             up < 120,
+         buf);
   for (int f = 0; f < 200 && b.act == FD_ROAR; ++f) step();
   b.hp = b.hp_max * 0.32f;
   for (int f = 0; f < 1500 && b.stage < 2; ++f) {
@@ -987,13 +993,15 @@ TEST_CASE("10) a 2/3 e a 1/3 l'eclissi: la luna del cielo scende sopra l'altra, 
     g.boss.hp = g.boss.hp_max * (st == 0 ? 1.0f : (st == 1 ? 0.5f : 0.2f));
     c[st] = watch_cycle(3600);
   }
-  snprintf(buf, sizeof(buf), "fasi 1, 2, 3 in un minuto: meteoriti %d, %d, %d; attacchi tra due cambi al piu' %d, %d, %d; cambi %d, %d, %d; rotolata a %.1f, %.1f, "
-           "%.1f m/s; corsia della rotolata %d, %d, %d fotogrammi; cerchio del salto %d, %d, %d", c[0].meteors, c[1].meteors, c[2].meteors, c[0].per_form,
-           c[1].per_form, c[2].per_form, c[0].switches, c[1].switches, c[2].switches, (double)c[0].roll, (double)c[1].roll, (double)c[2].roll, c[0].roll_wind,
-           c[1].roll_wind, c[2].roll_wind, c[0].jump_wind, c[1].jump_wind, c[2].jump_wind);
-  EXPECT(c[0].meteors < c[1].meteors && c[1].meteors < c[2].meteors && c[0].per_form == 2 && c[2].per_form == 1 && c[0].switches > 0 &&
-             c[2].switches > c[0].switches && c[0].roll < c[1].roll && c[1].roll < c[2].roll && c[0].roll_wind > c[2].roll_wind && c[2].roll_wind >= 36 &&
-             c[0].jump_wind == 60 && c[2].jump_wind < 60 && c[2].jump_wind >= 36,
+  snprintf(buf, sizeof(buf), "fasi 1, 2, 3 in un minuto: meteoriti %d, %d, %d; attacchi tra due cambi al piu' %d, %d, %d; cambi %d, %d, "
+           "%d; rotolata a %.1f, %.1f, %.1f m/s; corsia della rotolata %d, %d, %d fotogrammi; cerchio del salto %d, %d, %d",
+           c[0].meteors, c[1].meteors, c[2].meteors, c[0].per_form, c[1].per_form, c[2].per_form, c[0].switches, c[1].switches,
+           c[2].switches, (double)c[0].roll, (double)c[1].roll, (double)c[2].roll, c[0].roll_wind, c[1].roll_wind, c[2].roll_wind,
+           c[0].jump_wind, c[1].jump_wind, c[2].jump_wind);
+  EXPECT(c[0].meteors < c[1].meteors && c[1].meteors < c[2].meteors && c[0].per_form == 2 && c[2].per_form == 1 &&
+             c[0].switches > 0 && c[2].switches > c[0].switches && c[0].roll < c[1].roll && c[1].roll < c[2].roll &&
+             c[0].roll_wind > c[2].roll_wind && c[2].roll_wind >= 36 && c[0].jump_wind == 60 && c[2].jump_wind < 60 &&
+             c[2].jump_wind >= 36,
          buf);
 }
 
@@ -1052,9 +1060,11 @@ TEST_CASE("11) carte come col gladiatore: a 2/3 e a 1/3, prima la scelta e poi l
     if (g.cards_open) ok &= choose_cards();
     step();
   }
-  snprintf(buf, sizeof(buf), "da 1 a meno di 1/3 in una volta: due scelte di fila (%u, carte %d), poi un'eclissi sola (fase %d)", g.cards_seq - seq, ncards(0),
-           g.boss.stage + 1);
-  EXPECT(ok && g.cards_seq - seq == 2 && ncards(0) == 2 && g.boss.stage == 2 && g.boss.act == FD_ROAR && !strcmp(g.msg, "SONO FURIOSE!"), buf);
+  snprintf(buf, sizeof(buf), "da 1 a meno di 1/3 in una volta: due scelte di fila (%u, carte %d), poi un'eclissi sola (fase %d)",
+           g.cards_seq - seq, ncards(0), g.boss.stage + 1);
+  EXPECT(ok && g.cards_seq - seq == 2 && ncards(0) == 2 && g.boss.stage == 2 && g.boss.act == FD_ROAR &&
+             !strcmp(g.msg, "SONO FURIOSE!"),
+         buf);
   game_set_cards_enabled(g, false);
 }
 
@@ -1064,7 +1074,8 @@ TEST_CASE("12) 20000 fotogrammi con due eroi che corrono nell'arena: mai bloccat
   const Vec3 c = middle();
   const ZoneDef& z = g.L.zones[g.zone];
   const float R = 7.0f, w = 4.0f / R;
-  int acts[FD_COUNT] = { 0 }, inside = 0, outside = 0, sky_out = 0, longest = 0, air_run = 0, air_max = 0, bad_act = -1, bad_t = 0, bounces = 0;
+  int acts[FD_COUNT] = { 0 }, inside = 0, outside = 0, sky_out = 0, longest = 0, air_run = 0, air_max = 0, bounces = 0;
+  int bad_act = -1, bad_t = 0;
   int jump[MAX_PLAYERS] = { 0 };
   Vec3 last_p[MAX_PLAYERS], bad_at = v3(0, 0, 0);
   for (int i = 0; i < MAX_PLAYERS; ++i) last_p[i] = g.pl[i].pos;
@@ -1102,12 +1113,15 @@ TEST_CASE("12) 20000 fotogrammi con due eroi che corrono nell'arena: mai bloccat
       bad_t = b.act_t;
     }
   }
-  snprintf(buf, sizeof(buf), "dentro un ostacolo %d volte (%.1f %.1f, azione %d al %d), fuori dall'arena %d, la luna del cielo fuori %d; la mossa piu' lunga %d "
-           "fotogrammi, in aria al massimo %d di fila", inside, (double)bad_at.x, (double)bad_at.z, bad_act, bad_t, outside, sky_out, longest, air_max);
+  snprintf(buf, sizeof(buf), "dentro un ostacolo %d volte (%.1f %.1f, azione %d al %d), fuori dall'arena %d, la luna del cielo fuori %d; "
+           "la mossa piu' lunga %d fotogrammi, in aria al massimo %d di fila", inside, (double)bad_at.x, (double)bad_at.z, bad_act, bad_t,
+           outside, sky_out, longest, air_max);
   EXPECT(inside == 0 && outside == 0 && sky_out == 0 && longest < 600 && air_max < 120, buf);
-  snprintf(buf, sizeof(buf), "mosse: rotolate %d (rimbalzi %d), salti %d, scatti %d, anelli %d, cambi %d, eclissi %d", acts[FD_ROLL], bounces, acts[FD_JUMP],
-           acts[FD_DASH], acts[FD_RING], acts[FD_SWITCH], acts[FD_ROAR]);
-  EXPECT(acts[FD_ROLL] > 8 && bounces > 4 && acts[FD_JUMP] > 8 && acts[FD_DASH] > 8 && acts[FD_RING] > 8 && acts[FD_SWITCH] > 10 && acts[FD_ROAR] == 2, buf);
+  snprintf(buf, sizeof(buf), "mosse: rotolate %d (rimbalzi %d), salti %d, scatti %d, anelli %d, cambi %d, eclissi %d", acts[FD_ROLL],
+           bounces, acts[FD_JUMP], acts[FD_DASH], acts[FD_RING], acts[FD_SWITCH], acts[FD_ROAR]);
+  EXPECT(acts[FD_ROLL] > 8 && bounces > 4 && acts[FD_JUMP] > 8 && acts[FD_DASH] > 8 && acts[FD_RING] > 8 && acts[FD_SWITCH] > 10 &&
+             acts[FD_ROAR] == 2,
+         buf);
   memset(g_pads, 0, sizeof(g_pads));
 }
 
@@ -1118,11 +1132,12 @@ TEST_CASE("13) i giocatori automatici le battono: in 4, in 2 e da soli, in un te
   for (const Group& gr : G) {
     open_game(save_dir("lotte"));
     const Fight r = fight(gr.n, gr.chars, gr.limit, 0);
-    snprintf(buf, sizeof(buf), "%d giocatori automatici (%s): %s in %d fotogrammi (%.1f minuti, al massimo %d), colpi presi %d, cadute %d; rotolate %d, salti %d, "
-             "scatti %d, anelli %d, cambi %d, meteoriti %d", gr.n, gr.chars, r.won ? "battute" : "NON battute", r.frames, (double)r.frames / 3600.0, gr.limit / 3600,
-             r.hits, r.deaths, r.acts[FD_ROLL], r.acts[FD_JUMP], r.acts[FD_DASH], r.acts[FD_RING], r.acts[FD_SWITCH], r.meteors);
-    EXPECT(r.won && r.restarts == 0 && r.frames > 3000 && r.acts[FD_ROAR] == 2 && r.acts[FD_ROLL] > 0 && r.acts[FD_JUMP] > 0 && r.acts[FD_DASH] > 0 &&
-               r.acts[FD_RING] > 0 && r.acts[FD_SWITCH] > 0 && r.meteors > 0,
+    snprintf(buf, sizeof(buf), "%d giocatori automatici (%s): %s in %d fotogrammi (%.1f minuti, al massimo %d), colpi presi %d, "
+             "cadute %d; rotolate %d, salti %d, scatti %d, anelli %d, cambi %d, meteoriti %d", gr.n, gr.chars,
+             r.won ? "battute" : "NON battute", r.frames, (double)r.frames / 3600.0, gr.limit / 3600, r.hits, r.deaths, r.acts[FD_ROLL],
+             r.acts[FD_JUMP], r.acts[FD_DASH], r.acts[FD_RING], r.acts[FD_SWITCH], r.meteors);
+    EXPECT(r.won && r.restarts == 0 && r.frames > 3000 && r.acts[FD_ROAR] == 2 && r.acts[FD_ROLL] > 0 && r.acts[FD_JUMP] > 0 &&
+               r.acts[FD_DASH] > 0 && r.acts[FD_RING] > 0 && r.acts[FD_SWITCH] > 0 && r.meteors > 0,
            buf);
   }
   game_set_cards_enabled(g, false);
@@ -1133,7 +1148,8 @@ TEST_CASE("14) un eroe che sta fermo perde tutte le vite") {
   arena(1, "0");
   int f = 0;
   for (; f < 5 * 3600 && g.restarts == 0; ++f) step();
-  snprintf(buf, sizeof(buf), "da solo, fermo senza sparare: vite finite e mappa da capo dopo %.1f minuti (cadute %d)", (double)f / 3600.0, g.deaths);
+  snprintf(buf, sizeof(buf), "da solo, fermo senza sparare: vite finite e mappa da capo dopo %.1f minuti (cadute %d)", (double)f / 3600.0,
+           g.deaths);
   EXPECT(g.restarts == 1 && f < 3 * 3600, buf);
 }
 

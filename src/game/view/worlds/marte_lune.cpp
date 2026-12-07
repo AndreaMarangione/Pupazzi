@@ -54,7 +54,8 @@ struct Dent { float x, y, z, cosr, depth, rim; };
 
 const Dent FOBOS_DENTS[] = {
   { 0.0f, -0.09f, 1.0f, 0.88f, -0.27f, 0.10f },   // Stickney: the mouth
-  { 0.3f, 0.9f, -0.2f, 0.93f, -0.12f, 0.06f }, { -0.55f, 0.75f, -0.4f, 0.95f, -0.10f, 0.05f }, { 0.85f, 0.35f, -0.45f, 0.94f, -0.11f, 0.05f },
+  { 0.3f, 0.9f, -0.2f, 0.93f, -0.12f, 0.06f }, { -0.55f, 0.75f, -0.4f, 0.95f, -0.10f, 0.05f },
+  { 0.85f, 0.35f, -0.45f, 0.94f, -0.11f, 0.05f },
   { -0.9f, 0.1f, 0.3f, 0.95f, -0.10f, 0.05f }, { 0.1f, 0.45f, -0.9f, 0.92f, -0.12f, 0.06f }, { 0.9f, -0.35f, 0.35f, 0.96f, -0.08f, 0.04f },
   { -0.4f, -0.8f, -0.4f, 0.93f, -0.10f, 0.05f }, { -0.2f, 0.95f, 0.35f, 0.97f, -0.08f, 0.04f },
   { 0.75f, 0.55f, 0.1f, 0.88f, 0.07f, 0.0f }, { -0.75f, 0.5f, -0.1f, 0.9f, 0.06f, 0.0f }, { 0.0f, -0.7f, -0.7f, 0.85f, 0.08f, 0.0f },
@@ -201,7 +202,8 @@ void build_face(int f, uint32_t white, uint32_t rock) {
   for (int s = 0; s < 2; ++s) {                         // a ridge of rock over each eye, its inner end a little lower
     const float side = s ? 1.0f : -1.0f;
     begin();
-    ell_rot(v3(0, 0, 0), v3(r * 1.15f, r * 0.28f, r * 0.34f), xf_mul(facing(v3(fd.brow.x * side, fd.brow.y, fd.brow.z)), xf_rot_z(side * 0.18f)), rock, 6, 3);
+    const Xform rot = xf_mul(facing(v3(fd.brow.x * side, fd.brow.y, fd.brow.z)), xf_rot_z(side * 0.18f));
+    ell_rot(v3(0, 0, 0), v3(r * 1.15f, r * 0.28f, r * 0.34f), rot, rock, 6, 3);
     outline(0.035f);
     end(&MV.brow[f][s]);
   }
@@ -400,6 +402,10 @@ MoonPose pose_down(const Game& g, const Boss& b, int form) {
       break;
   }
   if (b.act != marte::FD_DASH && b.act != marte::FD_ROAR && b.act != marte::FD_JUMP) look_at(g, b, p.c, p.yaw, &p);
+  if (b.hurt > 0) {                                 // hit: it squints and frowns
+    p.blink = fminf(p.blink, 0.45f);
+    p.frown = fmaxf(p.frown, 0.8f);
+  }
   return p;
 }
 
@@ -494,7 +500,8 @@ Vec3 draw_moon(const Game& g, int form, const MoonPose& p, uint8_t flash, uint8_
   if (p.ground) c.y = r * 0.95f * p.tall * k;
   c.y -= p.sink;
   if (p.shake > 0.0f) c = c + v3(p.shake * d_sin(tk * 2.1f + (float)form), 0.0f, p.shake * d_sin(tk * 1.7f + 1.0f));
-  const Xform root = xf_mul(at(c, p.yaw), xf_mul(xf_scale(p.wide * k, p.tall * k, p.along * k), xf_mul(xf_rot_x(p.roll), xf_rot_y(p.spin))));
+  const Xform turn = xf_mul(xf_rot_x(p.roll), xf_rot_y(p.spin));
+  const Xform root = xf_mul(at(c, p.yaw), xf_mul(xf_scale(p.wide * k, p.tall * k, p.along * k), turn));
   push(&MV.body[form], root, flash, dim);
   const FaceDef& fd = FACE[form];
   const FaceAt& fa = FA[form];
@@ -518,10 +525,12 @@ Vec3 draw_moon(const Game& g, int form, const MoonPose& p, uint8_t flash, uint8_
   }
   const float mo = clampf(p.mouth, 0.0f, 1.0f);
   if (form == marte::FORM_FOBOS) {                  // Stickney opens wider and deeper; the teeth go up
-    push(&MV.mouth[form], xf_mul(root, xf_mul(xf_translate(fa.mouth * (1.0f + 0.02f - 0.05f * mo)), xf_scale(1.0f + 0.3f * mo, 1.0f + 1.2f * mo, 1.0f))), 0, dim);
+    const Xform open = xf_mul(xf_translate(fa.mouth * (1.0f + 0.02f - 0.05f * mo)), xf_scale(1.0f + 0.3f * mo, 1.0f + 1.2f * mo, 1.0f));
+    push(&MV.mouth[form], xf_mul(root, open), 0, dim);
     push(&MV.teeth, xf_mul(root, xf_translate(v3(0.0f, 0.12f * mo, 0.0f))), flash, dim);
   } else {                                          // shut it is a grumpy line, open an "O"
-    push(&MV.mouth[form], xf_mul(root, xf_mul(xf_translate(fa.mouth * 0.99f), xf_scale(1.0f - 0.35f * mo, 0.55f + 2.6f * mo, 1.0f))), 0, dim);
+    const Xform open = xf_mul(xf_translate(fa.mouth * 0.99f), xf_scale(1.0f - 0.35f * mo, 0.55f + 2.6f * mo, 1.0f));
+    push(&MV.mouth[form], xf_mul(root, open), 0, dim);
   }
   if (!shadow(g, 3)) return c;                      // (low details: no shadows)
   const float gy = ground_under(g, v3(c.x, 9.0f, c.z));
@@ -621,8 +630,9 @@ void draw_meteor(const Game& g, const Shot& s) {
 void draw_splinter(const Game& g, const Shot& s) {
   push(&MV.splinter, xf_mul(at(s.pos, s.yaw), xf_mul(xf_rot_z((float)s.life * 0.35f), xf_scale(1.5f, 1.5f, 1.5f))));
   push(&M.glow[PC_STONE], scaled(at(s.pos - dir_yaw(s.yaw) * 0.5f, 0.0f), 1.2f, 1.2f, 1.2f));   // a little dust behind it
-  if (shadow(g, 0))
-    push(&MV.shade, xf_mul(xf_translate(v3(s.pos.x, ground_under(g, v3(s.pos.x, 2.0f, s.pos.z)) + 0.004f, s.pos.z)), xf_scale(0.24f, 1.0f, 0.24f)));
+  if (!shadow(g, 0)) return;                          // (low details: no shadows)
+  const float gy = ground_under(g, v3(s.pos.x, 2.0f, s.pos.z));
+  push(&MV.shade, xf_mul(xf_translate(v3(s.pos.x, gy + 0.004f, s.pos.z)), xf_scale(0.24f, 1.0f, 0.24f)));
 }
 
 }  // namespace look
