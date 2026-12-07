@@ -154,15 +154,41 @@ COME SI VEDONO NEGLI STILI
                terra smossa e le crepe attorno. Fuori: la parete del cratere a gradoni, bassa a
                sud (# meglio a ovale, come in luna_boss.txt).
 
-  Su Marte (SEGNAPOSTO: le forme di serie con i colori del pianeta; i disegni veri arrivano con
-  la 0.8): sabbia rossa, # pareti di roccia rossa; O burrone di polvere rossa; K nido dei ragni
-  (un mucchio di sabbia avvolto nella seta, con le uova che brillano); k la sonda (un robottino
-  dorato con l'antenna). Nelle tempeste il cielo si fa arancione e la sabbia corre: si vede fino a
-  circa 7 m.
-  dune         sabbia rossa delle dune.
-  canyon       il fondo ocra del grande canyon.
-  polo         ghiaccio bianco e rosa di polvere.
-  olimpo       il basalto scuro della caldera in cima al vulcano (l'arena di Fobos e Deimos).
+  Su Marte, in tutti gli stili: # pareti di roccia a strati; O burrone asciutto, le pareti a strati
+  che scendono nel buio; P terrazza di roccia; c blocco di arenaria a strati; x X capsule di
+  rifornimento cadute dal cielo (la fascia verde con il talismano dentro); * arbusti secchi;
+  " steli secchi alti; T pedana a molla; K nido dei ragni (un mucchio di sabbia avvolto nella
+  seta, con le uova che brillano); k la sonda (un robottino che cammina su tre zampe a ruota);
+  G paratia di lamiera tra due pilastri di pietre con la manica a vento; m la tana dei ragni, un
+  buco con i fili di seta. Il vento che ha fatto le dune soffia da nord-ovest: le creste, le code
+  di sabbia dietro le rocce e le maniche a vento guardano a sud-est (le tempeste invece soffiano
+  da dove vogliono). Fuori: le dune, il canyon, la calotta di ghiaccio o l'orlo della caldera;
+  lontano, a sud, il cielo color caramello con il piccolo sole (si vede dal menu CHI GIOCA?).
+  Nelle tempeste il cielo si fa arancione e la sabbia corre: si vede fino a circa 7 m, e ci si
+  ripara sottovento a quello che e' alto almeno 1 m (non dietro le creste =).
+  dune         sabbia rossa con le increspature del vento; , le tracce del vecchio rover;
+               o rocce levigate dalla sabbia, con la coda di sabbia sottovento; t rocce a fungo;
+               = creste delle dune (in fila fanno una duna, con il lato sottovento in ombra).
+               Blocco di 3x3 e piu': la vecchia sonda sulle tre zampe, mezza sepolta, con il
+               paracadute steso sulla sabbia a est; 2x2: una roccia lunga scolpita dal vento.
+  canyon       il fondo ocra del grande canyon; , il letto asciutto del fiume, con i ciottoli;
+               # pareti a strati rossi, ocra e bruni; o massi a strati caduti dalle pareti;
+               t guglie di roccia; = cengia di detriti. Blocchi: le mesas, torri di roccia piatte
+               in cima, piu' alte dei muri. Fuori: le pareti del canyon a gradoni, a est e a ovest.
+  polo         ghiaccio bianco e rosa di polvere; , la pista della base con le bandierine;
+               # pareti di ghiaccio a strati bianchi e rosa; O crepa nel ghiaccio, azzurra dentro;
+               o blocchi di ghiaccio (entro 4 caselle dalla cupola della base: le sue antenne, i
+               pannelli solari e i serbatoi); t guglie di ghiaccio; = creste di neve dura;
+               c blocco di ghiaccio; * cristalli di ghiaccio; " lame di brina; x X casse della
+               base; m un buco nel ghiaccio. Blocco di 3x3 e piu': la cupola della base, con le
+               finestre accese e la bandiera; 2x2: un modulo della base. Fuori: la calotta, con le
+               scarpate di ghiaccio a strati.
+  olimpo       il basalto scuro della caldera, con la lava che brilla nelle crepe; # pareti di
+               lava scura; o bombe di lava; t colonne di basalto; c tre colonne di basalto tagliate
+               in piano; = creste di lava; * cristalli di zolfo; m uno sfiatatoio. Blocchi: coni di
+               scorie con la lava in bocca. Fuori: l'orlo della caldera a gradoni, basso a sud
+               (# meglio a ovale, come in marte_boss.txt), e nel cielo, ai lati del titolo, le
+               due lune: Fobos grande, Deimos piccola.
 
 REGOLE
   - La zona 1 e' quella con le partenze. Ogni cancello G porta alla zona successiva: le zone
@@ -177,6 +203,12 @@ REGOLE
     Ma i mostri che camminano e i giocatori automatici non saltano: ogni crepaccio va lasciato
     con una strada a piedi attorno, a terra (non sopra blocchi, casse o piattaforme), e lo
     stesso per ogni casella su cui si cammina, i punti m, gli oggetti e il cancello d'uscita.
+    Su Marte la gravita' e' come sulla Terra: i burroni O si saltano solo dove sono stretti (1-2
+    caselle), e attraversano una zona solo con dei ponti di roccia (caselle di terreno tra un
+    pezzo di burrone e l'altro) per chi cammina.
+  - Su Marte, con le tempeste: in ogni zona ripari sparsi (rocce, blocchi, muri, guglie: alti
+    almeno 1 m) per ogni direzione del vento, senza fare della zona un corridoio. Le mappe di
+    serie hanno un riparo entro 7 m da ogni casella, per ognuno degli 8 venti.
   - Niente fughe (il gioco rifiuta la mappa e dice dove sta l'errore):
       * sul bordo della griglia solo muri # (o spazi); tra la mappa e gli spazi sempre un muro,
         anche in diagonale;

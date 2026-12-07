@@ -27,7 +27,9 @@ namespace {
 using namespace mapstyle;
 
 enum { K_DUNE = 0, K_CANYON, K_POLO, K_OLIMPO };
-int kind_of(const Style& S) { return &S == &LOOK_CANYON ? K_CANYON : (&S == &LOOK_POLO ? K_POLO : (&S == &LOOK_OLIMPO ? K_OLIMPO : K_DUNE)); }
+int kind_of(const Style& S) {
+  return &S == &LOOK_CANYON ? K_CANYON : (&S == &LOOK_POLO ? K_POLO : (&S == &LOOK_OLIMPO ? K_OLIMPO : K_DUNE));
+}
 
 // Glowing colours (unlit): the lava in the cracks of the caldera, the lights of the probe and of the base.
 const uint32_t LAVA = 0xFF5A1C, LAVA_HOT = 0xFFB040, LAVA_DIM = 0xB8341A;
@@ -73,16 +75,19 @@ void sand_tail(MeshBuilder* mb, Vec3 at, float r, float len, uint32_t col) {
   place(mb, p, at, d_atan2(WIND_X, WIND_Z), 1.0f);
 }
 
-// Ripples of sand at "at": two thin arcs a little darker than the ground, across the wind, bowed downwind.
+// Ripples of sand at "at": three arcs across the wind, bowed downwind, each one a lit crest and a shadow on
+// its lee side.
 void ripples(MeshBuilder* mb, Vec3 at, float r, uint32_t ground, uint32_t h) {
   const Vec3 u = v3(-WIND_Z, 0, WIND_X), w = v3(WIND_X, 0, WIND_Z);   // along the crests, downwind
-  const uint32_t c = lighten(ground, -0.08f);
-  for (int k = 0; k < 2; ++k) {
-    const Vec3 m = at + w * (0.3f * (float)k - 0.15f) + v3(0, 0.014f, 0);
-    const float l = r * (0.75f + 0.25f * hf((int)h, k, 5));
-    const Vec3 p0 = m - u * l, p1 = m + w * 0.09f, p2 = m + u * l;
-    quad_f(mb, p0, p1, p1 + w * 0.06f, p0 + w * 0.03f, v3(0, 1, 0), c);
-    quad_f(mb, p1, p2, p2 + w * 0.03f, p1 + w * 0.06f, v3(0, 1, 0), c);
+  const uint32_t dark = lighten(ground, -0.12f), lit = lighten(ground, 0.07f);
+  for (int k = 0; k < 3; ++k) {
+    const Vec3 m = at + w * (0.28f * (float)k - 0.28f) + v3(0, 0.014f, 0);
+    const float l = r * (0.7f + 0.3f * hf((int)h, k, 5));
+    const Vec3 p0 = m - u * l, p1 = m + w * 0.12f, p2 = m + u * l;
+    quad_f(mb, p0, p1, p1 + w * 0.08f, p0 + w * 0.05f, v3(0, 1, 0), dark);
+    quad_f(mb, p1, p2, p2 + w * 0.05f, p1 + w * 0.08f, v3(0, 1, 0), dark);
+    quad_f(mb, p0 - w * 0.05f, p1 - w * 0.06f, p1, p0, v3(0, 1, 0), lit);
+    quad_f(mb, p1 - w * 0.06f, p2 - w * 0.05f, p2, p1, v3(0, 1, 0), lit);
   }
 }
 
@@ -127,7 +132,8 @@ void lava_crack(MeshBuilder* mb, Vec3 at, float len, float yaw, uint32_t h) {
   for (int k = 0; k < 4; ++k) {
     const Vec3 b = a + f * (0.25f * len) + sd * (0.12f * hs((int)h, k, 3));
     const float w = 0.05f + 0.025f * hf((int)h, k, 4);
-    quad_f(mb, a - sd * w + v3(0, 0.016f, 0), a + sd * w + v3(0, 0.016f, 0), b + sd * (w * 0.7f) + v3(0, 0.016f, 0), b - sd * (w * 0.7f) + v3(0, 0.016f, 0),
+    quad_f(mb, a - sd * w + v3(0, 0.016f, 0), a + sd * w + v3(0, 0.016f, 0), b + sd * (w * 0.7f) + v3(0, 0.016f, 0),
+           b - sd * (w * 0.7f) + v3(0, 0.016f, 0),
            v3(0, 1, 0), LAVA_DIM);
     quad_f(mb, a - sd * (w * 0.4f) + v3(0, 0.02f, 0), a + sd * (w * 0.4f) + v3(0, 0.02f, 0), b + sd * (w * 0.3f) + v3(0, 0.02f, 0),
            b - sd * (w * 0.3f) + v3(0, 0.02f, 0), v3(0, 1, 0), k == 1 ? LAVA_HOT : LAVA);
@@ -192,7 +198,8 @@ void ice_spire(MeshBuilder* mb, const Style& S, Vec3 at, float s, uint32_t h, bo
   ice_shard(mb, at + v3(0, 0.1f, 0), normalize(v3(0.06f * hs((int)h, 1, 2), 1.0f, 0.05f)), 2.7f * s, 0.26f * s, S.leaf0, S.leaf1);
   ice_shard(mb, at + v3(0.3f * s, 0.05f, 0.12f * s), normalize(v3(0.45f, 1.0f, 0.2f)), 1.6f * s, 0.18f * s, S.leaf1, S.leaf0);
   ice_shard(mb, at + v3(-0.28f * s, 0.05f, 0.1f * s), normalize(v3(-0.4f, 1.0f, 0.25f)), 1.3f * s, 0.16f * s, S.leaf0, S.trunk);
-  if (detailed) ice_shard(mb, at + v3(0.05f * s, 0.05f, -0.3f * s), normalize(v3(0.1f, 1.0f, -0.5f)), 1.1f * s, 0.14f * s, S.trunk, S.leaf1);
+  if (detailed) ice_shard(mb, at + v3(0.05f * s, 0.05f, -0.3f * s), normalize(v3(0.1f, 1.0f, -0.5f)), 1.1f * s, 0.14f * s, S.trunk,
+                          S.leaf1);
 }
 
 // Column of basalt of the caldera: a cluster of hexagonal prisms of different heights (the lava cracked
@@ -311,7 +318,8 @@ void lava_bomb(MeshBuilder* mb, const Style& S, Vec3 at, float s, uint32_t h) {
     const float a = 2.1f * (float)k + (float)(h % 7u);
     const Vec3 o = at + v3(0.34f * s * d_cos(a), 0.3f * s, 0.3f * s * d_sin(a));
     const Vec3 t = v3(-d_sin(a), 0.0f, d_cos(a)) * (0.16f * s), up = v3(0, 0.14f * s, 0);
-    quad_f(mb, o - t, o + t + up * 0.4f, o + t * 0.6f + up, o - t * 0.5f + up * 0.7f, v3(d_cos(a), 0.3f, d_sin(a)), k == 0 ? LAVA_HOT : LAVA);
+    quad_f(mb, o - t, o + t + up * 0.4f, o + t * 0.6f + up, o - t * 0.5f + up * 0.7f, v3(d_cos(a), 0.3f, d_sin(a)),
+           k == 0 ? LAVA_HOT : LAVA);
   }
   unlit(mb, false);
 }
@@ -381,7 +389,8 @@ void mars_low_wall(MeshBuilder* mb, const Style& S, int cx, int cz, Vec3 c, uint
         quad_f(mb, g0, g1, r1, r0, out, out.x * WIND_X + out.z * WIND_Z > 0.0f ? shade : sun);
       }
     }
-    if (kd == K_POLO && h % 2u == 0u) ice_shard(mb, c + v3(0.15f * hs(cx, cz, 5), 0.3f, 0.12f * hs(cx, cz, 6)), normalize(v3(0.3f, 1.0f, -0.2f)), 0.45f, 0.06f,
+    if (kd == K_POLO && h % 2u == 0u) ice_shard(mb, c + v3(0.15f * hs(cx, cz, 5), 0.3f, 0.12f * hs(cx, cz, 6)),
+                                                normalize(v3(0.3f, 1.0f, -0.2f)), 0.45f, 0.06f,
                                                S.leaf0, S.leaf1);
     return;
   }
@@ -438,7 +447,8 @@ void tread_marks(MeshBuilder* mb, Vec3 at, float yaw, uint32_t col) {
     const Vec3 o = at + s * (0.32f * (float)side) + v3(0, 0.015f, 0);
     for (int k = -1; k <= 1; ++k) {
       const Vec3 c = o + f * (0.3f * (float)k);
-      quad_f(mb, c - f * 0.1f - s * 0.08f, c - f * 0.1f + s * 0.08f, c + f * 0.04f + s * 0.08f, c + f * 0.04f - s * 0.08f, v3(0, 1, 0), col);
+      quad_f(mb, c - f * 0.1f - s * 0.08f, c - f * 0.1f + s * 0.08f, c + f * 0.04f + s * 0.08f, c + f * 0.04f - s * 0.08f, v3(0, 1, 0),
+             col);
     }
   }
 }
@@ -479,7 +489,7 @@ void mars_deco(MeshBuilder* mb, const Style& S, Vec3 at, uint32_t h, int ccell) 
       if (v < 3) {
         pebble(mb, at, 1.2f, S.rock_dark);
         pebble(mb, at + v3(-0.2f, 0, 0.14f), 0.8f, S.rock);
-      } else if (v < 5) {
+      } else if (v == 3) {
         ripples(mb, at, 0.4f, S.floor, h);
       }
       return;
@@ -511,7 +521,8 @@ void mars_spawn(MeshBuilder* mb, const Style& S, Vec3 c) {
     mb_ring(mb, c + v3(0, 0.028f, 0), 0.3f, 0.5f, 9, 0xFFFFFF);
     for (int j = 0; j < 3; ++j) {
       const float a = D_HALF_PI * (float)j + hf((int)h, j, 3);
-      ice_shard(mb, c + v3(0.5f * d_cos(a), 0, 0.5f * d_sin(a)), normalize(v3(0.4f * d_cos(a), 1.0f, 0.4f * d_sin(a))), 0.28f, 0.05f, S.leaf0, S.leaf1);
+      ice_shard(mb, c + v3(0.5f * d_cos(a), 0, 0.5f * d_sin(a)), normalize(v3(0.4f * d_cos(a), 1.0f, 0.4f * d_sin(a))), 0.28f, 0.05f,
+                S.leaf0, S.leaf1);
     }
     return;
   }
@@ -553,7 +564,8 @@ void lander(MeshBuilder* mb, const Style& S, const BlockRect& r) {
     mb_cylinder(mb, foot - v3(0, 0.1f, 0), 0.22f, 0.18f, 0.08f, 7, METAL_DARK);
   }
   // the fins of the generator on the side, the arm reaching down to a trench in the sand
-  for (int k = 0; k < 4; ++k) box5(mb, v3(-1.12f, y0 + 0.08f + 0.09f * (float)k, -0.32f), v3(-0.93f, y0 + 0.12f + 0.09f * (float)k, 0.32f), METAL_DARK);
+  for (int k = 0; k < 4; ++k) box5(mb, v3(-1.12f, y0 + 0.08f + 0.09f * (float)k, -0.32f), v3(-0.93f, y0 + 0.12f + 0.09f * (float)k, 0.32f),
+                                   METAL_DARK);
   pipe(mb, v3(0.5f, y1 + 0.05f, 0.55f), v3(0.95f, 0.85f, 1.05f), 0.035f, 0.035f, 4, METAL);
   pipe(mb, v3(0.95f, 0.85f, 1.05f), v3(1.12f, 0.12f, 1.35f), 0.03f, 0.03f, 4, METAL);
   mb_box(mb, v3(1.02f, 0.02f, 1.27f), v3(1.22f, 0.16f, 1.45f), METAL_DARK);
@@ -570,7 +582,7 @@ void lander(MeshBuilder* mb, const Style& S, const BlockRect& r) {
   unlit(mb, true);
   mb_ellipsoid(mb, v3(0.2f, y1 + 0.6f, 0.5f), v3(0.06f, 0.06f, 0.06f), 5, 3, LAMP_AMBER);
   unlit(mb, false);
-  place(mb, p, r.mid + v3(0, S.block_y - 0.12f, 0), 0.3f, 1.0f);
+  place(mb, p, r.mid + v3(0, S.block_y - 0.12f, 0), 0.3f, 1.2f);
   // the sand heaped on its windward side
   dome(mb, r.mid + v3(-0.9f * WIND_X, -0.05f, -0.9f * WIND_Z), 1.5f, 0.55f, 1.2f, 8, 2, lighten(S.floor, 0.05f));
   // the parachute: a spread disc of orange and white gores lying on free sand near the block, its cords
@@ -659,14 +671,16 @@ void base_dome(MeshBuilder* mb, const Style& S, const BlockRect& r) {
   for (int k = 0; k < 14; ++k) {
     const float a0 = D_TWO_PI * (float)k / 14.0f, a1 = D_TWO_PI * (float)(k + 1) / 14.0f;
     const Vec3 u0 = v3(d_cos(a0), 0, d_sin(a0)) * (R + 0.01f), u1 = v3(d_cos(a1), 0, d_sin(a1)) * (R + 0.01f);
-    quad_f(mb, u0 + v3(0, 0.04f, 0), u1 + v3(0, 0.04f, 0), u1 + v3(0, 0.16f, 0), u0 + v3(0, 0.16f, 0), u0 + u1, (k & 1) ? HAZARD : 0x2A2A30);
+    quad_f(mb, u0 + v3(0, 0.04f, 0), u1 + v3(0, 0.04f, 0), u1 + v3(0, 0.16f, 0), u0 + v3(0, 0.16f, 0), u0 + u1,
+           (k & 1) ? HAZARD : 0x2A2A30);
   }
   unlit(mb, true);
   for (int k = 0; k < 9; ++k) {
     const float a = D_PI * (float)k / 8.0f;                 // the windows, on the half towards the camera
     const Vec3 u = v3(d_cos(a), 0, d_sin(a)), sd = v3(-u.z, 0, u.x);
     const Vec3 c = u * (R + 0.012f) + v3(0, 0.36f, 0);
-    quad_f(mb, c - sd * 0.12f - v3(0, 0.07f, 0), c + sd * 0.12f - v3(0, 0.07f, 0), c + sd * 0.12f + v3(0, 0.07f, 0), c - sd * 0.12f + v3(0, 0.07f, 0), u,
+    quad_f(mb, c - sd * 0.12f - v3(0, 0.07f, 0), c + sd * 0.12f - v3(0, 0.07f, 0), c + sd * 0.12f + v3(0, 0.07f, 0),
+           c - sd * 0.12f + v3(0, 0.07f, 0), u,
            LAMP_AMBER);
   }
   mb_ellipsoid(mb, v3(0.2f * R, 1.4f * R + 0.95f, 0), v3(0.07f, 0.07f, 0.07f), 5, 3, LAMP_RED);
@@ -675,7 +689,8 @@ void base_dome(MeshBuilder* mb, const Style& S, const BlockRect& r) {
   pipe(mb, v3(-0.35f * R, 1.3f * R, 0.2f), v3(-0.35f * R, 1.3f * R + 1.1f, 0.2f), 0.025f, 0.02f, 4, METAL);
   const Vec3 ft = v3(-0.35f * R, 1.3f * R + 1.05f, 0.2f);
   quad_f(mb, ft, ft + v3(0.6f, 0, 0), ft + v3(0.6f, -0.36f, 0), ft + v3(0, -0.36f, 0), v3(0, 0, 1), 0x2F6FD0);
-  quad_f(mb, ft + v3(0, -0.12f, 0.005f), ft + v3(0.6f, -0.12f, 0.005f), ft + v3(0.6f, -0.24f, 0.005f), ft + v3(0, -0.24f, 0.005f), v3(0, 0, 1), PAINT);
+  quad_f(mb, ft + v3(0, -0.12f, 0.005f), ft + v3(0.6f, -0.12f, 0.005f), ft + v3(0.6f, -0.24f, 0.005f), ft + v3(0, -0.24f, 0.005f),
+         v3(0, 0, 1), PAINT);
   place(mb, p, r.mid + v3(0, S.block_y, 0), 0.0f, 1.0f);
 }
 
@@ -686,7 +701,8 @@ void base_module(MeshBuilder* mb, const Style& S, const BlockRect& r) {
   const Part q = part(mb);
   mb_cylinder(mb, v3(0, -0.5f * L, 0), R, R, L, 10, PAINT);
   place_xf(mb, q, xf_mul(xf_translate(v3(0, R + 0.18f, 0)), xf_rot_z(D_HALF_PI)));
-  for (int s = -1; s <= 1; s += 2) mb_box(mb, v3(-0.5f * L, 0.0f, (float)s * 0.45f - 0.07f), v3(0.5f * L, 0.22f, (float)s * 0.45f + 0.07f), METAL_DARK);
+  for (int s = -1; s <= 1; s += 2) mb_box(mb, v3(-0.5f * L, 0.0f, (float)s * 0.45f - 0.07f), v3(0.5f * L, 0.22f, (float)s * 0.45f + 0.07f),
+                                          METAL_DARK);
   pipe(mb, v3(0.3f, 2.0f * R + 0.15f, 0), v3(0.3f, 2.0f * R + 0.55f, 0), 0.025f, 0.025f, 4, METAL_DARK);
   const Part d = part(mb);
   dome(mb, v3(0, 0, 0), 0.3f, 0.1f, 0.3f, 8, 1, PAINT);
@@ -868,7 +884,8 @@ void mars_wall_dressing(MeshBuilder* mb, const Style& S, Vec3 p0, Vec3 p1, Vec3 
       lava_crack(mb, c + n * 0.1f, 0.8f, d_atan2(u.x, u.z), h);
       continue;
     }
-    if (kd == K_POLO) ice_shard(mb, c, normalize(v3(n.x * 0.5f, 1.0f, n.z * 0.5f)), 0.4f + 0.2f * hf((int)h, 1, 2), 0.07f, S.leaf0, S.leaf1);
+    if (kd == K_POLO) ice_shard(mb, c, normalize(v3(n.x * 0.5f, 1.0f, n.z * 0.5f)), 0.4f + 0.2f * hf((int)h, 1, 2), 0.07f, S.leaf0,
+                                S.leaf1);
     else mars_rock(mb, S, c, 0.3f + 0.14f * hf((int)h, 1, 2), h, false, S.wall_dark);
   }
 }
@@ -884,7 +901,8 @@ void mars_pit_dressing(MeshBuilder* mb, const Style& S, Vec3 p0, Vec3 p1, Vec3 n
     const Vec3 c = p0 + u * t - n * 0.18f;
     const uint32_t h = hash2((int)(c.x * 5.0f), (int)(c.z * 5.0f), 153);
     if (ice) {
-      if (h % 3u != 0u) ice_shard(mb, c, normalize(v3(-n.x * 0.4f, 1.0f, -n.z * 0.4f) + u * (0.3f * hs((int)h, 1, 2))), 0.3f + 0.15f * hf((int)h, 2, 3), 0.05f,
+      if (h % 3u != 0u) ice_shard(mb, c, normalize(v3(-n.x * 0.4f, 1.0f, -n.z * 0.4f) + u * (0.3f * hs((int)h, 1, 2))),
+                                  0.3f + 0.15f * hf((int)h, 2, 3), 0.05f,
                                   S.leaf0, S.leaf1);
     } else if (h % 3u == 0u) {
       pebble(mb, c, 1.1f, S.rock_dark);
@@ -913,7 +931,8 @@ void mars_sky(const Style& S, bool moons, uint32_t ridge) {
     if (!far_seen(0.5f * (x0 + x1), z, 14.0f)) continue;
     MeshBuilder* mb = scene_mb(0.5f * (x0 + x1), z);
     unlit(mb, true);
-    for (int b = 0; b < 5; ++b) quad_f(mb, v3(x0, BY[b], z), v3(x1, BY[b], z), v3(x1, BY[b + 1], z), v3(x0, BY[b + 1], z), v3(0, 0, -1), BAND[b]);
+    for (int b = 0; b < 5; ++b) quad_f(mb, v3(x0, BY[b], z), v3(x1, BY[b], z), v3(x1, BY[b + 1], z), v3(x0, BY[b + 1], z), v3(0, 0, -1),
+                                       BAND[b]);
     // the far hills: a jagged line against the sky, and a nearer one a little darker
     for (int row = 0; row < 2; ++row) {
       const float zr = z - 6.0f - 10.0f * (float)row, top = row ? 1.2f : 1.9f;
@@ -972,7 +991,8 @@ void barchan(MeshBuilder* mb, float x, float z, float s, uint32_t sand, int seg)
   const Part p = part(mb);
   dome(mb, v3(0, -0.1f, 0), 2.6f * s, 1.0f * s, 2.0f * s, seg, 2, lighten(sand, 0.03f));
   for (int k = -1; k <= 1; k += 2) dome(mb, v3(1.9f * s * (float)k, -0.1f, 1.4f * s), 1.0f * s, 0.45f * s, 1.7f * s, 6, 1, sand);
-  tri_f(mb, v3(-1.9f * s, 0.0f, 0.6f * s), v3(1.9f * s, 0.0f, 0.6f * s), v3(0, 0.95f * s, 0.15f * s), v3(0, 0.6f, 1), lighten(sand, -0.12f));
+  tri_f(mb, v3(-1.9f * s, 0.0f, 0.6f * s), v3(1.9f * s, 0.0f, 0.6f * s), v3(0, 0.95f * s, 0.15f * s), v3(0, 0.6f, 1),
+        lighten(sand, -0.12f));
   place(mb, p, v3(x, 0, z), yaw, 1.0f);
 }
 
@@ -1026,7 +1046,8 @@ void canyon_side(const Style& S, float x_edge, float dir, float z0, float z1) {
       if (!shown(0.5f * (xa + xb), zm, 6.0f)) continue;
       MeshBuilder* mb = scene_mb(0.5f * (xa + xb), zm);
       quad_f(mb, v3(xa, y0 - 2.6f, za), v3(xa, y0 - 2.6f, zb), v3(xa, y1, zb), v3(xa, y1, za), v3(-dir, 0.1f, 0), c[t & 3]);
-      quad_f(mb, v3(xa, y1 - 0.9f, za), v3(xa, y1 - 0.9f, zb), v3(xa - dir * 0.02f, y1 - 0.6f, zb), v3(xa - dir * 0.02f, y1 - 0.6f, za), v3(-dir, 0.1f, 0),
+      quad_f(mb, v3(xa, y1 - 0.9f, za), v3(xa, y1 - 0.9f, zb), v3(xa - dir * 0.02f, y1 - 0.6f, zb), v3(xa - dir * 0.02f, y1 - 0.6f, za),
+             v3(-dir, 0.1f, 0),
              lighten(c[t & 3], 0.1f));
       quad_f(mb, v3(xa, y1, za), v3(xa, y1, zb), v3(xb, y1, zb), v3(xb, y1, za), v3(0, 1, 0), lighten(S.out, -0.04f * (float)t));
     }
@@ -1059,7 +1080,8 @@ void canyon_far(const Style& S) {
     const float w = 4.0f + 3.0f * hf(k, 3, 551), hgt = 3.0f + 3.0f * hf(k, 4, 551);
     unlit(mb, true);                              // hazy with dust, far away
     tier(mb, x - w, z - w, x + w, z + w, 0.8f, -0.5f, 0.45f * hgt, mix(S.wall_band2, 0xE3BA8E, 0.45f), mix(S.wall_band, 0xE3BA8E, 0.45f));
-    tier(mb, x - w + 0.8f, z - w + 0.8f, x + w - 0.8f, z + w - 0.8f, 0.8f, 0.45f * hgt, hgt, mix(S.wall, 0xE3BA8E, 0.45f), mix(S.wall_top, 0xE3BA8E, 0.45f));
+    tier(mb, x - w + 0.8f, z - w + 0.8f, x + w - 0.8f, z + w - 0.8f, 0.8f, 0.45f * hgt, hgt, mix(S.wall, 0xE3BA8E, 0.45f),
+         mix(S.wall_top, 0xE3BA8E, 0.45f));
     unlit(mb, false);
   }
   mars_sky(S, false, 0xC8906A);
@@ -1142,7 +1164,8 @@ void caldera_rim(const Style& S) {
       if (((uint32_t)i * 5u + (uint32_t)t * 3u) % 7u == 0u) {     // a seam of lava along the riser
         unlit(mb, true);
         const float ym = y + 0.35f * rise * lift;
-        quad_f(mb, P(r0 - 0.02f, c0, s0, ym), P(r0 - 0.02f, c1, s1, ym), P(r0 - 0.02f, c1, s1, ym + 0.12f), P(r0 - 0.02f, c0, s0, ym + 0.12f), inward, LAVA);
+        quad_f(mb, P(r0 - 0.02f, c0, s0, ym), P(r0 - 0.02f, c1, s1, ym), P(r0 - 0.02f, c1, s1, ym + 0.12f),
+               P(r0 - 0.02f, c0, s0, ym + 0.12f), inward, LAVA);
         unlit(mb, false);
       }
     }
@@ -1199,7 +1222,8 @@ void cairn_post(MeshBuilder* mb, const Style& S, Vec3 base) {
   const Vec3 f = v3(d_sin(yaw), 0, d_cos(yaw));
   for (int k = 0; k < 3; ++k) {
     const Vec3 a = f * (0.06f + 0.28f * (float)k), b = f * (0.06f + 0.28f * (float)(k + 1));
-    pipe(mb, a + v3(0, -0.02f * (float)k, 0), b + v3(0, -0.02f * (float)(k + 1), 0), 0.15f - 0.035f * (float)k, 0.15f - 0.035f * (float)(k + 1), 6,
+    pipe(mb, a + v3(0, -0.02f * (float)k, 0), b + v3(0, -0.02f * (float)(k + 1), 0), 0.15f - 0.035f * (float)k,
+         0.15f - 0.035f * (float)(k + 1), 6,
          (k & 1) ? PAINT : HAZARD);
   }
   place(mb, s, base + v3(0, y + 0.86f, 0), 0.0f, 1.0f);
@@ -1249,7 +1273,8 @@ void mars_grass(MeshBuilder* mb, const Style& S) {
   if (kd == K_POLO) {
     for (int k = 0; k < 7; ++k) {
       const float a = 2.4f * (float)k + 0.3f, rr = 0.1f + 0.28f * hf(k, 7, 2);
-      ice_shard(mb, v3(rr * d_cos(a), 0.03f, rr * d_sin(a)), normalize(v3(0.25f * d_cos(a), 1.0f, 0.25f * d_sin(a))), 0.8f + 0.4f * hf(k, 7, 3), 0.05f, S.bush0,
+      ice_shard(mb, v3(rr * d_cos(a), 0.03f, rr * d_sin(a)), normalize(v3(0.25f * d_cos(a), 1.0f, 0.25f * d_sin(a))),
+                0.8f + 0.4f * hf(k, 7, 3), 0.05f, S.bush0,
                 S.bush_flower);
     }
     return;
@@ -1314,7 +1339,8 @@ void nest_target(MeshBuilder* mb, const Style& S, int d) {
     }
     outline(mb, p, 0.04f, TARGET_INK);
     for (int k = 0; k < 3; ++k) {                 // threads wound round the mound
-      const float y = 0.45f + 0.25f * (float)k, r = 0.6f * sqrtf(fmaxf(0.0f, 1.0f - (y - 0.2f) * (y - 0.2f) / ((NEST_TOP - 0.2f) * (NEST_TOP - 0.2f)))) + 0.015f;
+      const float y = 0.45f + 0.25f * (float)k, u = (y - 0.2f) / (NEST_TOP - 0.2f);   // on the silk dome
+      const float r = 0.6f * sqrtf(fmaxf(0.0f, 1.0f - u * u)) + 0.015f;
       pipe(mb, v3(0, y, 0), v3(0, y + 0.03f, 0), r, r * 0.98f, 10, SILK_SHADE);
     }
     unlit(mb, true);
@@ -1354,10 +1380,12 @@ void probe(MeshBuilder* mb, const Style& S, int piece) {
       mb_bevel_box(mb, v3(-0.34f, 0.28f, -0.46f), v3(0.34f, 0.56f, 0.46f), 0.06f, FOIL);
       mb_bevel_box(mb, v3(-0.37f, 0.54f, -0.44f), v3(0.37f, 0.6f, 0.42f), 0.02f, PAINT);
       for (int s = -1; s <= 1; s += 2)        // the axles
-        pipe(mb, v3(0.3f * (float)s, CART_WHEEL_Y + 0.02f, -CART_WHEEL_Z), v3((CART_WHEEL_X - 0.05f) * (float)s, CART_WHEEL_Y, -CART_WHEEL_Z), 0.035f, 0.035f, 4,
+        pipe(mb, v3(0.3f * (float)s, CART_WHEEL_Y + 0.02f, -CART_WHEEL_Z),
+             v3((CART_WHEEL_X - 0.05f) * (float)s, CART_WHEEL_Y, -CART_WHEEL_Z), 0.035f, 0.035f, 4,
              METAL_DARK);
       for (int s = -1; s <= 1; s += 2)
-        pipe(mb, v3(0.3f * (float)s, CART_WHEEL_Y + 0.02f, CART_WHEEL_Z), v3((CART_WHEEL_X - 0.05f) * (float)s, CART_WHEEL_Y, CART_WHEEL_Z), 0.035f, 0.035f, 4,
+        pipe(mb, v3(0.3f * (float)s, CART_WHEEL_Y + 0.02f, CART_WHEEL_Z), v3((CART_WHEEL_X - 0.05f) * (float)s, CART_WHEEL_Y, CART_WHEEL_Z),
+             0.035f, 0.035f, 4,
              METAL_DARK);
       outline(mb, p, 0.035f, S.outline);
       for (int s = -1; s <= 1; s += 2) {      // the solar wings, a little raised
@@ -1366,7 +1394,8 @@ void probe(MeshBuilder* mb, const Style& S, int piece) {
         place_xf(mb, w, xf_mul(xf_translate(v3(0.36f * (float)s, 0.6f, 0.0f)), xf_rot_z(0.22f * (float)s + (s < 0 ? D_PI : 0.0f))));
         const Part c = part(mb);
         for (int i = 0; i < 2; ++i)
-          for (int j = 0; j < 3; ++j) quad_up(mb, 0.03f + 0.2f * (float)i, -0.33f + 0.23f * (float)j, 0.2f + 0.2f * (float)i, -0.12f + 0.23f * (float)j, 0.025f,
+          for (int j = 0; j < 3; ++j) quad_up(mb, 0.03f + 0.2f * (float)i, -0.33f + 0.23f * (float)j, 0.2f + 0.2f * (float)i,
+                                              -0.12f + 0.23f * (float)j, 0.025f,
                                               ((i + j) & 1) ? 0x22304E : 0x34507E);
         place_xf(mb, c, xf_mul(xf_translate(v3(0.36f * (float)s, 0.6f, 0.0f)), xf_rot_z(0.22f * (float)s + (s < 0 ? D_PI : 0.0f))));
       }
@@ -1404,7 +1433,8 @@ void probe(MeshBuilder* mb, const Style& S, int piece) {
         }
         fan_f(mb, e, 8, v3(0, 0, 1), 0x1E3A6E);
         const float gx = 0.075f * (float)s;
-        quad_f(mb, v3(gx + 0.01f, 0.585f, -0.113f), v3(gx + 0.03f, 0.585f, -0.113f), v3(gx + 0.03f, 0.605f, -0.113f), v3(gx + 0.01f, 0.605f, -0.113f),
+        quad_f(mb, v3(gx + 0.01f, 0.585f, -0.113f), v3(gx + 0.03f, 0.585f, -0.113f), v3(gx + 0.03f, 0.605f, -0.113f),
+               v3(gx + 0.01f, 0.605f, -0.113f),
                v3(0, 0, 1), 0xFFFFFF);
       }
       mb_ellipsoid(mb, v3(0.14f, 0.97f, -0.3f), v3(0.04f, 0.04f, 0.04f), 5, 3, LAMP_GREEN);
