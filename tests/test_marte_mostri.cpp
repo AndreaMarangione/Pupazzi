@@ -1,30 +1,37 @@
 // Tests of the monsters and mini-bosses of Mars (0.8, slice M1: see docs/pianeti/marte.md and
 // docs/PIANO.md). Every monster of Mars comes out and acts on the maps of Mars, in the calm and in a sand
-// storm, without leaving the grid, ending inside an obstacle or being blown into a ravine; every
-// mini-boss arrives in the last zone and acts; the same fight twice. Then a scene for every move (the
-// rules on a stretch of bare ground made in the zone: the maps may change): its mark on the ground
-// comes before its blow, standing still in the marked spot hurts (once, as much as it should), leaving
-// it avoids it.
-//  - dune spider: it rears up with the short lane of its leap marked, leaps along it, a cobweb where
-//    it lands;
-//  - sand spitter: under the sand nothing reaches it; it comes out 6-9 m from its target with the lane
-//    of its jet marked; whoever stays in it is hurt and pushed back along it;
-//  - dust devil: it flies to its target and hurts by touching; in a storm's wind it goes faster;
+// storm, without leaving the grid, ending inside an obstacle, being blown into a ravine or getting stuck;
+// every mini-boss arrives in the last zone and acts; the same fight twice. Then a scene for every move (the
+// rules on a stretch of bare ground made in the zone: the maps may change): its mark on the ground comes
+// before its blow, standing still in the marked spot hurts (once, as much as it should), leaving it avoids
+// it, and so does jumping where one can.
+//  - dune spider: it comes in zig-zag (never towards a ravine or a wall); it rears up with the short lane
+//    of its leap marked, leaps along it, a cobweb where it lands (whoever walks in it goes at half speed);
+//    with many spiders never more than six fresh cobwebs; the leaps at one hero one at a time;
+//  - sand spitter: under the sand nothing reaches it; it comes out 6-7 m from its target with the lane of
+//    its jet marked; whoever stays in it is hurt and pushed back about 3 m along it (never into a ravine);
+//    then it stays out two seconds (it can be hit) and dives again; the jets at one hero one at a time;
+//  - dust devil: it flies to its target, over a ravine too, circles round it and darts in: it hurts by
+//    touching and pushes aside; in a storm's wind it goes faster;
 //  - mad rover: the long lane of its charge marked first; against a wall it is stunned and takes 50%
-//    more, then it drives again;
+//    more, then it drives again; near, its drill in front, the sector marked first;
 //  - great dust devil: its circle marked first, then it pulls whoever is inside towards its middle (not
-//    whoever is outside); four devils when its time comes;
-//  - giant spider: the great leap onto the circle marked under its target, three cobwebs in a fan;
-//    three spiders at half health;
-//  - armoured rover: two charges in a row, each with its own lane marked; two sand spitters at 2/3 and
-//    two at 1/3 of its health.
+//    whoever is outside) and its stones hit whoever is on their circle; four devils when its time comes;
+//  - giant spider: the spider's leap; the great leap onto the circle marked under its target, three
+//    cobwebs in a fan; three spiders at half health;
+//  - armoured rover: two charges in a row, each with its own lane marked; the drill all round, its circle
+//    marked; two sand spitters at 2/3 and two at 1/3 of its health.
 // A mini-boss on foot gets near enough to hit a hero standing on any cell of the last zones of the maps
-// of Mars; how many triangles each monster costs. The game without a frontend (like test_rules) and a
-// save in a temporary directory. M1 adds here the tests of the final monsters.
-//   make build/native/test_marte_mostri && ./build/native/test_marte_mostri [--immagini DIR [--vicino]]
+// of Mars; how many triangles each monster costs; the automatic players beat the mini-bosses and finish
+// the three maps with 1, 2 and 4 players, never all down together (and how long they take, next to the
+// Moon's). The game without a frontend (like test_rules) and a save in a temporary directory.
+//   make build/native/test_marte_mostri && ./build/native/test_marte_mostri [--immagini DIR [--vicino]] [--durate]
 // --immagini: also pictures of every monster and mini-boss in action on the maps of Mars (PPM 640x480,
 //   software renderer; the scenes of the moves are on their stretch of bare ground, which the pictures
 //   do not show: the map is drawn as it was loaded). --vicino: with the camera of GRAFICA as near as it gets.
+// --durate: no tests, the maps of the Moon and of Mars played by 1, 2 and 4 automatic players (heroes with
+//   EROI1=..., EROI2=...: their numbers, e.g. EROI1=3 EROI2=12; TRACCIA_DANNI=1: every hit they take, with
+//   who is around).
 #include "game/sim/game_int.h"
 #include "game/sim/worlds/marte.h"
 #include "game/view/view.h"
@@ -42,13 +49,17 @@
 #include "test.h"
 
 static Game& g = *game_create();   // the game under test
-static View& v = *view_create();   // its view (the events of the sounds, the pictures)
+static View& v = *view_create();   // its view (the pictures)
 
 static Pad g_pads[MAX_PLAYERS];
 static const char* g_shots;        // --immagini
 static bool g_close;               // --vicino
 static char g_base[64] = "/tmp/pupazzi_test_marte_mostri_XXXXXX";
 static char buf[900];
+static int g_snd[NSOUNDS];         // sounds announced by the game (counted by the events below)
+
+static void count_sound_at(void*, int id, Vec3) { if (id > 0 && id < NSOUNDS) g_snd[id]++; }
+static void count_sound_ui(void*, int id) { if (id > 0 && id < NSOUNDS) g_snd[id]++; }
 
 static void step(int n = 1) {
   for (int k = 0; k < n; ++k) game_update(g, g_pads);
@@ -87,6 +98,7 @@ static void storm_now(float yaw) {
 static bool start_marte(int map, int n, const char* chars) {
   game_init(g);
   memset(g_pads, 0, sizeof(g_pads));
+  memset(g_snd, 0, sizeof(g_snd));
   game_quick_start(g, marte_map(map), n, chars);
   step(3);
   for (int k = 0; k < 400 && g.phase != PH_FIGHT; ++k) step();
@@ -150,6 +162,27 @@ static Vec3 arena(int hw, int hh) {
     if (abs(mi.cx - mx) <= hw && abs(mi.cz - mz) <= hh) g.item_on[it] = false;
   }
   return cell_center(&g.L, mx, mz);
+}
+
+// Cells of the current zone from (x0, z0) to (x1, z1) (world coordinates: the cells that contain them) made
+// of that type: a ravine (C_PIT), a wall (C_WALL).
+static void cells(float x0, float z0, float x1, float z1, int type) {
+  int cx0, cz0, cx1, cz1;
+  level_cell(&g.L, x0, z0, &cx0, &cz0);
+  level_cell(&g.L, x1, z1, &cx1, &cz1);
+  for (int cz = cz0; cz <= cz1; ++cz)
+    for (int cx = cx0; cx <= cx1; ++cx) {
+      g.L.cell[cz][cx] = (uint8_t)type;
+      g.L.zone[cz][cx] = (int8_t)g.zone;
+      g.L.dyn_at[cz][cx] = -1;
+    }
+}
+
+// A ravine across the current zone, from its top to its bottom, `w` cells wide from the column of x: nobody
+// on foot gets round it.
+static void ravine_across(float x, int w) {
+  const ZoneDef& zd = g.L.zones[g.zone];
+  cells(x, zd.wz0 + 0.5f, x + (float)(w - 1), zd.wz1 - 0.5f, C_PIT);
 }
 
 // A monster of that kind at p, out of the ground and ready to act. Its index (-1: none).
@@ -246,6 +279,17 @@ static Hits step_hits(void) {
   return h;
 }
 
+// Hero i jumps (R2 held for 18 frames, from the next step).
+static int g_jump[MAX_PLAYERS];
+static void jump(int i) { g_jump[i] = 18; }
+static Hits step_jump(void) {
+  for (int i = 0; i < MAX_PLAYERS; ++i) {
+    g_pads[i].btn = g_jump[i] > 0 ? (uint16_t)(1u << PAD_R2) : 0;
+    if (g_jump[i] > 0) g_jump[i]--;
+  }
+  return step_hits();
+}
+
 // Is the monster inside an obstacle (for its body: the flyers only bump into what is higher than
 // FLY_H; a walker pushed into a ravine falls in, it is no obstacle) or out of the grid?
 static bool misplaced(const Monster& m) {
@@ -257,9 +301,10 @@ static bool misplaced(const Monster& m) {
 
 // What happened in a run: monsters out of the grid or inside an obstacle, monsters gone (the heroes
 // never shoot: fallen into a ravine), hits on the heroes, how far the monsters went in all, the most
-// seen at once, frames of storm wind.
+// seen at once, frames of storm wind; the longest time a monster stayed stuck (in the same place, doing
+// the same thing, with no hero near it) and which one.
 struct Run {
-  int outside, inside, gone, hits, most, wind;
+  int outside, inside, gone, hits, most, wind, stuck, stuck_type;
   float walked;
   uint64_t hash;
 };
@@ -268,13 +313,16 @@ struct Run {
 // health is put back every frame, the hits are counted). With `hold` they are put back where they were
 // every frame (in a storm the wind would carry them into the ravines).
 static Run fight(int frames, bool hold = false) {
-  Run r = { 0, 0, 0, 0, 0, 0, 0.0f, 1469598103934665603ull };
-  Vec3 last[MAX_MONSTERS], home[MAX_PLAYERS];
+  Run r = { 0, 0, 0, 0, 0, 0, 0, -1, 0.0f, 1469598103934665603ull };
+  Vec3 last[MAX_MONSTERS], home[MAX_PLAYERS], anchor[MAX_MONSTERS];
   bool was[MAX_MONSTERS];
+  int still[MAX_MONSTERS], what[MAX_MONSTERS];
   for (int i = 0; i < MAX_PLAYERS; ++i) home[i] = g.pl[i].pos;
   for (int k = 0; k < MAX_MONSTERS; ++k) {
-    last[k] = g.mo[k].pos;
+    last[k] = anchor[k] = g.mo[k].pos;
     was[k] = g.mo[k].alive;
+    still[k] = 0;
+    what[k] = -1;
   }
   for (int f = 0; f < frames; ++f) {
     float hp[MAX_PLAYERS];
@@ -295,6 +343,18 @@ static Run fight(int frames, bool hold = false) {
       else if (m.rise == 0 && misplaced(m)) r.inside++;
       r.walked += dist2d(m.pos, last[k]);
       last[k] = m.pos;
+      // Stuck: it has not moved half a metre, nor changed what it does, and no hero is near it.
+      bool near = false;
+      for (int i = 0; i < MAX_PLAYERS; ++i) near |= g.pl[i].active && dist2d(g.pl[i].pos, m.pos) < 1.8f + monster_r(m);
+      const int now = m.state * 64 + m.el_act * 2 + m.under;
+      if (near || now != what[k] || dist2d(m.pos, anchor[k]) > 0.5f) {
+        anchor[k] = m.pos;
+        what[k] = now;
+        still[k] = 0;
+      } else if (++still[k] > r.stuck) {
+        r.stuck = still[k];
+        r.stuck_type = m.type;
+      }
     }
     r.most = alive > r.most ? alive : r.most;
     r.wind += storm_on(g) ? 1 : 0;
@@ -311,7 +371,7 @@ static Run fight(int frames, bool hold = false) {
 }
 
 TEST_CASE("1) ogni mostro di Marte esce e agisce per 20 secondi sulle tre mappe, con la calma e con la tempesta, "
-          "senza uscire dalla griglia, entrare negli ostacoli ne' finire in un burrone") {
+          "senza uscire dalla griglia, entrare negli ostacoli, finire in un burrone ne' restare bloccato") {
   game_init(g);                 // (it reads the maps)
   EXPECT(marte_map(0) >= 0 && marte_map(3) >= 0 && maps_is_boss(marte_map(3)) && marte_map(4) < 0,
          "le mappe di Marte ci sono: tre e l'arena di Fobos e Deimos");
@@ -325,11 +385,11 @@ TEST_CASE("1) ogni mostro di Marte esce e agisce per 20 secondi sulle tre mappe,
         for (int k = 0; k < 4; ++k) out += monster_spawn(g, type, false, 0) ? 1 : 0;
         const Run r = fight(1200, windy != 0);
         snprintf(buf, sizeof(buf), "%s, %s%s: %d usciti, 20 s con due eroi fermi: %d colpi agli eroi, %.0f m percorsi in tutto, "
-                 "fuori dalla griglia %d, dentro un ostacolo %d, spariti %d (%d fotogrammi di vento)", g.L.name, MONS[type].name,
-                 windy ? " nella tempesta" : "",
-                 out, r.hits, (double)r.walked, r.outside, r.inside, r.gone, r.wind);
+                 "fuori dalla griglia %d, dentro un ostacolo %d, spariti %d, fermi al piu' %.1f s (%d fotogrammi di vento)", g.L.name, MONS[type].name,
+                 windy ? " nella tempesta" : "", out, r.hits, (double)r.walked, r.outside, r.inside, r.gone, (double)r.stuck / 60.0, r.wind);
+        (void)r.stuck_type;
         EXPECT(in && out == 4 && r.most >= 1 && r.outside == 0 && r.inside == 0 && r.gone == 0 && (r.hits > 0 || r.walked > 4.0f) &&
-                   (windy ? r.wind >= 400 : r.wind == 0),
+                   r.stuck < 8 * 60 && (windy ? r.wind >= 400 : r.wind == 0),
                buf);
       }
 }
@@ -344,10 +404,11 @@ TEST_CASE("2) ogni mini-boss di Marte arriva nell'ultima zona della sua mappa e 
     if (k >= 0) g.mo[k].rise = 0;
     const float hp0 = k >= 0 ? g.mo[k].hp : 0.0f;
     const Run r = fight(1200);
-    snprintf(buf, sizeof(buf), "%s: %s nella zona 3 (%d), vita %.0f, 20 s: %d colpi agli eroi, %.0f m percorsi, fuori dalla griglia %d, dentro un ostacolo %d",
-             g.L.name, type >= 0 ? MONS[type].elite_name : "nessun mini-boss", in, (double)hp0, r.hits, (double)r.walked, r.outside, r.inside);
+    snprintf(buf, sizeof(buf), "%s: %s nella zona 3 (%d), vita %.0f, 20 s: %d colpi agli eroi, %.0f m percorsi, fuori dalla griglia %d, dentro un ostacolo %d, "
+             "fermo al piu' %.1f s (%s)", g.L.name, type >= 0 ? MONS[type].elite_name : "nessun mini-boss", in, (double)hp0, r.hits, (double)r.walked, r.outside,
+             r.inside, (double)r.stuck / 60.0, r.stuck_type >= 0 ? MONS[r.stuck_type].name : "nessuno");
     EXPECT(in && k >= 0 && MONS[type].world == WORLD_MARTE && g.mo[k].alive && g.mo[k].elite && r.outside == 0 && r.inside == 0 &&
-               (r.hits > 0 || r.walked > 4.0f),
+               (r.hits > 0 || r.walked > 4.0f) && r.stuck < 8 * 60,
            buf);
   }
   static const int WANT[3] = { MO_DIAVOLETTO, MO_RAGNO, MO_ROVER };
@@ -375,29 +436,36 @@ TEST_CASE("3) la stessa lotta due volte: tutti i mostri di Marte insieme, con un
 // --- 4) dune spider ----------------------------------------------------------------------------------------
 
 // A spider 2.5 m from hero 0 standing still in the middle of an arena: the frame its lane appears (-1:
-// never) and the spider's state then; with `leave`, hero 0 walks away across the lane at full speed for
-// 20 frames. Until the spider runs again after its leap: the frames from the lane to the hit (-1: no
-// hit), the damage, the cobwebs then and how far the newest is from where the spider landed.
-struct Leapt { int mark_at, hit_after, state, webs; float dmg, web_off; };
-static Leapt spider_scene(bool leave) {
-  Leapt o = { -1, -1, -1, 0, 0.0f, 99.0f };
+// never) and the spider's state then; how 0: hero 0 stays; 1: when the lane appears, hero 0 walks away
+// across it at full speed for 20 frames; 2: hero 0 jumps as the spider leaps. Until the spider runs again
+// after its leap: the frames from the lane to the hit (-1: no hit), the damage, the cobwebs then, how far
+// the newest is from where the spider landed, how big and for how long.
+struct Leapt { int mark_at, hit_after, state, webs, web_life; float dmg, web_off, web_r; };
+static Leapt spider_scene(int how) {
+  Leapt o = { -1, -1, -1, 0, 0, 0.0f, 99.0f, 0.0f };
   start_marte(0, 1, "0");
   const Vec3 c = arena(8, 6);
   put(0, c);
   const int k = spawn_at(MO_RAGNO, c + v3(2.5f, 0.0f, 0.0f));
   if (k < 0) return o;
   Monster& m = g.mo[k];
-  bool leapt = false;
+  bool leapt = false, jumped = false;
+  memset(g_jump, 0, sizeof(g_jump));
   for (int f = 0; f < 400; ++f) {
-    if (o.mark_at < 0 || !leave) put(0, c);
-    const Hits h = step_hits();
+    if (o.mark_at < 0 || how == 0 || (how == 2 && !jumped)) put(0, c);
+    if (how == 2 && !jumped && m.state == marte::SPIDER_REAR && m.state_t <= 4) {
+      jump(0);
+      jumped = true;
+    }
+    const Hits h = how == 2 ? step_jump() : step_hits();
     if (o.mark_at < 0 && newest(MK_LANE)) {
       o.mark_at = f;
       o.state = m.state;
-      if (leave) g_pads[0].ly = 1.0f;
-      shot("ragno_impennato");
+      if (how == 1) g_pads[0].ly = 1.0f;
+      if (how == 0) shot("ragno_impennato");
     }
-    if (o.mark_at >= 0 && f == o.mark_at + 20) memset(g_pads, 0, sizeof(g_pads));
+    if (how == 1 && o.mark_at >= 0 && f == o.mark_at + 20) memset(g_pads, 0, sizeof(g_pads));
+    if (how == 2 && jumped && f == o.mark_at + 34) shot("ragno_saltato");
     if (h.dmg[0] > 0.0f && o.mark_at >= 0 && o.hit_after < 0) {
       o.hit_after = f - o.mark_at;
       o.dmg = h.dmg[0];
@@ -409,7 +477,9 @@ static Leapt spider_scene(bool leave) {
       o.webs = count_marks(MK_WEB);
       const Marker* w = newest(MK_WEB);
       o.web_off = w ? dist2d(w->pos, m.pos) : 99.0f;
-      shot("ragno_ragnatela");
+      o.web_r = w ? w->r : 0.0f;
+      o.web_life = w ? w->life : 0;
+      if (how == 0) shot("ragno_ragnatela");
     }
     if (leapt && m.state == marte::SPIDER_RUN) break;
   }
@@ -417,30 +487,126 @@ static Leapt spider_scene(bool leave) {
   return o;
 }
 
-TEST_CASE("4) ragno delle dune: si impenna con la corsia del balzo segnata; chi ci resta e' colpito una volta, chi esce no; una ragnatela dove atterra") {
-  const Leapt a = spider_scene(false);
+// A spider 9 m from hero 0 (with `sides`, a ravine on one side of its way and a wall on the other, the
+// corridor 3 m wide): until it rears up, how far it went off the straight line at most, how many times it
+// turned to the other side, whether it was ever over a ravine or inside an obstacle, and when it reared up.
+struct Zig { float off; int turns, rear_at; bool bad; };
+static Zig zig_scene(bool sides) {
+  Zig o = { 0.0f, 0, -1, false };
+  start_marte(0, 1, "0");
+  const Vec3 c = arena(9, 7);
+  if (sides) {
+    cells(c.x + 1.0f, c.z + 2.0f, c.x + 9.0f, c.z + 2.0f, C_PIT);
+    cells(c.x + 1.0f, c.z - 2.0f, c.x + 9.0f, c.z - 2.0f, C_WALL);
+  }
+  put(0, c);
+  const int k = spawn_at(MO_RAGNO, c + v3(9.0f, 0.0f, 0.0f));
+  if (k < 0) return o;
+  const Monster& m = g.mo[k];
+  float last_vz = 0.0f;
+  for (int f = 0; f < 600 && o.rear_at < 0; ++f) {
+    put(0, c);
+    step_hits();
+    o.off = fmaxf(o.off, fabsf(m.pos.z - c.z));
+    if (m.vz * last_vz < 0.0f && fabsf(m.vz) > 0.5f) o.turns++;
+    if (fabsf(m.vz) > 0.5f) last_vz = m.vz;
+    o.bad |= !m.alive || misplaced(m) || level_pit_near(&g.L, m.pos.x, m.pos.z, monster_r(m) - 0.05f);
+    if (m.state == marte::SPIDER_REAR) o.rear_at = f;
+    if (f == 40 && !sides) shot("ragno_zigzag");
+  }
+  return o;
+}
+
+TEST_CASE("4) ragno delle dune: arriva a zig-zag (mai verso un burrone o un muro); si impenna con la corsia del balzo segnata; "
+          "chi ci resta e' colpito una volta, chi esce o salta no; una ragnatela dove atterra, che rallenta; mai piu' di sei ragnatele") {
+  const Zig z = zig_scene(false);
+  snprintf(buf, sizeof(buf), "da 9 m viene a zig-zag: fino a %.2f m fuori dalla linea dritta, %d cambi di lato, si impenna dopo %.1f s", (double)z.off, z.turns,
+           (double)z.rear_at / 60.0);
+  EXPECT(z.off >= 0.5f && z.turns >= 3 && z.rear_at > 0 && z.rear_at < 240 && !z.bad, buf);
+  const Zig zs = zig_scene(true);
+  snprintf(buf, sizeof(buf), "in un corridoio di 3 m tra un burrone e un muro: mai sul burrone ne' nel muro (%d), fino a %.2f m dal centro, si impenna dopo %.1f s",
+           zs.bad, (double)zs.off, (double)zs.rear_at / 60.0);
+  EXPECT(!zs.bad && zs.rear_at > 0 && zs.rear_at < 300, buf);
+
+  const Leapt a = spider_scene(0);
   const float dmg = MONS[MO_RAGNO].dmg * diff_dmg(g);
   snprintf(buf, sizeof(buf), "a 2,5 m dall'eroe si impenna (stato %d) con la corsia segnata; il balzo arriva dopo %d fotogrammi: %.1f di danno (%.1f), "
-           "una volta sola; %d ragnatele, la piu' nuova a %.2f m da dove si ferma", a.state, a.hit_after, (double)a.dmg, (double)dmg, a.webs,
-           (double)a.web_off);
+           "una volta sola; %d ragnatela a %.2f m da dove si ferma, di %.1f m per %.1f s", a.state, a.hit_after, (double)a.dmg, (double)dmg, a.webs,
+           (double)a.web_off, (double)a.web_r, (double)a.web_life / 60.0);
   EXPECT(a.mark_at >= 0 && a.state == marte::SPIDER_REAR && a.hit_after >= 30 && a.hit_after <= 50 && fabsf(a.dmg - dmg) < 0.01f && a.webs == 1 &&
-             a.web_off < 0.3f,
+             a.web_off < 0.3f && fabsf(a.web_r - 1.2f) < 0.01f && a.web_life == 360,
          buf);
-  const Leapt b = spider_scene(true);
+  // In the cobweb (the spider is far now): half speed.
+  const Marker* w = newest(MK_WEB);
+  float in_web = 0.0f, out_web = 0.0f;
+  for (int pass = 0; pass < 2 && w; ++pass) {
+    const Vec3 from = pass == 0 ? w->pos - v3(0.9f, 0.0f, 0.0f) : w->pos + v3(0.0f, 0.0f, 3.5f) - v3(0.9f, 0.0f, 0.0f);
+    put(0, from);
+    for (int k = 0; k < MAX_MONSTERS; ++k) g.mo[k].alive = false;
+    g_pads[0].lx = 1.0f;
+    step(4);
+    const float x0 = g.pl[0].pos.x;
+    step(8);
+    (pass == 0 ? in_web : out_web) = g.pl[0].pos.x - x0;
+    memset(g_pads, 0, sizeof(g_pads));
+  }
+  snprintf(buf, sizeof(buf), "nella ragnatela l'eroe fa %.2f m in 8 fotogrammi, fuori %.2f m", (double)in_web, (double)out_web);
+  EXPECT(w && out_web > 0.5f && fabsf(in_web - 0.5f * out_web) < 0.06f, buf);
+
+  const Leapt b = spider_scene(1);
   snprintf(buf, sizeof(buf), "vista la corsia l'eroe esce di lato (1,6 m in un terzo di secondo): il balzo non lo prende (%.1f di danno); la ragnatela c'e' "
            "lo stesso (%d)", (double)b.dmg, b.webs);
   EXPECT(b.mark_at >= 0 && b.hit_after < 0 && b.dmg == 0.0f && b.webs == 1, buf);
+  const Leapt j = spider_scene(2);
+  snprintf(buf, sizeof(buf), "l'eroe salta quando il ragno balza: gli passa sotto (%.1f di danno)", (double)j.dmg);
+  EXPECT(j.mark_at >= 0 && j.hit_after < 0 && j.dmg == 0.0f && j.webs == 1, buf);
+
+  // Ten spiders against four heroes who move to another spot every second and a half, for 20 s: never more
+  // than six fresh cobwebs (those fading away in their last second aside); the leaps at one hero one at a time.
+  start_marte(0, 4, "0123");
+  const Vec3 c = arena(9, 7);
+  static const float SPOT[8][2] = { { -6, -4 }, { 6, 4 }, { -6, 4 }, { 6, -4 }, { 0, -5 }, { 0, 5 }, { -3, 0 }, { 3, 0 } };
+  for (int k = 0; k < 10; ++k) spawn_at(MO_RAGNO, c + v3(-7.0f + 1.5f * (float)k, 0.0f, (k & 1) ? 5.5f : -5.5f));
+  int most_fresh = 0, most_all = 0, together = 0;
+  for (int f = 0; f < 1200; ++f) {
+    for (int i = 0; i < 4; ++i) {
+      const int s = (i * 2 + f / 90) % 8;
+      put(i, c + v3(SPOT[s][0], 0.0f, SPOT[s][1]));
+    }
+    step_hits();
+    int fresh = 0, all = 0;
+    for (int q = 0; q < MAX_MARKERS; ++q) {
+      const Marker& m = g.mk[q];
+      if (!m.alive || m.kind != MK_WEB) continue;
+      all++;
+      fresh += m.life - m.t > 60;
+    }
+    most_fresh = fresh > most_fresh ? fresh : most_fresh;
+    most_all = all > most_all ? all : most_all;
+    for (int i = 0; i < 4; ++i) {
+      int at_i = 0;
+      for (int k = 0; k < MAX_MONSTERS; ++k)
+        at_i += g.mo[k].alive && g.mo[k].target == i && (g.mo[k].state == marte::SPIDER_REAR || g.mo[k].state == marte::SPIDER_LEAP);
+      together = at_i > together ? at_i : together;
+    }
+    if (f == 900) shot("ragni_ragnatele");
+  }
+  snprintf(buf, sizeof(buf), "dieci ragni e quattro eroi che si spostano, 20 s: al piu' %d ragnatele fresche insieme (%d con quelle che svaniscono); "
+           "al piu' %d ragni che balzano sullo stesso eroe", most_fresh, most_all, together);
+  EXPECT(most_fresh <= 6 && most_fresh >= 5 && most_all <= 10 && together == 1, buf);
 }
 
 // --- 5) sand spitter ---------------------------------------------------------------------------------------
 
 // A sand spitter 3 m from hero 0 in an arena: it goes under the sand, comes out far from the hero with the
 // lane of its jet marked. The frame of the lane, whether it was out of the sand then and how far from the
-// hero; with `leave`, hero 0 walks away across the lane. The frames from the lane to the hit, the damage
-// and how far the jet pushed the hero along the lane (hero 0 is no longer held after the hit).
-struct Jetted { int mark_at, hit_after; bool out; float dist, dmg, pushed; };
-static Jetted sand_scene(bool leave) {
-  Jetted o = { -1, -1, false, 0.0f, 0.0f, 0.0f };
+// hero; how 0: hero 0 stays; 1: hero 0 walks away across the lane; 2: hero 0 jumps as the jet comes. The
+// frames from the lane to the hit, the damage and how far the jet pushed the hero along the lane (hero 0 is
+// no longer held after the hit); whether a hit reached it out of the sand after its jet, and when it was
+// under again.
+struct Jetted { int mark_at, hit_after, under_after; bool out, hurt; float dist, dmg, pushed; };
+static Jetted sand_scene(int how) {
+  Jetted o = { -1, -1, -1, false, false, 0.0f, 0.0f, 0.0f };
   start_marte(0, 1, "0");
   const Vec3 c = arena(9, 7);
   put(0, c);
@@ -449,22 +615,28 @@ static Jetted sand_scene(bool leave) {
   Monster& m = g.mo[k];
   float yaw = 0.0f;
   Vec3 hit_pos = c;
+  bool jumped = false;
+  memset(g_jump, 0, sizeof(g_jump));
   for (int f = 0; f < 900; ++f) {
-    if (o.mark_at < 0 || (!leave && o.hit_after < 0)) put(0, c);
-    const Hits h = step_hits();
+    if (o.mark_at < 0 || (how == 0 && o.hit_after < 0) || (how == 2 && !jumped)) put(0, c);
+    if (how == 2 && !jumped && m.state == marte::SAND_AIM && m.state_t <= 8) {
+      jump(0);
+      jumped = true;
+    }
+    const Hits h = how == 2 ? step_jump() : step_hits();
     const Marker* mk = newest(MK_LANE);
     if (o.mark_at < 0 && mk) {
       o.mark_at = f;
       o.out = !m.under;
       o.dist = dist2d(m.pos, c);
       yaw = mk->yaw;
-      if (leave) {                                        // across the lane
+      if (how == 1) {                                     // across the lane
         g_pads[0].lx = d_cos(yaw);
         g_pads[0].ly = -d_sin(yaw);
       }
-      shot("sputasabbia_mira");
+      if (how == 0) shot("sputasabbia_mira");
     }
-    if (o.mark_at >= 0 && f == o.mark_at + 20) memset(g_pads, 0, sizeof(g_pads));
+    if (how == 1 && o.mark_at >= 0 && f == o.mark_at + 20) memset(g_pads, 0, sizeof(g_pads));
     if (h.dmg[0] > 0.0f && o.mark_at >= 0 && o.hit_after < 0) {
       o.hit_after = f - o.mark_at;
       o.dmg = h.dmg[0];
@@ -477,13 +649,21 @@ static Jetted sand_scene(bool leave) {
       const Vec3 d = dir_yaw(yaw);
       o.pushed = (g.pl[0].pos.x - hit_pos.x) * d.x + (g.pl[0].pos.z - hit_pos.z) * d.z;
     }
-    if (o.mark_at >= 0 && f >= o.mark_at + 80) break;
+    if (o.mark_at >= 0 && f == o.mark_at + 36 + 60 && m.state == marte::SAND_JET) {   // a second after the jet: out, it is hit
+      const float hp = m.hp;
+      damage_monster(g, k, 10.0f, 0, v3(1, 0, 0), 0.0f, false);
+      o.hurt = m.hp < hp;
+      m.hp = hp;
+    }
+    if (o.mark_at >= 0 && o.under_after < 0 && f > o.mark_at + 36 && m.under) o.under_after = f - o.mark_at - 36;
+    if (o.mark_at >= 0 && o.under_after >= 0) break;
   }
   memset(g_pads, 0, sizeof(g_pads));
   return o;
 }
 
-TEST_CASE("5) sputasabbia: sotto la sabbia niente lo tocca; esce lontano dall'eroe con la corsia del getto segnata; chi resta e' colpito e spinto, chi esce no") {
+TEST_CASE("5) sputasabbia: sotto la sabbia niente lo tocca; esce a 6-7 m dall'eroe con la corsia del getto segnata; chi resta e' colpito e spinto "
+          "indietro di 3 m (mai in un burrone), chi esce o salta no; fuori due secondi, poi si rituffa; un getto alla volta") {
   // Under the sand: shots, explosions and hits pass.
   start_marte(0, 1, "0");
   const Vec3 c = arena(9, 7);
@@ -500,52 +680,116 @@ TEST_CASE("5) sputasabbia: sotto la sabbia niente lo tocca; esce lontano dall'er
            (double)hp0, k >= 0 ? (double)g.mo[k].hp : 0.0);
   EXPECT(under && g.mo[k].hp == hp0, buf);
 
-  const Jetted a = sand_scene(false);
+  const Jetted a = sand_scene(0);
   const float dmg = MONS[MO_SPUTASABBIA].dmg * diff_dmg(g);
   snprintf(buf, sizeof(buf), "esce dalla sabbia (%d) a %.1f m dall'eroe con la corsia segnata; il getto dopo %d fotogrammi: %.1f di danno (%.1f), una volta; "
-           "l'eroe spinto di %.1f m lungo la corsia", a.out, (double)a.dist, a.hit_after, (double)a.dmg, (double)dmg, (double)a.pushed);
-  EXPECT(a.mark_at >= 0 && a.out && a.dist >= 6.0f && a.dist <= 9.0f && a.hit_after >= 30 && a.hit_after <= 40 && fabsf(a.dmg - dmg) < 0.01f &&
-             a.pushed > 1.0f,
+           "l'eroe spinto di %.1f m lungo la corsia; fuori un colpo lo prende (%d); di nuovo sotto %.1f s dopo il getto", a.out, (double)a.dist, a.hit_after,
+           (double)a.dmg, (double)dmg, (double)a.pushed, a.hurt, (double)a.under_after / 60.0);
+  EXPECT(a.mark_at >= 0 && a.out && a.dist >= 6.0f && a.dist <= 7.3f && a.hit_after >= 34 && a.hit_after <= 38 && fabsf(a.dmg - dmg) < 0.01f &&
+             a.pushed > 2.5f && a.pushed < 3.5f && a.hurt && a.under_after >= 140 && a.under_after <= 150,
          buf);
-  const Jetted b = sand_scene(true);
+  const Jetted b = sand_scene(1);
   snprintf(buf, sizeof(buf), "vista la corsia l'eroe esce di lato: il getto non lo prende (%.1f di danno)", (double)b.dmg);
   EXPECT(b.mark_at >= 0 && b.hit_after < 0 && b.dmg == 0.0f, buf);
+  const Jetted j = sand_scene(2);
+  snprintf(buf, sizeof(buf), "l'eroe salta quando arriva il getto: gli passa sotto (%.1f di danno)", (double)j.dmg);
+  EXPECT(j.mark_at >= 0 && j.hit_after < 0 && j.dmg == 0.0f, buf);
+
+  // A ravine 2.5 m behind the hero, along the jet: the jet hits and pushes, but stops short of the edge.
+  start_marte(0, 1, "0");
+  const Vec3 c2 = arena(9, 7);
+  cells(c2.x - 3.0f, c2.z - 5.0f, c2.x - 2.6f, c2.z + 5.0f, C_PIT);
+  put(0, c2);
+  const int k2 = spawn_at(MO_SPUTASABBIA, c2 + v3(3.0f, 0.0f, 0.0f));
+  int hit_at = -1;
+  float took = 0.0f, edge = 99.0f;
+  const int deaths0 = g.deaths;
+  for (int f = 0; f < 900 && k2 >= 0 && (hit_at < 0 || f < hit_at + 60); ++f) {
+    if (hit_at < 0) put(0, c2);
+    const Hits h = step_hits();
+    if (h.dmg[0] > 0.0f && hit_at < 0) hit_at = f;
+    took += h.dmg[0];
+    if (hit_at >= 0) edge = fminf(edge, g.pl[0].pos.x - (c2.x - 2.5f));
+  }
+  snprintf(buf, sizeof(buf), "un burrone 2,5 m dietro l'eroe: il getto lo colpisce (%.1f) e lo spinge fino a %.2f m dall'orlo, senza farlo cadere (cadute %d)",
+           (double)took, (double)edge, g.deaths - deaths0);
+  EXPECT(hit_at >= 0 && fabsf(took - dmg) < 0.01f && edge > 0.25f && edge < 1.5f && g.deaths == deaths0 && g.pl[0].alive, buf);
+
+  // Three sand spitters round one hero for 20 s: the jets at him come one at a time, with a breath between them.
+  start_marte(0, 1, "0");
+  const Vec3 c3 = arena(9, 7);
+  put(0, c3);
+  for (int s = 0; s < 3; ++s) spawn_at(MO_SPUTASABBIA, c3 + dir_yaw(D_TWO_PI * (float)s / 3.0f) * 3.0f);
+  int jets = 0, last = -1, gap = 1 << 30;
+  for (int f = 0; f < 1200; ++f) {
+    put(0, c3);
+    const Hits h = step_hits();
+    if (h.dmg[0] < dmg - 0.01f) continue;
+    if (last >= 0) gap = f - last < gap ? f - last : gap;
+    last = f;
+    jets++;
+  }
+  snprintf(buf, sizeof(buf), "tre sputasabbia attorno a un eroe fermo, 20 s: %d getti, al meno %d fotogrammi tra uno e l'altro", jets, gap);
+  EXPECT(jets >= 4 && gap >= 120, buf);
 }
 
 // --- 6) dust devil -----------------------------------------------------------------------------------------
 
-// A devil 6 m from hero 0 (in the calm or in a storm's wind): how far it flies in its first 40 frames,
-// and the frames to its first hit (-1: none within 10 s).
-static void devil_scene(bool windy, float* flown, int* hit_at) {
-  *flown = 0.0f;
-  *hit_at = -1;
+// A devil 6 m from hero 0 (in the calm or in a storm's wind; with `ravine` a ravine between them): how far it
+// flies in its first 40 frames, the frames to its first hit (-1: none within 10 s), which way that hit
+// pushed the hero (the cosine with the line from the devil: 0 sideways), how much it turned round the hero
+// between its first hit and its second, whether it was over the ravine, inside an obstacle.
+struct Whirled { float flown, push_cos, swept; int hit_at, second; bool over, bad; };
+static Whirled devil_scene(bool windy, bool ravine) {
+  Whirled o = { 0.0f, 1.0f, 0.0f, -1, -1, false, false };
   start_marte(0, 1, "0");
   const Vec3 c = arena(9, 7);
+  if (ravine) ravine_across(c.x + 2.5f, 2);
   if (windy) {
     storm_now(D_HALF_PI);
     step();
   }
   put(0, c);
   const int k = spawn_at(MO_DIAVOLETTO, c + v3(6.0f, 0.0f, 0.0f));
-  if (k < 0) return;
-  const Vec3 p0 = g.mo[k].pos;
-  for (int f = 0; f < 600; ++f) {
+  if (k < 0) return o;
+  const Monster& m = g.mo[k];
+  const Vec3 p0 = m.pos;
+  float a_last = yaw_of(m.pos.x - c.x, m.pos.z - c.z);
+  for (int f = 0; f < 900; ++f) {
     put(0, c);
+    const Vec3 was = m.pos;
     const Hits h = step_hits();
-    if (f == 39) *flown = dist2d(g.mo[k].pos, p0);
-    if (h.dmg[0] > 0.0f && *hit_at < 0) *hit_at = f;
-    if (*hit_at >= 0 && f >= 40) break;
+    if (f == 39) o.flown = dist2d(m.pos, p0);
+    o.over |= level_pit_at(&g.L, m.pos.x, m.pos.z);
+    o.bad |= misplaced(m);
+    const float a = yaw_of(m.pos.x - c.x, m.pos.z - c.z);
+    if (o.hit_at >= 0 && o.second < 0) o.swept += fabsf(d_wrap_pi(a - a_last));
+    a_last = a;
+    if (h.dmg[0] > 0.0f && o.hit_at < 0) {
+      o.hit_at = f;
+      const float kl = sqrtf(g.pl[0].kx * g.pl[0].kx + g.pl[0].kz * g.pl[0].kz), dx = c.x - was.x, dz = c.z - was.z, dl = sqrtf(dx * dx + dz * dz);
+      o.push_cos = kl > 0.01f && dl > 0.01f ? fabsf((g.pl[0].kx * dx + g.pl[0].kz * dz) / (kl * dl)) : 1.0f;
+      if (!windy && !ravine) shot("diavoletto_colpo");
+    } else if (h.dmg[0] > 0.0f && o.second < 0) {
+      o.second = f;
+    }
+    if (o.second >= 0 && f >= 40) break;
   }
+  return o;
 }
 
-TEST_CASE("6) diavoletto di polvere: vola dall'eroe e lo colpisce toccandolo; nel vento della tempesta va piu' veloce, e il vento non lo sposta") {
-  float calm_m, wind_m;
-  int calm_hit, wind_hit;
-  devil_scene(false, &calm_m, &calm_hit);
-  devil_scene(true, &wind_m, &wind_hit);
+TEST_CASE("6) diavoletto di polvere: vola dall'eroe (anche sopra un burrone), gli gira attorno e lo colpisce toccandolo, spingendolo di lato; "
+          "nel vento della tempesta va piu' veloce") {
+  const Whirled a = devil_scene(false, false), w = devil_scene(true, false);
   snprintf(buf, sizeof(buf), "a 6 m dall'eroe: con la calma %.2f m nei primi 40 fotogrammi, il primo colpo dopo %d; nel vento %.2f m, il primo colpo dopo %d",
-           (double)calm_m, calm_hit, (double)wind_m, wind_hit);
-  EXPECT(calm_hit > 0 && wind_hit > 0 && wind_m > calm_m * 1.25f, buf);
+           (double)a.flown, a.hit_at, (double)w.flown, w.hit_at);
+  EXPECT(a.hit_at > 0 && w.hit_at > 0 && w.flown > a.flown * 1.25f, buf);
+  snprintf(buf, sizeof(buf), "il colpo spinge l'eroe di lato (coseno con la linea dal diavoletto %.2f); poi gli gira attorno per %.1f radianti e torna a "
+           "colpirlo dopo %.1f s", (double)a.push_cos, (double)a.swept, (double)(a.second - a.hit_at) / 60.0);
+  EXPECT(a.push_cos < 0.5f && a.swept > 1.5f && a.second > a.hit_at + 60 && !a.bad, buf);
+  const Whirled r = devil_scene(false, true);
+  snprintf(buf, sizeof(buf), "un burrone tra lui e l'eroe: ci vola sopra (%d) e lo colpisce dopo %d fotogrammi, mai dentro un ostacolo (%d)", r.over, r.hit_at, r.bad);
+  EXPECT(r.over && r.hit_at > 0 && !r.bad, buf);
 }
 
 // --- 7) mad rover ------------------------------------------------------------------------------------------
@@ -559,11 +803,7 @@ static Charged rover_scene(bool leave, bool wall) {
   Charged o = { -1, -1, -1, -1, 0.0f, 0.0f, 0.0f };
   start_marte(0, 1, "0");
   const Vec3 c = arena(9, 7);
-  if (wall) {
-    int hcx, hcz;
-    level_cell(&g.L, c.x, c.z, &hcx, &hcz);
-    for (int dz = -3; dz <= 3; ++dz) g.L.cell[hcz + dz][hcx - 2] = C_WALL;
-  }
+  if (wall) cells(c.x - 2.0f, c.z - 3.0f, c.x - 2.0f, c.z + 3.0f, C_WALL);
   put(0, c);
   const int k = spawn_at(MO_ROVER, c + v3(6.0f, 0.0f, 0.0f));
   if (k < 0) return o;
@@ -575,7 +815,7 @@ static Charged rover_scene(bool leave, bool wall) {
     if (o.mark_at < 0 && mk) {
       o.mark_at = f;
       if (leave) g_pads[0].ly = 1.0f;
-      shot("rover_corsia");
+      if (!leave && !wall) shot("rover_corsia");
     }
     if (o.mark_at >= 0 && f == o.mark_at + 25) memset(g_pads, 0, sizeof(g_pads));
     if (h.dmg[0] > 0.0f && o.mark_at >= 0 && o.hit_after < 0) {
@@ -607,7 +847,52 @@ static Charged rover_scene(bool leave, bool wall) {
   return o;
 }
 
-TEST_CASE("7) rover impazzito: segna la corsia lunga e carica; chi resta e' colpito, chi esce no; contro un muro resta stordito e prende il 50% in piu'") {
+// A rover 2 m from hero 0: its drill. how 0: hero 0 stays; 1: when the sector appears hero 0 walks back out
+// of it; 2: hero 0 jumps as it bites. The frame of the sector, its radius and half span, the frames to the
+// bite, the damage, the drill's sounds.
+struct Drilled { int mark_at, hit_after, sounds; float r, half, dmg; };
+static Drilled drill_scene(int how) {
+  Drilled o = { -1, -1, 0, 0.0f, 0.0f, 0.0f };
+  start_marte(0, 1, "0");
+  const Vec3 c = arena(9, 7);
+  put(0, c);
+  const int k = spawn_at(MO_ROVER, c + v3(2.0f, 0.0f, 0.0f));
+  if (k < 0) return o;
+  const Monster& m = g.mo[k];
+  bool jumped = false;
+  memset(g_jump, 0, sizeof(g_jump));
+  for (int f = 0; f < 200; ++f) {
+    if (o.mark_at < 0 || how == 0 || (how == 2 && !jumped)) put(0, c);
+    if (how == 2 && !jumped && m.state == marte::ROVER_DRILL && m.windup - m.state_t == marte::DRILL_WIND - 8) {
+      jump(0);
+      jumped = true;
+    }
+    const Hits h = how == 2 ? step_jump() : step_hits();
+    const Marker* mk = newest(MK_SWEEP);
+    if (o.mark_at < 0 && mk) {
+      o.mark_at = f;
+      o.r = mk->r;
+      o.half = mk->len;
+      if (how == 1) g_pads[0].lx = -1.0f;
+      if (how == 0) shot("rover_trapano");
+    }
+    if (how == 1 && o.mark_at >= 0 && f == o.mark_at + 20) memset(g_pads, 0, sizeof(g_pads));
+    if (h.dmg[0] > 0.0f && o.hit_after < 0 && o.mark_at >= 0) {
+      o.hit_after = f - o.mark_at;
+      o.dmg = h.dmg[0];
+      if (how == 0) shot("rover_trapano_morso");
+    } else {
+      o.dmg += h.dmg[0];
+    }
+    if (o.mark_at >= 0 && m.state == marte::ROVER_DRIVE) break;
+  }
+  o.sounds = g_snd[SND_DRILL];
+  memset(g_pads, 0, sizeof(g_pads));
+  return o;
+}
+
+TEST_CASE("7) rover impazzito: segna la corsia lunga e carica; chi resta e' colpito, chi esce no; contro un muro resta stordito e prende il 50% in piu'; "
+          "da vicino il trapano nel settore segnato") {
   const Charged a = rover_scene(false, false);
   const float dmg = MONS[MO_ROVER].dmg * diff_dmg(g);
   snprintf(buf, sizeof(buf), "a 6 m dall'eroe segna la corsia; la carica arriva dopo %d fotogrammi: %.1f di danno (%.1f), una volta; senza muro non si stordisce (%d)",
@@ -621,11 +906,22 @@ TEST_CASE("7) rover impazzito: segna la corsia lunga e carica; chi resta e' colp
            "riparte dopo %d fotogrammi", (double)w.dmg, w.stun_at, (double)w.took, (double)w.took_normal, w.back);
   EXPECT(w.hit_after >= 0 && w.stun_at >= 0 && w.took_normal > 0.0f && fabsf(w.took - 1.5f * w.took_normal) < 0.01f && w.back >= 110 && w.back <= 130,
          buf);
+
+  const Drilled d = drill_scene(0);
+  snprintf(buf, sizeof(buf), "a 2 m dall'eroe il trapano: il settore di %.1f m (mezza apertura %.2f) segnato, il morso dopo %d fotogrammi: %.1f (%.1f); "
+           "suoni del trapano %d", (double)d.r, (double)d.half, d.hit_after, (double)d.dmg, (double)(dmg * 0.8f), d.sounds);
+  EXPECT(d.mark_at >= 0 && fabsf(d.r - 2.3f) < 0.01f && d.half > 0.5f && d.hit_after >= marte::DRILL_WIND - 2 && d.hit_after <= marte::DRILL_WIND + 2 &&
+             fabsf(d.dmg - dmg * 0.8f) < 0.01f && d.sounds >= 2,
+         buf);
+  const Drilled dl = drill_scene(1), dj = drill_scene(2);
+  snprintf(buf, sizeof(buf), "visto il settore l'eroe arretra: il trapano non lo prende (%.1f); saltando gli passa sopra (%.1f)", (double)dl.dmg, (double)dj.dmg);
+  EXPECT(dl.mark_at >= 0 && dl.dmg == 0.0f && dj.mark_at >= 0 && dj.dmg == 0.0f, buf);
 }
 
 // --- 8) great dust devil -----------------------------------------------------------------------------------
 
-TEST_CASE("8) diavolo di polvere: il cerchio segnato, poi tira verso il centro chi sta dentro e non chi sta fuori; quattro diavoletti quando e' ora") {
+TEST_CASE("8) diavolo di polvere: il cerchio segnato, poi tira verso il centro chi sta dentro e non chi sta fuori; i sassi colpiscono chi sta sul loro giro; "
+          "quattro diavoletti quando e' ora") {
   start_marte(0, 2, "01");
   const Vec3 c = arena(9, 7);
   put(0, c + v3(2.5f, 0.0f, 0.0f));
@@ -661,13 +957,35 @@ TEST_CASE("8) diavolo di polvere: il cerchio segnato, poi tira verso il centro c
            "quello fuori si sposta di %.2f m", (double)mark_r, (double)moved_before, (double)d0a, (double)d0b, (double)d1);
   EXPECT(mark_at >= 0 && fabsf(mark_r - 4.0f) < 0.01f && moved_before < 0.01f && d0b < d0a - 1.0f && d1 < 0.01f, buf);
 
+  // The stones: a hero held on their circle (2.2 m) is hit once in a pull, one held at 3.4 m (in the circle, but
+  // away from the stones) is not.
+  quiet();
+  const Vec3 at[2] = { c + v3(marte::DEVIL_STONE_R, 0.0f, 0.0f), c + v3(-3.4f, 0.0f, 0.0f) };
+  for (int i = 0; i < 2; ++i) put(i, at[i]);
+  const int k2 = elite_at(MO_DIAVOLETTO, c);
+  float took[2] = { 0, 0 };
+  int hits0 = 0, pulled = -1;
+  for (int f = 0; f < 300 && k2 >= 0; ++f) {
+    for (int i = 0; i < 2; ++i) put(i, at[i]);
+    const Hits h = step_hits();
+    for (int i = 0; i < 2; ++i) took[i] += h.dmg[i];
+    hits0 += h.dmg[0] > 0.0f;
+    if (pulled < 0 && g.mo[k2].el_act == marte::EM_PULL) pulled = f;
+    if (pulled >= 0 && f == pulled + marte::PULL_WARN + 40) shot("diavolo_sassi");
+    if (pulled >= 0 && g.mo[k2].el_act != marte::EM_PULL) break;
+  }
+  const float stone = k2 >= 0 ? g.mo[k2].dmg * 1.6f : 0.0f;
+  snprintf(buf, sizeof(buf), "durante il risucchio i sassi colpiscono l'eroe sul loro giro %d volta: %.1f (%.1f); quello a 3,4 m niente (%.1f)", hits0,
+           (double)took[0], (double)stone, (double)took[1]);
+  EXPECT(pulled >= 0 && hits0 == 1 && fabsf(took[0] - stone) < 0.01f && took[1] == 0.0f, buf);
+
   // Its swarm: four devils when its time comes, if there is room.
   quiet();
-  const int k2 = elite_at(MO_DIAVOLETTO, c);
-  if (k2 >= 0) g.mo[k2].el_swarm = 1;
+  const int k3 = elite_at(MO_DIAVOLETTO, c);
+  if (k3 >= 0) g.mo[k3].el_swarm = 1;
   step();
   snprintf(buf, sizeof(buf), "quando e' ora chiama %d diavoletti", count_summoned(MO_DIAVOLETTO));
-  EXPECT(k2 >= 0 && count_summoned(MO_DIAVOLETTO) == 4, buf);
+  EXPECT(k3 >= 0 && count_summoned(MO_DIAVOLETTO) == 4, buf);
 }
 
 // --- 9) giant spider ---------------------------------------------------------------------------------------
@@ -693,10 +1011,10 @@ static GreatLeap giant_spider_scene(bool leave) {
       o.r = mk->r;
       o.off = dist2d(mk->pos, c);
       if (leave) g_pads[0].lx = -1.0f;
-      shot("ragno_gigante_cerchio");
+      if (!leave) shot("ragno_gigante_cerchio");
     }
     if (o.mark_at >= 0 && f == o.mark_at + 25) memset(g_pads, 0, sizeof(g_pads));
-    if (o.mark_at >= 0 && f == o.mark_at + 75) shot("ragno_gigante_balzo");
+    if (o.mark_at >= 0 && f == o.mark_at + 75 && !leave) shot("ragno_gigante_balzo");
     if (h.dmg[0] > 0.0f && o.mark_at >= 0 && o.hit_after < 0) {
       o.hit_after = f - o.mark_at;
       o.dmg = h.dmg[0];
@@ -706,7 +1024,7 @@ static GreatLeap giant_spider_scene(bool leave) {
     if (o.mark_at >= 0 && !landed && m.el_act == EM_NONE) {
       landed = true;
       o.webs = count_marks(MK_WEB);
-      shot("ragno_gigante_ragnatele");
+      if (!leave) shot("ragno_gigante_ragnatele");
       break;
     }
   }
@@ -714,39 +1032,106 @@ static GreatLeap giant_spider_scene(bool leave) {
   return o;
 }
 
-TEST_CASE("9) ragno gigante: il gran balzo sul cerchio segnato sotto l'eroe; chi resta e' colpito, chi esce no; tre ragnatele a ventaglio; a meta' vita tre ragni") {
+TEST_CASE("9) ragno gigante: il balzo del ragno; il gran balzo sul cerchio segnato sotto l'eroe, chi resta e' colpito, chi esce no; tre ragnatele a ventaglio; "
+          "a meta' vita tre ragni") {
   const GreatLeap a = giant_spider_scene(false);
-  snprintf(buf, sizeof(buf), "il cerchio di %.1f m sull'eroe (a %.2f m); il balzo arriva dopo %d fotogrammi: %.1f di danno, una volta; %d ragnatele", (double)a.r,
+  snprintf(buf, sizeof(buf), "a 5 m: il cerchio di %.1f m sull'eroe (a %.2f m); il balzo arriva dopo %d fotogrammi: %.1f di danno, una volta; %d ragnatele", (double)a.r,
            (double)a.off, a.hit_after, (double)a.dmg, a.webs);
   EXPECT(a.mark_at >= 0 && fabsf(a.r - 1.6f) < 0.01f && a.off < 0.05f && a.hit_after >= 85 && a.hit_after <= 95 && a.dmg > 0.0f && a.webs == 3, buf);
   const GreatLeap b = giant_spider_scene(true);
   snprintf(buf, sizeof(buf), "visto il cerchio l'eroe se ne va: il balzo non lo prende (%.1f di danno); le ragnatele ci sono lo stesso (%d)", (double)b.dmg, b.webs);
   EXPECT(b.mark_at >= 0 && b.hit_after < 0 && b.dmg == 0.0f && b.webs == 3, buf);
 
+  // From 3.5 m: the spiders' leap, bigger: reared up with its lane marked, then along it.
   start_marte(1, 1, "0");
   const Vec3 c = arena(9, 7);
   put(0, c);
-  const int k = elite_at(MO_RAGNO, c + v3(5.0f, 0.0f, 0.0f));
-  if (k >= 0) g.mo[k].hp = g.mo[k].hp_max * 0.6f;
+  const int k = elite_at(MO_RAGNO, c + v3(3.5f, 0.0f, 0.0f));
+  int lane_at = -1, hit_after = -1, state = -1;
+  float took = 0.0f;
+  for (int f = 0; f < 200 && k >= 0; ++f) {
+    put(0, c);
+    const Hits h = step_hits();
+    if (lane_at < 0 && newest(MK_LANE)) {
+      lane_at = f;
+      state = g.mo[k].state;
+      shot("ragno_gigante_impennato");
+    }
+    if (h.dmg[0] > 0.0f && lane_at >= 0 && hit_after < 0) hit_after = f - lane_at;
+    took += lane_at >= 0 && hit_after >= 0 && f - lane_at <= hit_after ? h.dmg[0] : 0.0f;
+    if (hit_after >= 0) break;
+  }
+  snprintf(buf, sizeof(buf), "a 3,5 m il balzo del ragno: si impenna (stato %d) con la corsia segnata, colpisce dopo %d fotogrammi: %.1f (%.1f)", state, hit_after,
+           (double)took, k >= 0 ? (double)g.mo[k].dmg : 0.0);
+  EXPECT(lane_at >= 0 && state == marte::SPIDER_REAR && hit_after >= 36 && hit_after <= 50 && k >= 0 && fabsf(took - g.mo[k].dmg) < 0.01f, buf);
+
+  start_marte(1, 1, "0");
+  const Vec3 c2 = arena(9, 7);
+  put(0, c2);
+  const int k2 = elite_at(MO_RAGNO, c2 + v3(5.0f, 0.0f, 0.0f));
+  if (k2 >= 0) g.mo[k2].hp = g.mo[k2].hp_max * 0.6f;
   step();
   const int before = count_summoned(MO_RAGNO);
-  if (k >= 0) g.mo[k].hp = g.mo[k].hp_max * 0.45f;
+  if (k2 >= 0) g.mo[k2].hp = g.mo[k2].hp_max * 0.45f;
   step();
   const int after = count_summoned(MO_RAGNO);
-  if (k >= 0) g.mo[k].hp = g.mo[k].hp_max * 0.2f;
+  if (k2 >= 0) g.mo[k2].hp = g.mo[k2].hp_max * 0.2f;
   step();
   snprintf(buf, sizeof(buf), "a 60%% della vita %d ragni, sotto la meta' %d, piu' sotto %d (una volta sola)", before, after, count_summoned(MO_RAGNO));
-  EXPECT(k >= 0 && before == 0 && after == 3 && count_summoned(MO_RAGNO) == 3, buf);
+  EXPECT(k2 >= 0 && before == 0 && after == 3 && count_summoned(MO_RAGNO) == 3, buf);
 }
 
 // --- 10) armoured rover ------------------------------------------------------------------------------------
 
-TEST_CASE("10) rover corazzato: due cariche di fila, ognuna con la sua corsia segnata prima; a 2/3 e a 1/3 della vita due sputasabbia") {
+// The armoured rover 1.8 m from hero 0: its drill all round. how 0: hero 0 stays; 1: when the circle appears
+// hero 0 walks out of it; 2: hero 0 jumps as it bites. The frame of the circle and its radius, the frames to
+// the bite, the damage.
+struct Ring { int mark_at, hit_after; float r, dmg; };
+static Ring ring_scene(int how) {
+  Ring o = { -1, -1, 0.0f, 0.0f };
+  start_marte(2, 1, "0");
+  const Vec3 c = arena(9, 7);
+  put(0, c);
+  const int k = elite_at(MO_ROVER, c + v3(-1.8f, 0.0f, 0.0f));
+  if (k < 0) return o;
+  const Monster& m = g.mo[k];
+  bool jumped = false;
+  memset(g_jump, 0, sizeof(g_jump));
+  for (int f = 0; f < 200; ++f) {
+    if (o.mark_at < 0 || how == 0 || (how == 2 && !jumped)) put(0, c);
+    if (how == 2 && !jumped && m.el_act == marte::EM_DRILL_RING && m.el_t == marte::RING_WIND - 8) {
+      jump(0);
+      jumped = true;
+    }
+    const Hits h = how == 2 ? step_jump() : step_hits();
+    const Marker* mk = newest(MK_LOB);
+    if (o.mark_at < 0 && mk && m.el_act == marte::EM_DRILL_RING) {
+      o.mark_at = f;
+      o.r = mk->r;
+      if (how == 1) g_pads[0].lx = 1.0f;
+      if (how == 0) shot("rover_corazzato_trapano");
+    }
+    if (how == 1 && o.mark_at >= 0 && f == o.mark_at + 25) memset(g_pads, 0, sizeof(g_pads));
+    if (h.dmg[0] > 0.0f && o.hit_after < 0 && o.mark_at >= 0) {
+      o.hit_after = f - o.mark_at;
+      o.dmg = h.dmg[0];
+    } else {
+      o.dmg += h.dmg[0];
+    }
+    if (o.mark_at >= 0 && m.el_act == EM_NONE) break;
+  }
+  memset(g_pads, 0, sizeof(g_pads));
+  return o;
+}
+
+TEST_CASE("10) rover corazzato: due cariche di fila, ognuna con la sua corsia segnata prima; il trapano a giro intero nel cerchio segnato; "
+          "a 2/3 e a 1/3 della vita due sputasabbia") {
   start_marte(2, 1, "0");
   const Vec3 c = arena(9, 7);
   put(0, c);
   const int k = elite_at(MO_ROVER, c + v3(6.0f, 0.0f, 0.0f));
   int lanes = 0, hits = 0, unmarked = 0, act_end = -1;
+  float first = 0.0f;
   bool begun = false;
   for (int f = 0; f < 900 && k >= 0; ++f) {
     put(0, c);
@@ -758,6 +1143,7 @@ TEST_CASE("10) rover corazzato: due cariche di fila, ognuna con la sua corsia se
       shot("rover_corazzato_corsia");
     }
     if (h.dmg[0] > 0.0f) {
+      if (!hits) first = h.dmg[0];
       hits++;
       if (!count_marks(MK_LANE) && g.mo[k].el_act == marte::EM_TWO_CHARGES) unmarked++;
     }
@@ -766,12 +1152,26 @@ TEST_CASE("10) rover corazzato: due cariche di fila, ognuna con la sua corsia se
       break;
     }
   }
-  snprintf(buf, sizeof(buf), "le due cariche: %d corsie segnate, %d colpi all'eroe fermo (%d senza una corsia a terra), finite al fotogramma %d", lanes, hits,
-           unmarked, act_end);
-  EXPECT(begun && lanes == 2 && hits >= 1 && unmarked == 0 && act_end > 0, buf);
+  const float want = k >= 0 ? g.mo[k].dmg * 0.75f : 0.0f;
+  snprintf(buf, sizeof(buf), "le due cariche: %d corsie segnate, %d colpi all'eroe fermo (%d senza una corsia a terra), il primo da %.1f (%.1f), finite al "
+           "fotogramma %d", lanes, hits, unmarked, (double)first, (double)want, act_end);
+  EXPECT(begun && lanes == 2 && hits >= 1 && unmarked == 0 && fabsf(first - want) < 0.01f && act_end > 0, buf);
 
-  quiet();
-  const int k2 = elite_at(MO_ROVER, c + v3(6.0f, 0.0f, 0.0f));
+  const Ring a = ring_scene(0);
+  const float ring = k >= 0 ? g.mo[k].dmg * 0.8f : 0.0f;
+  snprintf(buf, sizeof(buf), "a 1,8 m dall'eroe il trapano a giro intero: il cerchio di %.1f m segnato, il morso dopo %d fotogrammi: %.1f (%.1f)", (double)a.r,
+           a.hit_after, (double)a.dmg, (double)ring);
+  EXPECT(a.mark_at >= 0 && fabsf(a.r - marte::DRILL_RING_R) < 0.01f && a.hit_after >= marte::RING_WIND - 2 && a.hit_after <= marte::RING_WIND + 2 &&
+             fabsf(a.dmg - ring) < 0.01f,
+         buf);
+  const Ring b = ring_scene(1), j = ring_scene(2);
+  snprintf(buf, sizeof(buf), "visto il cerchio l'eroe ne esce: niente (%.1f); saltando gli passa sopra (%.1f)", (double)b.dmg, (double)j.dmg);
+  EXPECT(b.mark_at >= 0 && b.dmg == 0.0f && j.mark_at >= 0 && j.dmg == 0.0f, buf);
+
+  start_marte(2, 1, "0");
+  const Vec3 c2 = arena(9, 7);
+  put(0, c2 + v3(12.0f, 0.0f, 0.0f));
+  const int k2 = elite_at(MO_ROVER, c2 + v3(-6.0f, 0.0f, 0.0f));
   int n[3] = { 0, 0, 0 };
   static const float HP[3] = { 0.7f, 0.6f, 0.3f };
   for (int s = 0; s < 3 && k2 >= 0; ++s) {
@@ -860,7 +1260,7 @@ TEST_CASE("12) quanti triangoli: ogni mostro di Marte tra 400 e 1000 in ogni pos
       put(0, c + v3(3.0f, 0.0f, 0.0f));
       const int k = elite ? elite_at(type, c) : spawn_at(type, c);
       for (int f = 0; f < 600 && k >= 0; ++f) {
-        put(0, c + v3(3.0f, 0.0f, 0.0f));
+        put(0, c + v3(f < 300 ? 3.0f : 1.6f, 0.0f, 0.0f));   // (near too: the drills)
         step_hits();
         if (f % 3) continue;
         const int with = frame_tris();
@@ -915,15 +1315,16 @@ TEST_CASE("13) (con --immagini) tutti i mostri di Marte insieme sulle tre mappe,
     Vec3 c;
     if (!open_spot(3.0f, &c)) continue;
     char name[64];
-    for (int pass = 0; pass < 2; ++pass) {
+    for (int pass = 0; pass < 3; ++pass) {
       quiet();
       put(0, c + v3(-1.2f, 0.0f, 2.8f));
       put(1, c + v3(1.2f, 0.0f, 2.8f));
+      if (pass == 2) storm_now(D_HALF_PI);                // the family again, in a storm's wind
       static const int KIND[4] = { MO_RAGNO, MO_SPUTASABBIA, MO_DIAVOLETTO, MO_ROVER };
       for (int j = 0; j < 4; ++j) {
         if (pass == 1 && !monster_elite_ok(KIND[j])) continue;
-        const Vec3 at = c + (pass == 0 ? v3(-3.0f + 2.0f * (float)j, 0.0f, -0.5f) : v3(-3.6f + 2.4f * (float)(j > 1 ? j - 1 : j), 0.0f, -1.2f));
-        const int k = pass == 0 ? spawn_at(KIND[j], at) : elite_at(KIND[j], at);
+        const Vec3 at = c + (pass != 1 ? v3(-3.0f + 2.0f * (float)j, 0.0f, -0.5f) : v3(-3.6f + 2.4f * (float)(j > 1 ? j - 1 : j), 0.0f, -1.2f));
+        const int k = pass != 1 ? spawn_at(KIND[j], at) : elite_at(KIND[j], at);
         if (k < 0) continue;
         Monster& m = g.mo[k];
         m.cd = m.el_cd = 100000;
@@ -935,7 +1336,7 @@ TEST_CASE("13) (con --immagini) tutti i mostri di Marte insieme sulle tre mappe,
           m.windup = m.state_t = 100000;
         }
       }
-      for (int f = 0; f < 20; ++f) {
+      for (int f = 0; f < (pass == 2 ? 60 : 20); ++f) {
         put(0, c + v3(-1.2f, 0.0f, 2.8f));
         put(1, c + v3(1.2f, 0.0f, 2.8f));
         for (int k = 0; k < MAX_MONSTERS; ++k)
@@ -945,7 +1346,7 @@ TEST_CASE("13) (con --immagini) tutti i mostri di Marte insieme sulle tre mappe,
           }
         step_hits();
       }
-      snprintf(name, sizeof(name), "%s_marte%d", pass == 0 ? "famiglia" : "mini_boss", map + 1);
+      snprintf(name, sizeof(name), "%s_marte%d", pass == 0 ? "famiglia" : (pass == 1 ? "mini_boss" : "famiglia_tempesta"), map + 1);
       shot(name);
     }
     // The mini-boss of the map in action, with a storm: half a minute, a picture every five seconds.
@@ -971,9 +1372,11 @@ TEST_CASE("13) (con --immagini) tutti i mostri di Marte insieme sulle tre mappe,
   }
 }
 
+// --- 14) and 15) the automatic players ------------------------------------------------------------------------
+
 // A whole map played by n automatic players from its start (a new game: heroes of level 1; the cards
 // on, as in the game), until it is completed or `limit` frames: how long, falls, zones replayed, maps
-// restarted from the start.
+// restarted from the start. With TRACCIA_DANNI every hit they take, with who is around.
 struct MapRun { bool won; int frames, deaths, wipes, restarts; };
 static MapRun map_run(int idx, int n, const char* chars, int limit) {
   MapRun r = { false, 0, 0, 0, 0 };
@@ -995,46 +1398,10 @@ static MapRun map_run(int idx, int n, const char* chars, int limit) {
       printf("    f%6d z%d G%d %3.0f->%3.0f%s |", f, g.zone + 1, i + 1, (double)hp0[i], (double)p.hp, p.alive ? "" : " GIU'");
       for (int k = 0; k < MAX_MONSTERS; ++k) {
         const Monster& m = g.mo[k];
-        if (!m.alive || dist2d(m.pos, p.pos) > 8.0f) continue;
-        printf(" %s%s s%d a%d %.1f", MONS[m.type].word, m.elite ? "*" : "", m.state, m.el_act, (double)dist2d(m.pos, p.pos));
+        if (m.alive && dist2d(m.pos, p.pos) <= 8.0f)
+          printf(" %s%s s%d a%d %.1f", MONS[m.type].word, m.elite ? "*" : "", m.state, m.el_act, (double)dist2d(m.pos, p.pos));
       }
-      int mk[8] = {};
-      for (int q = 0; q < MAX_MARKERS; ++q)
-        if (g.mk[q].alive && dist2d(g.mk[q].pos, p.pos) < 12.0f) mk[g.mk[q].kind & 7]++;
-      printf(" | segni lob %d lane %d sweep %d web %d%s\n", mk[MK_LOB], mk[MK_LANE], mk[MK_SWEEP], mk[MK_WEB], storm_on(g) ? " VENTO" : "");
-    }
-    if (getenv("TRACCIA_DA") && f >= atoi(getenv("TRACCIA_DA")) && f <= atoi(getenv("TRACCIA_A"))) {
-      const Player& p = g.pl[0];
-      printf("    f%6d G1 %5.1f %5.1f v%3.0f vel %4.1f %4.1f k %4.1f %4.1f in %4.1f %4.1f web %d |", f, (double)p.pos.x, (double)p.pos.z, (double)p.hp,
-             (double)p.vx, (double)p.vz, (double)p.kx, (double)p.kz, (double)pads[0].lx, (double)pads[0].ly, web_at(g, p.pos));
-      for (int k = 0; k < MAX_MONSTERS; ++k) {
-        const Monster& m = g.mo[k];
-        if (!m.alive || dist2d(m.pos, p.pos) > 9.0f || !(m.elite || m.type == MO_ROVER)) continue;
-        printf(" %s%s s%d a%d %5.1f %5.1f", MONS[m.type].word, m.elite ? "*" : "", m.state, m.el_act, (double)m.pos.x, (double)m.pos.z);
-      }
-      for (int q = 0; q < MAX_MARKERS; ++q) {
-        const Marker& m = g.mk[q];
-        if (!m.alive || m.kind != MK_LANE) continue;
-        const Vec3 d = dir_yaw(m.yaw);
-        const float vx = p.pos.x - m.pos.x, vz = p.pos.z - m.pos.z;
-        printf(" | lane r%.2f len %.1f t%d/%d along %.1f lat %.2f", (double)m.r, (double)m.len, m.t, m.fire_at, (double)(vx * d.x + vz * d.z), (double)(vx * d.z - vz * d.x));
-      }
-      printf("\n");
-    }
-    if (getenv("TRACCIA_OGNI") && f % atoi(getenv("TRACCIA_OGNI")) == 0) {
-      printf("    f%6d zona %d fase %d compito %d mb %d mostri %d |", f, g.zone + 1, g.phase, task_of(g), g.mb_state, count_monsters(g));
-      for (int i = 0; i < n; ++i) printf(" G%d %5.1f %5.1f v%3.0f in %4.1f %4.1f", i + 1, (double)g.pl[i].pos.x, (double)g.pl[i].pos.z, (double)g.pl[i].hp,
-                                         (double)pads[i].lx, (double)pads[i].ly);
-      for (int q = 0; q < g.L.ngates; ++q) printf(" cancello %d %.2f", q, (double)g.L.gates[q].open);
-      printf(" carte %d", g.cards_open);
-      for (int i = 0; i < n; ++i) {
-        const Bot& b = g.session.bot[i];
-        printf(" bot%d meta %5.1f %5.1f cura %d/%d capsula %d", i + 1, (double)b.goal.x, (double)b.goal.z, b.heal_t, b.heal_off, b.cage_t);
-      }
-      for (int k = 0; k < MAX_MONSTERS; ++k)
-        if (g.mo[k].alive) printf(" | %s%s %5.1f %5.1f s%d u%d", MONS[g.mo[k].type].word, g.mo[k].elite ? "*" : "", (double)g.mo[k].pos.x, (double)g.mo[k].pos.z,
-                                  g.mo[k].state, g.mo[k].under);
-      printf("\n");
+      printf("%s\n", storm_on(g) ? " | vento" : "");
     }
     r.frames = f + 1;
     if (g.screen == SC_PLAY && g.phase == PH_MAP_DONE) {
@@ -1049,7 +1416,57 @@ static MapRun map_run(int idx, int n, const char* chars, int limit) {
   return r;
 }
 
-// --durate: the maps of the Moon and of Mars with 1, 2 and 4 automatic players (to compare them).
+TEST_CASE("14) i giocatori automatici battono i mini-boss di Marte, in due, con le tempeste") {
+  for (int map = 0; map < 3; ++map) {
+    save_slot_new(0);
+    bool in = start_marte(map, 2, "02");
+    for (int z = 0; z < 2 && in; ++z) in = enter_next();
+    quiet();
+    g.storm_next = 600;
+    g.spawn_wait = 0;                                     // (the waves are over: the mini-boss comes)
+    g.wave = g.L.zones[g.zone].nwaves - 1;
+    const int deaths0 = g.deaths;
+    int done = -1, seen = -1;
+    for (int f = 0; f < 6000 && done < 0; ++f) {
+      Pad pads[MAX_PLAYERS];
+      memset(pads, 0, sizeof(pads));
+      game_bot_pads(g, pads, 2);
+      game_update(g, pads);
+      if (seen < 0 && miniboss_find(g) >= 0) seen = f;
+      if (g.phase == PH_MAP_DONE) done = f;
+      if (g.screen != SC_PLAY) break;
+    }
+    snprintf(buf, sizeof(buf), "%s, %s con 2 giocatori automatici: arriva al fotogramma %d, battuto e mappa completata dopo %d (%.1f minuti), cadute %d, "
+             "zone rifatte %d", g.L.name, MONS[g.L.miniboss].elite_name, seen, done, (double)done / 3600.0, g.deaths - deaths0, g.wipes);
+    EXPECT(in && seen >= 0 && done > seen && g.deaths - deaths0 <= 2 && g.wipes == 0, buf);
+  }
+}
+
+TEST_CASE("15) i giocatori automatici finiscono le tre mappe di Marte in 1, 2 e 4, senza cadere mai tutti insieme (le durate accanto a quelle della Luna)") {
+  static const char* const CH[3] = { "0", "01", "0123" };
+  static const int N[3] = { 1, 2, 4 };
+  game_set_cards_enabled(g, true);
+  int moon[2] = { 1 << 30, 0 };
+  for (int i = 0; i < maps_count(); ++i) {                // the Moon, measured in the same way: for the comparison
+    if (maps_world(i) != WORLD_LUNA || maps_is_boss(i)) continue;
+    for (int p = 0; p < 3; ++p) {
+      const MapRun r = map_run(i, N[p], CH[p], 40000);
+      moon[0] = r.frames < moon[0] ? r.frames : moon[0];
+      moon[1] = r.frames > moon[1] ? r.frames : moon[1];
+    }
+  }
+  for (int k = 0; k < 3; ++k)
+    for (int p = 0; p < 3; ++p) {
+      const MapRun r = map_run(marte_map(k), N[p], CH[p], 40000);
+      snprintf(buf, sizeof(buf), "%s con %d giocatori automatici: %s in %d fotogrammi (%.1f minuti; la Luna da %d a %d), cadute %d, zone rifatte %d, "
+               "mappe da capo %d", g.L.name, N[p], r.won ? "finita" : "NON finita", r.frames, (double)r.frames / 3600.0, moon[0], moon[1], r.deaths, r.wipes,
+               r.restarts);
+      EXPECT(r.won && r.wipes == 0 && r.restarts == 0 && r.frames < 24000, buf);
+    }
+  game_set_cards_enabled(g, false);
+}
+
+// --durate: the maps of the Moon and of Mars with 1, 2 and 4 automatic players (heroes EROI1, EROI2).
 static void durations(void) {
   static const char* CH[3] = { "0", "01", "0123" };
   static const int N[3] = { 1, 2, 4 };
@@ -1059,11 +1476,10 @@ static void durations(void) {
   game_init(g);                 // (it reads the maps)
   for (int i = 0; i < maps_count(); ++i) {
     if ((maps_world(i) != WORLD_LUNA && maps_world(i) != WORLD_MARTE) || maps_is_boss(i)) continue;
-    if (getenv("SOLO_MARTE") && maps_world(i) != WORLD_MARTE) continue;
     for (int p = 0; p < 3; ++p) {
       const MapRun r = map_run(i, N[p], CH[p], 40000);
-      printf("  mappa %2d (%s), %d giocatori: %s in %5d fotogrammi (%.1f minuti), cadute %d, zone rifatte %d, mappe da capo %d\n", i + 1, g.L.name, N[p],
-             r.won ? "finita" : "NON finita", r.frames, (double)r.frames / 3600.0, r.deaths, r.wipes, r.restarts);
+      printf("  mappa %2d (%s), %d giocatori (%s): %s in %5d fotogrammi (%.1f minuti), cadute %d, zone rifatte %d, mappe da capo %d\n", i + 1, g.L.name, N[p],
+             CH[p], r.won ? "finita" : "NON finita", r.frames, (double)r.frames / 3600.0, r.deaths, r.wipes, r.restarts);
       fflush(stdout);
     }
   }
@@ -1077,7 +1493,10 @@ int main(int argc, char** argv) {
     if (!strcmp(argv[i], "--vicino")) g_close = true;
     if (!strcmp(argv[i], "--durate")) durate = true;
   }
-  game_set_events(g, view_events(&v));
+  GameEvents ev = view_events(&v);
+  ev.sound_at = count_sound_at;
+  ev.sound_ui = count_sound_ui;
+  game_set_events(g, ev);
   plat_log_open("/dev/null");
   if (!mkdtemp(g_base)) {
     printf("mkdtemp non riuscita\n");

@@ -395,6 +395,25 @@ const float GREAT_ORBIT = 2.7f, GREAT_DEVIL_KNOCK = 5.0f;
 const float PULL_FROM = 5.5f, PULL_R = 4.0f, PULL_V = 2.6f, STONE_K = 1.6f, STONE_KNOCK = 6.0f;
 const int PULL_EVERY = 330;
 
+// A flyer feels its way ahead for its size: if where it wants to go (dvx, dvz) it would bump into something
+// tall (the paths of the monsters are made for the walkers, and the great dust devil is wide), it turns to
+// the first free side, 45 degrees at a time (first the way it circles: Monster::strafe), instead of staying
+// against the corner.
+void feel_way(Game& g, const Monster& m, float* dvx, float* dvz) {
+  const float l = sqrtf(*dvx * *dvx + *dvz * *dvz), r = monster_r(m), look = r + 0.3f, s = m.strafe >= 0.0f ? 1.0f : -1.0f;
+  if (l < 0.1f) return;
+  for (int t = 0; t < 7; ++t) {
+    const float a = 0.785f * (float)((t + 1) / 2) * ((t & 1) ? s : -s), c = d_cos(a), sn = d_sin(a);
+    const float x = *dvx * c + *dvz * sn, z = *dvz * c - *dvx * sn;
+    const float px = m.pos.x + x / l * look, pz = m.pos.z + z / l * look;
+    if (level_zone_at(&g.L, px, pz) == g.zone && level_body_ok(&g.L, px, pz, 0.0f, r, PL_STEP, BODY_FLY)) {
+      *dvx = x;
+      *dvz = z;
+      return;
+    }
+  }
+}
+
 // One step of a devil (or of the great dust devil, hover and orbit its own) after its target.
 void whirl_step(Game& g, Monster& m, int k, float hover, float orbit, float knock) {
   m.state = DEVIL_SPIN;
@@ -429,6 +448,7 @@ void whirl_step(Game& g, Monster& m, int k, float hover, float orbit, float knoc
       dvz += pz * w * spd;
     }
   }
+  feel_way(g, m, &dvx, &dvz);
   move(g, m, dvx, dvz, 0.15f, true);
   if (m.cd > 0) return;
   for (int j = 0; j < MAX_PLAYERS; ++j) {
@@ -553,7 +573,7 @@ bool drill_step(Game& g, Monster& m) {
 // --- monsters ---------------------------------------------------------------------------------------
 
 void spider(Game& g, Monster& m, int k) {
-  pick_target(g, m, k);
+  if (m.state != SPIDER_REAR && m.state != SPIDER_LEAP) pick_target(g, m, k);   // (in its leap it keeps the hero it leaps at)
   if (leap_step(g, m, SPIDER_K)) return;
   m.state = SPIDER_RUN;                                   // (and state 0: just out of the ground, forced)
   const Vec3 to = goal_of(g, m);
@@ -577,13 +597,13 @@ void sand_spitter(Game& g, Monster& m, int k) {
       float yaw = 0.0f, free = 0.0f;
       const bool in_range = m.target >= 0 && d >= SAND_OUT_MIN && d <= SAND_OUT_MAX;
       if (in_range) free = jet_free(g, m.pos, t, &yaw);
-      const bool clear = in_range && free >= d - 0.3f;
-      // Its spot: SAND_FAR from the target on its own side; in range but with something in the way, a little
-      // further round the target (Monster::strafe: which way).
+      const bool clear = in_range && free >= d - 0.3f, wait = m.target >= 0 && jet_at(g, m, m.target);
+      // Its spot: SAND_FAR from the target on its own side; in range but with something in the way, or while
+      // another one has its turn, a little further round the target (Monster::strafe: which way).
       Vec3 spot = t;
       if (d > 1e-3f) {
         float a = yaw_of(ex, ez);
-        if (in_range && !clear) a += 0.5f * (m.strafe >= 0.0f ? 1.0f : -1.0f);
+        if (in_range && (!clear || wait)) a += 0.5f * (m.strafe >= 0.0f ? 1.0f : -1.0f);
         spot = t + dir_yaw(a) * SAND_FAR;
       }
       float dvx = 0.0f, dvz = 0.0f;
@@ -592,7 +612,7 @@ void sand_spitter(Game& g, Monster& m, int k) {
       if (((g.tick + (unsigned)k) % 5u) == 0u) puff(g, m.pos + v3(0, 0.1f, 0), PK_PUFF, PC_MARS_DUST, v3(0, 0.7f, 0), 0.7f, 18);
       if (((g.tick + (unsigned)k) % 45u) == 0u) ev_sound(g, SND_SAND_DIG, m.pos);
       ++m.state_t;
-      if (m.target < 0 || m.cd > 0 || m.state_t < SAND_UNDER_MIN || jet_at(g, m, m.target)) return;
+      if (m.target < 0 || m.cd > 0 || m.state_t < SAND_UNDER_MIN || wait) return;
       if (clear) {
         sand_out(g, m, yaw, free);
       } else if (m.state_t >= SAND_UNDER_MAX && d <= SAND_LEN + 1.0f) {   // too long under: out where it is
