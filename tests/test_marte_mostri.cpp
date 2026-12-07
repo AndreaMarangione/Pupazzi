@@ -1079,10 +1079,11 @@ TEST_CASE("8) diavolo di polvere: il cerchio segnato, poi tira verso il centro c
       break;
     }
   }
+  // (In the 39 frames of pull up to the picture, at 2.2 m/s, less the push of the stone that hits it on the way.)
   const float d0a = dist2d(p0[0], mid), d0b = dist2d(g.pl[0].pos, mid), d1 = dist2d(g.pl[1].pos, p0[1]);
   snprintf(buf, sizeof(buf), "il cerchio di %.1f m; nei primi 20 fotogrammi l'eroe dentro resta fermo (%.2f m), poi e' tirato da %.2f a %.2f m dal centro; "
            "quello fuori si sposta di %.2f m", (double)mark_r, (double)moved_before, (double)d0a, (double)d0b, (double)d1);
-  EXPECT(mark_at >= 0 && fabsf(mark_r - 4.0f) < 0.01f && moved_before < 0.01f && d0b < d0a - 1.0f && d1 < 0.01f, buf);
+  EXPECT(mark_at >= 0 && fabsf(mark_r - 4.0f) < 0.01f && moved_before < 0.01f && d0b < d0a - 0.6f && d1 < 0.01f, buf);
 
   // The stones: a hero held on their circle (2.2 m) is hit once in a pull, one held at 3.4 m (in the circle, but
   // away from the stones) is not.
@@ -1144,6 +1145,39 @@ TEST_CASE("8) diavolo di polvere: il cerchio segnato, poi tira verso il centro c
   snprintf(buf, sizeof(buf), "Dune Rosse vere, zona 3: il diavolo sopra il burrone a nord-est (riga %d, colonna %d), l'eroe fermo da 1 a 2,5 m dall'orlo: "
            "%d prove, %d risucchi, cadute %d; arriva fino a %.2f-%.2f m dall'orlo", ez + 1, ex + 1, tries, pulls, falls, (double)least, (double)most);
   EXPECT(tries == 4 && pulls == 4 && falls == 0 && least >= 0.4f && most <= 0.6f, buf);
+
+  // Slower than any hero runs, also in a cobweb (half speed: 2.35-2.5 m/s): every hero in a cobweb 2.5 m from the
+  // devil, running straight away with the stick right out while it pulls, gets farther from it (revision of 0.8: at
+  // 2.6 m/s whoever was in a cobweb was pulled in). The stones' pushes taken away: only the pull and the legs.
+  bool all_away = true;
+  int wn = snprintf(buf, sizeof(buf), "in una ragnatela, correndo via dal diavolo che tira, in un secondo:");
+  for (int ch = 0; ch < NCHARS; ++ch) {
+    const char who[2] = { (char)('0' + ch), 0 };
+    start_marte(0, 1, who);
+    const Vec3 cw = arena(9, 7), hw = cw + v3(2.5f, 0.0f, 0.0f);
+    web_new(g, hw, 3.0f, 2000);
+    put(0, hw);
+    const int kw = elite_at(MO_DIAVOLETTO, cw);
+    float d0 = -1.0f, d1 = -1.0f;
+    for (int f = 0, t0 = -1; f < 400 && kw >= 0 && d1 < 0.0f; ++f) {
+      const Monster& m = g.mo[kw];
+      const bool pulling = m.el_act == marte::EM_PULL && m.el_t > marte::PULL_WARN;
+      if (!pulling && t0 < 0) put(0, hw);
+      g_pads[0].lx = pulling ? 1.0f : 0.0f;
+      g.pl[0].kx = g.pl[0].kz = 0.0f;
+      step();
+      top_up();
+      if (pulling && t0 < 0) {
+        t0 = f;
+        d0 = dist2d(g.pl[0].pos, cw);
+      }
+      if (t0 >= 0 && f == t0 + 60) d1 = dist2d(g.pl[0].pos, cw);
+    }
+    memset(g_pads, 0, sizeof(g_pads));
+    all_away &= d0 > 0.0f && d1 > d0 + 0.05f && web_at(g, g.pl[0].pos);
+    wn += snprintf(buf + wn, sizeof(buf) - (size_t)wn, " %s %+.2f m (da %.2f m);", CHARS[ch].name, (double)(d1 - d0), (double)d0);
+  }
+  EXPECT(all_away, buf);
 }
 
 // --- 9) giant spider ---------------------------------------------------------------------------------------

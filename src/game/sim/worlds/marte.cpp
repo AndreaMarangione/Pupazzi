@@ -424,9 +424,10 @@ const float DEVIL_KNOCK = 4.0f;
 const int DEVIL_CD = 70;
 // The great dust devil: its orbit, its push; its tornado (EM_PULL, the times and the stones in marte.h) at a
 // target within PULL_FROM, every PULL_EVERY frames: the circle of PULL_R, the pull at PULL_V m/s (slower than
-// any hero runs); a stone hits STONE_K of its damage, once a pull, pushing out of the circle.
+// any hero runs, also at half speed in a cobweb: 2.35 to 2.5 m/s); a stone hits STONE_K of its damage, once a
+// pull, pushing out of the circle.
 const float GREAT_ORBIT = 2.7f, GREAT_DEVIL_KNOCK = 5.0f;
-const float PULL_FROM = 5.5f, PULL_R = 4.0f, PULL_V = 2.6f, STONE_K = 1.6f, STONE_KNOCK = 6.0f;
+const float PULL_FROM = 5.5f, PULL_R = 4.0f, PULL_V = 2.2f, STONE_K = 1.6f, STONE_KNOCK = 6.0f;
 const int PULL_EVERY = 330;
 
 // A flyer feels its way ahead for its size: if where it wants to go (dvx, dvz) it would bump into something
