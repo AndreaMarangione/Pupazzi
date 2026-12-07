@@ -73,8 +73,10 @@ enum {
 };
 
 // What the rules and the drawings share about the moves (Monster::el_t counts the frames of a mini-boss's move).
-// Spider: the frames it stands reared up before its leap (the drawing raises its front legs over them).
-const int SPIDER_REAR_T = 30;
+// Rover (ROVER_DRILL, Monster::windup = DRILL_WIND + DRILL_SPIN): its sector marked for DRILL_WIND frames, then
+// the bite, and it goes on turning DRILL_SPIN frames. Armoured rover (EM_DRILL_RING): its circle marked for
+// RING_WIND frames, the bite, RING_SPIN frames more.
+const int DRILL_WIND = 42, DRILL_SPIN = 24, RING_WIND = 48, RING_SPIN = 30;
 // Great dust devil (EM_PULL): its circle is marked for PULL_WARN frames while the tornado swells and the stones
 // rise off the ground; then for PULL_T frames it pulls, and DEVIL_STONES stones whirl round it at DEVIL_STONE_R
 // metres, DEVIL_STONE_Y high, DEVIL_STONE_W radians a second: whoever one of them touches is hit.

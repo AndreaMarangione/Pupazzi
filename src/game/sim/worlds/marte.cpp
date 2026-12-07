@@ -393,16 +393,17 @@ void whirl_step(Game& g, Monster& m, int k, float hover, float orbit, float knoc
 const float ROVER_LANE = 11.0f, ROVER_V = 8.0f, ROVER_STUN_K = 1.5f, ROVER_MIN = 4.0f, ROVER_MAX = 10.0f;
 const int ROVER_WIND = 48, ROVER_STUN_T = 120, ROVER_CD = 120;
 // The drill: within DRILL_D of its target, the sector of radius DRILL_R and half span DRILL_HALF in front of
-// it marked DRILL_WIND frames, then it bites (DRILL_K of its damage); it goes on turning DRILL_SPIN frames.
+// it marked DRILL_WIND frames, then it bites (DRILL_K of its damage); it goes on turning DRILL_SPIN frames
+// (marte.h).
 const float DRILL_D = 2.4f, DRILL_R = 2.3f, DRILL_HALF = 0.75f, DRILL_K = 0.8f, DRILL_KNOCK = 7.0f;
-const int DRILL_WIND = 42, DRILL_SPIN = 24, DRILL_CD = 80;
+const int DRILL_CD = 80;
 // The armoured rover: the second charge marked TWO_WIND2 frames; at the end of the two, against a wall
 // stunned ARMOR_STUN_T frames, otherwise ARMOR_CD before the next. Its drill all round (EM_DRILL_RING, the
 // circle DRILL_RING_R in marte.h): marked RING_WIND frames, then it bites (RING_K of its damage, pushing out
-// of the circle) and turns RING_SPIN frames more; RING_CD before the next.
+// of the circle) and turns RING_SPIN frames more (marte.h); RING_CD before the next.
 const int TWO_WIND1 = 48, TWO_WIND2 = 36, ARMOR_STUN_T = 90, ARMOR_CD = 110;
 const float RING_K = 0.8f, RING_KNOCK = 8.0f;
-const int RING_WIND = 48, RING_SPIN = 30, RING_CD = 150;
+const int RING_CD = 150;
 
 // At the end of a charge: is there an obstacle (or a ravine) right in front of it, along its lane?
 bool against_wall(Game& g, const Monster& m) {

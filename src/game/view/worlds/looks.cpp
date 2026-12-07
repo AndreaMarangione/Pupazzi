@@ -17,12 +17,13 @@ const MonsterLook MONSTER_LOOKS[] = {   // (one row less or more than MO_NTYPES:
   { build_mole,     build_mole_elite,     draw_mole,      0.85f, 24.0f, 1,      1 },   // MO_TALPA (giant mole)
   { build_spitter,  0,                    draw_spitter,   1.1f,  24.0f, 1,      0 },   // MO_SPUTASASSI
   { build_golem,    build_golem_elite,    draw_golem,     2.05f, 40.0f, 2,      2 },   // MO_GOLEM (ancient golem)
-  // Mars (0.8): the devil flies (its bar follows it); the giant spider calls at half health, the great
-  // dust devil on a timer, the armoured rover at 2/3 and 1/3.
+  // Mars (0.8): the devil flies (its bar follows it); the sand spitter's head comes out of the sand up to
+  // about 1 m, the rover's antenna up to 1.7; the giant spider calls at half health, the great dust devil on
+  // a timer, the armoured rover at 2/3 and 1/3.
   { build_spider,   build_spider_elite,   draw_spider,    0.75f, 24.0f, 1,      1 },   // MO_RAGNO (giant spider)
   { build_sand_spitter, 0,                draw_sand_spitter, 1.1f, 24.0f, 1,    0 },   // MO_SPUTASABBIA
   { build_devil,    build_devil_elite,    draw_devil,     0.6f,  20.0f, 0,      0 },   // MO_DIAVOLETTO (great dust devil)
-  { build_rover,    build_rover_elite,    draw_rover,     1.65f, 40.0f, 2,      2 },   // MO_ROVER (armoured rover)
+  { build_rover,    build_rover_elite,    draw_rover,     1.6f,  40.0f, 2,      2 },   // MO_ROVER (armoured rover)
 };
 
 static_assert(sizeof(MONSTER_LOOKS) / sizeof(MONSTER_LOOKS[0]) == MO_NTYPES, "a row for every MO_* id of game/sim/level.h");
