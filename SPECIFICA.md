@@ -12,9 +12,10 @@ Ciò che è indicato come *prototipo* è il comportamento della versione 0.2.0, 
 console l'11/10/2026; *0.3*, *0.4* indicano come quella versione realizza una voce (valori da
 provare sulla console e da confermare).
 
-Ultimo aggiornamento: 6/12/2026 (0.6 fatta: compiti nelle zone, mini-boss, livelli degli eroi e
-carte di livello, bonus dai mostri, menu dei nove pianeti, eroi da sbloccare; piano fino alla 1.0
-approvato il 5/12, ordine dei lavori in `docs/PIANO.md`).
+Ultimo aggiornamento: 7/12/2026 (0.7 fatta: la Luna con la gravità bassa, i crepacci, quattro mostri
+con i loro mini-boss e il verme dei crateri; 0.6 il 6/12: compiti nelle zone, mini-boss, livelli
+degli eroi e carte di livello, bonus dai mostri, menu dei nove pianeti, eroi da sbloccare; piano fino
+alla 1.0 approvato il 5/12, ordine dei lavori in `docs/PIANO.md`).
 
 ## 1. Il gioco in breve
 
