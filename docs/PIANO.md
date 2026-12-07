@@ -384,3 +384,15 @@ battendo Fobos e Deimos. Mostri, numeri e mappe sono proposte: Andrea le corregg
   M1–M4 (`docs/pianeti/marte.md`). L'arena si chiama *Il Monte Olimpo*: "La Caldera del Monte Olimpo"
   non sta nella riga di un'arena del menu delle mappe. Nel menu il pianeta finto delle prove ora è
   Venere.
+- 7/12/2026: 0.8.0 fatta. Le quattro fette di Marte unite (tre fermate dal limite d'uso e riprese con
+  un messaggio); revisione indipendente: nessun difetto grave, 2 medi (il getto dello sputasabbia con
+  il vento in coda e il risucchio del Diavolo di Polvere sopra un burrone portavano dentro un eroe
+  fermo) e 5 piccoli (nella ragnatela nessuno sfuggiva al risucchio, il Ragno Gigante battuto in
+  14–18 s, l'annuncio della tempesta copriva gli altri messaggi grandi, un mostro che scappa non era
+  spinto dal vento, documenti e la parola del registro per chi cade), più il Diavolo di Polvere che nel
+  vento andava a 5,9 m/s e la sabbia disegnata che correva in pausa: corretti con le prove da un
+  lavoro a parte (la tempesta ora aspetta che finisca un messaggio grande; il registro dice cenote,
+  crepaccio o burrone). Verifiche complete sulla build finale (README, "Stato delle verifiche").
+  Riferimento della 0.8.0 in `build/verifica/rif_080` (la Terra e la Luna identiche alla 0.7.0 tranne
+  il numero della versione nei menu): è la base per Venere. Visto e lasciato: sulla Valles Marineris
+  un giocatore automatico da solo a volte resta fermo per sempre (vedi "Da sistemare più avanti").

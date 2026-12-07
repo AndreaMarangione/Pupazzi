@@ -915,13 +915,38 @@ Fatto senza console, anche sui file veri del firmware (immagine della MOD 4.0.3)
   graffio delle talpe inevitabile dopo un lancio in aria, le crepe a terra con il danno legato al
   gladiatore) e 3 piccoli, tutti corretti con le loro prove; in più le antenne non chiamano più i
   golem (un giocatore automatico da solo non finiva il Mare della Tranquillità).
+- 0.8: Marte, dal contratto (identificativi, tempeste di sabbia con il riparo sottovento e la vista
+  corta, ragnatele, risucchio, colpo lungo una corsia, boss a due corpi con le meteoriti) e quattro
+  lavori in parallelo, provato dal core vero e nelle prove (16 programmi, 190 casi, 1343 controlli:
+  ogni colpo segnato prima, chi esce dal segno non è colpito, il calendario delle tempeste, un riparo
+  in ogni zona per ognuno degli 8 venti, mostri, mini-boss e Fobos e Deimos mai bloccati e battuti dai
+  giocatori automatici, mappe chiuse e tutte giocabili); nelle prove i giocatori automatici finiscono
+  tutte le mappe di Marte da 1, 2 e 4. Sulla build finale: la Terra e la Luna identiche alla 0.7.0 in
+  tutti gli scenari, tranne il numero della versione nei menu; sonoro (anche le musiche nuove in
+  battaglia), GPU, rete (14 prove, 94 controlli) e comandi dalla rete passate; stessa partita su gcc,
+  clang, PC, ARM32 e ARM64 in 15 scenari, due di Marte (la prima mappa con una tempesta e Fobos e
+  Deimos); gioco in rete tra x86 e ARM a 32 e 64 bit in emulazione, partite uguali; AddressSanitizer
+  e UBSan puliti su tutte le prove; CAMPAGNA_080; script di avvio nel RetroArch a 32 bit della console
+  in emulazione, anche con i salvataggi della 0.4, della 0.5.3 e della 0.5.6; revisione indipendente:
+  nessun difetto grave, 2 medi (il getto dello sputasabbia con il vento in coda e il risucchio del
+  Diavolo di Polvere potevano portare in un burrone un eroe fermo) e 5 piccoli (nella ragnatela nessuno
+  sfuggiva al risucchio, il Ragno Gigante durava poco, l'annuncio della tempesta copriva gli altri
+  messaggi grandi, un mostro che scappa non era spinto dal vento, documenti e una parola del
+  registro), più il Diavolo di Polvere che nel vento era più veloce degli eroi e la sabbia che correva
+  in pausa: tutti corretti con le loro prove.
 
-Si può sapere solo sulla console (0.7): come si gioca con la gravità bassa (1,6 secondi in aria, il
+Si può sapere solo sulla console (0.8): come si gioca con il vento (controvento, il riparo dietro i
+muri, i burroni sottovento); se la foschia e la sabbia lasciano leggere i segni a terra, le ragnatele
+e le frecce al bordo sullo schermo piccolo; la luna in cielo di Fobos e Deimos nel suo angolo e
+l'eclissi; quanto durano e quanto sono difficili le mappe, i mini-boss e Fobos e Deimos con giocatori
+veri (con i giocatori automatici una mappa di Marte dura da 1,7 a 3,7 minuti, un mini-boss da 12 a 38
+secondi, Fobos e Deimos da 1,3 a 1,6 minuti); i volumi dei suoni e delle musiche nuove; la
+fluidità nella tempesta. E, dalla 0.7: come si gioca con la gravità bassa (1,6 secondi in aria, il
 controllo in volo); se cerchi, corsie e onde si leggono sul grigio della Luna e nel buio del Lato
 Nascosto sullo schermo piccolo; il lancio in aria delle talpe con giocatori veri; quanto durano e
 quanto sono difficili le mappe, i mini-boss e il verme (con i giocatori automatici una mappa della
-Luna dura da 2 minuti e mezzo a 4, il verme da 1 a 2); i volumi dei suoni e delle musiche nuove; la
-fluidità con il verme e le onde in campo. E, dalla 0.6: quanto durano e quanto sono difficili le
+Luna dura da 2 minuti e mezzo a 4, il verme da 1 a 2); la fluidità con il verme e le onde in campo.
+E, dalla 0.6: quanto durano e quanto sono difficili le
 mappe della Terra con il compito e il mini-boss con giocatori veri (con i giocatori automatici una
 mappa dura da 2 a 3 minuti e mezzo); se la riga del compito, le frecce ai bordi e lo Scarabeo d'Oro
 si leggono bene sullo schermo piccolo; il volume dei suoni nuovi; il passo dei livelli e dei
