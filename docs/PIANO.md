@@ -8,7 +8,7 @@ gioco stanno in `SPECIFICA.md`; qui c'è l'ordine dei lavori, come si lavora e a
 | Versione | Contenuto | Stato |
 |---|---|---|
 | 0.6 | **Terra completa**, modello per gli altri pianeti: compiti nelle zone, mini-boss a fine mappa, livelli degli eroi (1–10, sbloccano carte), bonus anche dai mostri, menu dei 9 pianeti, eroi da sbloccare | fatta il 6/12 |
-| 0.7 | **Luna**: gravità bassa. Pulci lunari, talpa dei crateri, sputasassi, golem di regolite. Boss: verme dei crateri | fatta il 6/12 |
+| 0.7 | **Luna**: gravità bassa. Pulci lunari, talpa dei crateri, sputasassi, golem di regolite. Boss: verme dei crateri | fatta il 7/12 |
 | 0.8 | **Marte**: tempeste di sabbia che nascondono e spingono. Ragno delle dune, verme sputasabbia, diavoletti di polvere, rover impazzito. Boss: Fobos e Deimos | |
 | 0.9 | **Venere**: pozze d'acido e lava che bruciano. Salamandra di lava, sputacido, moscerini di zolfo, tartaruga vulcano. Boss: drago di lava | |
 | 0.10 | **Mercurio**: al sole ci si scotta, all'ombra no. Lucertola del sole, cristallo che spara un raggio, scintille, golem di ferro. Boss: il Messaggero alato. Eroe: Lesto | |
@@ -264,3 +264,13 @@ apre battendo il verme. Mostri, numeri e mappe sono proposte: Andrea le corregge
   da capo a fine; Terra identica a prima). Partite le quattro fette: mostri e mini-boss, verme, mappe
   e stili, musiche/effetti/testi (`docs/pianeti/luna.md`). Il golem resta largo come il guerriero
   (0,48 m), se no il golem antico non passa dai passaggi di due caselle.
+- 6–7/12/2026: 0.7.0 fatta. Le quattro fette della Luna unite (tre si sono fermate al limite d'uso:
+  unite dai loro commit); revisione indipendente: nessun difetto grave, 3 medi (la corsa della Talpa
+  Gigante non partiva mai, il graffio inevitabile dopo un lancio in aria, le crepe a terra con il danno
+  legato al gladiatore) e 3 piccoli, corretti con le prove da un lavoro a parte; in più le antenne non
+  chiamano più i golem (un giocatore automatico da solo non finiva il Mare della Tranquillità).
+  Verifiche complete sulla build finale (README, "Stato delle verifiche"): il sanitizer ora fa girare
+  tutte le prove del Makefile e ha trovato un intero che traboccava sommando danni assurdi (solo nelle
+  prove), corretto con la partita identica. Riferimento della 0.7.0 in `build/verifica/rif_070` (la
+  Terra identica alla 0.6.0 tranne il numero della versione nei menu): è la base per Marte. Da ora
+  `tutto.sh` va ripreso da `sanitizer` quando la macchina è carica (2 ore non bastano).

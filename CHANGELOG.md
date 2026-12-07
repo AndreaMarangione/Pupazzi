@@ -6,7 +6,7 @@ Le note di ogni release su GitHub si prendono da qui (la sezione con il numero d
 
 ## [Non rilasciato]
 
-## [0.7.0] - 2026-12-06
+## [0.7.0] - 2026-12-07
 
 La Luna, il secondo pianeta del viaggio: gravità bassa, crepacci, quattro mostri nuovi con i loro
 mini-boss e il verme dei crateri. Si apre battendo il gladiatore (anche nei salvataggi in cui è già

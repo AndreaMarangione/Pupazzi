@@ -832,6 +832,24 @@ Fatto senza console, anche sui file veri del firmware (immagine della MOD 4.0.3)
   nessun difetto grave, 3 medi (mini-boss che in due mappe non raggiungevano certi angoli e
   restavano contro il muro, colpi a bruciapelo sui bersagli a vuoto, mini-boss sconfitto mentre
   l'ultimo eroe era a terra) e 4 piccoli, tutti corretti con le loro prove.
+- 0.7: prima il registro dei pianeti (stesso gioco, il codice di ogni pianeta nei suoi file),
+  verificato sull'unione: partite, immagini (anche della GPU), sonoro, registri e salvataggi identici
+  alla 0.6.0 in 14 scenari. Poi la Luna, provata dal core vero e nelle prove (14 programmi, 156 casi,
+  1092 controlli: ogni colpo segnato prima, chi esce dal segno non è colpito, mostri, mini-boss e verme
+  mai bloccati e battuti dai giocatori automatici, mappe chiuse e tutte giocabili, tane libere); un
+  giocatore automatico da solo finisce tutte le mappe della Luna. Sulla build finale: la Terra identica
+  alla 0.6.0 in tutti gli scenari, tranne il numero della versione nei menu; sonoro (anche le musiche
+  nuove in battaglia), GPU, rete (14 prove, 94 controlli) e comandi dalla rete passate; stessa partita
+  su gcc, clang, PC, ARM32 e ARM64 in 13 scenari, due della Luna (la prima mappa e il verme); gioco in
+  rete tra x86 e ARM a 32 e 64 bit in emulazione, partite uguali; AddressSanitizer e UBSan puliti, ora
+  su tutte le prove (hanno trovato un numero dei danni che traboccava con danni assurdi ripetuti, solo
+  nelle prove: corretto); campagna con 1, 2 e 4 giocatori automatici (2, 3 e 4 mappe in 30.000
+  fotogrammi; con 4 il gladiatore battuto apre la Luna); script di avvio nel RetroArch a 32 bit della
+  console in emulazione, anche con i salvataggi della 0.4, della 0.5.3 e della 0.5.6; revisione
+  indipendente: nessun difetto grave, 3 medi (la corsa della Talpa Gigante che non partiva mai, il
+  graffio delle talpe inevitabile dopo un lancio in aria, le crepe a terra con il danno legato al
+  gladiatore) e 3 piccoli, tutti corretti con le loro prove; in più le antenne non chiamano più i
+  golem (un giocatore automatico da solo non finiva il Mare della Tranquillità).
 
 Si può sapere solo sulla console (0.7): come si gioca con la gravità bassa (1,6 secondi in aria, il
 controllo in volo); se cerchi, corsie e onde si leggono sul grigio della Luna e nel buio del Lato
