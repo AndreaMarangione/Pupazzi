@@ -225,6 +225,100 @@ boss con due aspetti e due misure (`boss_r` del suo stato), la luna in cielo dis
 i meteoriti (un colpo nuovo). **Musiche**: una per mappa e quella del boss. **Sblocco**: Marte si
 apre battendo il verme. Mostri, numeri e mappe sono proposte: Andrea le corregge dopo averle giocate.
 
+## Progetto della 0.9
+
+Come Marte: prima il contratto (identificativi, righe, meccaniche comuni finite, segnaposto
+giocabili), poi quattro lavori in parallelo sui loro file (V1 mostri e mini-boss; V2 boss; V3 mappe e
+stili; V4 musiche, effetti e testi), revisione indipendente, correzioni, verifiche.
+
+### Venere
+
+**Gravità come sulla Terra**: la novità di Venere è il terreno che brucia. Cielo giallo e denso, luce
+calda.
+
+**Lava, acido e crosta** (caselle nuove delle mappe):
+- **lava** (`L`): fiumi e laghi arancioni che brillano. Ci si cammina, ma chi ha i piedi sulla lava
+  brucia: 20 danni al secondo finché ci resta. In volo si passa senza bruciarsi (un salto copre circa
+  3 m);
+- **acido** (`A`): pozze verdi che fumano; chi ci cammina va a metà velocità e brucia piano (8 al
+  secondo);
+- **crosta** (`l`): roccia scura con le crepe, accanto alla lava; quando la lava sale è lava anche lei.
+Le mappe hanno sempre una strada a piedi che non passa da lava, acido o crosta: sono scorciatoie che
+costano vita. I mostri di Venere non si bruciano (la salamandra nella lava ci nuota); quelli degli
+altri pianeti, nelle mappe personalizzate, le evitano come i crepacci. **Zolfo**, che è di Venere, su
+lava, acido e crosta non si brucia (i colpi dei mostri sì). Chi brucia ha le fiammelle addosso e i
+numeri dei danni arancioni. I giocatori automatici le evitano (Zolfo no).
+
+**La lava sale** (nelle mappe che lo dicono; nell'arena la fa salire il drago). Ogni 30–40 secondi:
+per 3 secondi le crepe della crosta si accendono, "LA LAVA SALE!" (piccola: "via dalla crosta che
+brilla"); poi per 8 secondi la crosta è lava; poi in un secondo si raffredda. Riga della mappa
+`piena: OGNI DURATA` o `piena: no`. I giocatori automatici escono dalla crosta all'annuncio e non ci
+tornano finché dura.
+
+**Pozze**: un cerchio a terra che per qualche secondo brucia chi ci ha i piedi: di lava (dalle bolle
+della tartaruga e del drago, come la lava), d'acido (dalle gocce degli sputacido, come l'acido) e la
+nuvoletta di zolfo dei moscerini (10 al secondo, brucia anche chi salta).
+
+**Mostri** (parole per le mappe tra parentesi):
+- **salamandra di lava** (`salamandra`, `salamandre`; il corridore): veloce (4,4 m/s). Nella lava
+  nuota sotto la superficie (si vede solo la cresta, non si colpisce), va più veloce ed esce accanto a
+  un eroe. A 2,5 m si ferma, gonfia la gola (il settore davanti segnato 0,5 s) e soffia una fiammata
+  corta (3 m). Vita 55, danno 14.
+- **sputacido** (`sputacido`; il tiratore): un bulbo carnoso che si sposta piano sulle radici; da 6–9 m
+  sputa una goccia d'acido ad arco con il cerchio dove cade (1 m): chi è nel cerchio prende il danno e
+  lì resta una pozza d'acido per 5 secondi. Vita 50, danno 12.
+- **moscerini di zolfo** (`moscerino`, `moscerini`; lo sciame): volano a nugoli sopra lava, acido e
+  muretti e pungono al contatto. Quando muoiono lasciano una nuvoletta gialla di zolfo (0,9 m, 1,2 s):
+  meglio abbatterli da lontano. Vita 12, danno 5.
+- **tartaruga vulcano** (`tartaruga`, `tartarughe`; il grosso): lentissima, con un vulcano sul guscio.
+  Ogni tanto si pianta, il vulcano fuma (0,8 s) ed erutta tre bolle di lava ad arco verso gli eroi
+  entro 10 m, ognuna col suo cerchio: dove cadono resta una pozza di lava per 3 secondi. Vita 320,
+  danno 28 al contatto.
+
+**Mini-boss**: **salamandra di fuoco** (soffio largo e lungo segnato; si tuffa nella lava o sotto
+terra e riemerge sotto l'eroe che le ha fatto più male, cerchio di 2 m segnato 1 s; chiama le
+salamandre a metà vita), **fiore d'acido** (il gigante degli sputacido: tre gocce a ventaglio; ogni
+tre attacchi la pioggia acida, sette gocce segnate una per una attorno a un eroe; chiama i moscerini a
+2/3 e a 1/3), **tartaruga montagna** (eruzione di cinque bolle; a 2/3 e a 1/3 si chiude nel guscio,
+2 s senza danni, poi rotola lungo una corsia segnata travolgendo chi ci resta; chiama gli sputacido).
+
+**Boss: il Drago di Lava**, nell'arena *Maat Mons* (la caldera del vulcano più alto di Venere: un lago
+di lava con le isole di basalto e i ponti). Vita 4600 (barra "DRAGO DI LAVA").
+- Sotto la lava non si colpisce: si vede la scia di bolle che si muove. Sceglie la riva vicino a un
+  eroe: la lava ribolle (cerchio di 2,5 m segnato 1 s) ed esce, lanciando in aria chi c'è.
+- Fuori (4–5 s, si colpisce) fa uno o due attacchi: **soffio di fuoco** (un settore lungo 8 m segnato
+  1 s, poi la fiammata per 1,5 s), **colpo di coda** a chi gli sta dietro (il settore dietro segnato
+  0,6 s, spinge via), **bolle di lava** ad arco sugli eroi lontani (pozze di lava per 3 s). Poi si
+  rituffa.
+- A 2/3 e a 1/3 della vita: carte, ruggito ("IL DRAGO SI INFURIA!"), la lava sale nell'arena (la
+  crosta del bordo del lago per 8 s), più veloce.
+- Nell'ultima fase anche il volo: si alza dal lago (l'ombra a terra), gira sopra l'arena e scende in
+  picchiata su un cerchio segnato (1,2 s) con l'onda d'urto; poi resta a terra 2 secondi e prende il
+  50% in più.
+
+**Mappe** (3 zone ciascuna, compito nella zona 2, mini-boss alla fine):
+1. *Le Cupole* (`venere1`, stile `cupole`): pianura di basalto con le cupole di lava schiacciate,
+   crepe che brillano, le prime pozze d'acido e un fiume di lava stretto. Salamandre e moscerini.
+   Compito: **abbattere i camini di zolfo** (fanno uscire i moscerini). Mini-boss: salamandra di
+   fuoco.
+2. *Baltis Vallis* (`venere2`, stile `vallis`): il canale di lava più lungo del sistema solare, con i
+   ponti di basalto e tanta crosta: qui la lava sale spesso. Arrivano gli sputacido. Compito:
+   **resistere 60 secondi** (con una piena in mezzo). Mini-boss: fiore d'acido.
+3. *Maxwell Montes* (`venere3`, stile `maxwell`): i monti più alti di Venere, rocce chiare con la
+   "neve di metallo" che luccica sulle cime, laghi d'acido nelle valli. Tutti i mostri, arrivano le
+   tartarughe. Compito: **scortare il pallone sonda** (un pallone con la gondola che galleggia lungo
+   il tracciato). Mini-boss: tartaruga montagna.
+4. *Maat Mons* (`venere_boss`, stile `maat`): l'arena del drago.
+
+**Meccaniche comuni del contratto**: lava, acido e crosta (caselle, bruciatura degli eroi con
+fiammelle e numeri, chi non si brucia, mostri che le evitano o le ignorano, giocatori automatici che
+le evitano); la lava che sale (stato nella partita e nell'impronta, calendario, riga della mappa,
+annuncio nell'HUD, crepe che si accendono nella vista, la crosta che diventa lava; il boss la fa
+salire quando vuole); le pozze (lava, acido, zolfo: un segno a terra che brucia); mostri e boss che
+nuotano nella lava (sotto, come le talpe della Luna, ma solo nella lava); il volo del boss con l'ombra
+a terra; la luce di Venere. **Musiche**: una per mappa e quella del boss. **Sblocco**: Venere si apre
+battendo Fobos e Deimos. Mostri, numeri e mappe sono proposte: Andrea le corregge dopo averle giocate.
+
 ## Da sistemare più avanti
 
 - Telecamera e HUD: la telecamera tiene le barre degli eroi sotto il bordo dello schermo, ma negli
