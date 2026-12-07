@@ -1198,8 +1198,8 @@ TEST_CASE("6) le mappe di Marte: a piedi, burroni, giganti, compiti, tempeste e 
     for (int cz = 0; cz < L.H; ++cz)
       for (int cx = 0; cx < L.W; ++cx) water += L.cell[cz][cx] == C_WATER;
     const bool line = storm_line(MAP_TEXTS[i].text, &every, &len);
-    snprintf(buf, sizeof(buf), "%s: niente acqua (%d caselle) ne' tane (%d); riga \"tempesta:\" %s (%d %d), tempeste ogni %d s per %d", id, water, L.ndens,
-             line ? "si'" : "no", every, len, L.storm_every, L.storm_len);
+    snprintf(buf, sizeof(buf), "%s: niente acqua (%d caselle) ne' tane (%d); riga \"tempesta:\" %s (%d %d), tempeste ogni %d s per %d", id,
+             water, L.ndens, line ? "si'" : "no", every, len, L.storm_every, L.storm_len);
     EXPECT(water == 0 && L.ndens == 0 && !map_style(L.style).pit_water &&
                (arena ? !line && L.storm_every == 0 : line && every == 40 && len == 8 && L.storm_every == every && L.storm_len == len),
            buf);
@@ -1240,15 +1240,17 @@ TEST_CASE("6) le mappe di Marte: a piedi, burroni, giganti, compiti, tempeste e 
         const MapItem& mi = L.items[it];
         if (mi.zone != z) continue;
         items++;
-        items_ok += g_walk[mi.cz][mi.cx] >= 0 || near_walked(&L, mi.cx, mi.cz) || (L.cell[mi.cz][mi.cx] == C_PLATFORM && plat_reached(&L, mi.cx, mi.cz));
+        items_ok += g_walk[mi.cz][mi.cx] >= 0 || near_walked(&L, mi.cx, mi.cz) ||
+                    (L.cell[mi.cz][mi.cx] == C_PLATFORM && plat_reached(&L, mi.cx, mi.cz));
       }
       bool capsule = true;
       if (L.capsule_dyn >= 0 && L.dyn[L.capsule_dyn].zone == z) capsule = near_walked(&L, L.dyn[L.capsule_dyn].cx, L.dyn[L.capsule_dyn].cz);
-      snprintf(buf, sizeof(buf), "%s, zona %d: %d caselle a terra su %d tutte raggiunte a piedi (staccate %d, la prima %d,%d), cancello d'uscita %s, "
-               "%d punti m raggiunti su %d (ovest %d, est %d, vicini all'entrata %d), oggetti %d su %d, capsula %s", id, z + 1, ground, cells, cut, fx, fz,
-               gate ? "si" : "NO", spawn_ok, zd.nspawn, west, east, near_start, items_ok, items, capsule ? "si" : "NO");
-      EXPECT(cut == 0 && gate && spawn_ok == zd.nspawn && zd.nspawn >= 5 && west > 0 && east > 0 && near_start == 0 && items_ok == items && capsule &&
-                 (arena || zd.nwaves >= 2) && (float)ground >= 0.78f * (float)cells,
+      snprintf(buf, sizeof(buf), "%s, zona %d: %d caselle a terra su %d tutte raggiunte a piedi (staccate %d, la prima %d,%d), "
+               "cancello d'uscita %s, %d punti m raggiunti su %d (ovest %d, est %d, vicini all'entrata %d), oggetti %d su %d, capsula %s",
+               id, z + 1, ground, cells, cut, fx, fz, gate ? "si" : "NO", spawn_ok, zd.nspawn, west, east, near_start, items_ok, items,
+               capsule ? "si" : "NO");
+      EXPECT(cut == 0 && gate && spawn_ok == zd.nspawn && zd.nspawn >= 5 && west > 0 && east > 0 && near_start == 0 && items_ok == items &&
+                 capsule && (arena || zd.nwaves >= 2) && (float)ground >= 0.78f * (float)cells,
              buf);
       if (arena) continue;
       // Shelter from the storms: for each of the eight directions of the wind, cells in the lee of a windbreak
@@ -1262,8 +1264,8 @@ TEST_CASE("6) le mappe di Marte: a piedi, burroni, giganti, compiti, tempeste e 
         least = n < least ? n : least;
         worst = fmaxf(worst, far);
       }
-      snprintf(buf, sizeof(buf), "%s, zona %d: al riparo dal vento, per ogni direzione, almeno %d caselle; il riparo piu' vicino al piu' a %.1f m (al piu' 7)",
-               id, z + 1, least, (double)worst);
+      snprintf(buf, sizeof(buf), "%s, zona %d: al riparo dal vento, per ogni direzione, almeno %d caselle; il riparo piu' vicino al piu' "
+               "a %.1f m (al piu' 7)", id, z + 1, least, (double)worst);
       EXPECT(least >= 15 && worst <= 7.0f, buf);
     }
     // Ravines: walking round each one never leaves its zone.
@@ -1308,8 +1310,8 @@ TEST_CASE("6) le mappe di Marte: a piedi, burroni, giganti, compiti, tempeste e 
           const Vec3 c = cell_center(&L, cx, cz);
           bad += !level_fit_near(&L, fit, FIT_EDGE, c.x, c.z, MINIBOSS_REACH);
         }
-      snprintf(buf, sizeof(buf), "%s: il mini-boss largo %.2f m (5 cm di raggio in piu') arriva vicino a %d caselle su %d dell'ultima zona", id,
-               (double)(2.0f * r), cells - bad, cells);
+      snprintf(buf, sizeof(buf), "%s: il mini-boss largo %.2f m (5 cm di raggio in piu') arriva vicino a %d caselle su %d dell'ultima zona",
+               id, (double)(2.0f * r), cells - bad, cells);
       EXPECT(bad == 0 && cells > 400, buf);
     }
     // The tasks and the mini-bosses of the contract: the nests on Le Dune Rosse, the countdown in the Valles
@@ -1318,7 +1320,8 @@ TEST_CASE("6) le mappe di Marte: a piedi, burroni, giganti, compiti, tempeste e 
       static const int TASK[3] = { TASK_ABBATTI, TASK_RESISTI, TASK_SCORTA };
       static const int MINI[3] = { MO_DIAVOLETTO, MO_RAGNO, MO_ROVER };
       const int k = mars - 1;
-      snprintf(buf, sizeof(buf), "%s: compito della zona 2 %d, mini-boss %s", id, L.zones[1].task, L.miniboss >= 0 ? MONS[L.miniboss].word : "nessuno");
+      snprintf(buf, sizeof(buf), "%s: compito della zona 2 %d, mini-boss %s", id, L.zones[1].task,
+               L.miniboss >= 0 ? MONS[L.miniboss].word : "nessuno");
       EXPECT(k < 3 && L.zones[1].task == TASK[k] && L.miniboss == MINI[k], buf);
     }
     // What the design of each map relies on.
@@ -1333,8 +1336,8 @@ TEST_CASE("6) le mappe di Marte: a piedi, burroni, giganti, compiti, tempeste e 
                                           cell_center(&L, L.dyn[zd.target[b]].cx, L.dyn[zd.target[b]].cz)));
       int bx = 0, bz = 0, bw = 0, bh = 0;
       const int nb = big_blocks(&L, 3, &bx, &bz, &bw, &bh), open = open_square(&L, L.nzones - 1);
-      snprintf(buf, sizeof(buf), "%s: %d nidi, i due piu' vicini a %.1f m (almeno 12); la vecchia sonda (%d blocchi 3x3); nella zona del diavolo di polvere "
-               "un quadrato libero di %d x %d (almeno 9)", id, zd.ntargets, (double)closest, nb, open, open);
+      snprintf(buf, sizeof(buf), "%s: %d nidi, i due piu' vicini a %.1f m (almeno 12); la vecchia sonda (%d blocchi 3x3); nella zona del "
+               "diavolo di polvere un quadrato libero di %d x %d (almeno 9)", id, zd.ntargets, (double)closest, nb, open, open);
       EXPECT(zd.ntargets == 3 && closest >= 12.0f && nb == 1 && open >= 9, buf);
     }
     if (L.style == STYLE_CANYON) {
@@ -1343,8 +1346,9 @@ TEST_CASE("6) le mappe di Marte: a piedi, burroni, giganti, compiti, tempeste e 
       // whole storm always comes (at most every + 5 s of wait, 3 of announcement, the wind)
       int b1 = 0, b2 = 0;
       const int p1 = without_bridges(&L, 0, &b1), p2 = without_bridges(&L, 1, &b2);
-      snprintf(buf, sizeof(buf), "%s: senza i ponti di roccia la zona 1 si divide in %d pezzi (ponti %d), la zona 2 in %d (ponti %d); in %d secondi una "
-               "tempesta intera (al piu' %d s di attesa, 3 di annuncio, %d di vento)", id, p1, b1, p2, b2, L.zones[1].task_secs, L.storm_every + 5, L.storm_len);
+      snprintf(buf, sizeof(buf), "%s: senza i ponti di roccia la zona 1 si divide in %d pezzi (ponti %d), la zona 2 in %d (ponti %d); "
+               "in %d secondi una tempesta intera (al piu' %d s di attesa, 3 di annuncio, %d di vento)", id, p1, b1, p2, b2,
+               L.zones[1].task_secs, L.storm_every + 5, L.storm_len);
       EXPECT(p1 >= 2 && b1 >= 2 && p2 >= 3 && b2 >= 4 && L.zones[1].task_secs >= L.storm_every + 5 + 3 + L.storm_len, buf);
     }
     if (L.style == STYLE_POLO) {
@@ -1363,12 +1367,14 @@ TEST_CASE("6) le mappe di Marte: a piedi, burroni, giganti, compiti, tempeste e 
       int bx = 0, bz = 0, bw = 0, bh = 0;
       const int nb = big_blocks(&L, 3, &bx, &bz, &bw, &bh);
       const int ex = zd.track[zd.ntrack - 1][0], ez = zd.track[zd.ntrack - 1][1];
-      const int gx = ex < bx ? bx - ex : (ex >= bx + bw ? ex - (bx + bw - 1) : 0), gz = ez < bz ? bz - ez : (ez >= bz + bh ? ez - (bz + bh - 1) : 0);
+      const int gx = ex < bx ? bx - ex : (ex >= bx + bw ? ex - (bx + bw - 1) : 0);
+      const int gz = ez < bz ? bz - ez : (ez >= bz + bh ? ez - (bz + bh - 1) : 0);
       int gear = 0;
       for (int cz = bz - 4; cz < bz + bh + 4; ++cz)
         for (int cx = bx - 4; cx < bx + bw + 4; ++cx) gear += cell_type(&L, cx, cz) == C_ROCK;
-      snprintf(buf, sizeof(buf), "%s: accanto ai binari della sonda c'e' posto in %d caselle su %d, crepe vicine %d; la cupola della base (%d blocchi 3x3) a "
-               "%d caselle dalla fine, con %d antenne e pannelli attorno", id, free_side, zd.ntrack, crack, nb, gx > gz ? gx : gz, gear);
+      snprintf(buf, sizeof(buf), "%s: accanto ai binari della sonda c'e' posto in %d caselle su %d, crepe vicine %d; la cupola della base "
+               "(%d blocchi 3x3) a %d caselle dalla fine, con %d antenne e pannelli attorno", id, free_side, zd.ntrack, crack, nb,
+               gx > gz ? gx : gz, gear);
       EXPECT(free_side == zd.ntrack && crack == 0 && nb == 1 && (gx > gz ? gx : gz) <= 4 && gear >= 2, buf);
     }
     if (arena) {
@@ -1379,14 +1385,17 @@ TEST_CASE("6) le mappe di Marte: a piedi, burroni, giganti, compiti, tempeste e 
       int cornered = 0, kx = -1, kz = -1, covers = 0;
       for (int cz = 0; cz < L.H; ++cz)
         for (int cx = 0; cx < L.W; ++cx) {
-          const bool inner = L.cell[cz][cx] == C_WALL && cell_zone(&L, cx - 1, cz) == 0 && cell_zone(&L, cx + 1, cz) + cell_zone(&L, cx, cz - 1) >= -1;
+          const bool inner =
+              L.cell[cz][cx] == C_WALL && cell_zone(&L, cx - 1, cz) == 0 && cell_zone(&L, cx + 1, cz) + cell_zone(&L, cx, cz - 1) >= -1;
           covers += (L.zone[cz][cx] == 0 && !ground_free(&L, cx, cz) && L.cell[cz][cx] != C_PLATFORM) || inner;
           if (L.zone[cz][cx] != 0 || !ground_free(&L, cx, cz)) continue;
-          const int sides = ground_free(&L, cx + 1, cz) + ground_free(&L, cx - 1, cz) + ground_free(&L, cx, cz + 1) + ground_free(&L, cx, cz - 1);
+          const int sides =
+              ground_free(&L, cx + 1, cz) + ground_free(&L, cx - 1, cz) + ground_free(&L, cx, cz + 1) + ground_free(&L, cx, cz - 1);
           if (sides < 2) { if (!cornered) { kx = cx; kz = cz; } cornered++; }
         }
-      snprintf(buf, sizeof(buf), "%s: l'arena di Fobos e Deimos (stile %d); Fobos (raggio %.1f) sta dove e' B con 30 cm in piu' %s; ripari %d (pochi: da 6 a "
-               "40), vicoli ciechi %d (il primo %d,%d)", id, L.style, (double)fobos, room ? "si'" : "NO", covers, cornered, kx, kz);
+      snprintf(buf, sizeof(buf), "%s: l'arena di Fobos e Deimos (stile %d); Fobos (raggio %.1f) sta dove e' B con 30 cm in piu' %s; "
+               "ripari %d (pochi: da 6 a 40), vicoli ciechi %d (il primo %d,%d)", id, L.style, (double)fobos, room ? "si'" : "NO", covers,
+               cornered, kx, kz);
       EXPECT(L.boss == BOSS_FOBOS_DEIMOS && L.style == STYLE_OLIMPO && room && covers >= 6 && covers <= 40 && cornered == 0, buf);
     }
     // Static geometry of the map in its style: within the budget (docs/LAVORARE.md).
@@ -1397,8 +1406,8 @@ TEST_CASE("6) le mappe di Marte: a piedi, burroni, giganti, compiti, tempeste e 
     for (int c = 0; c < lm->nscenery; ++c) far_tris += lm->scenery[c].nt;
     level_meshes_free(lm);
     free(lm);
-    snprintf(buf, sizeof(buf), "%s: geometria fissa %ld triangoli (tra 18.000 e 27.000), paesaggio lontano %ld, vertici persi %d", id, tris, far_tris,
-             mesh_overflow_count());
+    snprintf(buf, sizeof(buf), "%s: geometria fissa %ld triangoli (tra 18.000 e 27.000), paesaggio lontano %ld, vertici persi %d", id,
+             tris, far_tris, mesh_overflow_count());
     EXPECT(tris >= 18000 && tris <= 27000 && far_tris <= 20000 && mesh_overflow_count() == 0, buf);
   }
   EXPECT(mars == 4, "quattro mappe di Marte");
