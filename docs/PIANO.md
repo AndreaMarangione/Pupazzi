@@ -9,7 +9,7 @@ gioco stanno in `SPECIFICA.md`; qui c'è l'ordine dei lavori, come si lavora e a
 |---|---|---|
 | 0.6 | **Terra completa**, modello per gli altri pianeti: compiti nelle zone, mini-boss a fine mappa, livelli degli eroi (1–10, sbloccano carte), bonus anche dai mostri, menu dei 9 pianeti, eroi da sbloccare | fatta il 6/12 |
 | 0.7 | **Luna**: gravità bassa. Pulci lunari, talpa dei crateri, sputasassi, golem di regolite. Boss: verme dei crateri | fatta il 7/12 |
-| 0.8 | **Marte**: tempeste di sabbia che nascondono e spingono. Ragno delle dune, verme sputasabbia, diavoletti di polvere, rover impazzito. Boss: Fobos e Deimos | |
+| 0.8 | **Marte**: tempeste di sabbia che nascondono e spingono. Ragno delle dune, verme sputasabbia, diavoletti di polvere, rover impazzito. Boss: Fobos e Deimos | fatta il 7/12 |
 | 0.9 | **Venere**: pozze d'acido e lava che bruciano. Salamandra di lava, sputacido, moscerini di zolfo, tartaruga vulcano. Boss: drago di lava | |
 | 0.10 | **Mercurio**: al sole ci si scotta, all'ombra no. Lucertola del sole, cristallo che spara un raggio, scintille, golem di ferro. Boss: il Messaggero alato. Eroe: Lesto | |
 | 0.11 | **Giove**: raffiche di vento, isole da cui si cade. Ariete di tempesta, anguilla dei fulmini, meduse del vento, balena delle nubi. Boss: la Grande Macchia Rossa. Eroe: Nembo | |
@@ -328,8 +328,11 @@ battendo Fobos e Deimos. Mostri, numeri e mappe sono proposte: Andrea le corregg
 - Bilanciamento (1.0): saltando di continuo si prendono meno colpi a terra (anche sulla Terra).
 - Giocatori automatici (`bot.cpp`, solo per le prove): nella fuga da corsie e settori serve un'isteresi
   sul lato scelto (con un ostacolo a 1,6 m cambiano lato a ogni fotogramma e restano nella corsia); nella
-  ricerca del talismano `heal_t` si azzera appena il talismano passa i 14 m. Cambia gli scenari dei
-  giocatori automatici del riferimento: da fare con un riferimento nuovo.
+  ricerca del talismano `heal_t` si azzera appena il talismano passa i 14 m; sulla Valles Marineris uno
+  da solo, a zona 2 libera, a volte resta fermo per sempre tra una roccia o un albero e l'orlo dei
+  burroni (righe 36 e 41 della mappa: 12 partite su 120 con 30 semi per eroe, mai in quelle delle prove
+  di serie). Cambia gli scenari dei giocatori automatici del riferimento: da fare con un riferimento
+  nuovo.
 - GitHub Actions: `actions/checkout@v4`, `setup-python@v5`, `upload-artifact@v4` usano Node.js 20,
   deprecato (oggi GitHub li fa girare con Node 24 e lo segnala): passare alle versioni nuove.
 
