@@ -1,82 +1,84 @@
 # Marte, mappa 2: Valles Marineris. Legenda dei caratteri in LEGGIMI.txt
-# SEGNAPOSTO del contratto di Marte (docs/pianeti/marte.md, fetta M3): la griglia e' quella dei
-# Crateri della Luna. Zona 1: un campo di burroni (O) con i passaggi di roccia tra l'uno e l'altro.
-# Zona 2: la mesa in mezzo al fossato, due sole passerelle: qui si resiste 60 secondi. Zona 3: la
-# conca del ragno gigante, aperta ai quattro venti. Una tempesta ogni 40 secondi, il vento per 8.
+# Il fondo del grande canyon: pareti di roccia a strati (#) che sporgono dai fianchi, terrazze (P), guglie
+# (t) e burroni (O) che si passano solo sui ponti di roccia. Zona 1: un burrone taglia il canyon da parte
+# a parte, il letto asciutto del fiume (,) passa sul ponte a ovest. Zona 2: due burroni e quattro ponti,
+# qui si resiste 60 secondi (una tempesta arriva sempre in mezzo). Zona 3: il fondo largo del ragno
+# gigante, con la gola al centro. La capsula e' sulla terrazza a nord-est della zona 1.
+# Una tempesta di sabbia ogni 40 secondi (piu' o meno 5), il vento soffia per 8.
 nome: Valles Marineris
 mondo: marte
 stile: canyon
 tempesta: 40 8
-zona 1: ragni 3, sputasabbia 2 | ragni 4, diavoletti 4 | rover 1, ragni 3
-zona 2: diavoletti 6, ragni 3 | rover 1, sputasabbia 2, ragni 3 | ragni 5, diavoletti 5
-zona 3: rover 1, ragni 4, diavoletti 5 | sputasabbia 3, rover 1, ragni 4 | rover 2, ragni 4, diavoletti 6
+zona 1: ragni 3, sputasabbia 2 | ragni 4, diavoletti 4
+zona 2: diavoletti 5, ragni 3 | sputasabbia 2, ragni 4 | ragni 4, diavoletti 5, sputasabbia 1
+zona 3: ragni 4, sputasabbia 2, diavoletti 5 | ragni 5, sputasabbia 3 | ragni 5, diavoletti 6, sputasabbia 2
 compito 2: resisti 60
 miniboss: ragno
 ---
 #################################
-#m..............m..............m#
-#........o.............o........#
-#..OO.......................OO..#
-#.OOOO.....................OOOO.#
-#.OOOO....b...=...=........OOOO.#
-#..OO.......==,,,,,==.......OO..#
-#..........==,,,,,,,==..........#
-#..........=,,,,,,,,,=....X.....#
-#m.....o..=,,o,,,,,,,,=.........#
-#..........,,,,,,,,,,,...o.....m#
-#..........,,,,,+,,,,,..........#
-#...OO.....,,,,,,,,,,,..........#
-#..OOO....=,,,,,,,,o,,=..x......#
-#..OO......=,,,,,,,,,=..........#
-#......x...==,,,,,,,==......OO..#
-#...........==,,,,,==......OOO..#
-#.............=...=...b....OO...#
-#.......o.......................#
-#......................o........#
+#m....t.........m..............m#
+#..........................t....#
+#..PPP.........t................#
+#..PQP................OOOO......#
+#..PPP...............OOOOOO.....#
+#....................OOOOO......#
+#........o...........OO.........#
+####..................b.........#
+####.........OO..............o..#
+####........OOOOO...............#
+#...........OOOOOO.............m#
+#m...........OOOO.......t.......#
+#...................t...........#
+#........x...................####
+#..o.....................PPPP####
+#........................PPQP####
+#.........o..............PPPP...#
 #...............................#
-#....................m.........m#
-#####GGGG########################
-#............m.................m#
-#..o......................o.....#
-#......................=====....#
-#.....................=,,,,,=...#
-#....x................=,,,,,=...#
-#m.....................,,,,,....#
-#..........OOOOOOOOOO...,,,.....#
-#..........OOOOOOOOOO..........m#
-#..........OOPPPPPPOO...........#
-#........b...PPQPPP.............#
-#............PPPPPP.............#
-#..........OOPPPPPPOO...........#
-#m.........OOOOOOOOOO.b.........#
-#..........OOOOOOOOOO..........m#
-#..OO...........................#
-#.OOOO......o..............x....#
-#.OOOO..........................#
-#..OO..............o............#
-#...............................#
-#......o........................#
-#m.........m....................#
+#.....c.........o...+.....o.....#
+#.....c.........................#
+#..........m...........,,,,.....#
 #######################GGGG######
-#m...........m................m.#
-#........o........OO............#
-#................OOOO...........#
-#.....OOO........OOOO........o..#
-#....OOOOO........OO............#
-#....OOOOO......b.............o.#
-#....OOOO......OO...............#
-#.....OO......OOOO....x.........#
-#.............OOOO.......OO.....#
-#m.............OO.......OOOO....#
-#.......................OOOO....#
-#...o....................OO.....#
-#.........OO...........x.......m#
-#........OOO........OO..........#
-#........OO........OOO....===...#
-#...................OO...=,,,=..#
-#.......b...............=,,p,,=.#
-#..............,12,......,,,,,=.#
-#...........+..,34,......=,,,=..#
-#..............,,,,.......=.=...#
+#m..........m...................#
+#...............................#
+#........t.....................m#
+#..............cc...............#
+#..o........................x...#
+#...............................#
+#OOO...OOOOOOOOOOO...OOOOOOOOOOO#
+#OOO...OOOOOOOOOOO...OOOOOOOOOOO#
+#.........OOOO..................#
+#...ob....................o.....#
+#.PPPo........###..........PPPPm#
+#mPQP.........###..........PPQP.#
+#.PPP......................PPPP.#
+#o........o.........o........o..#
+#...............................#
+#OOOOOOOOOOOO...OOOOOOOOOO...OOO#
+#OOOOOOOOOOOO...OOOOOOOOOO...OOO#
+#.......................c.......#
+#..........o.................t..#
+#..x............................#
+#...,,,,........m..............m#
+####GGGG#########################
+#...,,,,....m..................m#
+#...,,,.................PPPPPPP.#
+#....,,,................PPPQPPP.#
+#...o,,,....t..................p#
+###...,,,.............o.........#
+###...,,,.......o...........c...#
+#m.....,,,..................c..m#
+#...b..,,,................o.....#
+#....o.,,,..OOOO................#
+#OOOOOO,,,OOOOOOOOOOOO...OOOOOOO#
+#OOOOOO,,,OOOOOOOOOOOO...OOOOOOO#
+#.......,,,...............OOOO..#
+#........,,,..c.................#
+#.........,,,.......t........####
+#..........,,,..............#####
+#m..........,,,............PPPPP#
+#....x.......,,,...........PPQPP#
+#.............,,,,.o....o.......#
+#.....o........,12,.............#
+#..........+...,34,.............#
 #m.............................m#
 #################################
