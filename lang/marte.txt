@@ -1,11 +1,15 @@
 # Testi di Marte (0.8): nomi delle mappe, dei mini-boss e delle due lune, messaggi propri delle sue
 # mappe (tempeste di sabbia, nidi dei ragni, sonda, burroni). Stesse regole di lang/testi.txt (vedi
 # lassu' le regole e docs/pianeti/suoni_testi.md); i testi comuni a tutti i pianeti restano in testi.txt.
-# SEGNAPOSTO del contratto di Marte (docs/pianeti/marte.md, fetta M4): M4 li rivede tutti.
+# Come sulla Terra e sulla Luna: @T32 solo per quello che si scrive davvero in grande (il messaggio
+# grande al centro dello schermo); i nomi delle mappe anche nel menu delle mappe (S17), le righe sotto i
+# messaggi grandi in S15, i nomi dei mini-boss e la riga del compito in alto in B13.
 
 # Mappe di Marte: nomi nel menu delle mappe e messaggio grande all'inizio della mappa (T32). L'arena e'
 # la caldera in cima al Monte Olimpo; "La Caldera del Monte Olimpo" non sta nella riga di un'arena del
-# menu delle mappe (circa 215 pixel accanto alla targhetta BOSS): il nome e' quello del monte.
+# menu delle mappe (circa 215 pixel accanto alla targhetta BOSS): il nome e' quello del monte. Valles
+# Marineris resta in latino nelle lingue latine; in cinese e giapponese ha il suo nome (il canyon del
+# Mariner), in hindi la trascrizione. Olympus Mons in inglese col suo nome, nelle altre lingue il monte.
 @T32
 it Le Dune Rosse
 en The Red Dunes
@@ -13,7 +17,7 @@ es Las Dunas Rojas
 pt As Dunas Vermelhas
 zh 红色沙丘
 ja 赤い砂丘
-hi लाल टीले
+hi लाल रेत के टीले
 
 @T32
 it Valles Marineris
@@ -22,7 +26,7 @@ es Valles Marineris
 pt Valles Marineris
 zh 水手号峡谷
 ja マリネリス峡谷
-hi वैलेस मेरिनेरिस
+hi वैलेस मैरिनेरिस
 
 @T32
 it Il Polo Nord
@@ -49,7 +53,7 @@ en sandstorms: take cover behind the walls
 es tormentas de arena: ponte a cubierto tras los muros
 pt tempestades de areia: abriga-te atrás dos muros
 zh 沙尘暴：躲到墙后面
-ja 砂あらし：かべのうしろにかくれよう
+ja 砂嵐：壁のうしろにかくれよう
 hi रेत के तूफ़ान: दीवारों के पीछे छिपो
 
 # La tempesta di sabbia: l'annuncio (T32) e la riga sotto (S15).
@@ -59,7 +63,7 @@ en SANDSTORM INCOMING!
 es ¡LLEGA LA TORMENTA!
 pt AÍ VEM A TEMPESTADE!
 zh 沙尘暴来了！
-ja 砂あらしが来る！
+ja 砂嵐が来る！
 hi तूफ़ान आ रहा है!
 
 it il vento spinge: al riparo dietro i muri
@@ -67,11 +71,12 @@ en the wind pushes: take cover behind the walls
 es el viento empuja: ponte a cubierto tras los muros
 pt o vento empurra: abriga-te atrás dos muros
 zh 狂风会推着你走：躲到墙后面
-ja 風におされる：かべのうしろにかくれよう
+ja 風におされる：壁のうしろにかくれよう
 hi हवा धकेलती है: दीवारों के पीछे छिपो
 
 # Il boss di Marte, Fobos e Deimos: sconfitti (T32, con la riga sotto in S15), quando cambiano fase
-# (T32: sono due, al plurale; le lune sono femminili) e la riga sotto (S15).
+# (T32: sono due, al plurale; nei messaggi delle fasi il soggetto sono le lune, femminili, come dice la
+# riga sotto in S15) e la riga sotto. Come "SI ARRABBIA!" e "È FURIOSO!" del gladiatore in testi.txt.
 @T32
 it FOBOS E DEIMOS SCONFITTI!
 en PHOBOS AND DEIMOS DEFEATED!
@@ -115,15 +120,15 @@ zh 两颗卫星变快了
 ja 月たちのスピードが上がった
 hi चाँद और तेज़ हो गए
 
-# Caduta in un burrone di Marte (T32, come "G%d È CADUTO NEL CENOTE!" in terra.txt; la scritta che
-# vola dove si cade, GIÙ!, e' quella della Luna).
+# Caduta in un burrone di Marte (T32, come "G%d È CADUTO NEL CENOTE!" in terra.txt e "G%d È CADUTO NEL
+# CREPACCIO!" in luna.txt; la scritta che vola dove si cade, GIÙ!, e' quella della Luna).
 @T32
 it G%d È CADUTO NEL BURRONE!
 en P%d FELL INTO THE RAVINE!
 es ¡J%d CAYÓ AL BARRANCO!
 pt J%d CAIU NA RAVINA!
 zh P%d掉进了峡谷！
-ja %dPががけから落ちた！
+ja %dPが谷に落ちた！
 hi P%d खाई में गिर गया!
 
 # Compito "abbattete" su Marte: i nidi dei ragni (annuncio T32 con la riga sotto in S15; riga del
@@ -132,9 +137,9 @@ hi P%d खाई में गिर गया!
 it ABBATTETE I NIDI!
 en DESTROY THE NESTS!
 es ¡DERRIBA LOS NIDOS!
-pt DESTRÓI OS NINHOS!
+pt DERRUBA OS NINHOS!
 zh 摧毁巢穴！
-ja 巣穴をこわせ！
+ja 巣穴を壊せ！
 hi घोंसले तोड़ दो!
 
 it i nidi dei ragni chiamano i mostri
@@ -153,8 +158,8 @@ zh 巢穴 %d/%d
 ja 巣穴 %d/%d
 hi घोंसले %d/%d
 
-# Compito "scorta" su Marte: la sonda (annuncio e arrivo T32, le righe sotto sono in testi.txt; nome
-# nella riga del compito in alto, B13).
+# Compito "scorta" su Marte: la sonda, un piccolo robot che cammina (annuncio e arrivo T32, le righe
+# sotto sono in testi.txt; nome nella riga del compito in alto, B13).
 @T32
 it SCORTATE LA SONDA!
 en ESCORT THE PROBE!
@@ -183,7 +188,8 @@ hi प्रोब
 
 # Mini-boss di Marte a fine mappa: annuncio (T32, la riga sotto in S15: "battetelo" per il diavolo e il
 # rover in testi.txt; per il ragno una riga sua, perche' in spagnolo e portoghese il ragno e'
-# femminile), nome accanto alla barra della vita in alto (B13), sconfitta (T32).
+# femminile), nome accanto alla barra della vita in alto (B13), sconfitta (T32). Il rover di Marte in
+# cinese e' 火星车 (sulla Luna 月球车).
 @T32
 it ARRIVA IL RAGNO GIGANTE!
 en GIANT SPIDER INCOMING!
@@ -207,7 +213,7 @@ it ARRIVA IL ROVER CORAZZATO!
 en ARMORED ROVER INCOMING!
 es ¡LLEGA EL RÓVER BLINDADO!
 pt CHEGA O ROVER BLINDADO!
-zh 装甲漫游车来了！
+zh 装甲火星车来了！
 ja 装甲ローバーが来る！
 hi बख़्तरबंद रोवर आ रहा है!
 
@@ -239,7 +245,7 @@ it ROVER CORAZZATO
 en ARMORED ROVER
 es RÓVER BLINDADO
 pt ROVER BLINDADO
-zh 装甲漫游车
+zh 装甲火星车
 ja 装甲ローバー
 hi बख़्तरबंद रोवर
 
@@ -266,6 +272,6 @@ it ROVER CORAZZATO SCONFITTO!
 en ARMORED ROVER DEFEATED!
 es ¡RÓVER BLINDADO DERROTADO!
 pt ROVER BLINDADO DERROTADO!
-zh 装甲漫游车被击败！
+zh 装甲火星车被击败！
 ja 装甲ローバーを倒した！
 hi बख़्तरबंद रोवर हार गया!
