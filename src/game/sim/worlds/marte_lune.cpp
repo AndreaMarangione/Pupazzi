@@ -66,7 +66,7 @@ const float DASH_V[3] = { 12.0f, 13.0f, 14.0f }, DASH_LEN = 6.5f, DASH_PAST = 1.
 // ...the ring of splinters: how many, how fast, how far (from Deimos's skin), at what height, their size.
 const int RING_WIND = 54, RING_MAX = 420;
 const int RING_N[3] = { 8, 10, 12 };
-const float SPLINTER_V[3] = { 4.0f, 4.5f, 5.0f }, SPLINTER_RANGE = 9.0f, SPLINTER_Y = 0.7f, SPLINTER_R = 0.22f, SPLINTER_DMG = 12.0f;
+const float SPLINTER_V[3] = { 4.0f, 4.5f, 5.0f }, SPLINTER_RANGE = 9.0f, SPLINTER_Y = 0.5f, SPLINTER_R = 0.22f, SPLINTER_DMG = 12.0f;
 const float SPOKE_HW = 0.3f, SPLINTER_OUT = 0.15f;   // half width of a spoke's mark; the splinters start this far out of its skin
 
 // The change; the eclipse (FD_ROAR: ROAR_ALIGN and ROAR_BACK in marte.h), its meteorites, how high the moon in
