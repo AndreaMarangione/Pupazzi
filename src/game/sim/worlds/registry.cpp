@@ -182,8 +182,9 @@ const MonDef MONS[MO_NTYPES] = {
   // they go faster; the rover's is its charge (whoever touches it takes half, its drill 0.8), stunned
   // against a wall it takes more (marte::rover_hurt). Mini-bosses with about the health of the others: the
   // great dust devil that of the golden scarab, the giant spider of the royal scorpion, the armoured rover
-  // of the general. The giant spider and the armoured rover are as wide as the giant mole and the ancient
-  // golem: the maps of Mars are checked for them (level_parse).
+  // of the general (its two charges hit 3/4 of its damage, its drill all round 0.8: with the sand spitters
+  // it calls, two heroes went down together under the whole of it). The giant spider and the armoured rover
+  // are as wide as the giant mole and the ancient golem: the maps of Mars are checked for them (level_parse).
   { "ragno delle dune", "ragno", "ragni", { 0, 0 }, WORLD_MARTE,
     60.0f, 4.2f, 14.0f, 0.42f, 0.7f, false,
     6, 5, PC_SAND, 0.0f, 1.0f,
