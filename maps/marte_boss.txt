@@ -1,8 +1,8 @@
-# Marte, arena del boss: Il Monte Olimpo (la caldera in cima al vulcano). Legenda dei caratteri in LEGGIMI.txt
-# Il fondo della caldera, di basalto scuro con le colate raffreddate, tra le pareti di lava; una luna giu'
-# nell'arena (B: Fobos all'inizio, largo 3 m, con tutto lo spazio attorno), l'altra su nel cielo. Pochi
-# ripari (due coni di scorie, i blocchi 2x2, e qualche masso), tutti con il passaggio libero attorno.
-# Nella caldera niente tempeste.
+# Marte, arena del boss: Il Monte Olimpo (la caldera in cima al vulcano). Legenda in LEGGIMI.txt
+# Il fondo della caldera, di basalto scuro con la lava nelle crepe, tra le pareti di lava; una
+# luna giu' nell'arena (B: Fobos all'inizio, largo 3 m, con lo spazio attorno), l'altra su nel
+# cielo. Pochi ripari (due coni di scorie, i blocchi 2x2, e qualche masso), tutti con il
+# passaggio libero attorno: nessun vicolo cieco. Nella caldera niente tempeste.
 nome: Il Monte Olimpo
 mondo: marte
 stile: olimpo

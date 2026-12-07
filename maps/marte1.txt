@@ -1,10 +1,12 @@
 # Marte, mappa 1: Le Dune Rosse. Legenda dei caratteri in LEGGIMI.txt
-# Zona 1: lo sbarco tra le dune, accanto alla vecchia sonda (il blocco 3x3) col suo paracadute; le tracce
-# del vecchio rover (,) portano al cancello, a nord-ovest un burrone. Zona 2: tre nidi di ragni (K)
-# lontani tra loro, tra le creste delle dune (=) e le rocce scolpite dal vento. Zona 3: la piana larga
-# del diavolo di polvere, con pochi ripari; la capsula e' dietro la cresta a nord-est.
-# Una tempesta di sabbia ogni 40 secondi (piu' o meno 5), il vento soffia per 8: al riparo dietro le
-# rocce (fino a 3 caselle sottovento), non dietro le creste.
+# Zona 1: lo sbarco tra le dune, accanto alla vecchia sonda (il blocco 3x3) e al suo paracadute;
+# le tracce del suo rover (,) portano al cancello, a nord-ovest un burrone. Zona 2: tre nidi di
+# ragni (K) lontani tra loro, tra le creste delle dune (=) e le rocce scolpite dal vento (i blocchi
+# 2x2). Zona 3: la piana larga del diavolo di polvere (9 x 9 caselle libere attorno al centro,
+# perche' il risucchio si senta), con pochi ripari; la capsula e' dietro la cresta a nord-est.
+# Una tempesta di sabbia ogni 40 secondi (piu' o meno 5), il vento soffia per 8: ci si ripara
+# sottovento alle rocce e ai camini (fino a 3 caselle), non dietro le creste. In ogni zona un
+# riparo entro 7 m da ogni casella, per ognuno degli 8 venti.
 nome: Le Dune Rosse
 mondo: marte
 stile: dune

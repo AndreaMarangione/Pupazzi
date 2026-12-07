@@ -1,10 +1,10 @@
 # Marte, mappa 3: Il Polo Nord. Legenda dei caratteri in LEGGIMI.txt
-# Ghiaccio bianco e rosa di polvere, crepe (O), guglie di ghiaccio (t), creste di neve (=). Zona 1: la
-# pista della base (,) dalla piazzola al cancello, tra le crepe; un modulo della base (il blocco 2x2) e,
-# nell'angolo a nord-est tra le guglie, la capsula. Zona 2: la sonda (k) cammina sui binari (:) fino alla
-# cupola grande della base (il blocco 3x3), con le sue antenne e i pannelli (i massi o vicino); accanto
-# ai binari c'e' sempre posto. Zona 3: la piana di ghiaccio del rover corazzato, larga perche' lui ci
-# passi, con le crepe e le creste di ghiaccio.
+# Ghiaccio bianco e rosa di polvere, crepe (O), guglie di ghiaccio (t), creste di neve (=).
+# Zona 1: la pista della base (,) dalla piazzola al cancello, tra le crepe; un modulo della base
+# (il blocco 2x2) e, nell'angolo a nord-est tra le guglie, la capsula. Zona 2: la sonda (k)
+# cammina sui binari (:) fino alla cupola della base (il blocco 3x3), con le antenne e i pannelli
+# (i massi o vicini); accanto ai binari c'e' sempre posto e nessuna crepa. Zona 3: la piana di
+# ghiaccio del rover corazzato, larga perche' lui ci passi, con le crepe e le creste di ghiaccio.
 # Una tempesta di sabbia ogni 40 secondi (piu' o meno 5), il vento soffia per 8.
 nome: Il Polo Nord
 mondo: marte

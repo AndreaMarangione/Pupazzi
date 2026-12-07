@@ -1,9 +1,10 @@
 # Marte, mappa 2: Valles Marineris. Legenda dei caratteri in LEGGIMI.txt
-# Il fondo del grande canyon: pareti di roccia a strati (#) che sporgono dai fianchi, terrazze (P), guglie
-# (t) e burroni (O) che si passano solo sui ponti di roccia. Zona 1: un burrone taglia il canyon da parte
-# a parte, il letto asciutto del fiume (,) passa sul ponte a ovest. Zona 2: due burroni e quattro ponti,
-# qui si resiste 60 secondi (una tempesta arriva sempre in mezzo). Zona 3: il fondo largo del ragno
-# gigante, con la gola al centro. La capsula e' sulla terrazza a nord-est della zona 1.
+# Il fondo del grande canyon: pareti a strati (#) che sporgono dai fianchi, terrazze (P), guglie
+# (t) e burroni (O) che si passano solo sui ponti di roccia. Zona 1: un burrone taglia il canyon
+# da parte a parte, il letto asciutto del fiume (,) passa sul ponte a ovest; la capsula e' sulla
+# terrazza a nord-est. Zona 2: due burroni e quattro ponti, qui si resiste 60 secondi (in 60
+# secondi arriva sempre una tempesta intera). Zona 3: il fondo largo del ragno gigante, con la
+# gola al centro e i passaggi larghi almeno 2 caselle.
 # Una tempesta di sabbia ogni 40 secondi (piu' o meno 5), il vento soffia per 8.
 nome: Valles Marineris
 mondo: marte
