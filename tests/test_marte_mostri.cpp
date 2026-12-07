@@ -311,9 +311,10 @@ struct Run {
 };
 
 // Frames of the fight with the heroes standing still at their starts (they never go down: their
-// health is put back every frame, the hits are counted). With `hold` they are put back where they were
-// every frame (in a storm the wind would carry them into the ravines).
-static Run fight(int frames, bool hold = false) {
+// health is put back every frame, the hits are counted). They are put back where they were every frame:
+// heroes who never move, with the pushes of 20 s of hits (and the wind of a storm), would end up in a
+// ravine (on the real Valles Marineris the start of the first zone is 7 m from one).
+static Run fight(int frames) {
   Run r = { 0, 0, 0, 0, 0, 0, 0, -1, 0.0f, 1469598103934665603ull };
   Vec3 last[MAX_MONSTERS], home[MAX_PLAYERS], anchor[MAX_MONSTERS];
   bool was[MAX_MONSTERS];
@@ -329,7 +330,7 @@ static Run fight(int frames, bool hold = false) {
     float hp[MAX_PLAYERS];
     for (int i = 0; i < MAX_PLAYERS; ++i) {
       hp[i] = g.pl[i].hp;
-      if (hold && g.pl[i].active) put(i, home[i]);
+      if (g.pl[i].active) put(i, home[i]);
     }
     step();
     int alive = 0;
@@ -384,13 +385,15 @@ TEST_CASE("1) ogni mostro di Marte esce e agisce per 20 secondi sulle tre mappe,
         if (windy) storm_now(D_PI * 0.25f * (float)((map * 3 + type) % 8));
         int out = 0;
         for (int k = 0; k < 4; ++k) out += monster_spawn(g, type, false, 0) ? 1 : 0;
-        const Run r = fight(1200, windy != 0);
+        const Run r = fight(1200);
         snprintf(buf, sizeof(buf), "%s, %s%s: %d usciti, 20 s con due eroi fermi: %d colpi agli eroi, %.0f m percorsi in tutto, "
                  "fuori dalla griglia %d, dentro un ostacolo %d, spariti %d, fermi al piu' %.1f s (%d fotogrammi di vento)", g.L.name, MONS[type].name,
                  windy ? " nella tempesta" : "", out, r.hits, (double)r.walked, r.outside, r.inside, r.gone, (double)r.stuck / 60.0, r.wind);
         (void)r.stuck_type;
+        // (Still at most 6 s: a sand spitter in a nook waits under the sand for its turn at a hero, up to 3 s,
+        // then it comes out and stays out 2 s; one that could not get round a rock stayed 6.5 s.)
         EXPECT(in && out == 4 && r.most >= 1 && r.outside == 0 && r.inside == 0 && r.gone == 0 && (r.hits > 0 || r.walked > 4.0f) &&
-                   r.stuck < 8 * 60 && (windy ? r.wind >= 400 : r.wind == 0),
+                   r.stuck < 6 * 60 && (windy ? r.wind >= 400 : r.wind == 0),
                buf);
       }
 }
@@ -716,7 +719,8 @@ TEST_CASE("5) sputasabbia: sotto la sabbia niente lo tocca; esce a 6-7 m dall'er
            (double)took, (double)edge, g.deaths - deaths0);
   EXPECT(hit_at >= 0 && fabsf(took - dmg) < 0.01f && edge > 0.25f && edge < 1.5f && g.deaths == deaths0 && g.pl[0].alive, buf);
 
-  // Three sand spitters round one hero for 20 s: the jets at him come one at a time, with a breath between them.
+  // Three sand spitters round one hero for 20 s: the jets at him come one at a time, with a breath between them
+  // (the next one comes out when the last one has dived back: 2 s out, 0.4 s to dive, 0.6 s its lane, 3 s).
   start_marte(0, 1, "0");
   const Vec3 c3 = arena(9, 7);
   put(0, c3);
@@ -731,7 +735,7 @@ TEST_CASE("5) sputasabbia: sotto la sabbia niente lo tocca; esce a 6-7 m dall'er
     jets++;
   }
   snprintf(buf, sizeof(buf), "tre sputasabbia attorno a un eroe fermo, 20 s: %d getti, al meno %d fotogrammi tra uno e l'altro", jets, gap);
-  EXPECT(jets >= 4 && gap >= 120, buf);
+  EXPECT(jets >= 4 && gap >= 180, buf);
 }
 
 // --- 6) dust devil -----------------------------------------------------------------------------------------

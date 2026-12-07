@@ -37,7 +37,8 @@
 //  - spiders: strafe, strafe_t the side of the zig-zag and the frames to the turn; the giant spider's
 //    state_t, walking, the frames near its target without touching it, its cdx, cdz and way the circle and
 //    the start of the great leap;
-//  - sand spitters: state_t, under the sand, the frames since it went under; el_yaw, el_len the lane of the jet;
+//  - sand spitters: state_t, under the sand, the frames since it went under; strafe which way it goes round its
+//    target; el_yaw, el_len the lane of the jet;
 //  - devils: strafe which way they circle; los, los_t whether they see their target straight (every 6 frames);
 //    the great dust devil's hitmask the heroes its stones have hit in this pull;
 //  - rovers: el_yaw the lane or the drill; the armoured rover's el_t the charges done (EM_TWO_CHARGES) or the
@@ -311,14 +312,15 @@ float jet_free(Game& g, Vec3 p, Vec3 t, float* yaw) {
   return lane_free(g, p, *yaw, 0.3f, SAND_LEN, true, &wall);
 }
 
-// Is another sand spitter aiming at hero j, or did it shoot at j less than JET_GAP frames ago? Then this one
-// waits under the sand: the jets at one hero come one at a time, with a breath between them.
-const int JET_GAP = 90;
+// Is another sand spitter aiming at hero j, or still out of the sand after its jet at j (until it has dived
+// back)? Then this one waits under the sand: the jets at one hero come one at a time, with a breath between
+// them (the one that shot can be hit back meanwhile); a hero alone among four of them is not under a
+// jet every second.
 bool jet_at(const Game& g, const Monster& m, int j) {
   for (int k = 0; k < MAX_MONSTERS; ++k) {
     const Monster& o = g.mo[k];
     if (&o == &m || !o.alive || o.type != MO_SPUTASABBIA || o.target != j) continue;
-    if (o.state == SAND_AIM || (o.state == SAND_JET && o.state_t > SAND_OUT_T - JET_GAP)) return true;
+    if (o.state == SAND_AIM || o.state == SAND_JET || o.state == SAND_DIVE) return true;
   }
   return false;
 }
@@ -357,6 +359,23 @@ float jet_knock(Game& g, Vec3 from, float yaw, float len) {
   float k = SAND_KNOCK;
   while (k > 1.0f && push_reach(k) > safe) k *= 0.9f;
   return k;
+}
+
+// Its spot under the sand: SAND_FAR from its target t, `round` steps of SAND_ROUND radians round from yaw a (its
+// own side) the way it goes round (Monster::strafe). Near the ring (d, its distance from t, at most
+// SAND_ROUND_NEAR) the first spot from there on that it can reach straight (as steer sees it: pressed against
+// a rock it is still free to leave it): with a wall, a rock or a ravine in its way it would stay against it, too
+// near to come out, or never get round to where its jet is free. None that way: it goes round the other way.
+const float SAND_ROUND = 0.5f, SAND_ROUND_NEAR = 8.7f;
+Vec3 sand_spot(Game& g, Monster& m, Vec3 t, float a, int round, float d) {
+  const float s = m.strafe >= 0.0f ? SAND_ROUND : -SAND_ROUND;
+  if (d > SAND_ROUND_NEAR) return t + dir_yaw(a + s * (float)round) * SAND_FAR;
+  for (int k = round; k < round + 4; ++k) {
+    const Vec3 p = t + dir_yaw(a + s * (float)k) * SAND_FAR;
+    if (walk_clear(g, m.pos, p, monster_r(m) * 0.9f, false)) return p;
+  }
+  m.strafe = -m.strafe;
+  return t + dir_yaw(a) * SAND_FAR;
 }
 
 // Out of the sand: turned to its target, the lane of the jet marked.
@@ -479,13 +498,14 @@ const int ROVER_WIND = 48, ROVER_STUN_T = 120, ROVER_CD = 120;
 // (marte.h).
 const float DRILL_D = 2.4f, DRILL_R = 2.3f, DRILL_HALF = 0.75f, DRILL_K = 0.8f, DRILL_KNOCK = 7.0f;
 const int DRILL_CD = 80;
-// The armoured rover: its charges hit ARMOR_CHARGE_K of its damage (two in a row); the second one marked
-// TWO_WIND2 frames; at the end of the two, against a wall stunned ARMOR_STUN_T frames, otherwise ARMOR_CD
-// before the next. Its drill all round (EM_DRILL_RING, the
-// circle DRILL_RING_R in marte.h): marked RING_WIND frames, then it bites (RING_K of its damage, pushing out
-// of the circle) and turns RING_SPIN frames more (marte.h); RING_CD before the next.
+// The armoured rover: its charges hit ARMOR_CHARGE_K of its damage (two in a row); the first one marked
+// TWO_WIND1 frames, the second one as long; at the end of the two, against a wall stunned ARMOR_STUN_T frames,
+// otherwise ARMOR_CD before the next (with a shorter one, on the real North Pole an automatic player alone
+// went down under its charges and the jets of the four sand spitters it calls). Its drill all round
+// (EM_DRILL_RING, the circle DRILL_RING_R in marte.h): marked RING_WIND frames, then it bites (RING_K of its
+// damage, pushing out of the circle) and turns RING_SPIN frames more (marte.h); RING_CD before the next.
 const float ARMOR_CHARGE_K = 0.75f;
-const int TWO_WIND1 = 48, TWO_WIND2 = 40, ARMOR_STUN_T = 90, ARMOR_CD = 150;
+const int TWO_WIND1 = 48, TWO_WIND2 = 48, ARMOR_STUN_T = 90, ARMOR_CD = 210;
 const float RING_K = 0.8f, RING_KNOCK = 8.0f;
 const int RING_CD = 150;
 
@@ -606,13 +626,10 @@ void sand_spitter(Game& g, Monster& m, int k) {
       if (in_range) free = jet_free(g, m.pos, t, &yaw);
       const bool clear = in_range && free >= d - 0.3f, wait = m.target >= 0 && jet_at(g, m, m.target);
       // Its spot: SAND_FAR from the target on its own side; in range but with something in the way, or while
-      // another one has its turn, a little further round the target (Monster::strafe: which way).
+      // another one has its turn, a little further round the target; round whatever is in its way under the
+      // sand (sand_spot).
       Vec3 spot = t;
-      if (d > 1e-3f) {
-        float a = yaw_of(ex, ez);
-        if (in_range && (!clear || wait)) a += 0.5f * (m.strafe >= 0.0f ? 1.0f : -1.0f);
-        spot = t + dir_yaw(a) * SAND_FAR;
-      }
+      if (d > 1e-3f) spot = sand_spot(g, m, t, yaw_of(ex, ez), in_range && (!clear || wait) ? 1 : 0, d);
       float dvx = 0.0f, dvz = 0.0f;
       steer(g, m, spot, m.speed * SAND_UNDER_K * slow_of(m), &dvx, &dvz);
       move(g, m, dvx, dvz, 0.2f, true);
@@ -880,7 +897,7 @@ void armored_rover(Game& g, Monster& m, int k) {
   const float d = dist2d(to, m.pos);
   if (d > r + PL_R + 0.1f) elite_steer(g, m, to, m.speed * slow, &dvx, &dvz);
   move(g, m, dvx, dvz, 0.15f, true);
-  touch_damage(g, m, m.dmg * 0.6f, 6.0f, 60);
+  touch_damage(g, m, m.dmg * 0.5f, 6.0f, 60);             // (as the ancient golem's)
   if (((g.tick + (unsigned)k) % 50u) == 0u) ev_sound(g, SND_ROVER_ENGINE, m.pos);
   const bool nook = stuck(g, m, d);
   if (m.target < 0 || m.cd > 0) return;
