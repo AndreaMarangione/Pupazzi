@@ -92,7 +92,8 @@ const float SPARK_HOVER = 1.1f;
 // Besides what every boss has, it uses these fields of Boss:
 //   fly_h      how high it is (boss_fly: from BOSS_ALOFT up nothing hits it and it bumps into nobody; the view draws its
 //              shadow on the ground): MESSENGER_FLY_H flying, DIVE_H in the dive, 0 landed;
-//   den        the spire it stands at, or the one it took off from (Level::spire; -1 none: not at a spire);
+//   den        the spire it stands at, or the one it took off from (Level::spire; -1 none: not at a spire); side_t: the spire
+//              of its last landing, side: how many landings in a row there (after two, the next one at another if it can);
 //   queued     the spire it is landing at (MS_FLY on its way there, MS_LAND), the spire its dive goes to (MS_DIVE);
 //   aim        the landing spot (the middle of its circle), the end of the dive;
 //   way        flying: the point it flies to (round the fight, the hover north of its circle);

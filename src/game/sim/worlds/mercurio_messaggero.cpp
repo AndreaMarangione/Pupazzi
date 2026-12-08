@@ -93,8 +93,11 @@ const float AGGRO_MIN = 40.0f, AGGRO_AGAIN = 40.0f, AGGRO_FADE = 0.996f;
 // While the sun is on it lands near the heroes (ideally BASK_NEAR from the one it comes for, with a clear line from them),
 // at the foot of a spire if it can, otherwise wherever it has room out of the shade.
 const float BASK_NEAR = 4.0f, BASK_FREE = 1.5f;
-// A spot from where it does not see the hero it lands for counts as this much farther from them.
-const float SIGHT_COST = 6.0f;
+// A spot from where it does not see the hero it lands for counts as this much farther from them; a spot at the spire of
+// its last two landings (Boss::side_t, twice in a row: Boss::side) as AGAIN_COST farther (with the heroes all together, or
+// the same one hurting it the most, it would land at the same spire every time); a spot with no free lane for its dive as
+// NO_LANE_COST farther.
+const float SIGHT_COST = 6.0f, AGAIN_COST = 8.0f, NO_LANE_COST = 8.0f;
 // Boss::queued while it flies: round the fight (CRUISING), or on its way to land at a spot that is not at a spire (FREE_SPOT;
 // otherwise the spire's index).
 const int CRUISING = -1, FREE_SPOT = -2;
@@ -254,6 +257,17 @@ bool free_spot(const Game& g, Vec3 near, bool shade, Vec3* out) {
   return bd < 1e29f;
 }
 
+bool lane_ok(const Game& g, Vec3 a, Vec3 b);
+
+// From p at the foot of spire k, has it a free lane for its dive (to the foot of another spire, DIVE_MIN at least)?
+bool dive_from(const Game& g, int k, Vec3 p) {
+  for (int k2 = 0; k2 < g.L.nspires; ++k2) {
+    Vec3 q = p;
+    if (k2 != k && foot_near(g, k2, p, false, &q) && dist2d(q, p) >= DIVE_MIN && lane_ok(g, p, q)) return true;
+  }
+  return false;
+}
+
 // Where it lands now: in *spire (-1: not at a spire) and *spot. Out of the sun: at the foot of the spire nearest to the
 // hero it comes for (not the one it has just left, if there is another), the spot all round it nearest to them. In the sun
 // (announced or flaring): near that hero (BASK_NEAR from them, with a clear line from them to it), its circle out of the
@@ -290,7 +304,8 @@ void choose_landing(Game& g, int* spire, Vec3* spot) {
     if (bs < 1e29f) return;
   }
   // Out of the sun: all round every spire but the one it has just left, the spot nearest to the hero from where it sees them
-  // (its feathers reach them), a little farther if need be.
+  // (its feathers reach them), a little farther if need be; better at another spire than the one of its last landing, and
+  // where it has a free lane for its dive (only for a spot that could win: the lanes cost).
   const Vec3 eye = j >= 0 ? player_chest(g.pl[j]) : focus + v3(0, 0.85f, 0);
   float bd = 1e30f;
   for (int pass = 0; pass < 2 && bd > 1e29f; ++pass)
@@ -299,7 +314,8 @@ void choose_landing(Game& g, int* spire, Vec3* spot) {
       for (int a = 0; a < SPOT_YAWS; ++a) {
         const Vec3 p = foot_at(g, k, D_TWO_PI * (float)a / (float)SPOT_YAWS);
         if (!spot_ok(g, p, false)) continue;
-        const float d = dist2d(p, focus) + (level_blocked(&g.L, p + v3(0, 1.2f, 0), eye) ? SIGHT_COST : 0.0f);
+        float d = dist2d(p, focus) + (level_blocked(&g.L, p + v3(0, 1.2f, 0), eye) ? SIGHT_COST : 0.0f) + (k == b.side_t && b.side >= 2.0f ? AGAIN_COST : 0.0f);
+        if (d < bd && !dive_from(g, k, p)) d += NO_LANE_COST;
         if (d < bd) {
           bd = d;
           *spot = flat(p);
@@ -497,6 +513,8 @@ void land(Game& g) {
   b.pos = b.aim;
   boss_fly(g, 0.0f);
   b.den = b.queued >= 0 ? b.queued : -1;
+  b.side = b.den >= 0 && b.den == b.side_t ? b.side + 1.0f : 1.0f;   // (landings in a row at this spire)
+  b.side_t = b.den;
   b.queued = CRUISING;
   const Vec3 away = b.den >= 0 && dist2d(b.aim, g.L.spire[b.den]) > 0.05f ? flat(b.aim - g.L.spire[b.den]) * (1.0f / dist2d(b.aim, g.L.spire[b.den]))
                                                                           : dir_yaw(b.face + D_PI);
@@ -651,6 +669,7 @@ bool begin_dive(Game& g) {
 }
 
 // The heroes where its body passes along the lane (the feet low): struck and pushed aside, out of the lane and of its body.
+// Never whoever is behind the start of the lane (behind its body as it sets off: not in the mark).
 void dive_hits(Game& g) {
   Boss& b = g.boss;
   const Vec3 d = dir_yaw(b.act_yaw);
@@ -659,7 +678,7 @@ void dive_hits(Game& g) {
     if (!in_play(g, j) || ((b.hitmask >> j) & 1u) || p.pos.y > DIVE_TOP) continue;
     const float vx = p.pos.x - b.check.x, vz = p.pos.z - b.check.z;
     const float along = vx * d.x + vz * d.z, across = vx * d.z - vz * d.x;
-    if (fabsf(across) > DIVE_HALF + PL_R || along < b.run - MESSENGER_R || along > b.run + MESSENGER_R) continue;
+    if (fabsf(across) > DIVE_HALF + PL_R || along < fmaxf(0.0f, b.run - MESSENGER_R) || along > b.run + MESSENGER_R) continue;
     b.hitmask |= (uint8_t)(1u << j);
     const Vec3 n = across >= 0.0f ? v3(d.z, 0.0f, -d.x) : v3(-d.z, 0.0f, d.x);
     const float out = DIVE_HALF + PL_R + SIDE_OUT + (along > b.lane - MESSENGER_R ? 0.4f : 0.0f);
@@ -863,6 +882,8 @@ void messenger_start(Game& g) {
   b.queued = -1;
   b.last[0] = b.last[1] = MS_NONE;
   b.den = -1;
+  b.side_t = -1;
+  b.side = 0.0f;
   b.crash = false;
   b.cd = START_WAIT;
   boss_fly(g, MESSENGER_FLY_H);

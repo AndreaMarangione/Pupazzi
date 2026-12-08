@@ -667,8 +667,9 @@ TEST_CASE("4) dove si posa: vicino a chi gli ha fatto piu' male, altrimenti a tu
            "sulla guglia appena lasciata %d)", at[0], at[1], at[2], at[3], at[4], at[5], spires[0] + 1, spires[1] + 1, spires[2] + 1, spires[3] + 1, spires[4] + 1,
            spires[5] + 1, changes, seen[0], seen[1], seen[2], same);
   EXPECT(n == 6 && changes >= 4 && seen[0] > 0 && seen[1] > 0 && seen[2] > 0 && same == 0, buf);
-  // Hero 3 hurts it a lot every time it is landed: it lands near hero 3 more often than near the others.
-  int by2 = 0, lands = 0;
+  // Hero 3 hurts it a lot every time it is landed: it lands near hero 3 more often than near each of the others (not every
+  // time: never twice in a row at the same spire if another one will do).
+  int near[3] = { 0, 0, 0 }, lands = 0;
   for (int round = 0; round < 6; ++round) {
     for (int f = 0; f < 2500 && !(b.act == MS_LAND && b.act_t == 1); ++f) {
       for (int i = 0; i < 3; ++i) put(i, spot[i]);
@@ -680,7 +681,7 @@ TEST_CASE("4) dove si posa: vicino a chi gli ha fatto piu' male, altrimenti a tu
     int who = -1;
     for (int i = 0; i < 3; ++i)
       if (dist2d(spot[i], b.aim) < bd) { bd = dist2d(spot[i], b.aim); who = i; }
-    by2 += who == 2;
+    if (who >= 0) near[who]++;
     lands++;
     for (int f = 0; f < 1500 && b.act != MS_RISE; ++f) {
       for (int i = 0; i < 3; ++i) put(i, spot[i]);
@@ -694,8 +695,9 @@ TEST_CASE("4) dove si posa: vicino a chi gli ha fatto piu' male, altrimenti a tu
       step();
     }
   }
-  snprintf(buf, sizeof(buf), "l'eroe 3 lo colpisce forte ogni volta: si posa vicino a lui %d volte su %d", by2, lands);
-  EXPECT(lands == 6 && by2 >= 4, buf);
+  snprintf(buf, sizeof(buf), "l'eroe 3 lo colpisce forte ogni volta: si posa vicino a lui %d volte su %d (vicino agli altri due %d e %d)", near[2], lands, near[0],
+           near[1]);
+  EXPECT(lands == 6 && near[2] >= 3 && near[2] > near[0] && near[2] > near[1], buf);
 }
 
 // The fan of feathers at hero 0 standing `ahead` metres in front of it (how 0: still; 1: stepping out sideways while the
