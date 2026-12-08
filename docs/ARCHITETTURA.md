@@ -178,7 +178,8 @@ stessi file.
   `MAP_STYLES` stili delle mappe, `MONS` mostri e loro mini-boss, `BOSSES` boss); i mostri, i mini-boss
   e il Gladiatore della Terra in `sim/worlds/terra.cpp`, quelli della Luna in `sim/worlds/luna.cpp` e
   `luna_verme.cpp` (0.7), quelli di Marte in `sim/worlds/marte.cpp` e `marte_lune.cpp` (0.8), quelli di
-  Venere in `sim/worlds/venere.cpp` e `venere_drago.cpp` (0.9), con gli aiuti comuni di
+  Venere in `sim/worlds/venere.cpp` e `venere_drago.cpp` (0.9; dove atterra chi i loro colpi lanciano in
+  aria in `venere_lancio.cpp`), con gli aiuti comuni di
   `sim/monsters_int.h` (namespace `mon`). `grav(g)` è la gravità del pianeta della mappa.
 - Vista: `view/draw_int.h` e le tabelle di `view/worlds/looks.cpp` (`MONSTER_LOOKS`, `BOSS_LOOKS`,
   `SHOT_LOOKS`: costruzione delle mesh, pose, barre); `view/level_look.h` e la tabella degli stili di
@@ -229,11 +230,13 @@ Meccaniche comuni nate con Venere (0.9):
 - il terreno che brucia (`sim/lava.cpp`; caselle `L` lava, `A` acido, `l` crosta): chi ci ha i piedi
   sopra brucia (`hot_step`, `burn_player`: la via comune dei colpi, senza spinta né lampeggio), l'acido
   rallenta a metà; Zolfo (`pl_fireproof`) e i mostri di Venere (`MonDef::hot`) non bruciano, quelli degli
-  altri pianeti lo evitano come i crepacci (`BODY_HOT`, `monster_walk_body`); nella vista la lava che
+  altri pianeti lo evitano come i crepacci (`BODY_HOT`, `monster_walk_body`); nessuna spinta ci porta un
+  eroe (`push_burns`, nel movimento dell'eroe e in `task_nudge_player`); nella vista la lava che
   brilla, l'acido che fuma, le crepe della crosta (`TK_HOT` del terreno, `push_hot`), le fiammelle
   sull'eroe che brucia;
 - la lava che sale (stato in `Game::flood*` e nell'impronta solo quando c'è): calendario (riga `piena:`
-  della mappa o dello stile), annuncio, la crosta che diventa lava, `lava_rise` per il boss;
+  della mappa o dello stile), annuncio (i messaggi grandi che arrivano intanto aspettano: `Game::msg_hold`),
+  la crosta che diventa lava, `lava_rise` per il boss;
 - pozze di lava, d'acido e di zolfo (`pool_new`, segno `MK_POOL`), le gocce e le bolle che le lasciano
   (`SK_ACID`, `SK_MAGMA`);
 - nuotare nella lava (`Monster::under`, `Boss::under` solo sulle caselle `L`: `mon::swim`,

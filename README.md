@@ -254,7 +254,8 @@ comandi, A o B lo chiudono), scegliere la sua mira, regolare la grafica di quest
   - **lava, acido e crosta**: ci si cammina sopra ma si brucia: la lava (arancione, brilla) 20 al
     secondo, l'acido (verde, fuma) 8 al secondo e a metà velocità; in aria niente, quindi si
     saltano. Una bruciatura ogni quarto di secondo, senza spinta; sull'eroe che brucia le fiammelle.
-    **Zolfo** non brucia. Una strada a piedi senza lava, acido né crosta c'è sempre;
+    **Zolfo** non brucia. Una strada a piedi senza lava, acido né crosta c'è sempre, e nessuna spinta
+    (colpi, onde, mostri grossi) ci porta sopra: si ferma al bordo;
   - **la lava sale** (non nell'arena): ogni 25–55 secondi, secondo la mappa, "LA LAVA SALE!" e le
     crepe della **crosta** scura si accendono; dopo 3 secondi la crosta è lava per 8 secondi, poi si
     raffredda e ci si cammina di nuovo;
@@ -443,7 +444,8 @@ di Venere.
   una **pozza di lava** per 3 secondi.
 - **Mini-boss**, grandi e con la corona:
   - **Salamandra di fuoco** (Le Cupole): un soffio largo, segnato prima; oppure si tuffa nel lago e
-    riemerge sotto chi le ha fatto più male, su un cerchio segnato.
+    riemerge sotto chi le ha fatto più male, su un cerchio segnato (chi ci resta è lanciato, sempre su
+    terra sicura).
   - **Fiore d'acido** (Baltis Vallis): da 6–9 m un ventaglio di tre gocce; ogni tre attacchi la
     **pioggia** di sette gocce, ognuna con il suo cerchio, segnate una alla volta (mai davanti a chi
     corre).
@@ -461,9 +463,9 @@ di Venere.
   - a due terzi e a un terzo della vita si scelgono le carte, poi **ruggisce** ("IL DRAGO SI
     INFURIA!", poi "IL DRAGO È FURIOSO!") e fa salire la lava per 8 secondi: la crosta sulla riva
     brucia. Da lì è più veloce;
-  - nell'ultima fase, un'uscita su due, **vola**: lassù non si colpisce (si vede l'ombra a terra),
-    poi **piomba** su un cerchio segnato con l'onda d'urto da saltare e resta **stordito** due
-    secondi, prendendo più danni.
+  - nell'ultima fase, un'uscita su due, **vola** sopra la lotta, dalla parte lontana dalla
+    telecamera: lassù non si colpisce (si vede l'ombra a terra), poi **piomba** su un cerchio segnato
+    con l'onda d'urto da saltare e resta **stordito** due secondi, prendendo più danni.
 
 ## Cosa si vede a schermo
 
