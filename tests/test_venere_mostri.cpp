@@ -22,7 +22,10 @@
 //    hero; who stays is hit, who keeps moving is not; four gnats at 2/3 and four at 1/3;
 //  - mountain turtle: five bubbles one after another; at 2/3 into its shell (nothing hurts it), then the roll along a
 //    marked lane; who stays in it is hit, who leaves it is not; an acid spitter at 2/3 and one at 1/3.
-// A mini-boss on foot gets near enough to hit a hero standing on any cell of the last zones of the maps of Venus;
+// No push (a blow, a roll, the body of a mini-boss) carries a hero onto the lava or into a pool, while off it they push
+// as before; the fire salamander's dive never throws a hero onto the lava, the acid, the crust or a pool, from any cell
+// near the lakes of Le Cupole. A mini-boss on foot gets near enough to hit a hero standing on any cell of the last zones
+// of the maps of Venus;
 // how many triangles each monster costs; the automatic players beat the mini-bosses and finish the three maps with 1,
 // 2 and 4 players, never all down together (and how long they take, next to Mars's). The game without a frontend
 // (like test_rules) and a save in a temporary directory.
@@ -1703,6 +1706,113 @@ TEST_CASE("15) i giocatori automatici finiscono le tre mappe di Venere in 1, 2 e
       EXPECT(r.won && r.wipes == 0 && r.restarts == 0 && r.frames < 24000 && r.mb_frames > 0, buf);
     }
   game_set_cards_enabled(g, false);
+}
+
+// --- 16) the pushes never onto the ground that burns ----------------------------------------------------------
+
+// Hero 0 at the middle of a stretch of bare ground with the lava from `edge` metres east of it (whole cells: `edge` a
+// cell boundary), or none (edge 0); nothing pushes them but what the scene does. Where the lava begins (x).
+static float lava_east(float edge) {
+  start_venere(0, 1, "0");
+  const Vec3 c = arena(9, 7);
+  if (edge > 0.0f) cells(c.x + edge + 0.01f, c.z - 6.0f, c.x + edge + 4.0f, c.z + 6.0f, C_LAVA);
+  put(0, c);
+  return c.x + edge;
+}
+
+// Frames of the next n in which hero 0 stands on the lava (the middle of their feet), with what the scene does each
+// frame in between; their farthest x.
+struct Pushed { int on_lava; float far_x; };
+static Pushed watch_lava(int n, Monster* m) {
+  Pushed o = { 0, -1e30f };
+  for (int f = 0; f < n; ++f) {
+    if (m) {
+      m->cd = 10000;                                    // (no breath, no touch: only its body)
+      m->el_cd = 10000;
+    }
+    step_hits();
+    o.on_lava += level_type_at(&g.L, g.pl[0].pos.x, g.pl[0].pos.z) == C_LAVA;
+    o.far_x = fmaxf(o.far_x, g.pl[0].pos.x);
+  }
+  return o;
+}
+
+TEST_CASE("16) le spinte mai sul caldo: un colpo, la rotolata della tartaruga montagna, il corpo di un mini-boss che spinge un eroe fermo si fermano "
+          "prima della lava o di una pozza; chi e' sulla lava ne e' spinto fuori; dove non c'e' lava spingono come prima") {
+  // A blow from the west with a big push (9, as the roll), the lava 0.6 m east of the hero: they stop at its edge.
+  float lava_x = lava_east(1.5f);
+  g.pl[0].pos.x = lava_x - 0.6f;
+  const float from_x = g.pl[0].pos.x;
+  hurt_player(g, 0, 1.0f, g.pl[0].pos - v3(1.0f, 0.0f, 0.0f), 9.0f);
+  Pushed a = watch_lava(90, 0);
+  // The same without lava: as before (about 0.8 m).
+  lava_east(0.0f);
+  const float bare_x = g.pl[0].pos.x;
+  hurt_player(g, 0, 1.0f, g.pl[0].pos - v3(1.0f, 0.0f, 0.0f), 9.0f);
+  const Pushed b = watch_lava(90, 0);
+  // On the lava, 0.4 m from the shore (west), pushed west: off it.
+  lava_x = lava_east(1.5f);
+  g.pl[0].pos.x = lava_x + 0.4f;
+  hurt_player(g, 0, 1.0f, g.pl[0].pos + v3(1.0f, 0.0f, 0.0f), 9.0f);
+  watch_lava(90, 0);
+  const bool off = level_type_at(&g.L, g.pl[0].pos.x, g.pl[0].pos.z) != C_LAVA;
+  snprintf(buf, sizeof(buf), "un colpo che spinge verso la lava (a 0,6 m): l'eroe fa %.2f m e si ferma al bordo (sulla lava %d fotogrammi); senza lava "
+           "fa %.2f m; dalla lava (0,4 m dentro) la spinta lo porta fuori (%d)", (double)(a.far_x - from_x), a.on_lava, (double)(b.far_x - bare_x), off);
+  EXPECT(a.on_lava == 0 && a.far_x - from_x > 0.3f && a.far_x < lava_x && b.far_x - bare_x > 0.7f && off, buf);
+
+  // A pool of acid 0.5 m east of the hero's body, pushed towards it: they stop at its edge.
+  lava_east(0.0f);
+  const Vec3 pc = g.pl[0].pos + v3(1.0f + PL_R + 0.5f, 0.0f, 0.0f);
+  pool_new(g, pc, 1.0f, 600, POOL_ACID);
+  hurt_player(g, 0, 1.0f, g.pl[0].pos - v3(1.0f, 0.0f, 0.0f), 9.0f);
+  int in_pool = 0;
+  for (int f = 0; f < 90; ++f) {
+    step_hits();
+    in_pool += dist2d(g.pl[0].pos, pc) < 1.0f;
+  }
+  snprintf(buf, sizeof(buf), "spinto verso una pozza d'acido: si ferma al bordo (dentro %d fotogrammi, a %.2f m dal suo centro)", in_pool,
+           (double)dist2d(g.pl[0].pos, pc));
+  EXPECT(in_pool == 0 && dist2d(g.pl[0].pos, pc) < 1.3f, buf);
+
+  // The fire salamander walks after a hero standing still with the lava 1.5 m behind them (only its body: no breath, no
+  // touch, no dive): it shoves them to the edge, never onto the lava. Without lava it shoves them on.
+  Pushed s[2];
+  for (int k = 0; k < 2; ++k) {
+    lava_x = lava_east(k == 0 ? 1.5f : 0.0f);
+    const int e = elite_at(MO_SALAMANDRA, g.pl[0].pos - v3(3.0f, 0.0f, 0.0f));
+    s[k] = watch_lava(240, e >= 0 ? &g.mo[e] : 0);
+    s[k].far_x -= lava_x - (k == 0 ? 1.5f : 0.0f);
+  }
+  snprintf(buf, sizeof(buf), "la salamandra di fuoco spinge un eroe fermo verso la lava (a 1,5 m): fino a %.2f m, sulla lava %d fotogrammi; senza lava "
+           "fino a %.2f m", (double)s[0].far_x, s[0].on_lava, (double)s[1].far_x);
+  EXPECT(s[0].on_lava == 0 && s[0].far_x > 0.8f && s[0].far_x < 1.5f && s[1].far_x > 2.0f, buf);
+
+  // The roll of the mountain turtle along +x, the hero 0.5 m to the side of its lane (+z), the lava from 1.5 m on that side:
+  // run over, pushed aside up to the edge, never onto the lava; without lava as far as before (1.33 m).
+  float side[2] = { 0.0f, 0.0f };
+  int burnt[2] = { 0, 0 };
+  bool hit[2] = { false, false };
+  for (int k = 0; k < 2; ++k) {
+    start_venere(2, 1, "0");
+    const Vec3 c = arena(12, 8);
+    if (k == 0) cells(c.x - 10.0f, c.z + 1.51f, c.x + 10.0f, c.z + 3.0f, C_LAVA);
+    const int t = elite_at(MO_TARTARUGA, c - v3(6.0f, 0.0f, 0.0f));
+    if (t < 0) continue;
+    g.mo[t].hp = g.mo[t].hp_max * 0.6f;                 // (into its shell, then the roll at the hero)
+    for (int f = 0; f < 600; ++f) {
+      if (!hit[k]) put(0, c + v3(0.0f, 0.0f, 0.5f));
+      const Hits h = step_hits();
+      hit[k] |= h.dmg[0] > 0.0f && g.mo[t].state == venere::TURTLE_ROLL;
+      if (hit[k]) {
+        side[k] = fmaxf(side[k], g.pl[0].pos.z - c.z);
+        burnt[k] += level_type_at(&g.L, g.pl[0].pos.x, g.pl[0].pos.z) == C_LAVA;
+      }
+      if (hit[k] && g.mo[t].el_act == EM_NONE) break;
+    }
+  }
+  snprintf(buf, sizeof(buf), "la rotolata della tartaruga montagna travolge l'eroe a 0,5 m dalla corsia (%d): spinto fino a %.2f m, la lava da 1,5 m "
+           "(sulla lava %d fotogrammi); senza lava fino a %.2f m (%d)", hit[0], (double)side[0], burnt[0], (double)side[1], hit[1]);
+  EXPECT(hit[0] && hit[1] && burnt[0] == 0 && side[0] > 0.9f && side[0] <= 1.501f && side[1] > 1.2f, buf);
 }
 
 // --durate: the maps of Mars and of Venus with 1, 2 and 4 automatic players (heroes EROI1, EROI2).

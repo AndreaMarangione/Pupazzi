@@ -418,6 +418,7 @@ bool task_nudge_player(Game& g, int i, float nx, float nz) {
   Player& p = g.pl[i];
   level_push_out(&g.L, &nx, &nz, p.pos.y, PL_R, PL_STEP, BODY_WALK | BODY_PIT);             // never into a cenote
   level_body_guard(&g.L, p.pos.x, p.pos.z, &nx, &nz, p.pos.y, PL_R, PL_STEP, BODY_WALK | BODY_PIT);
+  if (push_burns(g, p.pos.x, p.pos.z, nx, nz)) return false;   // (0.9) nor onto the lava, the acid, the crust, a pool
   const bool moved = nx != p.pos.x || nz != p.pos.z;
   p.pos.x = nx;
   p.pos.z = nz;

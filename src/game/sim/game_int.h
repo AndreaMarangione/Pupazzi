@@ -1012,7 +1012,7 @@ Vec3 task_cart_pos(const Game& g, int zone, Vec3* dir = 0);   // where the cart 
 // A player's shot, special or bomb hit target d (index in dyn[]); charges: it charges the special, like a hit on a monster.
 void task_target_damage(Game& g, int d, float dmg, int owner, bool charges);
 void task_miniboss_down(Game& g, int k, int owner);   // the mini-boss (monster k) has just been defeated by owner
-bool task_nudge_player(Game& g, int i, float nx, float nz);   // moves a player aside with the care of the gates; true if moved
+bool task_nudge_player(Game& g, int i, float nx, float nz);   // moves a player aside with the care of the gates (and, 0.9, never onto what burns more: push_burns); true if moved
 void task_test_finish(Game& g);                  // tests: the task of the current zone done at once, and no mini-boss to come
 bool task_layout_ok(Game& g, char* why, int n);  // tests: task line and mini-boss bar fit in their places in the current language
 // --- storm.cpp (0.8, Mars): the sand storms ---
@@ -1066,6 +1066,12 @@ static inline bool flood_on(const Game& g) { return g.flood == FLOOD_HIGH; }    
 // Does the ground at (x, z) burn now whoever has their feet on it (the lava, the acid, the crust while the lava
 // is up)? The HOT_* of it, HOT_NONE if not.
 int hot_ground(const Game& g, float x, float z);
+// Would a push that moves a hero from (x0, z0) to (x1, z1) carry them onto ground that burns more than the one they are
+// on, or into a pool they are not in? The ground in three steps: the floor, the crust (it burns when the lava rises),
+// what burns now (the lava, the acid, the crust while the lava is up). No push does that: the blows, the waves, the
+// bodies that shove (player.cpp, task_nudge_player), as no push throws anybody down a pit; whoever is already on it
+// can be pushed off it. Always false where nothing burns (the Earth, the Moon, Mars).
+bool push_burns(const Game& g, float x0, float z0, float x1, float z1);
 
 // --- flow.cpp ---
 // Distance field on a grid of half-metre cells: the monsters follow it to reach the players

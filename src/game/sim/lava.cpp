@@ -11,6 +11,10 @@
 //  - Zolfo, the fire of Venus, burns in none of them and is not slowed by the acid (the shots of the monsters
 //    do hurt him). The monsters of Venus walk on lava, acid and crust as on the floor (MonDef::hot), those of
 //    the other planets keep away from them like from a pit, even when pushed (BODY_HOT, monsters.cpp).
+//  - No push carries a hero onto ground that burns more than the one they are on (the floor, then the crust,
+//    then what burns now), nor into a pool they are not in (push_burns): the blows, the waves, the bombs (the
+//    push of player_update stops there, spent) and the bodies that shove (task_nudge_player), as on the other
+//    planets no push throws anybody down a pit. Whoever is on it already can be pushed off it.
 //  - The lava that rises, on the maps with it (Level::flood_every > 0: the "piena:" line of the map, or the
 //    default of its style): one every flood_every seconds, +-5 (the first one of a map, or of a zone played
 //    again, after half of it). FLOOD_WARN, 3 seconds: "LA LAVA SALE!", the cracks of the crust light up (the
@@ -134,6 +138,35 @@ int hot_ground(const Game& g, float x, float z) {
     case C_CRUST: return g.flood == FLOOD_HIGH ? HOT_CRUST : HOT_NONE;
     default: return HOT_NONE;
   }
+}
+
+namespace {
+
+// How much the ground at (x, z) burns, for the pushes: 0 the floor, 1 the crust while the lava is down, 2 the lava, the
+// acid, the crust while the lava is up.
+int ground_heat(const Game& g, float x, float z) {
+  switch (level_type_at(&g.L, x, z)) {
+    case C_LAVA:
+    case C_ACID: return 2;
+    case C_CRUST: return g.flood == FLOOD_HIGH ? 2 : 1;
+    default: return 0;
+  }
+}
+
+}  // namespace
+
+bool push_burns(const Game& g, float x0, float z0, float x1, float z1) {
+  const int from = g.L.hot_cells > 0 ? ground_heat(g, x0, z0) : 0;
+  if (g.L.hot_cells > 0 && ground_heat(g, x1, z1) > from) return true;
+  if (from == 2) return false;                   // (on the lava already: off it is better)
+  // A pool (of lava, of acid, a cloud of sulfur) that has (x1, z1) and not (x0, z0).
+  for (int i = 0; i < MAX_MARKERS; ++i) {
+    const Marker& m = g.mk[i];
+    if (!m.alive || m.kind != MK_POOL) continue;
+    const float r = m.r * pool_fade(m);
+    if (dist2d(m.pos, v3(x1, 0.0f, z1)) <= r && dist2d(m.pos, v3(x0, 0.0f, z0)) > r) return true;
+  }
+  return false;
 }
 
 bool acid_slows(const Game& g, const Player& p) {

@@ -834,17 +834,20 @@ void player_update(Game& g, int i, const Pad& raw) {
     if (fabsf(p.vz) < 0.01f) p.vz = 0.0f;
   }
   float mvx = (p.vx + p.kx) * DT, mvz = (p.vz + p.kz) * DT;
+  bool pushed = p.kx != 0.0f || p.kz != 0.0f;
   // (0.8) Mars: the wind of a storm (not in the lee of a windbreak) and the pull towards a point, through
   // the same movement: never into a wall, a den or an obstacle; into a ravine yes, as a fall.
   float wx, wz;
   if (storm_push(g, p.pos, &wx, &wz)) {
     mvx += wx * DT;
     mvz += wz * DT;
+    pushed = true;
   }
   if (p.pull_x != 0.0f || p.pull_z != 0.0f) {
     mvx += p.pull_x * DT;
     mvz += p.pull_z * DT;
     p.pull_x = p.pull_z = 0.0f;
+    pushed = true;
   }
   const float mv = sqrtf(mvx * mvx + mvz * mvz);
   if (mv > 0.22f) { mvx *= 0.22f / mv; mvz *= 0.22f / mv; }
@@ -859,6 +862,21 @@ void player_update(Game& g, int i, const Pad& raw) {
   level_push_out(&g.L, &nx, &nz, p.pos.y, PL_R, PL_STEP, body);
   boss_push(g, &nx, &nz, PL_R);
   level_body_guard(&g.L, p.pos.x, p.pos.z, &nx, &nz, p.pos.y, PL_R, PL_STEP, body);   // 0.5.1: never inside an obstacle
+  // (0.9) Venus: a push (a blow, a wave, a bomb, the wind) never carries a hero onto ground that burns more than the one
+  // they are on, nor into a pool (push_burns, lava.cpp): there it stops, spent, and only their own step counts. (On the
+  // Earth, the Moon and Mars nothing burns: never.)
+  if (pushed && push_burns(g, p.pos.x, p.pos.z, nx, nz)) {
+    float sx = p.vx * DT, sz = p.vz * DT;
+    const float sv = sqrtf(sx * sx + sz * sz);
+    if (sv > 0.22f) { sx *= 0.22f / sv; sz *= 0.22f / sv; }
+    nx = p.pos.x + sx;
+    nz = p.pos.z + sz;
+    span_clamp(g, i, &nx, &nz);
+    level_push_out(&g.L, &nx, &nz, p.pos.y, PL_R, PL_STEP, body);
+    boss_push(g, &nx, &nz, PL_R);
+    level_body_guard(&g.L, p.pos.x, p.pos.z, &nx, &nz, p.pos.y, PL_R, PL_STEP, body);
+    p.kx = p.kz = 0.0f;
+  }
   const float moved = sqrtf((nx - p.pos.x) * (nx - p.pos.x) + (nz - p.pos.z) * (nz - p.pos.z));
   const float speed = moved / DT;
   p.phase = d_wrap_pi(p.phase + moved * 3.4f);

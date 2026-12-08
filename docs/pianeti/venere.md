@@ -60,7 +60,14 @@ il pianeta finto ora è Mercurio (`test_menus`: le sue mappe sono quelle della T
     casella di terreno, i punti m, gli oggetti, i bersagli, il tracciato e il cancello d'uscita; le
     isole in mezzo alla lava a un salto dalla riva);
   - registro: una riga quando un eroe comincia a bruciare ("giocatore 2 brucia: lava") e una quando
-    smette (con il danno preso), mai a ogni bruciatura.
+    smette (con il danno preso), mai a ogni bruciatura;
+  - **nessuna spinta porta un eroe sul terreno che brucia** (`push_burns`): mai su un terreno che brucia
+    più di quello dove sta (il pavimento, poi la crosta, poi quello che brucia adesso: lava, acido, la
+    crosta nella piena), né in una pozza dove non è; come sulle altre mappe nessuna spinta butta in un
+    burrone. Vale una volta sola per tutte: la spinta dei colpi, delle onde, delle bombe (nel movimento
+    dell'eroe, `player.cpp`: lì si ferma, consumata; i suoi passi contano) e i corpi che spostano
+    (`task_nudge_player`: i mini-boss, il pallone). Chi è già sul caldo può esserne spinto fuori. Dove
+    non c'è niente che brucia (la Terra, la Luna, Marte) non cambia niente.
 - **La lava sale** (`lava.cpp`; stato in `Game::flood`, `flood_t`, `flood_next`, `flood_high`,
   nell'impronta solo quando non è zero):
   - calendario: una ogni `Level::flood_every` secondi ±5 (un numero del generatore, in un'istruzione
