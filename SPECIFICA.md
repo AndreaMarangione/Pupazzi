@@ -12,10 +12,12 @@ Ciò che è indicato come *prototipo* è il comportamento della versione 0.2.0, 
 console l'11/10/2026; *0.3*, *0.4* indicano come quella versione realizza una voce (valori da
 provare sulla console e da confermare).
 
-Ultimo aggiornamento: 7/12/2026 (0.8 fatta: Marte con le tempeste di sabbia, i burroni, quattro mostri
-con i loro mini-boss e Fobos e Deimos; 0.7 lo stesso giorno: la Luna; 0.6 il 6/12: compiti nelle zone, mini-boss, livelli
-degli eroi e carte di livello, bonus dai mostri, menu dei nove pianeti, eroi da sbloccare; piano fino
-alla 1.0 approvato il 5/12, ordine dei lavori in `docs/PIANO.md`).
+Ultimo aggiornamento: DATA_090 (0.9 fatta: Venere con lava, acido e crosta che bruciano, la lava che
+sale, quattro mostri con i loro mini-boss e il drago di lava; 0.8 il 7/12: Marte con le tempeste di
+sabbia, i burroni, quattro mostri con i loro mini-boss e Fobos e Deimos; 0.7 lo stesso giorno: la Luna;
+0.6 il 6/12: compiti nelle zone, mini-boss, livelli degli eroi e carte di livello, bonus dai mostri,
+menu dei nove pianeti, eroi da sbloccare; piano fino alla 1.0 approvato il 5/12, ordine dei lavori in
+`docs/PIANO.md`).
 
 ## 1. Il gioco in breve
 
@@ -573,6 +575,35 @@ triangoli a 60 fps fissi; con la visuale larga della 0.3.2 se ne inquadrano circ
     metà mentre l'altra attacca). Il cambio dopo due attacchi, dopo ognuno nell'ultima fase. A 2/3 e a
     1/3 le carte e l'eclissi (le lune allineate, il mondo scuro, "SI ARRABBIANO!"), poi più veloci e
     più meteoriti.
+- [fatto 0.9, proposta di Claude dal piano del 5/12: Andrea la corregge dopo averla giocata] **Venere**.
+  Ogni colpo è segnato a terra prima che arrivi; lava, acido e crosta non bruciano i mostri di Venere.
+  - Salamandra di lava (corridore; vita 55, danno 14, 4,4 m/s; chi la tocca prende il 40%): sulla lava
+    si tuffa e nuota sotto (non si colpisce, una volta e mezza più veloce, solo sulla lava) ed esce
+    accanto all'eroe; a 2,5 m la gola si gonfia con il settore segnato 0,5 s, poi la fiamma di 3 m
+    (un muro la ferma).
+  - Sputacido (tiratore; 50, 12, 1,3 m/s): tiene 6–9 m e dietro un muro gira finché l'eroe lo vede;
+    goccia ad arco sul cerchio di 1 m dov'è l'eroe (se l'arco è chiuso cade dal cielo sul cerchio),
+    pozza d'acido di 5 s (al più 7 fresche).
+  - Moscerini di zolfo (sciame; 12, 5): volano, girano attorno all'eroe e pungono uno alla volta;
+    abbattuti lasciano una nuvoletta di zolfo (10 al secondo, anche in aria fino a 3 m, dopo un terzo
+    di secondo; mai sopra un'altra, al più 4).
+  - Tartaruga vulcano (grosso; 320, 28, 1,2 m/s): fuma 0,8 s dal cratere sul guscio, poi tre bolle di
+    lava una dopo l'altra, ognuna sul cerchio dov'è un eroe (pozze di lava di 3 s).
+  - Mini-boss: Salamandra di fuoco (990: soffio largo segnato 0,75 s; tuffo nel lago e uscita sotto
+    l'eroe che le ha fatto più male, cerchio segnato 1 s), Fiore d'acido (1000: da 6–9 m un ventaglio di
+    tre gocce; ogni tre attacchi la pioggia di 7 gocce segnate una alla volta, mai davanti a chi
+    corre), Tartaruga montagna (1152: eruzione di cinque bolle, guscio di 2 s e rotolata lungo la
+    corsia segnata; uno sputacido a 2/3 e a 1/3).
+  - Drago di lava (boss, 4600): nuota sotto il lago (non si colpisce; la scia di bolle sulla lava,
+    anche sotto il ponte); esce sulla riva di chi gli ha fatto più danno di recente, altrimenti a
+    turno: cerchio di 2,5 m segnato 1 s, colpo da 18, chi c'è è lanciato sempre su terra sicura.
+    Fuori 4,5–5 s due attacchi: soffio (settore di 8 m segnato 1 s, fiamma 1,5 s, 22 più le
+    bruciature), coda a chi gli sta dietro (settore segnato 0,6 s, 20), bolle di lava ad arco (3, 4 o
+    5 secondo la fase, pozze di 3 s); poi si rituffa. Non comincia una mossa mentre qualcuno lanciato
+    è ancora in aria. A 2/3 e a 1/3 le carte e il ruggito ("IL DRAGO SI INFURIA!", "IL DRAGO È
+    FURIOSO!"; durante il ruggito prende un quarto del danno), la lava sale per 8 s, poi più veloce.
+    Ultima fase, un'uscita su due: vola (lassù non si colpisce, l'ombra a terra), picchiata su un
+    cerchio segnato 1,2 s con l'onda d'urto, stordito 2 s con il 50% di danni in più.
 - [deciso 13/10, sostituito il 17/10 dalla tabella qui sopra] Mostri e boss:
 
   | Mondo | Mostri | Boss |
@@ -671,6 +702,22 @@ triangoli a 60 fps fissi; con la visuale larga della 0.3.2 se ne inquadrano circ
   base; scortare la sonda fino alla cupola; il Rover corazzato) e l'arena *Il Monte Olimpo* (la
   caldera; "La Caldera del Monte Olimpo" non stava nel menu). Una musica per mappa. Si apre battendo
   il verme. Riga delle mappe `tempesta: OGNI DURATA` o `tempesta: no`.
+- [fatto 0.9] **Venere**: gravità come sulla Terra; cielo giallo e denso, luce calda. Lava (`L`), acido
+  (`A`) e crosta (`l`): ci si cammina ma si brucia (lava 20 al secondo, acido 8 e metà velocità, la
+  crosta come la lava solo quando la lava è su; una bruciatura ogni 15 fotogrammi, senza spinta); in
+  aria niente; Zolfo non brucia. Sempre una strada a piedi senza lava, acido né crosta. La lava sale
+  (non nell'arena): ogni 35 s ±5 su Le Cupole, 30 su Baltis Vallis, 50 su Maxwell Montes; 3 s di
+  annuncio ("LA LAVA SALE!", le crepe della crosta si accendono), 8 s con la crosta che è lava, 1 s
+  per raffreddarsi; se c'è già un messaggio grande l'annuncio aspetta. Pozze di lava e d'acido dove
+  cadono bolle e gocce (al più 12). Voragini di cenere (`O`): ci si cade come nei burroni. Mappe: *Le
+  Cupole* (cupole di lava larghe e basse, un fiume di lava stretto da saltare; compito: abbattere i
+  tre camini di zolfo, da cui escono i moscerini; mini-boss la Salamandra di fuoco, nel lago),
+  *Baltis Vallis* (il canale di lava attraverso le tre zone, con i ponti; resistere 60 secondi; il
+  Fiore d'acido), *Maxwell Montes* (vette con la neve di metallo, laghi d'acido nelle valli; scortare
+  il pallone sonda lungo i binari fino al passo; la Tartaruga montagna) e l'arena *Maat Mons* (la
+  caldera con il lago di lava in mezzo e le isole: a ovest e a est con un salto, a nord con un ponte;
+  la lava la fa salire il drago). Una musica per mappa. Si apre battendo Fobos e Deimos. Riga delle
+  mappe `piena: OGNI DURATA` o `piena: no`.
 - **Ambientazione** [deciso 13/10, sostituita il 17/10 dai pianeti]: 4 mondi all'aperto, classici da cartone animato:
   1. Prateria — elemento speciale: erba alta dove si nascondono anche i nemici;
   2. Deserto — sabbie mobili che rallentano;
@@ -843,6 +890,11 @@ triangoli a 60 fps fissi; con la visuale larga della 0.3.2 se ne inquadrano circ
   vittoria (do maggiore). Effetti nuovi per eroi, mostri, gladiatore e capsula. Musica di partenza
   6 (effetti 8). Avvio del sonoro da circa 441 ms a pochi millisecondi (livelli degli effetti
   già misurati nel codice).
+- *0.9*, Venere: quattro musiche da 40 battute: Le Cupole (sol minore armonico, 80), Baltis Vallis
+  (si minore, 120), Maxwell Montes (mi lidio, 96), Maat Mons (re minore armonico, 148). Quindici
+  effetti: lava che ribolle, sfrigolio di chi brucia (resta acceso finché brucia), la lava che sale
+  (il rombo dura l'annuncio), salamandra (soffio, tuffo), sputacido (sputo, schizzo), moscerini,
+  zolfo, tartaruga (eruzione, guscio che rotola), drago (ruggito, soffio, uscita, ali).
 - *0.8*, Marte: quattro musiche da 40 battute: Le Dune Rosse (fa diesis dorico, 100 battiti: basso che
   cammina, flauto ney ed erhu, il bastone della pioggia come vento), Valles Marineris (mi bemolle, 88 a
   mezzo tempo: il corno con l'ocarina che fa da eco, frasi a terrazze), Il Polo Nord (la maggiore, 112:
@@ -937,7 +989,7 @@ Il gioco completo si consegna a tappe; ognuna si prova sulla console prima della
 | 0.6 | [deciso 5/12] **Terra completa**, modello per gli altri pianeti: compiti nelle zone, mini-boss a fine mappa, livelli degli eroi (1–10, sbloccano carte), bonus anche dai mostri, menu dei 9 pianeti, eroi da sbloccare — fatta il 6/12, da provare |
 | 0.7 | **Luna**: gravità bassa, crepacci; pulci lunari, talpe dei crateri, sputasassi, golem di regolite e i loro mini-boss; il verme dei crateri; tre mappe con i compiti e l'arena — fatta il 7/12, da provare |
 | 0.8 | **Marte**: tempeste di sabbia che spingono e nascondono, burroni; ragno delle dune, verme sputasabbia, diavoletti di polvere, rover impazzito e i loro mini-boss; Fobos e Deimos; tre mappe con i compiti e l'arena — fatta il 7/12, da provare |
-| 0.9 | Venere |
+| 0.9 | **Venere**: lava, acido e crosta che bruciano, la lava che sale; salamandra di lava, sputacido, moscerini di zolfo, tartaruga vulcano e i loro mini-boss; il drago di lava; tre mappe con i compiti e l'arena — fatta il DATA_090, da provare |
 | 0.10 | Mercurio (eroe: Lesto) |
 | 0.11 | Giove (eroe: Nembo) |
 | 0.12 | Saturno (eroe: Anello) |
@@ -1062,4 +1114,7 @@ versione in corso. Ordine dei lavori e stato: `docs/PIANO.md`.
   della Luna restano proposte da correggere dopo averle giocate.
 - **7/12/2026**: 0.7 (Luna) e 0.8 (Marte) fatte; nessuna decisione nuova sul gioco ("continua").
   Mostri, mini-boss, Fobos e Deimos, tempeste e mappe di Marte restano proposte da correggere dopo
+  averle giocate.
+- **DATA_090**: 0.9 (Venere) fatta; nessuna decisione nuova sul gioco ("continua"). Mostri,
+  mini-boss, drago di lava, la lava che sale e mappe di Venere restano proposte da correggere dopo
   averle giocate.
