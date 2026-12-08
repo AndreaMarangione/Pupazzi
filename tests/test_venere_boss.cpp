@@ -51,7 +51,7 @@ static const char* g_only;         // --solo HEROES
 
 // The dragon's numbers that the tests check (game/sim/worlds/venere_drago.cpp).
 const float EMERGE_R = 2.5f, SWOOP_R = 2.5f, BUBBLE_R = 1.1f;
-const float EMERGE_HIT = 18.0f, BREATH_HIT = 22.0f, TAIL_HIT = 20.0f, BUBBLE_HIT = 16.0f, SWOOP_HIT = 26.0f;
+const float EMERGE_HIT = 18.0f, BREATH_HIT = 22.0f, TAIL_HIT = 20.0f, BUBBLE_HIT = 16.0f, SWOOP_HIT = 26.0f, WAVE_HIT = 14.0f;
 const int BUBBLE_N[3] = { 3, 4, 5 };
 
 static void step(int n = 1) {
@@ -210,6 +210,36 @@ static bool on_main(Vec3 p) {
 
 static bool lava_at(int cx, int cz) { return in_grid(cx, cz) && g.L.cell[cz][cx] == C_LAVA && g.L.zone[cz][cx] == g.zone; }
 
+// Are a and b on the same piece of cool ground (an island: one walks from one to the other)?
+static bool same_piece(Vec3 a, Vec3 b, bool flood) {
+  static uint8_t seen[LV_MAX_H][LV_MAX_W];
+  static int16_t q[LV_MAX_W * LV_MAX_H][2];
+  int ax, az, bx, bz;
+  if (!level_cell(&g.L, a.x, a.z, &ax, &az) || !level_cell(&g.L, b.x, b.z, &bx, &bz) || !cool_cell(ax, az, flood)) return false;
+  memset(seen, 0, sizeof(seen));
+  int qn = 0, qh = 0;
+  seen[az][ax] = 1;
+  q[qn][0] = (int16_t)ax;
+  q[qn][1] = (int16_t)az;
+  qn++;
+  static const int D4[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+  while (qh < qn) {
+    const int x = q[qh][0], z = q[qh][1];
+    qh++;
+    if (x == bx && z == bz) return true;
+    for (int k = 0; k < 4; ++k) {
+      const int nx = x + D4[k][0], nz = z + D4[k][1];
+      if (!in_grid(nx, nz) || seen[nz][nx] || !cool_cell(nx, nz, flood)) continue;
+      seen[nz][nx] = 1;
+      q[qn][0] = (int16_t)nx;
+      q[qn][1] = (int16_t)nz;
+      qn++;
+    }
+  }
+  return false;
+}
+
+
 // The cells of the shore: cool ground of the mainland with lava next to it (a side; with `reach` 2, also one cell farther,
 // past a cell of crust), and that lava cell; at most max.
 struct Shore { int cx, cz, lx, lz; };
@@ -226,6 +256,22 @@ static int shores(Shore* out, int max, int reach = 1) {
             out[n++] = { cx, cz, cx + D4[k][0] * s, cz + D4[k][1] * s };
             found = true;
           }
+    }
+  return n;
+}
+
+// The shores of the islands: cool ground not of the mainland with lava next to it (a side), and that lava cell; at most max.
+static int island_shores(Shore* out, int max) {
+  static const int D4[4][2] = { { 0, -1 }, { 1, 0 }, { -1, 0 }, { 0, 1 } };
+  int n = 0;
+  for (int cz = 0; cz < g.L.H; ++cz)
+    for (int cx = 0; cx < g.L.W && n < max; ++cx) {
+      if (g_main[cz][cx] || !cool_cell(cx, cz, false)) continue;
+      for (int k = 0; k < 4; ++k)
+        if (lava_at(cx + D4[k][0], cz + D4[k][1])) {
+          out[n++] = { cx, cz, cx + D4[k][0], cz + D4[k][1] };
+          break;
+        }
     }
   return n;
 }
@@ -582,7 +628,7 @@ static Out emerge_at(const Shore& s, bool leave, bool pools) {
       o.land = q.pos;
       int cx, cz;
       level_cell(&g.L, q.pos.x, q.pos.z, &cx, &cz);
-      o.safe = cool_cell(cx, cz, g.flood != FLOOD_NONE) && on_main(q.pos) && !marked_at(q.pos);
+      o.safe = cool_cell(cx, cz, g.flood != FLOOD_NONE) && (on_main(q.pos) || same_piece(p, q.pos, g.flood != FLOOD_NONE)) && !marked_at(q.pos);
     }
     if (o.landed && q.hot != HOT_NONE) o.burnt = true;
     if (o.landed && q.tramp_t == 0) break;
@@ -646,7 +692,7 @@ TEST_CASE("3) esce: il cerchio di 2,5 m segnato un secondo prima; chi resta e' l
 }
 
 TEST_CASE("4) il lancio mai nella lava: da ogni casella della riva, anche con la lava che sale e le pozze attorno, sempre sulla terra da cui si esce") {
-  for (int pass = 0; pass < 3; ++pass) {
+  for (int pass = 0; pass < 4; ++pass) {
     arena(1, "1");
     if (pass == 1) {                                  // the lava up: the crust burns
       lava_rise(g, 100000);
@@ -657,7 +703,7 @@ TEST_CASE("4) il lancio mai nella lava: da ogni casella della riva, anche con la
     }
     mainland(pass == 1);
     Shore sh[256];
-    const int ns = shores(sh, 256, pass == 1 ? 2 : 1);
+    const int ns = pass == 3 ? island_shores(sh, 256) : shores(sh, 256, pass == 1 ? 2 : 1);   // (3: on the islands)
     int tried = 0, thrown = 0, safe = 0, burnt = 0, far = 0, bad_x = -1, bad_z = -1;
     for (int k = 0; k < ns; ++k) {
       const Out o = emerge_at(sh[k], false, pass == 2);
@@ -672,10 +718,11 @@ TEST_CASE("4) il lancio mai nella lava: da ogni casella della riva, anche con la
         bad_z = sh[k].cz;
       }
     }
-    static const char* const WHY[3] = { "la riva", "la riva con la lava su (la crosta brucia)", "la riva con le pozze attorno" };
+    static const char* const WHY[4] = { "la riva", "la riva con la lava su (la crosta brucia)", "la riva con le pozze attorno",
+                                        "le rive delle isole (sulla terra o sulla stessa isola)" };
     snprintf(buf, sizeof(buf), "%s: %d caselle, lanciato %d volte, atterra sulla terra sicura %d (la prima no: %d,%d), poi brucia %d, oltre 6,5 m %d",
              WHY[pass], tried, thrown, safe, bad_x, bad_z, burnt, far);
-    EXPECT(tried > 10 && thrown == tried && safe == thrown && burnt == 0 && far == 0, buf);
+    EXPECT(tried > (pass == 3 ? 3 : 10) && thrown == tried && safe == thrown && burnt == 0 && far == 0, buf);
   }
 }
 
@@ -1091,7 +1138,7 @@ TEST_CASE("9) nessun colpo del drago senza il suo segno sotto l'eroe da almeno m
   }
   snprintf(buf, sizeof(buf), "%d colpi in %d fotogrammi: nei cerchi %d, nei settori %d, dall'onda %d, senza segno da mezzo secondo %d%s", hits, frames,
            by_kind[0], by_kind[1], by_kind[2], bad, why);
-  EXPECT(hits >= 20 && by_kind[0] > 0 && by_kind[1] > 0 && by_kind[2] > 0 && bad == 0, buf);
+  EXPECT(hits >= 20 && by_kind[0] > 0 && by_kind[1] > 0 && bad == 0, buf);
   memset(g_pads, 0, sizeof(g_pads));
 }
 
@@ -1266,7 +1313,7 @@ static void last_phase(void) {
 
 TEST_CASE("12) l'ultima fase: si alza dal lago, in alto niente lo colpisce; la picchiata sul cerchio segnato 1,2 s con l'onda; chi esce e salta l'onda no; poi "
           "stordito a terra prende il 50% in piu' e torna nella lava") {
-  for (int leave = 0; leave < 2; ++leave) {
+  for (int leave = 0; leave < 3; ++leave) {         // (0: stays; 1: leaves the circle and jumps the wave; 2: leaves it, no jump)
     arena(1, "0");
     Boss& b = g.boss;
     Vec3 p = v3(0, 0, 0);
@@ -1310,7 +1357,7 @@ TEST_CASE("12) l'ultima fase: si alza dal lago, in alto niente lo colpisce; la p
         }
         if (f < mark_at + 40) pad_to(0, away.x, away.z);
         else g_pads[0].lx = g_pads[0].ly = 0.0f;
-        if (f >= mark_at + 40) jump_waves(0);
+        if (f >= mark_at + 40 && leave == 1) jump_waves(0);
       }
       const Hits hh = step_hits();
       if (mark_at >= 0 && hh.blow[0]) dmg += hh.dmg[0];
@@ -1331,9 +1378,13 @@ TEST_CASE("12) l'ultima fase: si alza dal lago, in alto niente lo colpisce; la p
       EXPECT(found && from_lake && lifted >= 0 && air > 100 && air_hits == 0 && fabsf(r - SWOOP_R) < 0.01f && off < 1.0f && landed - mark_at + 1 == DRAGON_SWOOP_T &&
                  waved && dmg >= hit - 0.01f && dazed_more && back - landed > DRAGON_DAZED_T && back - landed < 400,
              buf);
-    } else {
+    } else if (leave == 1) {
       snprintf(buf, sizeof(buf), "visto il cerchio l'eroe se ne va e salta l'onda: %.1f di danno", (double)dmg);
       EXPECT(mark_at >= 0 && landed >= 0 && dmg == 0.0f, buf);
+    } else {
+      const float wave = WAVE_HIT * diff_dmg(g);
+      snprintf(buf, sizeof(buf), "se ne va ma non salta: solo l'onda, %.1f di danno (%.1f)", (double)dmg, (double)wave);
+      EXPECT(mark_at >= 0 && landed >= 0 && fabsf(dmg - wave) < 0.01f, buf);
     }
   }
 }

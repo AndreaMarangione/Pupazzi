@@ -88,6 +88,8 @@ const float AGGRO_MIN = 40.0f, AGGRO_AGAIN = 60.0f, AGGRO_FADE = 0.993f;
 // Whoever it throws up lands TOSS_MIN to TOSS_FAR metres away, TOSS_PREF if it can, never faster than TOSS_VMAX; who
 // stands inside its body when a blow comes is thrown up at least INSIDE_UP.
 const float TOSS_MIN = 1.2f, TOSS_PREF = 2.6f, TOSS_FAR = 6.0f, TOSS_VMAX = 9.0f, INSIDE_UP = 0.8f;
+// The circles it marks under a hero (a bubble, the swoop) are AIM_OFF metres off them (under_hero).
+const float AIM_OFF = 0.3f;
 
 int stage_of(const Game& g) { return g.boss.stage < 0 ? 0 : (g.boss.stage > 2 ? 2 : g.boss.stage); }
 int stage_by_hp(const Boss& b) { return b.hp < b.hp_max / 3.0f ? 2 : (b.hp < b.hp_max * 2.0f / 3.0f ? 1 : 0); }
@@ -490,12 +492,14 @@ void hit(Game& g, int j, float dmg, Vec3 c, float knock) {
 // Whoever has their feet on the ground within the circle (c, r) when the blow comes (not who was thrown up and came down
 // into it): dmg, then thrown up `up` metres onto safe ground or (up 0) pushed away; who stands inside its body (where it
 // comes out of the lava or down from the air) is thrown up all the same, at least INSIDE_UP: a push would end where its
-// body shoves them (boss_push), maybe in the lava.
-void ground_blow(Game& g, Vec3 c, float r, float dmg, float knock, float up) {
+// body shoves them (boss_push), maybe in the lava. Returns the heroes it reached (a bit each).
+uint8_t ground_blow(Game& g, Vec3 c, float r, float dmg, float knock, float up) {
   const Boss& b = g.boss;
+  uint8_t reached = 0;
   for (int j = 0; j < MAX_PLAYERS; ++j) {
     const Player& p = g.pl[j];
     if (!in_play(g, j) || !p.grounded || p.pos.y > c.y + 0.3f || thrown(p) || dist2d(p.pos, c) > r + PL_R * 0.5f) continue;
+    reached |= (uint8_t)(1u << j);
     const bool inside = !b.under && dist2d(p.pos, b.pos) < boss_r(g) + PL_R + 0.05f;
     if (up > 0.0f || inside) {
       if (hurt_player(g, j, dmg, c, 0.0f)) toss(g, j, c, fmaxf(up, INSIDE_UP));
@@ -503,6 +507,7 @@ void ground_blow(Game& g, Vec3 c, float r, float dmg, float knock, float up) {
       hit(g, j, dmg, c, knock);
     }
   }
+  return reached;
 }
 
 void splash(Game& g, Vec3 p, int n, float rr, float size) {
@@ -685,6 +690,28 @@ void begin_bubbles(Game& g) {
   b.end_t = -100;
 }
 
+// A point under hero j, AIM_OFF metres off them on the side away from the most open ground around them: the middle of a
+// circle marked under them is never exactly where they stand, and stepping out of it away from its middle leads into the
+// open, not against a wall (the bots step out of a circle that way; from its very middle they would not know where).
+Vec3 under_hero(const Game& g, int j) {
+  const Vec3 p = flat(g.pl[j].pos);
+  int best = 0, best_n = -1;
+  for (int k = 0; k < 8; ++k) {
+    const Vec3 d = dir_yaw(D_TWO_PI * (float)k / 8.0f);
+    int n = 0;
+    for (; n < 6; ++n) {
+      const Vec3 q = p + d * (0.5f * (float)(n + 1));
+      int cx, cz;
+      if (!level_cell(&g.L, q.x, q.z, &cx, &cz) || !cool_cell(g, cx, cz) || !level_body_ok(&g.L, q.x, q.z, 0.0f, PL_R, PL_STEP, BODY_WALK | BODY_PIT)) break;
+    }
+    if (n > best_n) {
+      best_n = n;
+      best = k;
+    }
+  }
+  return p - dir_yaw(D_TWO_PI * (float)best / 8.0f) * AIM_OFF;
+}
+
 // Does a bubble lobbed from `from` to dest in T seconds (as lob throws it and land_pool_shot moves it) come down in its
 // circle? Not if something tall is on its way (a tree, a rock, a wall): it would burst on it, out of its circle.
 bool arc_clear(const Game& g, Vec3 from, Vec3 dest, float T) {
@@ -714,7 +741,7 @@ void bubble(Game& g) {
   for (int k = 0; k < (n > 0 ? n : 1); ++k) {
     const int j = n > 0 ? who[(g.boss_seq + b.shots + k) % n] : (has_target(g) ? b.target : -1);
     if (j < 0) return;
-    const Vec3 dest = flat(g.pl[j].pos);
+    const Vec3 dest = under_hero(g, j);
     if (level_zone_at(&g.L, dest.x, dest.z) != g.zone) continue;
     face_toward(g, dest, 30.0f);
     const Vec3 from = flat(b.pos) + dir_yaw(b.face) * MOUTH_Z + v3(0.0f, MOUTH_Y, 0.0f);
@@ -798,7 +825,7 @@ bool begin_swoop(Game& g) {
   int j = pick_hero(g);
   if (j < 0) return false;
   Vec3 spot;
-  if (!landing_spot(g, g.pl[j].pos, &spot)) return false;
+  if (!landing_spot(g, under_hero(g, j), &spot)) return false;
   act_begin(g, DA_SWOOP);
   b.target = j;
   b.target_t = 0;
@@ -812,14 +839,15 @@ bool begin_swoop(Game& g) {
   return true;
 }
 
-// Down at the end of the swoop: the blow in its circle, the shock wave, dazed.
+// Down at the end of the swoop: the blow in its circle, the shock wave (for who was not in the circle), dazed.
 void land(Game& g) {
   Boss& b = g.boss;
   b.pos = b.aim;
   boss_fly(g, 0.0f);
   b.under = false;
-  ground_blow(g, b.aim, SWOOP_R, SWOOP_DMG * diff_dmg(g), SWOOP_KNOCK, 0.0f);
-  wave_new(g, b.aim, WAVE_R, WAVE_T, WAVE_DMG * diff_dmg(g));
+  const uint8_t hit_now = ground_blow(g, b.aim, SWOOP_R, SWOOP_DMG * diff_dmg(g), SWOOP_KNOCK, 0.0f);
+  Marker* w = wave_new(g, b.aim, WAVE_R, WAVE_T, WAVE_DMG * diff_dmg(g));
+  if (w) w->hitmask |= hit_now;                     // (one swoop, one blow: its wave leaves alone who its circle hit)
   splash(g, b.aim, 12, DRAGON_R, 1.4f);
   burst(g, b.aim + v3(0, 0.4f, 0), 12, PC_ASH, 4.0f);
   add_shake(g, 0.45f);
