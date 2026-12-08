@@ -8,7 +8,8 @@
 // heroes far away (each with its circle, a pool where it lands); no hit at all without its mark half a second old; at 2/3
 // and 1/3 the card choice, the roar and the lava that rises in the arena, then faster (a second roar soon after the first,
 // or during a flood of a hand-made arena's calendar, never loses its lava); in the last phase the flight from
-// the lake (high up nothing hits it; the camera shows it, or at least its shadow and its circle), the swoop on a circle
+// the lake (high up nothing hits it; the camera shows it, or at least its shadow and its circle; it never comes between the
+// camera and the heroes, nor over its circle until the circle is nearly over), the swoop on a circle
 // marked 1.2 s with the shock wave, then dazed on the ground taking 50% more; heroes far from the shore are reached by the
 // bubbles and the flight; under the bridges from a lake to another; never stuck (in the lava, on the shore, in the air,
 // in an arena without lava); beaten by 1, 2 and 4 bots in about as long as the worm and Phobos and Deimos; it beats a
@@ -384,8 +385,10 @@ struct Fight {
   int acts[DA_COUNT];
   int hit_by[DA_COUNT + 2];       // blows taken during each move (DA_COUNT: under the lava; +1: a bubble)
   int floods, bubbles, out_frames, air_frames;
-  // (with the camera) frames looked at in the air: the dragon in the picture, its shadow, the circle of its swoop
-  int looks, seen, shade_seen, circle_seen;
+  // (with the camera) frames looked at in the air: the dragon in the picture, its shadow, the circle of its swoop; looked at
+  // while it flies round (not the swoop) and a hero in the box of its body on the screen; looked at in the first two
+  // thirds of its swoop and a third of its circle or more in that box
+  int looks, seen, shade_seen, circle_seen, round_looks, heroes_hidden, swoop_looks, circle_hidden;
   float boss_hp;
 };
 
@@ -456,6 +459,35 @@ static Fight fight(int n, const char* chars, int max_frames, int pre, bool look 
       r.shade_seen += in_picture(c, v3(b.pos.x, 0.0f, b.pos.z), 4.0f);
       if (b.act == DA_SWOOP) r.circle_seen += in_picture(c, b.aim, 4.0f);
       else r.circle_seen++;
+      // The box on the screen of its head, its wings, its tail, its body: whether a hero's chest falls in it (flying
+      // round), whether its circle does (the first two thirds of the swoop: it is marked, the dragon still far).
+      const Vec3 fw = dir_yaw(b.face), rt = v3(fw.z, 0.0f, -fw.x), o = v3(b.pos.x, b.fly_h, b.pos.z);
+      const Vec3 pts[7] = { o + v3(0, 1.4f, 0), o + fw * 3.0f + v3(0, 1.8f, 0), o - fw * 3.5f + v3(0, 1.0f, 0), o + rt * 3.2f + v3(0, 2.0f, 0),
+                            o - rt * 3.2f + v3(0, 2.0f, 0), o + v3(0, 0.3f, 0), o + v3(0, 2.6f, 0) };
+      float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
+      for (const Vec3& q : pts) {
+        float sx, sy;
+        if (!proj(c, q, &sx, &sy)) continue;
+        x0 = fminf(x0, sx);
+        y0 = fminf(y0, sy);
+        x1 = fmaxf(x1, sx);
+        y1 = fmaxf(y1, sy);
+      }
+      auto boxed = [&](Vec3 q) {
+        float sx, sy;
+        return proj(c, q, &sx, &sy) && sx > x0 && sx < x1 && sy > y0 && sy < y1;
+      };
+      if (b.act == DA_FLY) {
+        bool hidden = false;
+        for (int i = 0; i < n; ++i) hidden |= g.pl[i].alive && boxed(player_chest(g.pl[i]));
+        r.round_looks++;
+        r.heroes_hidden += hidden;
+      } else if (b.act == DA_SWOOP && b.act_t < DRAGON_SWOOP_T * 2 / 3) {
+        int in = boxed(b.aim);
+        for (int k = 0; k < 12; ++k) in += boxed(b.aim + v3(d_cos(D_TWO_PI * (float)k / 12.0f) * 2.5f, 0.05f, d_sin(D_TWO_PI * (float)k / 12.0f) * 2.5f));
+        r.swoop_looks++;
+        r.circle_hidden += in >= 5;
+      }
     }
     if (g_trace > 0 && f % g_trace == 0 && b.alive) {
       printf("    f%5d drago %5.1f %5.1f h %.1f vita %4.0f az %d/%3d sotto %d fase %d bers %d lava %d |", f, (double)b.pos.x, (double)b.pos.z,
@@ -1390,7 +1422,8 @@ TEST_CASE("12) l'ultima fase: si alza dal lago, in alto niente lo colpisce; la p
   }
 }
 
-TEST_CASE("13) in volo si vede: nell'inquadratura della TV e dello schermo della console, con la sua ombra e il cerchio dove scende") {
+TEST_CASE("13) in volo si vede: nell'inquadratura della TV e dello schermo della console, con la sua ombra e il cerchio dove scende; non passa tra la "
+          "telecamera e gli eroi, e il cerchio della picchiata si vede finche' non e' quasi finito") {
   game_set_cards_enabled(g, true);
   Fight r[2];
   for (int lcd = 0; lcd < 2; ++lcd) {
@@ -1403,9 +1436,13 @@ TEST_CASE("13) in volo si vede: nell'inquadratura della TV e dello schermo della
   open_game(save_dir("prove"));
   for (int lcd = 0; lcd < 2; ++lcd) {
     const Fight& s = r[lcd];
-    snprintf(buf, sizeof(buf), "%s: in volo guardato %d volte: il drago nell'immagine %d, la sua ombra %d, il cerchio della picchiata %d; voli %d", lcd ? "schermo della console" : "TV",
-             s.looks, s.seen, s.shade_seen, s.circle_seen, s.acts[DA_FLY]);
-    EXPECT(s.looks > 30 && s.seen * 10 >= s.looks * 9 && s.shade_seen * 20 >= s.looks * 19 && s.circle_seen * 20 >= s.looks * 19 && s.acts[DA_FLY] > 1, buf);
+    snprintf(buf, sizeof(buf), "%s: in volo guardato %d volte: il drago nell'immagine %d, la sua ombra %d, il cerchio della picchiata %d; voli %d; mentre "
+             "gira sopra la lotta (%d volte) tra la telecamera e un eroe %d; nei primi due terzi della picchiata (%d volte) sopra un terzo del suo cerchio %d",
+             lcd ? "schermo della console" : "TV", s.looks, s.seen, s.shade_seen, s.circle_seen, s.acts[DA_FLY], s.round_looks, s.heroes_hidden, s.swoop_looks,
+             s.circle_hidden);
+    EXPECT(s.looks > 30 && s.seen * 10 >= s.looks * 9 && s.shade_seen * 20 >= s.looks * 19 && s.circle_seen * 20 >= s.looks * 19 && s.acts[DA_FLY] > 1 &&
+               s.round_looks > 10 && s.heroes_hidden * 5 <= s.round_looks && s.swoop_looks > 5 && s.circle_hidden * 10 <= s.swoop_looks,
+           buf);
   }
 }
 

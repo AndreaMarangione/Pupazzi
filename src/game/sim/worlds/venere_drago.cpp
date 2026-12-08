@@ -22,9 +22,10 @@
 //    the lava rise in the arena (lava_rise: the crust of the shore is lava for 8 s); then it is faster (it swims faster,
 //    stays under and rests less, more bubbles);
 //  - in the last phase, every other time, it rises out of the lake instead (DA_FLY): high up nothing reaches it; it
-//    circles over the fight, its shadow on the ground, then swoops down (DA_SWOOP) on a circle marked 1.2 s under a hero,
-//    with the shock wave (wave_new); it lies there 2 s, dazed (DA_DAZED: the hits deal 50% more), then flies back to the
-//    lava and dives.
+//    flies to and fro over the fight on the side away from the camera (never between it and the heroes), its shadow on
+//    the ground, then from there swoops down (DA_SWOOP) on a circle marked 1.2 s under a hero, staying high until the
+//    circle is nearly over (the circle seen all the while), with the shock wave (wave_new); it lies there 2 s, dazed
+//    (DA_DAZED: the hits deal 50% more), then flies back to the lava and dives.
 // Whoever keeps away from the shore is reached anyway: by the bubbles, and in the last phase by the flight. Whoever it
 // hits is pushed or thrown towards safe ground (the throw follows the real flight, the shove of its body out of the way
 // included), and it starts no move while someone is still up in the air: who lands has the whole mark of the next one to
@@ -76,13 +77,17 @@ const float MOUTH_Y = 4.6f, MOUTH_Z = 3.0f;          // where the bubbles leave 
 const int ROAR_T = 90;
 const float ROAR_K = 0.25f;
 const int LAVA_RISE_T = 8 * 60;
-// The flight (last phase): up and down at CLIMB_V, across at FLY_V, round the middle of the fight (FLY_SOUTH metres south
-// of it, so that the camera, which looks down from the south, shows it over the heroes) at FLY_RING; the swoop after
-// FLY_T frames up there, back to the lava after FLY_MAX if it cannot.
-const float CLIMB_V = 4.0f, FLY_V = 7.0f, FLY_RING = 4.5f, FLY_SOUTH = 1.5f, FLY_EDGE = 3.0f;
-const int FLY_T = 150, FLY_MAX = 600;
-// The swoop: its circle, its blow, the shock wave; dazed after it (DRAGON_DAZED_T frames) it takes DAZED_K.
-const float SWOOP_R = 2.5f, SWOOP_DMG = 26.0f, SWOOP_KNOCK = 6.0f, WAVE_R = 6.0f, WAVE_DMG = 14.0f;
+// The flight (last phase): up and down at CLIMB_V, across at FLY_V, over the fight on the side away from the camera (which
+// looks down from the south): to and fro on the arc of FLY_RING metres north of the middle of the heroes, FLY_ARC radians
+// to each side (it swings at FLY_SWING radians a second), so that its wings and its body never come between the camera
+// and the heroes; the swoop after FLY_T frames up there, when it is at least SWOOP_NORTH north of where it comes down (or
+// FLY_WAIT frames later all the same), back to the lava after FLY_MAX if it cannot.
+const float CLIMB_V = 4.0f, FLY_V = 7.0f, FLY_RING = 4.5f, FLY_ARC = 1.5f, FLY_SWING = 1.0f, FLY_EDGE = 3.0f, SWOOP_NORTH = 3.5f;
+const int FLY_T = 150, FLY_WAIT = 150, FLY_MAX = 600;
+// The swoop: its circle, its blow, the shock wave; dazed after it (DRAGON_DAZED_T frames) it takes DAZED_K. It hangs north
+// of its circle for the first SWOOP_HOLD of it, glides to it up high and comes down only for the last SWOOP_DROP: its
+// circle seen all the while it is marked.
+const float SWOOP_R = 2.5f, SWOOP_DMG = 26.0f, SWOOP_KNOCK = 6.0f, WAVE_R = 6.0f, WAVE_DMG = 14.0f, SWOOP_HOLD = 0.4f, SWOOP_DROP = 0.3f;
 const int WAVE_T = 60;
 const float DAZED_K = 1.5f;
 // Whom it comes out at: the hero who hurt it the most lately (at least AGGRO_MIN, the one of the last time AGGRO_AGAIN
@@ -612,8 +617,8 @@ bool begin_dive(Game& g) {
   return true;
 }
 
-// The middle of the fight seen from above, where it circles: the middle of the heroes in play, FLY_SOUTH south of it,
-// FLY_EDGE inside the arena at least (the middle of the arena if nobody is in play).
+// The middle of the fight seen from above, where it flies round: the middle of the heroes in play, FLY_EDGE inside the
+// arena at least (the middle of the arena if nobody is in play).
 Vec3 fly_centre(const Game& g) {
   const ZoneDef& z = g.L.zones[g.zone];
   float x = 0.0f, zz = 0.0f, n = 0.0f;
@@ -623,7 +628,7 @@ Vec3 fly_centre(const Game& g) {
       zz += g.pl[j].pos.z;
       n += 1.0f;
     }
-  Vec3 c = n > 0.0f ? v3(x / n, 0.0f, zz / n + FLY_SOUTH) : arena_mid(g);
+  Vec3 c = n > 0.0f ? v3(x / n, 0.0f, zz / n) : arena_mid(g);
   const float m = FLY_EDGE + FLY_RING;
   c.x = z.wx1 - z.wx0 > 2.0f * m ? clampf(c.x, z.wx0 + m, z.wx1 - m) : 0.5f * (z.wx0 + z.wx1);
   c.z = z.wz1 - z.wz0 > 2.0f * m ? clampf(c.z, z.wz0 + m, z.wz1 - m) : 0.5f * (z.wz0 + z.wz1);
@@ -639,7 +644,9 @@ bool begin_fly(Game& g, int then) {
   act_begin(g, DA_FLY);
   b.queued = then;
   b.way = then == DA_DIVE ? lv : fly_centre(g);
-  b.phase = yaw_of(b.pos.x - b.way.x, b.pos.z - b.way.z);   // (round the fight: from the side where it is)
+  // (over the fight: on its arc from the side where it is; Boss::phase the swing, its sine the way along the arc)
+  const float a = clampf(d_atan2(b.pos.x - b.way.x, b.way.z - b.pos.z), -FLY_ARC, FLY_ARC);
+  b.phase = a / FLY_ARC * D_HALF_PI;
   b.amp = 1.0f;
   if (b.under && b.fly_h < BOSS_ALOFT) boss_fly(g, 0.05f);  // out of the lava: hit as on the ground until it is high
   ev_sound(g, SND_DRAGON_WINGS, b.pos);
@@ -664,13 +671,18 @@ bool landing_spot(Game& g, Vec3 p, Vec3* out) {
   return false;
 }
 
-// The swoop: the circle marked under a hero (whoever hurt it the most, or in turn; where it fits), then down on it.
+// Where it would swoop down now: under hero *j (whoever hurt it the most, or in turn), where its body fits.
+bool swoop_spot(Game& g, int* j, Vec3* spot) {
+  *j = pick_hero(g);
+  return *j >= 0 && landing_spot(g, under_hero(g, *j), spot);
+}
+
+// The swoop: the circle marked under a hero (swoop_spot), then down on it.
 bool begin_swoop(Game& g) {
   Boss& b = g.boss;
-  int j = pick_hero(g);
-  if (j < 0) return false;
+  int j;
   Vec3 spot;
-  if (!landing_spot(g, under_hero(g, j), &spot)) return false;
+  if (!swoop_spot(g, &j, &spot)) return false;
   act_begin(g, DA_SWOOP);
   b.target = j;
   b.target_t = 0;
@@ -1037,10 +1049,11 @@ void dragon_update(Game& g) {
       break;
     case DA_FLY: {
       boss_fly(g, fminf(DRAGON_FLY_H, b.fly_h + CLIMB_V * DT));
-      if (b.queued == DA_SWOOP) {                   // round the middle of the fight
+      if (b.queued == DA_SWOOP) {                   // to and fro on its arc north of the fight
         const Vec3 c = fly_centre(g);
-        b.phase = d_wrap_pi(b.phase + FLY_V / FLY_RING * DT);
-        b.way = c + dir_yaw(b.phase) * FLY_RING;
+        b.phase = d_wrap_pi(b.phase + FLY_SWING * DT);
+        const float a = FLY_ARC * d_sin(b.phase);
+        b.way = c + v3(d_sin(a), 0.0f, -d_cos(a)) * FLY_RING;
       }
       const float dx = b.way.x - b.pos.x, dz = b.way.z - b.pos.z, d = sqrtf(dx * dx + dz * dz);
       if (d > 1e-3f) {
@@ -1062,7 +1075,12 @@ void dragon_update(Game& g) {
         break;
       }
       if (b.fly_h < DRAGON_FLY_H) break;
-      if (b.act_t >= FLY_T && begin_swoop(g)) break;
+      if (b.act_t >= FLY_T) {                       // the swoop, from the side of its circle away from the camera
+        int j;
+        Vec3 spot;
+        const bool north = swoop_spot(g, &j, &spot) && b.pos.z <= spot.z - SWOOP_NORTH;
+        if ((north || b.act_t >= FLY_T + FLY_WAIT) && begin_swoop(g)) break;
+      }
       if (b.act_t >= FLY_MAX && !begin_fly(g, DA_DIVE)) {   // nobody to swoop at, and no lava: it comes down where it is
         boss_fly(g, 0.0f);
         b.under = false;
@@ -1072,8 +1090,9 @@ void dragon_update(Game& g) {
       break;
     }
     case DA_SWOOP: {
-      const float f = clampf((float)b.act_t / (float)b.wind, 0.0f, 1.0f), glide = f * f * (3.0f - 2.0f * f);
-      const float down = f < 0.5f ? 0.0f : (f - 0.5f) / 0.5f;
+      // It hangs where it is (north of its circle) for SWOOP_HOLD of it, then glides to it, down only at the end.
+      const float f = clampf((float)b.act_t / (float)b.wind, 0.0f, 1.0f), u = clampf((f - SWOOP_HOLD) / (1.0f - SWOOP_HOLD), 0.0f, 1.0f);
+      const float glide = u * u * (3.0f - 2.0f * u), down = f < 1.0f - SWOOP_DROP ? 0.0f : (f - (1.0f - SWOOP_DROP)) / SWOOP_DROP;
       b.pos.x = b.check.x + (b.aim.x - b.check.x) * glide;
       b.pos.z = b.check.z + (b.aim.z - b.check.z) * glide;
       boss_fly(g, b.run * (1.0f - down * down));
