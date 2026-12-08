@@ -2,7 +2,8 @@
 # La linea tra il giorno e la notte: a est di ogni zona il lato della notte (n), blu e freddo, dove il
 # sole non arriva mai, con le crepe del gelo (O) e i massi scuri; a ovest il giorno, che brucia a ogni
 # vampata (qui il sole arriva spesso), con le rupi (#) e i massi che fanno ombra. I mostri escono lungo
-# tutta la zona, anche dal bordo della notte. Zona 1: si parte nel giorno e il cancello e' nella notte.
+# tutta la zona, anche dal bordo della notte; i rifornimenti (le casse, i talismani e le bombe) sono tutti
+# nel giorno. Zona 1: si parte nel giorno e il cancello e' nella notte.
 # Zona 2: qui si resiste 60 secondi (in 60 secondi arriva sempre una vampata intera); il cancello e' nel
 # giorno, oltre la rupe. Zona 3: la piana del Prisma, con la notte a est dietro le crepe; la capsula e'
 # nel giorno, dietro la rupe a nord-ovest.
@@ -19,7 +20,7 @@ miniboss: cristallo
 ---
 #################################
 #m.....m.........m...mnnnnnnnnnn#
-#.....................nnnnnnnnnn#
+#..............b......nnnnnnnnnn#
 #..#p......o..........nnnnnnnnnn#
 #####................nnnnnonnnnn#
 ######...............nnnnnnnnnnn#
@@ -28,13 +29,13 @@ miniboss: cristallo
 #.........######.......nnOnnnnnn#
 #...o....#########.....nnnnnnnnn#
 #.........#####.......nnnnnnnnnn#
-#.....................nnnnnnnnnm#
-#.......o............onnnnnnnnnn#
+#..+..................nnnnnnnnnm#
+#.......o.........x..onnnnnnnnnn#
 #m...................nnnnonnnnnn#
 #............o........nnnnnnnnnn#
 #......................nnnnnOOnn#
 ######.................nnOOOOnnn#
-#########............mnnnnnOnnnn#
+#########.....x......mnnnnnOnnnn#
 #######...............nnnnnnnnnn#
 #..o........o.......o.nnnnnnnnno#
 #...,,,,..............nnnnnnnnnn#
@@ -42,21 +43,21 @@ miniboss: cristallo
 ####GGGG#########################
 #m..........m........mnnnnnnnnnn#
 #.....................nnnnnnnnnn#
-#....o.........o......nnnnnnnnnn#
+#....o.....b...o......nnnnnnnnnn#
 #....................nnnnnnonnnn#
 ##########.......o...nnnnnnnnnnn#
 ###########...........nnOOOOnnnn#
 ##########.............OOnnnnnnn#
 #m..........o..........nonnnnnnn#
 #......................mnnnnnnnn#
-#..o.............o.....nnnnnnnno#
+#..o...x.........o.....nnnnnnnno#
 #.....................nnnnnnnnnn#
 #m...........#######.nnnnnnnnnnn#
 #...........##########nnnnnnOOnn#
 #............########nnnnnnOOnnn#
 #..o................m.nnnnnnnonn#
-#...............o......nnnnnnnnn#
-#m.....................nnnnnnnnn#
+#.......+.......o......nnnnnnnnn#
+#m.................x...nnnnnnnnn#
 #......o..............nnnnnnnnnn#
 #...........####......nnnonnnnnn#
 #........#####........nnnnnnnnnn#
@@ -64,19 +65,19 @@ miniboss: cristallo
 ########################GGGG#####
 #m...........m........mnnnnnnnnn#
 #......................nnnnnnnnn#
-#.....o................nnnnnnnnn#
+#.....o..b.............nnnnnnnnn#
 #..................o..nnnnnnnonn#
 #.....................nnnnnnnnnn#
-#m.........######.....nnnnnOOnnn#
-#........#########.....nnnOOnnnn#
-#.........######.......nnnnnnnon#
-#......................nnnnnnnnn#
+#m.........######.....nnnnnnnnnn#
+#........#########.....nnnnnnnnn#
+#....x....######.......nnnnOOnon#
+#......................nnnOOnnnn#
 #..o..............o....mnnnnnnnn#
 #m.....................nnnnnnnnn#
-#.....................nnnnnOOOnn#
-#.......o.............nonnOOnnnn#
-#....................mnnnnnnnnnn#
-####......o...........nnnnnnnnnn#
+#..................x..nnnnnnnnnn#
+#.......o.............nonnnnnnnn#
+#....................mnnnnnOOOnn#
+####......o...........nnnnOOnnnn#
 ######.................nnnnnnnnn#
 ###..........o.........nonnnnnnn#
 #m...........,,,,......nnnnnnnnn#
