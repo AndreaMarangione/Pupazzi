@@ -159,7 +159,23 @@ static void song_caloris(SongSrc& s) {
 // Calibration of the sounds of this file (see CalEntry in audio_int.h): name, hash, peak, skip.
 // PLACEHOLDER: M4 writes it again with its own sounds (make test-audio prints the table).
 static const CalEntry CAL[] = {
-  { "sole_arriva",         0x00000000u, 1.0f,         0 },
+  { "sole_arriva",         0x002B793Fu, 1.224421f,    0 },
+  { "sole_vampata",        0x8666D700u, 0.7305076f,   0 },
+  { "lucertola_lingua",    0x38298CD2u, 0.8918415f,   0 },
+  { "lucertola_corsa",     0xD847F6F4u, 0.2393779f,   0 },
+  { "cristallo_carica",    0x05290644u, 0.7994064f,   0 },
+  { "cristallo_raggio",    0xDCD7B10Au, 0.8542867f,   0 },
+  { "scintilla_rimbalzo",  0xC12BF356u, 0.5999851f,   0 },
+  { "scintilla_scossa",    0xAE455813u, 0.7709566f,   0 },
+  { "pugno_lancio",        0x192C22FBu, 1.153904f,    0 },
+  { "pugno_ritorno",       0xD0C68780u, 0.6634591f,   0 },
+  { "golem_ferro_passo",   0xFF90FE4Fu, 0.999583f,    0 },
+  { "ferro_fuso",          0x1A95FFF3u, 1.095322f,    0 },
+  { "messaggero_grido",    0x907CDCEEu, 0.9019544f,   0 },
+  { "messaggero_picchiata", 0x193D5212u, 1.141754f,    0 },
+  { "piume",               0x183FD6D4u, 0.8057972f,   0 },
+  { "lesto_gocce",         0xB15A3978u, 0.5999994f,   0 },
+  { "lesto_scatto",        0x96FD8A13u, 1.08545f,     0 },
 };
 
 void sounds_mercurio(SoundFile& f) {
