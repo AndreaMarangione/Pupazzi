@@ -193,7 +193,7 @@ stessi file.
 - Testi: `lang/testi.txt` e un file per pianeta (`lang/terra.txt`, `lang/luna.txt`, `lang/marte.txt`,
   `lang/venere.txt`); `make_lang.py` e `make_font.py` leggono tutti i `lang/*.txt`. L'atlante dei
   caratteri cresce a passi di 64 righe (al massimo 4096; con la Luna 2048×2176, con Marte 2048×2304, con
-  il contratto di Venere 2048×2432, 2414 righe usate).
+  Venere 2048×2432, 2417 righe usate).
 - Come si aggiunge un pianeta: `docs/pianeti/`; il contratto della Luna, con i file di ognuno dei
   quattro lavori in parallelo, in `docs/pianeti/luna.md`; quello di Marte in `docs/pianeti/marte.md`;
   quello di Venere in `docs/pianeti/venere.md`.
