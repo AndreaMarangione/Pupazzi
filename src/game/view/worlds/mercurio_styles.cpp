@@ -42,7 +42,7 @@ int kind_of(const Style& S) {
 // crater in the shade, the glitter of the hollows, the electricity of the coils; the metal, the foil and the white
 // sunshades of the things of the explorers.
 const uint32_t SPACE = 0x04050A;
-const uint32_t SUN_CORE = 0xFFFFFF, SUN_DISC = 0xFFF6E2, SUN_RIM = 0xFFE8C0;
+const uint32_t SUN_DISC = 0xFFFDF4, SUN_RIM = 0xFFF0D6;
 const uint32_t FROST = 0xE8F4FF, FROST_BLUE = 0xA4C2EE;
 const uint32_t GLINT = 0xFFFFFF, GLINT_BLUE = 0xCFE6FF;
 const uint32_t SPARK = 0x8AF0FF, SPARK_HOT = 0xEAFDFF;
@@ -372,11 +372,11 @@ void lander(MeshBuilder* mb, const Style& S, const BlockRect& r) {
   mb_box(mb, v3(0.72f, 1.05f, -0.4f), v3(0.77f, 1.6f, 0.4f), METAL);
   mb_bevel_box(mb, v3(-0.55f, 1.75f, -0.45f), v3(0.55f, 1.95f, 0.45f), 0.04f, FOIL_DARK);
   // the mast and the sunshade: a wide white dish turned down, tilted
-  pipe(mb, v3(0, 1.95f, 0), v3(0.1f, 2.85f, 0.15f), 0.05f, 0.04f, 5, METAL_DARK);
+  pipe(mb, v3(0, 1.95f, 0), v3(0.1f, 2.6f, 0.15f), 0.05f, 0.04f, 5, METAL_DARK);
   outline(mb, p, 0.035f, S.outline);
   const Part q = part(mb);
   const int N = 12;
-  const float SR = R + 0.35f;
+  const float SR = 0.9f * R;
   const int top = mb_vert(mb, v3(0, 0.22f, 0));
   int ring = mb->nv;
   for (int k = 0; k < N; ++k) mb_vert(mb, v3(SR * d_cos(D_TWO_PI * (float)k / (float)N), 0.0f, SR * d_sin(D_TWO_PI * (float)k / (float)N)));
@@ -384,7 +384,7 @@ void lander(MeshBuilder* mb, const Style& S, const BlockRect& r) {
     mb_tri(mb, top, ring + (k + 1) % N, ring + k, (k & 1) ? SHIELD : SHIELD_SHADE);
     mb_tri(mb, top, ring + k, ring + (k + 1) % N, 0xA8A49C);     // its underside, in its own shade
   }
-  place_xf(mb, q, xf_mul(xf_translate(v3(0.1f, 2.85f, 0.15f)), xf_mul(xf_rot_x(0.22f), xf_rot_z(-0.12f))));
+  place_xf(mb, q, xf_mul(xf_translate(v3(0.1f, 2.6f, 0.15f)), xf_mul(xf_rot_x(0.22f), xf_rot_z(-0.12f))));
   outline(mb, q, 0.03f, S.outline);
   // a dish on its side and the green light of the explorers
   const Part d = part(mb);
@@ -477,7 +477,7 @@ void spire(MeshBuilder* mb, const Style& S, const BlockRect& r) {
   const uint32_t band[5] = { S.wall_dark, S.wall, S.wall_band, S.wall, S.wall_band2 };
   float y = -0.05f, rr = R;
   for (int k = 0; k < 5; ++k) {                   // the layers, each a little narrower, set back
-    const float hh = 0.95f - 0.07f * (float)k, r1 = rr * (k == 4 ? 0.0f : 0.86f);
+    const float hh = 0.74f - 0.05f * (float)k, r1 = rr * (k == 4 ? 0.0f : 0.86f);
     mb_cylinder(mb, v3(0.05f * hs((int)h, k, 3), y, 0.05f * hs((int)h, k, 4)), rr, r1, hh, 8, band[k]);
     y += hh;
     rr = r1 * 0.98f;
@@ -624,8 +624,9 @@ void merc_pit_dressing(MeshBuilder* mb, const Style& S, Vec3 p0, Vec3 p1, Vec3 n
       if (h % 2u == 0u) glints(mb, c, 0.2f, 2, h, FROST, FROST_BLUE);
       continue;
     }
-    if (h % 3u == 0u) pebble(mb, c, 1.1f, S.rock_dark);
-    else if (h % 3u == 1u) mb_disc(mb, c + v3(0, 0.012f, 0), 0.2f, 6, lighten(S.pave, 0.04f));
+    if (h % 4u == 0u) crag(mb, S, c + n * 0.12f, 0.3f + 0.1f * hf((int)h, 1, 2), h, false, S.rock_dark);   // over the edge
+    else if (h % 4u == 1u) pebble(mb, c, 1.1f, S.rock_dark);
+    else if (h % 4u == 2u) mb_disc(mb, c + v3(0, 0.012f, 0), 0.2f, 6, lighten(S.pave, 0.04f));
   }
 }
 
@@ -664,12 +665,12 @@ void merc_sky(const Style& S, bool setting, uint32_t ridge) {
     unlit(mb, false);
   }
   // the sun: huge, white, its corona fading into the black (rings of light); setting, its lower half under the horizon
-  const Vec3 c = v3(st.x + 26.0f, setting ? 0.9f : 7.2f, z - 0.3f);
+  const Vec3 c = v3(st.x + 30.0f, setting ? 0.4f : 3.2f, z - 0.3f);
   if (!far_seen(c.x, z, 9.0f)) return;
   MeshBuilder* mb = scene_mb(c.x, z);
   unlit(mb, true);
   static const float RR[5] = { 9.5f, 7.6f, 6.2f, 5.0f, 4.4f };
-  static const uint32_t RC[5] = { 0x1A1810, 0x48402C, 0x9A8C64, SUN_RIM, SUN_DISC };
+  static const uint32_t RC[5] = { 0x161614, 0x3E3C36, 0x9C988C, SUN_RIM, SUN_DISC };
   for (int r = 0; r < 5; ++r) {
     Vec3 pts[22];
     pts[0] = c + v3(0, 0, -0.04f * (float)r);
@@ -1119,14 +1120,14 @@ const Style LOOK_RUPI = {
   { MUS_RUPI, 2.6f, N_("BOBINE %d/%d"), N_("TRIVELLA"), MERCURIO_AIR(0x16181E, 0x1C2846, 0x36425C, 0) },
   // Le Rupi: the grey rock of Mercury, a little warm, the smooth plains lighter; the scarps in steps, their treads lit,
   // the plateau over them lighter still.
-  0x8C8882, 0x9C988F, 0x7E7A74, 0x75716B, 0x2A2C32, 0x1A1B20, 0x86827C, 0x7C7872, 0xA8A49C, 0.06f, 0.06f,
+  0x9A958E, 0xA8A39B, 0x8C8882, 0x827E78, 0x2A2C32, 0x1A1B20, 0x948F88, 0x8A857E, 0xB4AFA6, 0.06f, 0.06f,
   0xE8E4DC, 0x5A5752,
   0x7A766F, 0x9A958D, 0x4E4B47, 0x8E8981, 0x66625C, 0xA29D95, 0x3A3835, 0.32f,
   0x76726C, 0x928E86, 0x5E5A55, 0.2f,
   0x7A766F, 0x5A5652, 0x9A958E, 0x86827B, 0x2A2826,
-  0x807C76, 0x5E5B57, 0x2A2826,
-  0x908C86, 0xAAA69F,
-  0x7E7A74, 0x9A958E,
+  0x8A857E, 0x5E5B57, 0x2A2826,
+  0x9C9790, 0xB2ADA5,
+  0x847F79, 0xA29D95,
   0xE8E2D6, 0xD9A440, 0x3C6EC8,
   SHIELD, 0x34363C, 0xA8AEB8,
   0x1C1B1A,
@@ -1145,10 +1146,10 @@ const Style LOOK_RUPI = {
 };
 
 const Style LOOK_TERMINATORE = {
-  { MUS_TERMINATORE, 2.6f, N_("BOBINE %d/%d"), N_("TRIVELLA"), MERCURIO_AIR(0x101420, 0x1A2242, 0x323C58, 0x2C3650) },
+  { MUS_TERMINATORE, 2.6f, N_("BOBINE %d/%d"), N_("TRIVELLA"), MERCURIO_AIR(0x101420, 0x1A2242, 0x323C58, 0x3A4560) },
   // Il Terminatore: the darker rock of the line between the day and the night (the low light), the floor of the night side
   // dark blue (StyleAir::night), the scarps darker, the rocks of the night darker still and frosted (the hooks).
-  0x7A7670, 0x8A867F, 0x6E6A65, 0x66625D, 0x2A2C32, 0x1A1B20, 0x726E69, 0x6A6661, 0x98948C, 0.06f, 0.06f,
+  0x86817A, 0x948F88, 0x78736D, 0x6E6A65, 0x2A2C32, 0x1A1B20, 0x7E7A73, 0x76716B, 0xA29D95, 0.06f, 0.06f,
   0xE8E4DC, 0x4E4B47,
   0x6A6661, 0x86827B, 0x423F3C, 0x7E7A73, 0x58554F, 0x928D85, 0x302E2C, 0.32f,
   0x68645F, 0x847F78, 0x524F4A, 0.2f,

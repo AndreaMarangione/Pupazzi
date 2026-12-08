@@ -146,7 +146,9 @@ CARATTERI DELLA GRIGLIA
   l   crosta (Venere): lava raffreddata, si cammina come sul terreno; quando la lava sale
       (riga "piena:", o il drago) brucia come la lava: va accanto alla lava, come una riva
   n   ombra perenne (Mercurio): terreno su cui il sole non arriva mai (piu' scuro e azzurro),
-      il lato della notte del Terminatore; chi ci sta non brucia nella vampata
+      il lato della notte del Terminatore o il fondo di un cratere chiuso dalle pareti (dove la
+      trivella delle Cavita' cerca il ghiaccio); chi ci sta non brucia nella vampata. Solo le n
+      sono ombra perenne: un punto m, un oggetto o una cassa in mezzo alla notte restano al sole
 
 COME SI VEDONO NEGLI STILI
   Il gioco disegna da solo le forme morbide: angoli arrotondati tra sabbia, sentiero, prato e
@@ -269,15 +271,41 @@ COME SI VEDONO NEGLI STILI
                basalto; * cristalli rossi; m uno sfiatatoio. Blocchi: coni di scorie con la
                lava in bocca. Fuori: l'orlo della caldera a gradoni con i fumi, basso a sud
                (# meglio a ovale, come in venere_boss.txt), sotto il cielo arrossato.
-  rupi         la roccia grigia e calda di Mercurio sotto il cielo nero, con le lunghe scarpate
-               (le rupi: i muri #); K le bobine che caricano le scintille; k la trivella. Nella
-               vampata le ombre blu scuro dietro i muri, le rocce e gli alberi.
+  Su Mercurio, in tutti gli stili: il cielo nero con le stelle e il sole enorme e bianco (si vede
+  dal menu CHI GIOCA?), la luce dura; la roccia grigia piena di crateri (i piccoli disegnati per
+  terra, i piu' grandi con l'orlo rialzato: = in cerchio fa l'orlo di un cratere, e un o in mezzo
+  e' il suo picco centrale); # rupi, le scarpate a gradoni, con i sassi caduti ai loro piedi;
+  P la terrazza ai piedi di una rupe; O crepa, un taglio scuro con l'orlo di polvere chiara e i
+  sassi che sporgono; o massi spigolosi; t pinnacoli di roccia; c blocchi di roccia spaccata;
+  * mucchi di sassi; " lame di roccia alte (nascondono anche i mostri); x X bidoni dei
+  rifornimenti sotto un piccolo parasole bianco (la fascia verde con il talismano dentro);
+  T pedana a molla; K la bobina aliena, una colonna di metallo scuro avvolta nel rame, che
+  carica le scintille (ne escono i mostri); k la trivella, un robot su quattro ruote con il suo
+  parasole e la punta per il ghiaccio; G porta di stoffa bianca contro il sole tra due piloni con
+  la lanterna sotto il parasole; m una buca scura con l'orlo chiaro e le scintille. Nella vampata
+  il cielo si sbianca, la luce viene dal sole e a terra le ombre blu scuro dietro i muri, i
+  massi e i blocchi (fino a 3 caselle, dalla parte opposta al sole).
+  rupi         la roccia grigia e calda; , la pianura liscia, con le rughe della lava antica.
+               Blocco di 3x3 e piu': la vecchia sonda sulle quattro zampe, con il grande parasole
+               bianco e le orme attorno; 2x2: un masso enorme lanciato da un cratere. Fuori: la
+               pianura dei crateri e, lontano, altre rupi.
   terminatore  la roccia piu' scura della linea tra il giorno e la notte; le caselle n del lato
-               della notte piu' scure e azzurre, dove il sole non arriva mai.
-  cavita       la roccia chiara e azzurrina delle conche di Mercurio, con le crepe O.
-  caloris      il fondo marrone e grigio del grande bacino di Caloris; le guglie sono i gruppi
-               di muro # liberi tutto attorno (da 1 a 3 x 3 caselle, meglio 2x2), dove il
-               messaggero alato si posa: almeno 4, lontane tra loro.
+               della notte blu e fredde, con la brina che luccica, i massi e i pinnacoli piu'
+               scuri e brinati, la brina ai piedi delle rupi e sull'orlo delle crepe. Blocchi:
+               massi enormi. Fuori: la notte continua a est della mappa; nel cielo il sole e'
+               mezzo tramontato sull'orizzonte.
+  cavita       la roccia chiara e azzurrina del fondo dei crateri; , le cavita', buche basse
+               chiare che luccicano (anche sui fianchi dei colli e ai piedi delle pareti);
+               * e " cristalli; t guglie di cristallo; n il fondo del cratere in ombra, dove
+               luccica il ghiaccio (meglio chiuso da muri #, con la bocca dove arriva la
+               trivella). Blocchi: colli tondi con le cavita' sui fianchi. Fuori: crateri con il
+               fondo chiaro.
+  caloris      il fondo marrone e grigio del grande bacino; , le piane lisce della lava antica;
+               # l'orlo del bacino a strati (meglio a ovale, come in mercurio_boss.txt);
+               = creste ad anello. Blocchi (le guglie: i gruppi di muro # liberi tutto attorno,
+               da 1 a 3 x 3 caselle, meglio 2x2, dove il messaggero alato si posa: almeno 4,
+               lontane tra loro): pinnacoli di roccia a strati. Fuori: l'orlo del bacino a
+               gradoni, basso a sud.
 
 REGOLE
   - La zona 1 e' quella con le partenze. Ogni cancello G porta alla zona successiva: le zone
@@ -300,11 +328,17 @@ REGOLE
     serie hanno un riparo entro 7 m da ogni casella, per ognuno degli 8 venti.
   - Su Mercurio, con il sole: lo stesso per l'ombra, per ognuna delle 8 direzioni del sole
     (anche nell'arena: il messaggero chiama la vampata); le caselle n sono ombra sempre. Le
-    mappe di serie hanno un'ombra entro 7 m da ogni casella (le controlla test_maps).
+    mappe di serie hanno un'ombra entro 7 m da ogni casella (le controlla test_maps), anche nel
+    giorno del Terminatore senza contare la notte: andare all'ombra e' una scelta (un'ombra
+    vicina in mezzo ai mostri o una lontana e tranquilla), non una corsa impossibile, e la notte
+    non e' l'unica ombra. Sul Terminatore i punti m stanno nel giorno, alcuni sul bordo della
+    notte: i mostri escono anche da li'.
   - Nell'arena di Mercurio (boss: messaggero) almeno 4 guglie: gruppi di muro # da 1 a 3 x 3
     caselle con il terreno dell'arena tutto attorno (il gioco le conta e rifiuta l'arena che
     ne ha meno); ai loro piedi, dalla parte del centro dell'arena, posto libero per il
-    messaggero (largo 2,6 m).
+    messaggero (largo 2,6 m), e dal piede di ogni guglia a quello della guglia piu' lontana la
+    strada libera da quello che e' alto almeno 1 m (il messaggero ci si tuffa: niente massi o
+    muri in mezzo, le creste = si').
   - Su Venere lava L, acido A e crosta l non chiudono mai una strada: in ogni zona si arriva a
     piedi senza scottarsi (senza passare su L, A e l) dappertutto, ai punti m, agli oggetti,
     ai bersagli K, lungo il tracciato : e al cancello di uscita; i giocatori automatici le
