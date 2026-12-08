@@ -1004,6 +1004,28 @@ Fatto senza console, anche sui file veri del firmware (immagine della MOD 4.0.3)
   tempesta copriva gli altri messaggi grandi, un mostro che scappa non era spinto dal vento, documenti
   e una parola del registro), più il Diavolo di Polvere che nel vento era più veloce degli eroi e la
   sabbia che correva in pausa: tutti corretti con le loro prove.
+- 0.9: Venere, dal contratto (identificativi, lava, acido e crosta che bruciano con Zolfo che non
+  brucia, la lava che sale, pozze, nuoto sotto la lava, il boss che vola) e quattro lavori in
+  parallelo, provato dal core vero e nelle prove (18 programmi, 234 casi, 1623 controlli: ogni colpo
+  segnato prima, chi esce dal segno non è colpito, nessuna spinta sul terreno che brucia e i lanci del
+  drago e della salamandra di fuoco sulla terra sicura da ogni casella delle rive, una strada a piedi
+  senza lava, la lava che sale e la piena del drago che non si perde, mostri, mini-boss e drago mai
+  bloccati e battuti dai giocatori automatici, mappe chiuse e tutte giocabili, la riva dell'arena a
+  meno di 9 m); nelle prove i giocatori automatici finiscono tutte le mappe di Venere da 1, 2 e 4.
+  Sulla build finale: la Terra, la Luna e Marte identiche alla 0.8.0 in tutti gli scenari, tranne il
+  numero della versione nei menu; sonoro (anche le musiche nuove in battaglia), GPU, rete (14 prove,
+  94 controlli) e comandi dalla rete passate; stessa partita su gcc, clang, PC, ARM32 e ARM64 in 17
+  scenari, due di Venere (la prima mappa e il drago); gioco in rete tra x86 e ARM a 32 e 64 bit in
+  emulazione, partite uguali; AddressSanitizer e UBSan puliti su tutte le prove; campagna con 1, 2 e 4
+  giocatori automatici (2, 3 e 4 mappe in 30.000 fotogrammi; con 4 il gladiatore battuto apre la
+  Luna); script di avvio nel RetroArch a 32 bit della console in emulazione, anche con i salvataggi
+  della 0.4, della 0.5.3 e della 0.5.6; revisione indipendente: nessun difetto grave, 2 medi (il tuffo
+  della salamandra di fuoco lanciava sulla crosta o nella lava, la seconda piena chiesta dal drago si
+  perdeva) e 3 piccoli (l'annuncio della lava coperto da altri messaggi grandi, i giocatori automatici
+  fermi in una pozza contro un muro, la rotolata della Tartaruga montagna che spingeva nella lava),
+  più il drago in volo che copriva gli eroi e il suo cerchio e un'arena fatta a mano senza la riva
+  vicina accettata: tutti corretti con le loro prove; in più i giocatori automatici non saltano più
+  nella lava dalla riva.
 
 Si può sapere solo sulla console (0.9): come si gioca con il terreno che brucia (i salti sui fiumi
 di lava, la crosta da lasciare quando la lava sale, l'acido che rallenta, Zolfo che non brucia); se la
