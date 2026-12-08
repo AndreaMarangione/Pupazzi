@@ -2686,7 +2686,7 @@ TEST_CASE("4) mappe di prova: acqua contro il muro tra due zone, cenote, casse, 
 struct MapRun { bool won; int frames, deaths, falls, wipes, restarts, mb_frames, flares, sun_burn; };
 static MapRun map_run(int idx, int n, const char* chars, int limit) {
   MapRun r = { false, 0, 0, 0, 0, 0, -1, 0, 0 };
-  int mb_from = -1, sun = SUN_NONE;
+  int mb_from = -1, sun = SUN_NONE, zone = -1;
   save_slot_new(0);
   game_init(g);
   memset(g_pads, 0, sizeof(g_pads));
@@ -2716,6 +2716,25 @@ static MapRun map_run(int idx, int n, const char* chars, int limit) {
     r.flares += g.sun == SUN_FLARE && sun != SUN_FLARE;
     sun = g.sun;
     const bool mb = miniboss_find(g) >= 0;
+    if (getenv("TRACCIA_MOSTRI") && f % 600 == 0) {
+      printf("    f%6d zona %d ondata %d:", f, g.zone + 1, g.wave);
+      for (int k = 0; k < MAX_MONSTERS; ++k) {
+        int mx = -1, mz = -1;
+        if (!g.mo[k].alive) continue;
+        level_cell(&g.L, g.mo[k].pos.x, g.mo[k].pos.z, &mx, &mz);
+        printf(" %s %d,%d", MONS[g.mo[k].type].word, mx, mz);
+      }
+      for (int i = 0; i < n; ++i) {
+        int px = -1, pz = -1;
+        level_cell(&g.L, g.pl[i].pos.x, g.pl[i].pos.z, &px, &pz);
+        printf(" | G%d %d,%d", i + 1, px, pz);
+      }
+      printf("\n");
+    }
+    if (getenv("TRACCIA") && (g.zone != zone || (mb && mb_from < 0))) {
+      printf("    f%6d zona %d%s\n", f, g.zone + 1, mb && mb_from < 0 ? ": arriva il mini-boss" : "");
+      zone = g.zone;
+    }
     if (mb && mb_from < 0) mb_from = f;
     if (!mb && mb_from >= 0) {
       r.mb_frames = f - mb_from;
