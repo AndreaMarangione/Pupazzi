@@ -590,7 +590,8 @@ triangoli a 60 fps fissi; con la visuale larga della 0.3.2 se ne inquadrano circ
   - Tartaruga vulcano (grosso; 320, 28, 1,2 m/s): fuma 0,8 s dal cratere sul guscio, poi tre bolle di
     lava una dopo l'altra, ognuna sul cerchio dov'è un eroe (pozze di lava di 3 s).
   - Mini-boss: Salamandra di fuoco (990: soffio largo segnato 0,75 s; tuffo nel lago e uscita sotto
-    l'eroe che le ha fatto più male, cerchio segnato 1 s), Fiore d'acido (1000: da 6–9 m un ventaglio di
+    l'eroe che le ha fatto più male, cerchio segnato 1 s, chi resta è lanciato sempre su terra sicura),
+    Fiore d'acido (1000: da 6–9 m un ventaglio di
     tre gocce; ogni tre attacchi la pioggia di 7 gocce segnate una alla volta, mai davanti a chi
     corre), Tartaruga montagna (1152: eruzione di cinque bolle, guscio di 2 s e rotolata lungo la
     corsia segnata; uno sputacido a 2/3 e a 1/3).
@@ -602,8 +603,9 @@ triangoli a 60 fps fissi; con la visuale larga della 0.3.2 se ne inquadrano circ
     5 secondo la fase, pozze di 3 s); poi si rituffa. Non comincia una mossa mentre qualcuno lanciato
     è ancora in aria. A 2/3 e a 1/3 le carte e il ruggito ("IL DRAGO SI INFURIA!", "IL DRAGO È
     FURIOSO!"; durante il ruggito prende un quarto del danno), la lava sale per 8 s, poi più veloce.
-    Ultima fase, un'uscita su due: vola (lassù non si colpisce, l'ombra a terra), picchiata su un
-    cerchio segnato 1,2 s con l'onda d'urto, stordito 2 s con il 50% di danni in più.
+    Ultima fase, un'uscita su due: vola (lassù non si colpisce, l'ombra a terra; dalla parte lontana
+    dalla telecamera, mai tra la telecamera e gli eroi), picchiata su un cerchio segnato 1,2 s con
+    l'onda d'urto (scende solo alla fine: il cerchio si vede), stordito 2 s con il 50% di danni in più.
 - [deciso 13/10, sostituito il 17/10 dalla tabella qui sopra] Mostri e boss:
 
   | Mondo | Mostri | Boss |
@@ -705,10 +707,12 @@ triangoli a 60 fps fissi; con la visuale larga della 0.3.2 se ne inquadrano circ
 - [fatto 0.9] **Venere**: gravità come sulla Terra; cielo giallo e denso, luce calda. Lava (`L`), acido
   (`A`) e crosta (`l`): ci si cammina ma si brucia (lava 20 al secondo, acido 8 e metà velocità, la
   crosta come la lava solo quando la lava è su; una bruciatura ogni 15 fotogrammi, senza spinta); in
-  aria niente; Zolfo non brucia. Sempre una strada a piedi senza lava, acido né crosta. La lava sale
+  aria niente; Zolfo non brucia. Sempre una strada a piedi senza lava, acido né crosta; nessuna spinta
+  ci porta sopra (né in una pozza). La lava sale
   (non nell'arena): ogni 35 s ±5 su Le Cupole, 30 su Baltis Vallis, 50 su Maxwell Montes; 3 s di
   annuncio ("LA LAVA SALE!", le crepe della crosta si accendono), 8 s con la crosta che è lava, 1 s
-  per raffreddarsi; se c'è già un messaggio grande l'annuncio aspetta. Pozze di lava e d'acido dove
+  per raffreddarsi; se c'è già un messaggio grande l'annuncio aspetta, e quelli che arrivano durante
+  l'annuncio aspettano la sua fine. Pozze di lava e d'acido dove
   cadono bolle e gocce (al più 12). Voragini di cenere (`O`): ci si cade come nei burroni. Mappe: *Le
   Cupole* (cupole di lava larghe e basse, un fiume di lava stretto da saltare; compito: abbattere i
   tre camini di zolfo, da cui escono i moscerini; mini-boss la Salamandra di fuoco, nel lago),
