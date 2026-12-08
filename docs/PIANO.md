@@ -509,3 +509,20 @@ averle giocate.
   gli scenari). Partono le quattro fette V1–V4 (`docs/pianeti/venere.md`). Le mappe segnaposto stanno
   sotto i 18 mila triangoli: `test_maps` per Venere chiede da 10 mila finché V3 non le rifà. Nel menu il
   pianeta finto delle prove ora è Mercurio.
+- 8/12/2026: 0.9.0 fatta. Le quattro fette di Venere unite; dopo l'unione il drago rifatto sull'arena
+  vera di V3 (il lancio con il volo vero, le bolle solo su archi che scendono nel loro cerchio, i cerchi
+  sotto un eroe 0,3 m fuori centro), le ombre scure sul basalto, le pozze che bruciano fin dove si
+  vedono. Revisione indipendente: nessun difetto grave, 2 medi (il tuffo della salamandra di fuoco
+  lanciava sulla crosta o nella lava; la seconda piena chiesta dal drago si perdeva o durava un
+  fotogramma) e 3 piccoli ("LA LAVA SALE!" coperto da un altro messaggio grande in 94 piene su 512; i
+  giocatori automatici fermi in una pozza contro un muro; la rotolata della Tartaruga montagna spingeva
+  di 1,33 m, anche nella lava), più il drago in volo tra la telecamera e gli eroi e un'arena fatta a mano
+  con l'acido come sola riva accettata: corretti con le prove da un lavoro a parte (nessuna spinta sul
+  terreno che brucia, `push_burns`; dove atterra chi è lanciato, `venere_lancio.cpp`; i messaggi grandi
+  aspettano la fine dell'annuncio, `Game::msg_hold`; l'arena con una casella a più di 9 m dalla riva è
+  rifiutata, `BossDef::shore`). Le correzioni facevano saltare nella lava i giocatori automatici fermi
+  sulla riva: corretto anche questo (`hot_ahead`, `burns_between`). Verifiche complete sulla build
+  finale (README, "Stato delle verifiche"). Riferimento della 0.9.0 in `build/verifica/rif_090` (la
+  Terra, la Luna e Marte identiche alla 0.8.0 tranne il numero della versione nei menu): è la base per
+  Mercurio. Visto e lasciato: su Baltis Vallis i giocatori automatici possono ancora passare per la lava
+  per uscire dalle pozze d'acido sulla riva (vedi "Da sistemare più avanti").
