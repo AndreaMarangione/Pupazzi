@@ -1694,6 +1694,18 @@ TEST_CASE("6b) (0.10) le mappe di Mercurio: a piedi, crepe, giganti, compiti, il
       snprintf(buf, sizeof(buf), "%s: %d guglie, ai piedi di %d il messaggero si posa senza toccare nulla", id, L.nspires, ok);
       EXPECT(L.nspires >= 4 && ok == L.nspires, buf);
     }
+    // Static geometry of the map in its style: within the budget (docs/LAVORARE.md). PLACEHOLDER: only the ceiling; the
+    // floor of 18.000 (a map dressed enough) comes with the maps and styles of slice M3, as on Mars and Venus.
+    LevelMeshes* lm = (LevelMeshes*)calloc(1, sizeof(LevelMeshes));
+    level_build_mesh(L, lm);
+    long tris = 0, far_tris = 0;
+    for (int c = 0; c < lm->nchunks; ++c) tris += lm->chunk[c].nt;
+    for (int c = 0; c < lm->nscenery; ++c) far_tris += lm->scenery[c].nt;
+    level_meshes_free(lm);
+    free(lm);
+    snprintf(buf, sizeof(buf), "%s: geometria fissa %ld triangoli (al piu' 27.000), paesaggio lontano %ld, vertici persi %d", id, tris, far_tris,
+             mesh_overflow_count());
+    EXPECT(tris > 0 && tris <= 27000 && far_tris <= 20000 && mesh_overflow_count() == 0, buf);
   }
   EXPECT(merc == 4, "quattro mappe di Mercurio");
 }
