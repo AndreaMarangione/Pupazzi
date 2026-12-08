@@ -895,7 +895,7 @@ hi चाँदी की 4 बूँदों की बौछार
 
 it scatto che attraversa i mostri
 en dash that goes through monsters
-es carrera que atraviesa a los monstruos
+es impulso que atraviesa a los monstruos
 pt arranque que atravessa os monstros
 zh 穿过怪物的冲刺
 ja モンスターをつらぬくダッシュ
@@ -3296,7 +3296,7 @@ hi 7 बुलबुले
 # Lesto (0.10)
 it SCATTO
 en DASH
-es CARRERA
+es IMPULSO
 pt ARRANQUE
 zh 冲刺
 ja ダッシュ
@@ -3540,7 +3540,7 @@ hi बूँदें दीवारों से एक बार उछलत
 
 it SCATTO LUNGO
 en LONG DASH
-es CARRERA LARGA
+es IMPULSO LARGO
 pt ARRANQUE LONGO
 zh 长冲刺
 ja ロングダッシュ
@@ -3548,7 +3548,7 @@ hi लंबी दौड़
 
 it lo scatto va il 50% più lontano
 en your dash goes 50% farther
-es la carrera llega un 50% más lejos
+es el impulso llega un 50% más lejos
 pt o arranque vai 50% mais longe
 zh 冲刺距离+50%
 ja ダッシュが50%遠くまで行く
@@ -3564,15 +3564,15 @@ hi चाँदी की लकीर
 
 it lo scatto lascia una scia d'argento che rallenta i mostri
 en your dash leaves a silver trail that slows monsters
-es la carrera deja una estela de plata que frena a los monstruos
+es el impulso deja una estela de plata que frena a los monstruos
 pt o arranque deixa um rasto de prata que abranda os monstros
 zh 冲刺留下减速怪物的银色轨迹
-ja ダッシュのあとに怪物を遅くする銀のすじが残る
+ja ダッシュのあとにモンスターを遅くする銀のすじが残る
 hi दौड़ चाँदी की लकीर छोड़ती है जो राक्षसों को धीमा करती है
 
 it lo scatto lascia una scia che rallenta
 en your dash leaves a slowing trail
-es la carrera deja una estela que frena
+es el impulso deja una estela que frena
 pt o arranque deixa um rasto que abranda
 zh 冲刺留下减速轨迹
 ja ダッシュが遅くするすじを残す
