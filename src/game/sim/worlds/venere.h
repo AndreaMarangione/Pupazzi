@@ -1,6 +1,7 @@
 // Venus (0.9): the functions its rows in MONS and BOSSES point to (worlds/registry.cpp), and the states
 // its creatures share with their drawings (view/worlds/venere.cpp, venere_drago.cpp). The monsters and the
-// mini-bosses are in worlds/venere.cpp, the lava dragon in worlds/venere_drago.cpp. The design is in
+// mini-bosses are in worlds/venere.cpp, the lava dragon in worlds/venere_drago.cpp, where whoever they throw up lands
+// in worlds/venere_lancio.cpp. The design is in
 // docs/PIANO.md (Venere), the division of the work in docs/pianeti/venere.md. What Venus brings to every
 // planet (the ground that burns, the lava that rises, the pools, swimming in the lava, a boss that flies) is in
 // the common files: lava.cpp, combat.cpp, player.cpp, monsters.cpp (game_int.h, monsters_int.h).
@@ -36,6 +37,32 @@ float turtle_hurt(const Game& g, const Monster& m, float dmg);
 void fire_salamander(Game& g, Monster& m, int k);
 void acid_flower(Game& g, Monster& m, int k);
 void mountain_turtle(Game& g, Monster& m, int k);
+
+// --- where whoever a blow throws up lands (worlds/venere_lancio.cpp: the fire salamander's dive, the dragon) --------
+// Ground a hero can land on and walk away from (cool_cell): a cell of the zone that stops nobody who walks, no hole, no
+// lava or acid, no crust while the lava rises or is about to. land_pieces labels the pieces of it that hold together and
+// returns the largest (the ground round a lake, with the islands joined to it by a bridge); then piece_at says the piece
+// at p (-1: none).
+bool cool_cell(const Game& g, int cx, int cz);
+int land_pieces(const Game& g);
+int piece_at(const Game& g, Vec3 p);
+// The body that comes up where a blow is and shoves whoever it finds in it out of it: its middle and radius (0: none),
+// up to which height of their feet, and whether a little at every frame (a mini-boss: separate) or at once (a boss:
+// boss_push, whatever their height).
+struct Shove {
+  Vec3 c;
+  float r, top;
+  bool gradual;
+};
+// How far from where they stand whoever is thrown lands: at least, preferably, at most; never carried faster than vmax.
+struct TossReach {
+  float min, pref, far, vmax;
+};
+// Hero j, hit by a blow from c, thrown up h metres: onto the safe ground nearest to tr.pref metres from where they are
+// (never where it burns or is about to, a pool, a hole, a wall, a mark of a blow still to come, the body), away from c if
+// it can, along a way free of walls (the real flight, the shove of the body included); straight up if there is none.
+// Returns where they will land.
+Vec3 toss_safe(Game& g, int j, Vec3 c, float h, const TossReach& tr, const Shove& body);
 
 // --- the lava dragon (BossDef) -------------------------------------------------------------------------
 void dragon_start(Game& g);

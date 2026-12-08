@@ -32,7 +32,9 @@
 // of the Earth, the Moon and Mars do; each one has a move that reaches a hero in a nook too narrow for it:
 //  - fire salamander: the wide and long breath (5 m, marked 0.75 s); its dive (EM_DIVE_UNDER): into the lava or under
 //    the ground, and up again a second later under the hero who has hurt it most, the circle of 2 m marked there all
-//    the while: whoever is still in it is hit and thrown up. Three salamanders at half health.
+//    the while: whoever is still in it is hit and thrown up, with no push, always onto safe ground as the dragon throws
+//    (toss_safe, worlds/venere_lancio.cpp: the real flight, its body shoving them meanwhile). Three salamanders at half
+//    health.
 //  - acid flower: three drops in a fan; every third attack its rain (EM_ACID_RAIN): its mouth turned to the sky, seven
 //    drops fall one by one round a hero, each on its circle marked as it starts falling (the first on the hero, the
 //    others round where the hero is then, never in front of a hero who runs): keep moving. Four gnats at 2/3 and 1/3.
@@ -71,7 +73,9 @@ const float FLAME_TOP = 1.0f, FLAME_EYE = 0.6f;
 // A blow on the ground (the fire salamander coming up) finds whoever has their feet at most this high: jumping, it
 // passes below.
 const float GROUND_TOP = 0.3f;
-const float TOSS_SPEED = 1.3f;       // whoever is thrown up is carried this fast (m/s) away from the blow
+// Whoever it throws up lands 0.6 to 3 m from where they stood, 1.4 m if it can (out of the body that came up), never
+// carried faster than 4.5 m/s: on safe ground (toss_safe, worlds/venere_lancio.cpp).
+const TossReach DIVE_TOSS = { 0.6f, 1.4f, 3.0f, 4.5f };
 // A drop or a bubble that would hit a wall, a tree or a rock on its way falls from the sky instead, from SKY_H
 // metres straight above its circle, as long as its flight would have been (the same circle, the same warning).
 const float SKY_H = 9.0f;
@@ -138,39 +142,18 @@ void breath_begin(Game& g, Monster& m, float yaw, float r, float half, int wind,
   if (wind <= SALA_PUFF_T) ev_sound(g, SND_SALA_BREATH, m.pos);
 }
 
-// Hero j thrown up h metres by a blow at c: carried a little away from c, towards firm ground (never into a hole,
-// onto the lava, the acid or the crust, or against a wall; if every way out has one, straight up).
-void toss(Game& g, int j, Vec3 c, float h) {
-  const Player& p = g.pl[j];
-  const float far = TOSS_SPEED * 2.0f * sqrtf(2.0f * h / grav(g));
-  const float dx = p.pos.x - c.x, dz = p.pos.z - c.z;
-  const float yaw = dx * dx + dz * dz > 0.0025f ? yaw_of(dx, dz) : p.yaw + D_PI;
-  static const float TURN[5] = { 0.0f, 0.7f, -0.7f, 1.4f, -1.4f };
-  for (const float a : TURN) {
-    const Vec3 d = dir_yaw(yaw + a);
-    bool ok = true;
-    for (float s = 0.3f; s < far + 0.29f && ok; s += 0.3f) {
-      const float u = fminf(s, far), x = p.pos.x + d.x * u, z = p.pos.z + d.z * u;
-      ok = level_body_ok(&g.L, x, z, p.pos.y, PL_R, PL_STEP, BODY_WALK | BODY_HOT) && !level_pit_near(&g.L, x, z, PL_R + 0.25f);
-    }
-    if (ok) {
-      player_launch(g, j, h, d.x * TOSS_SPEED, d.z * TOSS_SPEED);
-      return;
-    }
-  }
-  player_launch(g, j, h, 0.0f, 0.0f);
-}
-
-// Whoever has their feet on the ground within the circle (c, r) when the blow comes: dmg, pushed away from c, thrown
-// up `up` metres (0: not). Not who came down into it from a throw (they could not leave it). How many it hurt.
-int ground_blow(Game& g, Vec3 c, float r, float dmg, float knock, float up) {
+// Whoever has their feet on the ground within the circle (c, r) when the blow comes: dmg, and thrown up `up` metres
+// with no push (where they land is chosen for them: toss_safe), `body` the one that came up in the middle of the circle
+// (it shoves them out of it while they fly). Not who came down into it from a throw (they could not leave it). How many
+// it hurt.
+int ground_blow(Game& g, Vec3 c, float r, float dmg, float up, const Shove& body) {
   int n = 0;
   for (int j = 0; j < MAX_PLAYERS; ++j) {
     const Player& p = g.pl[j];
     if (!in_play(g, j) || p.pos.y > c.y + GROUND_TOP || thrown(p) || dist2d(p.pos, c) > r + PL_R * 0.5f) continue;
-    if (!hurt_player(g, j, dmg, c, knock)) continue;
+    if (!hurt_player(g, j, dmg, c, 0.0f)) continue;
     n++;
-    if (up > 0.0f && g.pl[j].alive) toss(g, j, c, up);
+    if (g.pl[j].alive) toss_safe(g, j, c, up, DIVE_TOSS, body);
   }
   return n;
 }
@@ -290,8 +273,8 @@ const int SALA_SWIM_MAX = 480, SALA_REST_T = 30, SALA_OUT_T = 24, SALA_CD = 100,
 // (EM_DIVE_UNDER) at the hero who has hurt it most (its target if nobody has yet) DIVE_MIN to DIVE_MAX metres away,
 // every DIVE_EVERY frames (or at once at a hero in a nook): it comes up on the hero, or where it fits nearest within
 // DIVE_SPOT; whoever is in its circle (DIVE_R, venere.h) when it comes up takes DIVE_K of its damage and is thrown up
-// DIVE_UP metres. It does not dive across a chasm.
-const float FIRE_REACH = 4.0f, DIVE_MIN = 4.0f, DIVE_MAX = 14.0f, DIVE_SPOT = 1.75f, DIVE_K = 1.0f, DIVE_UP = 1.4f, DIVE_KNOCK = 6.0f;
+// DIVE_UP metres, onto safe ground (DIVE_TOSS). It does not dive across a chasm.
+const float FIRE_REACH = 4.0f, DIVE_MIN = 4.0f, DIVE_MAX = 14.0f, DIVE_SPOT = 1.75f, DIVE_K = 1.0f, DIVE_UP = 1.4f;
 const int FIRE_CD = 80, DIVE_EVERY = 360;
 
 // A salamander comes out of the lava (or of the ground: the fire salamander) at its place: a moment still.
@@ -767,9 +750,11 @@ void fire_salamander(Game& g, Monster& m, int k) {
       puff(g, m.pos + v3(0, 0.1f, 0), lava ? PK_FLAME : PK_PUFF, lava ? PC_MAGMA : PC_ASH, v3(0, 0.8f, 0), 0.9f, 18);
     }
     if (m.el_t < DIVE_T) return;
-    // Up, in the middle of its circle: whoever is still in it is hit and thrown up.
+    // Up, in the middle of its circle: whoever is still in it is hit and thrown up onto safe ground (its body, there,
+    // shoves them aside while they are low: separate).
     const Vec3 c = v3(m.cdx, 0.0f, m.cdz);
-    ground_blow(g, c, DIVE_R, m.dmg * DIVE_K, DIVE_KNOCK, DIVE_UP);
+    const Shove body = { c, r, monster_h(m), true };
+    ground_blow(g, c, DIVE_R, m.dmg * DIVE_K, DIVE_UP, body);
     m.el_act = EM_NONE;
     m.el_cd = (int)((float)DIVE_EVERY / shoot_scale(g));
     sala_out(g, m, lava_under(g, c));

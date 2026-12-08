@@ -1815,6 +1815,117 @@ TEST_CASE("16) le spinte mai sul caldo: un colpo, la rotolata della tartaruga mo
   EXPECT(hit[0] && hit[1] && burnt[0] == 0 && side[0] > 0.9f && side[0] <= 1.501f && side[1] > 1.2f, buf);
 }
 
+// --- 17) the fire salamander's dive never throws onto the ground that burns ----------------------------------
+
+TEST_CASE("17) il tuffo della salamandra di fuoco mai sul caldo: da ogni casella vicina ai laghi di Le Cupole (fermo, di spalle alla lava, un metro "
+          "verso la lava, anche con la lava su) chi e' lanciato atterra sulla terra, mai su lava, acido, crosta o pozza") {
+  game_init(g);
+  const int map = venere_map(0);
+  // The cells of the last zone where a hero stands (not hot, not blocked) with the lava within 3 m: on a fresh game.
+  static int cand[2000][2];
+  int nc = 0, last = -1;
+  {
+    start_venere(0, 1, "0");
+    last = g.L.nzones - 1;
+    for (int cz = 0; cz < g.L.H; ++cz)
+      for (int cx = 0; cx < g.L.W; ++cx) {
+        if (g.L.zone[cz][cx] != last || cell_hot(g.L.cell[cz][cx]) || level_blocks(&g.L, cx, cz, 0.0f, PL_STEP, BODY_WALK | BODY_PIT)) continue;
+        const Vec3 p = cell_center(&g.L, cx, cz);
+        bool near = false;
+        for (int z = cz - 3; z <= cz + 3 && !near; ++z)
+          for (int x = cx - 3; x <= cx + 3 && !near; ++x)
+            near = x >= 0 && z >= 0 && x < g.L.W && z < g.L.H && g.L.cell[z][x] == C_LAVA && g.L.zone[z][x] == last &&
+                   dist2d(cell_center(&g.L, x, z), p) < 3.5f;
+        if (near && nc < 2000) {
+          cand[nc][0] = cx;
+          cand[nc][1] = cz;
+          nc++;
+        }
+      }
+  }
+  static const char* const HOW[4] = { "fermo, di fronte alla lava", "fermo, di spalle alla lava", "un metro verso la lava", "di spalle, con la lava su" };
+  for (int how = 0; how < 4; ++how) {
+    int thrown = 0, bad = 0, burnt = 0, bx = -1, bz = -1;
+    for (int c = 0; c < nc; ++c) {
+      game_init(g);
+      memset(g_pads, 0, sizeof(g_pads));
+      game_quick_start(g, map, 1, "0");
+      step(3);
+      g.zone = last;
+      g.phase = PH_FIGHT;
+      quiet();
+      calm();
+      if (how == 3) {                                   // the crust is lava: the lava up all the while
+        lava_rise(g, 100000);
+        for (int f = 0; f < 400 && g.flood != FLOOD_HIGH; ++f) step();
+        quiet();
+      }
+      const Vec3 p = cell_center(&g.L, cand[c][0], cand[c][1]);
+      Vec3 lv = p;                                      // the nearest point of the lava
+      float ld = 1e30f;
+      for (int cz = cand[c][1] - 4; cz <= cand[c][1] + 4; ++cz)
+        for (int cx = cand[c][0] - 4; cx <= cand[c][0] + 4; ++cx) {
+          if (cx < 0 || cz < 0 || cx >= g.L.W || cz >= g.L.H || g.L.cell[cz][cx] != C_LAVA) continue;
+          const Vec3 q = cell_center(&g.L, cx, cz);
+          const Vec3 e = v3(clampf(p.x, q.x - 0.5f, q.x + 0.5f), 0.0f, clampf(p.z, q.z - 0.5f, q.z + 0.5f));
+          if (dist2d(e, p) < ld) { ld = dist2d(e, p); lv = e; }
+        }
+      const float to_lava = yaw_of(lv.x - p.x, lv.z - p.z), yaw = how == 1 || how == 3 ? to_lava + D_PI : to_lava;
+      put(0, p);
+      g.pl[0].yaw = yaw;
+      int k = -1;                                       // the fire salamander 8 m away, where it fits, in the zone
+      for (int t = 0; t < 16 && k < 0; ++t) {
+        const float a = D_TWO_PI * (float)t / 16.0f;
+        const Vec3 s = v3(p.x + d_sin(a) * 8.0f, 0.0f, p.z + d_cos(a) * 8.0f);
+        if (level_zone_at(&g.L, s.x, s.z) != last || !level_fits(&g.L, last, s.x, s.z, 0.8f)) continue;
+        k = elite_at(MO_SALAMANDRA, s);
+      }
+      if (k < 0) continue;
+      Monster& m = g.mo[k];
+      for (int f = 0; f < 400 && m.el_act != venere::EM_DIVE_UNDER; ++f) {
+        put(0, p);
+        g.pl[0].yaw = yaw;
+        step_hits();
+      }
+      if (m.el_act != venere::EM_DIVE_UNDER) continue;
+      Vec3 at = p;
+      if (how == 2) {                                   // a metre towards the lava, in the circle
+        const Vec3 cc = v3(m.cdx, 0.0f, m.cdz);
+        const float d = dist2d(lv, cc);
+        at = d > 1e-3f ? cc + (lv - cc) * (1.0f / d) : cc;
+        at.y = 0.0f;
+        if (cell_hot(level_type_at(&g.L, at.x, at.z))) continue;
+      }
+      while (m.el_act == venere::EM_DIVE_UNDER) {
+        put(0, at);
+        g.pl[0].yaw = yaw;
+        step_hits();
+      }
+      if (g.pl[0].tramp_t == 0) continue;               // (not hit)
+      thrown++;
+      bool landed = false;
+      for (int f = 0; f < 120; ++f) {
+        m.cd = m.el_cd = 1000;
+        const bool air = g.pl[0].tramp_t > 0;
+        step_hits();
+        burnt += g.pl[0].hot != HOT_NONE;
+        if (air && g.pl[0].tramp_t <= 0 && !landed) {
+          landed = true;
+          const int cell = level_type_at(&g.L, g.pl[0].pos.x, g.pl[0].pos.z);
+          if (cell_hot(cell) || pools_at(g, g.pl[0].pos, true) != 0) {
+            if (bx < 0) { bx = cand[c][0]; bz = cand[c][1]; }
+            bad++;
+          }
+        }
+        if (landed && g.pl[0].tramp_t == 0) break;
+      }
+    }
+    snprintf(buf, sizeof(buf), "%s: %d caselle vicine alla lava, lanciato %d volte; atterra su lava, acido, crosta o pozza %d (la prima: %d,%d); brucia %d "
+             "fotogrammi", HOW[how], nc, thrown, bad, bx, bz, burnt);
+    EXPECT(nc > 80 && thrown > (how == 2 ? 20 : 60) && bad == 0 && burnt == 0, buf);
+  }
+}
+
 // --durate: the maps of Mars and of Venus with 1, 2 and 4 automatic players (heroes EROI1, EROI2).
 static void durations(void) {
   static const char* CH[3] = { "0", "01", "0123" };
