@@ -133,7 +133,9 @@ void breath_begin(Game& g, Monster& m, float yaw, float r, float half, int wind,
     mk->fire_at = wind;
     mk->dmg = m.dmg;
   }
-  ev_sound(g, SND_SALA_BREATH, m.pos);
+  // The sound swells for SALA_PUFF_T frames before its flame: a longer wind-up (the fire salamander) starts it later
+  // (breath_step), so that the flame is heard when it is seen.
+  if (wind <= SALA_PUFF_T) ev_sound(g, SND_SALA_BREATH, m.pos);
 }
 
 // Hero j thrown up h metres by a blow at c: carried a little away from c, towards firm ground (never into a hole,
@@ -311,6 +313,7 @@ bool breath_step(Game& g, Monster& m, float r, float half, int flame, float knoc
       brace(m);
       face_yaw(m, m.el_yaw, 10.0f);
       move(g, m, 0.0f, 0.0f, 0.3f, false);
+      if (m.windup > SALA_PUFF_T && m.state_t == SALA_PUFF_T) ev_sound(g, SND_SALA_BREATH, m.pos);
       if (--m.state_t > 0) return true;
       m.yaw = m.el_yaw;
       begin_phase(m, SALA_BREATH, flame);

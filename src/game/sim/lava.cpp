@@ -164,5 +164,6 @@ void hot_step(Game& g, int i) {
   }
   if (hot == HOT_NONE || p.burn_cd > 0) return;
   p.burn_cd = HOT_EVERY;
-  burn_player(g, i, HOT_DPS[hot] * (float)HOT_EVERY / 60.0f, hot);
+  // The sizzle: one sound that goes on while the burns come (the sound engine keeps it up, then lets it go).
+  if (burn_player(g, i, HOT_DPS[hot] * (float)HOT_EVERY / 60.0f, hot)) ev_sound(g, SND_SIZZLE, p.pos);
 }
