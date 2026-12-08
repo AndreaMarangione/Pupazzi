@@ -57,17 +57,18 @@ static void define_sounds(SDef* S) {
   lay(W_SINE).at(2.9f).env(0.01f, 0.05f, 0.5f, 2).hz(95.0f, 45.0f, 0.3f, P_OUT).gain(0.6f);
   lay(W_NOISE).at(2.9f).env(0.01f, 0.05f, 0.45f, 2).lp(1400.0f, 300.0f, 0.8f, 0.4f).gain(0.9f);
 
-  // the salamander's breath (and the fire salamander's, wider): its throat swells as it breathes in (a rising
-  // "hhhuup", a croak in its gullet and the embers waking up), then the flame bursts out ("FWOOSH", a puff of fire
-  // with its crackle) and dies away
+  // the salamander's breath, asked as its throat begins to swell: for half a second (SALA_PUFF_T, while the sector
+  // is marked) it breathes in (a rising "hhhuup", a croak in its gullet and the embers waking up), then at 0.5 s the
+  // flame bursts out ("FWOOSH", a puff of fire with its crackle) and dies away. The fire salamander's wide breath uses
+  // it too (its sector stays marked 0.75 s: there the flame of the sound comes a quarter of a second early)
   defsnd(S[SND_SALA_BREATH], "salamandra_soffio", -13.0f, PR_MID, 2, 0.05f, 0.1f);
-  lay(W_NOISE).env(0.36f, 0.04f, 0.06f, 2).bp(380.0f, 1300.0f, 1.6f, 0.42f).ccurve(P_IN).gain(0.9f);
-  lay(W_SAW).env(0.25f, 0.12f, 0.08f, 2).hz(105.0f, 150.0f, 0.42f, P_IN).bp(650.0f, 900.0f, 3.0f).vib(13.0f, 0.9f).gain(0.5f);
-  lay(W_CRACK).hz(8.0f, 35.0f, 0.42f, P_IN).env(0.3f, 0.1f, 0.06f, 2).bp(2100.0f, 2100.0f, 1.4f).gain(0.6f);
-  lay(W_SINE).at(0.46f).env(0.002f, 0.01f, 0.1f, 2).hz(170.0f, 80.0f, 0.08f, P_OUT).gain(0.5f);
-  lay(W_SNOISE).at(0.46f).hz(4500.0f).env(0.012f, 0.1f, 0.38f, 2).bp(700.0f, 1400.0f, 0.9f, 0.2f).ccurve(P_OUT).gain(1.6f);
-  lay(W_NOISE).at(0.46f).env(0.01f, 0.1f, 0.35f, 2).lp(650.0f, 420.0f, 0.9f).gain(0.9f);
-  lay(W_CRACK).at(0.46f).hz(90.0f, 35.0f).env(0.01f, 0.12f, 0.32f, 2).bp(1800.0f, 1400.0f, 1.2f).gain(1.5f);
+  lay(W_NOISE).env(0.4f, 0.04f, 0.06f, 2).bp(380.0f, 1300.0f, 1.6f, 0.46f).ccurve(P_IN).gain(0.9f);
+  lay(W_SAW).env(0.28f, 0.14f, 0.08f, 2).hz(105.0f, 150.0f, 0.46f, P_IN).bp(650.0f, 900.0f, 3.0f).vib(13.0f, 0.9f).gain(0.5f);
+  lay(W_CRACK).hz(8.0f, 35.0f, 0.46f, P_IN).env(0.34f, 0.1f, 0.06f, 2).bp(2100.0f, 2100.0f, 1.4f).gain(0.6f);
+  lay(W_SINE).at(0.5f).env(0.002f, 0.01f, 0.1f, 2).hz(170.0f, 80.0f, 0.08f, P_OUT).gain(0.5f);
+  lay(W_SNOISE).at(0.5f).hz(4500.0f).env(0.012f, 0.1f, 0.38f, 2).bp(700.0f, 1400.0f, 0.9f, 0.2f).ccurve(P_OUT).gain(1.6f);
+  lay(W_NOISE).at(0.5f).env(0.01f, 0.1f, 0.35f, 2).lp(650.0f, 420.0f, 0.9f).gain(0.9f);
+  lay(W_CRACK).at(0.5f).hz(90.0f, 35.0f).env(0.01f, 0.12f, 0.32f, 2).bp(1800.0f, 1400.0f, 1.2f).gain(1.5f);
 
   // a salamander dives into the lava or comes out of it (and the dragon going back under): a thick, heavy splash
   // ("SPLOP", the lava folding over it), a few drops falling back, the hiss of the hot surface and one last bubble
@@ -101,9 +102,9 @@ static void define_sounds(SDef* S) {
   lay(W_GRAIN).at(0.03f).hz(700.0f, 1500.0f).grain(40.0f, 0.015f).env(0.02f, 0.1f, 0.35f, 2).gain(0.25f);
 
   // the sulfur gnats: a little swarm humming by ("bzzzz"), a few wings at slightly different pitches that come near
-  // and go away. Low and soft, a buzz and not a whine: it repeats (one gnat out of four every two seconds, and at
-  // every sting)
-  defsnd(S[SND_GNAT_BUZZ], "moscerini_ronzio", -18.0f, PR_LOW, 2, 0.08f, 0.2f);
+  // and go away. Low and soft, a buzz and not a whine: it repeats often (one gnat out of four every two seconds, and
+  // at every sting: with a cloud of them, all the time), so it stays light
+  defsnd(S[SND_GNAT_BUZZ], "moscerini_ronzio", -19.0f, PR_LOW, 2, 0.08f, 0.2f);
   lay(W_SAW).env(0.12f, 0.25f, 0.3f, 2).hz(262.0f, 246.0f).vib(23.0f, 0.5f).bp(950.0f, 1100.0f, 2.0f).gain(0.5f);
   lay(W_SAW).at(0.05f).env(0.1f, 0.2f, 0.3f, 2).hz(284.0f, 270.0f).vib(19.0f, 0.6f).bp(1300.0f, 1000.0f, 2.5f).gain(0.35f);
   lay(W_PULSE).width(0.2f).at(0.12f).env(0.1f, 0.15f, 0.3f, 2).hz(231.0f, 222.0f).vib(27.0f, 0.4f).bp(800.0f, 800.0f, 1.2f).gain(0.3f);
@@ -118,18 +119,20 @@ static void define_sounds(SDef* S) {
   lay(W_SINE).env(0.005f, 0.01f, 0.1f, 2).hz(180.0f, 110.0f, 0.06f).gain(0.35f);
   lay(W_GRAIN).at(0.05f).hz(900.0f, 2000.0f).grain(40.0f, 0.01f).env(0.03f, 0.08f, 0.2f, 2).gain(0.2f);
 
-  // the turtle's volcano erupts: a deep "BOOM" from inside the shell, the rock cracking, three bubbles of lava shot
-  // out of the crater one after the other ("blorp-blorp-blorp" with the fiery whoosh) and the rumble going on
+  // the turtle's volcano erupts (asked with the first bubble): a deep "BOOM" from inside the shell, the rock cracking,
+  // the bubbles of lava shot out of the crater one after the other, a sixth of a second apart as they fly (ERUPT_GAP:
+  // "blorp-blorp-blorp" with the fiery whoosh; the mountain turtle's fourth and fifth have only their sizzle when they
+  // land) and the rumble going on
   defsnd(S[SND_TURTLE_ERUPT], "tartaruga_eruzione", -10.0f, PR_HIGH, 2, 0.04f, 0.15f);
   lay(W_SINE).env(0.002f, 0.03f, 0.4f, 2).hz(95.0f, 38.0f, 0.3f, P_OUT).gain(0.8f);
   lay(W_SINE).env(0.002f, 0.01f, 0.18f, 2).hz(230.0f, 120.0f, 0.12f, P_OUT).gain(0.6f);
   lay(W_NOISE).env(0.002f, 0.04f, 0.35f, 2).lp(2800.0f, 400.0f, 0.8f, 0.35f).ccurve(P_OUT).gain(1.3f);
   lay(W_CRACK).hz(260.0f, 60.0f).env(0.003f, 0.06f, 0.35f, 2).bp(1500.0f, 900.0f, 1.1f).gain(1.6f);
   for (int k = 0; k < 3; ++k)
-    lay(W_SINE).at(0.04f + 0.09f * (float)k).env(0.004f, 0.02f, 0.09f, 2).hz(170.0f + 30.0f * (float)k, 400.0f + 50.0f * (float)k, 0.07f, P_IN)
+    lay(W_SINE).at(0.02f + 0.1667f * (float)k).env(0.004f, 0.02f, 0.09f, 2).hz(170.0f + 30.0f * (float)k, 400.0f + 50.0f * (float)k, 0.07f, P_IN)
         .gain(0.5f);
-  lay(W_NOISE).at(0.04f).env(0.02f, 0.15f, 0.2f, 2).bp(500.0f, 1500.0f, 1.2f, 0.3f).gain(0.7f);
-  lay(W_SNOISE).hz(90.0f, 60.0f).env(0.02f, 0.15f, 0.5f, 2).gain(0.4f);
+  lay(W_NOISE).at(0.02f).env(0.02f, 0.3f, 0.2f, 2).bp(500.0f, 1500.0f, 1.2f, 0.45f).gain(0.7f);
+  lay(W_SNOISE).hz(90.0f, 60.0f).env(0.02f, 0.15f, 0.6f, 2).gain(0.4f);
 
   // the mountain turtle pulls into its shell ("CLONK", stone on stone) and rolls (the same sound as it sets off): a
   // heavy stony rumble that goes round with a wobble, the shell knocking on the ground at every turn and the gravel
@@ -556,13 +559,13 @@ static const CalEntry CAL[] = {
   { "lava_bolle",          0x2A7A5C11u, 1.242377f,    0 },
   { "sfrigolio",           0x84D73789u, 1.049509f,    0 },
   { "lava_sale",           0x1982360Bu, 1.99622f,     0 },
-  { "salamandra_soffio",   0x2911DD10u, 1.725999f,    0 },
+  { "salamandra_soffio",   0xCBE91439u, 1.726f,       0 },
   { "salamandra_tuffo",    0xE59572A7u, 1.30651f,     0 },
   { "sputacido_sputo",     0x6CF7871Fu, 1.561015f,    0 },
   { "acido_schizzo",       0x28A625CEu, 1.14161f,     0 },
   { "moscerini_ronzio",    0x6B5CFC0Fu, 0.6856994f,   0 },
   { "zolfo_nuvola",        0x841F5EF5u, 1.399516f,    0 },
-  { "tartaruga_eruzione",  0xDEA99936u, 2.03011f,     0 },
+  { "tartaruga_eruzione",  0xD5A42CFCu, 2.173938f,    0 },
   { "guscio_rotola",       0xA77AB304u, 1.707622f,    0 },
   { "drago_ruggito",       0x2AD1765Cu, 1.602484f,    0 },
   { "drago_soffio",        0x14547F8Cu, 2.541182f,    0 },
