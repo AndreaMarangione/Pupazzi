@@ -167,16 +167,45 @@ bool sees_cell(Game& g, const Player& p, int cx, int cz) {
 // whom they do not burn.
 int hot_avoid(const Game& g, const Player& p) { return g.L.hot_cells > 0 && !pl_fireproof(p) ? BODY_HOT : 0; }
 
+// (0.9) The pools on the ground in this step (of lava, of acid, the clouds of sulfur), as far as each burns now: scratch
+// of bot_one (pools_scan), read by hot_cell_at.
+struct PoolSpot { float x, z, r; };
+PoolSpot g_pools[MAX_POOLS];
+int g_npools;
+
+void pools_scan(const Game& g) {
+  g_npools = 0;
+  for (int i = 0; i < MAX_MARKERS && g_npools < MAX_POOLS; ++i) {
+    const Marker& m = g.mk[i];
+    if (!m.alive || m.kind != MK_POOL) continue;
+    const PoolSpot s = { m.pos.x, m.pos.z, m.r * pool_fade(m) };
+    g_pools[g_npools++] = s;
+  }
+}
+
+// (0.9) Is (x, z) in a pool?
+bool pool_at(float x, float z) {
+  for (int k = 0; k < g_npools; ++k) {
+    const float dx = x - g_pools[k].x, dz = z - g_pools[k].z;
+    if (dx * dx + dz * dz < g_pools[k].r * g_pools[k].r) return true;
+  }
+  return false;
+}
+
 // (0.9) Is the ground at (x, z) one the bot keeps off? The lava and the acid always, the crust from the announcement
-// of the lava that rises until it has cooled down (then it is floor again).
+// of the lava that rises until it has cooled down (then it is floor again), the pools.
 bool hot_cell_at(const Game& g, float x, float z) {
   const int c = level_type_at(&g.L, x, z);
-  return c == C_LAVA || c == C_ACID || (c == C_CRUST && g.flood != FLOOD_NONE);
+  return c == C_LAVA || c == C_ACID || (c == C_CRUST && g.flood != FLOOD_NONE) || pool_at(x, z);
 }
 // ...anywhere under a hero standing at (x, z) (their radius).
 bool hot_under(const Game& g, float x, float z) {
   return hot_cell_at(g, x, z) || hot_cell_at(g, x + PL_R, z) || hot_cell_at(g, x - PL_R, z) || hot_cell_at(g, x, z + PL_R) ||
          hot_cell_at(g, x, z - PL_R);
+}
+// ...a pool anywhere under them.
+bool pool_under(float x, float z) {
+  return pool_at(x, z) || pool_at(x + PL_R, z) || pool_at(x - PL_R, z) || pool_at(x, z + PL_R) || pool_at(x, z - PL_R);
 }
 
 // Can a 1.6 m step be taken in that direction (no walls, rocks, tall crates; (0.9) no lava or acid, no crust while
@@ -211,9 +240,10 @@ void cool_goal(const Game& g, Vec3* goal) {
   *goal = best;
 }
 
-// (0.9) Venus: the way off the ground that burns for a bot standing on it (towards the centre of the nearest cell
-// it keeps off nothing in, within 4 cells; false if there is none).
-bool hot_way_out(const Game& g, const Player& p, float* ox, float* oz) {
+// (0.9) Venus: the way off the ground that burns (or a pool) for a bot standing on it: towards the centre of the
+// nearest cell it keeps off nothing in, within 4 cells, that it reaches in a straight line (not through a wall, a rock
+// or a hole: against them it would stay where it burns); false if there is none.
+bool hot_way_out(Game& g, const Player& p, float* ox, float* oz) {
   int cx0, cz0;
   if (!level_cell(&g.L, p.pos.x, p.pos.z, &cx0, &cz0)) return false;
   float bd = 1e30f;
@@ -222,14 +252,13 @@ bool hot_way_out(const Game& g, const Player& p, float* ox, float* oz) {
     for (int cx = cx0 - 4; cx <= cx0 + 4; ++cx) {
       if (cx < 0 || cz < 0 || cx >= g.L.W || cz >= g.L.H || g.L.zone[cz][cx] != g.zone) continue;
       const Vec3 c = cell_center(&g.L, cx, cz);
-      if (hot_under(g, c.x, c.z) || level_blocks(&g.L, cx, cz, 0.0f, PL_STEP, BODY_WALK | BODY_PIT)) continue;
       const float d = dist2d(c, p.pos);
-      if (d < bd) {
-        bd = d;
-        *ox = c.x - p.pos.x;
-        *oz = c.z - p.pos.z;
-        found = true;
-      }
+      if (d >= bd || hot_under(g, c.x, c.z) || level_blocks(&g.L, cx, cz, 0.0f, PL_STEP, BODY_WALK | BODY_PIT)) continue;
+      if (!walk_clear(g, p.pos, c, PL_R * 0.9f, false)) continue;
+      bd = d;
+      *ox = c.x - p.pos.x;
+      *oz = c.z - p.pos.z;
+      found = true;
     }
   return found;
 }
@@ -383,6 +412,7 @@ void bot_one(Game& g, int i, Pad& pad) {
       return;
     }
     if (!p.alive || g.paused || p.leap_n > 0) return;
+    pools_scan(g);                    // (0.9) the pools of this step, for hot_under
     const CharDef& cd = CHARS[p.ch];
 
     Vec3 tp = p.pos, it;
@@ -511,7 +541,8 @@ void bot_one(Game& g, int i, Pad& pad) {
       } else {
         if (!b.field_ok || --b.field_t <= 0 || dist2d(goal, b.goal) > 1.5f || (avoid && b.flood_seen != g.flood)) {
           flow_build(g, b.field, &goal, 1, -1, avoid ? FLOW_HOT_AVOID : FLOW_HOT_FREE);
-          if (avoid && !flow_reaches(g, b.field, p.pos.x, p.pos.z)) flow_build(g, b.field, &goal, 1, -1, FLOW_HOT_COST);
+          b.field_cost = avoid && !flow_reaches(g, b.field, p.pos.x, p.pos.z);
+          if (b.field_cost) flow_build(g, b.field, &goal, 1, -1, FLOW_HOT_COST);
           b.field_ok = true;
           b.field_t = 30;
           b.goal = goal;
@@ -534,6 +565,7 @@ void bot_one(Game& g, int i, Pad& pad) {
       mz = ez;
     } else {
       float ddx = 0.0f, ddz = 0.0f;
+      bool pooled = false;
       for (int k = 0; k < MAX_MARKERS; ++k) {
         const Marker& m = g.mk[k];
         if (!m.alive || m.t < g.session.bot_lag) continue;
@@ -544,6 +576,20 @@ void bot_one(Game& g, int i, Pad& pad) {
         if (d > m.r + (lob || pool ? 0.7f : 0.6f) || d < 1e-3f) continue;
         ddx += (p.pos.x - m.pos.x) / d;
         ddz += (p.pos.z - m.pos.z) / d;
+        pooled |= pool;
+      }
+      // (0.9) Away from a pool, never against a wall (pressed against it, it would stay in the pool): the first way
+      // free of walls (and of what burns) turning from there, 45 degrees at a time.
+      const float dl = sqrtf(ddx * ddx + ddz * ddz);
+      if (pooled && dl > 1e-4f && !step_ok(g, p, ddx / dl, ddz / dl)) {
+        for (int t = 1; t < 8; ++t) {
+          const float a = 0.785f * (float)((t + 1) / 2) * ((t & 1) ? 1.0f : -1.0f), c = d_cos(a), sn = d_sin(a);
+          const float ux = (ddx * c + ddz * sn) / dl, uz = (ddz * c - ddx * sn) / dl;
+          if (!step_ok(g, p, ux, uz)) continue;
+          ddx = ux;
+          ddz = uz;
+          break;
+        }
       }
       if (ddx != 0.0f || ddz != 0.0f) {
         mx = ddx;
@@ -587,8 +633,10 @@ void bot_one(Game& g, int i, Pad& pad) {
         const float dirs[4][2] = { { mx, mz }, { -mz, mx }, { mz, -mx }, { -mx, -mz } };
         for (int t = 0; t < 4; ++t) {
           bool ok = true;
-          for (int s = 1; s <= 3 && ok; ++s)
-            ok = !level_pit_near(&g.L, p.pos.x + dirs[t][0] * 0.5f * (float)s, p.pos.z + dirs[t][1] * 0.5f * (float)s, PL_R);
+          for (int s = 1; s <= 3 && ok; ++s) {
+            const float x = p.pos.x + dirs[t][0] * 0.5f * (float)s, z = p.pos.z + dirs[t][1] * 0.5f * (float)s;
+            ok = !level_pit_near(&g.L, x, z, PL_R) && !(t > 0 && avoid && hot_cell_at(g, x, z));   // (0.9) nor onto what burns
+          }
           if (ok) {
             mx = dirs[t][0];
             mz = dirs[t][1];
@@ -597,24 +645,28 @@ void bot_one(Game& g, int i, Pad& pad) {
         }
       }
     }
-    // (0.9) Venus: off the lava, the acid and the crust while the lava rises (the shortest way out), and never into
-    // them, unless their way goes across because there is no other (by_field); not Zolfo.
+    // (0.9) Venus: off the lava, the acid, the crust while the lava rises and the pools (the shortest way out, free of
+    // walls), and never into them, unless their way goes across because there is no other (a field that crosses them:
+    // FLOW_HOT_COST); not Zolfo. A field that goes round them is followed along their edges (by_field), but whoever
+    // stands with the feet on them (pushed, thrown, turned back by a hole) gets off them first, and the step ahead keeps
+    // off the pools, which no field knows.
     if (avoid && p.grounded) {
       float ox, oz;
-      if (hot_under(g, p.pos.x, p.pos.z) && !by_field) {
+      const bool crossing = by_field && b.field_cost;
+      if (hot_under(g, p.pos.x, p.pos.z) && (!by_field || (!crossing && hot_cell_at(g, p.pos.x, p.pos.z)))) {
         if (hot_way_out(g, p, &ox, &oz)) {
           mx = ox;
           mz = oz;
           const float ol = sqrtf(mx * mx + mz * mz);
           if (ol > 1e-4f) { mx /= ol; mz /= ol; }
         }
-      } else if ((mx != 0.0f || mz != 0.0f) && !by_field) {
+      } else if ((mx != 0.0f || mz != 0.0f) && !crossing) {
         const float dirs[5][2] = { { mx, mz }, { mx - mz, mz + mx }, { mx + mz, mz - mx }, { -mz, mx }, { mz, -mx } };
         bool moved = false;
         for (int t = 0; t < 5 && !moved; ++t) {
           const float dl = sqrtf(dirs[t][0] * dirs[t][0] + dirs[t][1] * dirs[t][1]);
-          const float ux = dirs[t][0] / dl, uz = dirs[t][1] / dl;
-          if (hot_under(g, p.pos.x + ux * 0.6f, p.pos.z + uz * 0.6f)) continue;
+          const float ux = dirs[t][0] / dl, uz = dirs[t][1] / dl, ax = p.pos.x + ux * 0.6f, az = p.pos.z + uz * 0.6f;
+          if (by_field ? pool_under(ax, az) : hot_under(g, ax, az)) continue;
           mx = ux;
           mz = uz;
           moved = true;

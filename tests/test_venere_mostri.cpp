@@ -1926,6 +1926,52 @@ TEST_CASE("17) il tuffo della salamandra di fuoco mai sul caldo: da ogni casella
   }
 }
 
+// --- 18) the automatic players get off what burns ----------------------------------------------------------
+
+TEST_CASE("18) i giocatori automatici escono dal caldo: da una pozza contro un muro (scappando dal suo centro andrebbero nel muro), dalla lava "
+          "accanto alla riva") {
+  // A pool of lava against a wall to the west, the bot between its middle and the wall; and the same with a pool of acid.
+  int in_pool[2] = { 0, 0 };
+  for (int k = 0; k < 2; ++k) {
+    start_venere(0, 1, "0");
+    const Vec3 c = arena(9, 7);
+    cells(c.x - 3.0f, c.z - 4.0f, c.x - 3.0f, c.z + 4.0f, C_WALL);   // (the wall: the cells from x - 3.5 to x - 2.5)
+    const Vec3 pc = c + v3(-1.3f, 0.0f, 0.0f);
+    pool_new(g, pc, 1.1f, 900, k == 0 ? POOL_LAVA : POOL_ACID);
+    put(0, c + v3(-2.1f, 0.0f, 0.0f));
+    for (int f = 0; f < 150; ++f) {
+      memset(g_pads, 0, sizeof(g_pads));
+      game_bot_pads(g, g_pads, 1);
+      step_hits();
+      in_pool[k] += pools_at(g, g.pl[0].pos, true) != 0;
+    }
+  }
+  memset(g_pads, 0, sizeof(g_pads));
+  snprintf(buf, sizeof(buf), "in una pozza di lava contro un muro: dentro %d fotogrammi su 150; d'acido %d", in_pool[0], in_pool[1]);
+  EXPECT(in_pool[0] <= 40 && in_pool[1] <= 60, buf);
+
+  // Put on the lava 0.4 m from the shore, at every side of a lake in the middle of the bare ground: off it in a moment.
+  int worst = 0;
+  for (int side = 0; side < 4; ++side) {
+    start_venere(0, 1, "0");
+    const Vec3 c = arena(9, 7);
+    cells(c.x - 1.0f, c.z - 1.0f, c.x + 1.0f, c.z + 1.0f, C_LAVA);   // (3 x 3 cells: from c - 1.5 to c + 1.5)
+    static const float SX[4] = { 1.0f, -1.0f, 0.0f, 0.0f }, SZ[4] = { 0.0f, 0.0f, 1.0f, -1.0f };
+    put(0, c + v3(SX[side] * 1.1f, 0.0f, SZ[side] * 1.1f));
+    int on = 0;
+    for (int f = 0; f < 120; ++f) {
+      memset(g_pads, 0, sizeof(g_pads));
+      game_bot_pads(g, g_pads, 1);
+      step_hits();
+      on += level_type_at(&g.L, g.pl[0].pos.x, g.pl[0].pos.z) == C_LAVA;
+    }
+    worst = on > worst ? on : worst;
+  }
+  memset(g_pads, 0, sizeof(g_pads));
+  snprintf(buf, sizeof(buf), "messo sulla lava a 0,4 m dalla riva: ne esce dopo al piu' %d fotogrammi", worst);
+  EXPECT(worst <= 20, buf);
+}
+
 // --durate: the maps of Mars and of Venus with 1, 2 and 4 automatic players (heroes EROI1, EROI2).
 static void durations(void) {
   static const char* CH[3] = { "0", "01", "0123" };
