@@ -1093,9 +1093,9 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         return false;
       }
   }
-  // (0.10) A boss that lands on the spires of its arena (BossDef::spires: the winged messenger): the groups of wall or rock
-  // standing free in the last zone (1 to 9 cells, at most 3 x 3, every cell round them ground of the zone), at least as
-  // many as it needs, or the arena is refused (maps/LEGGIMI.txt).
+  // (0.10) A boss that lands on the spires of its arena (BossDef::spires: the winged messenger): the groups of wall
+  // standing free in the last zone (1 to 9 cells, at most 3 x 3, every cell round them ground of the zone; the rocks are
+  // not spires), at least as many as it needs, or the arena is refused (maps/LEGGIMI.txt).
   if (L->boss != BOSS_NONE && BOSSES[L->boss].spires > 0) {
     const int bzn = L->nzones - 1;
     static uint8_t seen[LV_MAX_H][LV_MAX_W];
@@ -1106,7 +1106,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
     for (int cz = 0; cz < H; ++cz)
       for (int cx = 0; cx < W; ++cx) {
         const uint8_t c = L->cell[cz][cx];
-        if (seen[cz][cx] || (c != C_WALL && c != C_ROCK)) continue;
+        if (seen[cz][cx] || c != C_WALL) continue;
         int qn = 0, qh = 0, x0 = cx, x1 = cx, z0 = cz, z1 = cz;
         seen[cz][cx] = 1;
         q[qn][0] = (int16_t)cx;
@@ -1117,7 +1117,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
           qh++;
           for (int k = 0; k < 4; ++k) {
             const int nx = x + D4[k][0], nz = z + D4[k][1];
-            if (nx < 0 || nz < 0 || nx >= W || nz >= H || seen[nz][nx] || (L->cell[nz][nx] != C_WALL && L->cell[nz][nx] != C_ROCK)) continue;
+            if (nx < 0 || nz < 0 || nx >= W || nz >= H || seen[nz][nx] || L->cell[nz][nx] != C_WALL) continue;
             seen[nz][nx] = 1;
             q[qn][0] = (int16_t)nx;
             q[qn][1] = (int16_t)nz;
@@ -1142,7 +1142,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         L->nspires++;
       }
     if (L->nspires < BOSSES[L->boss].spires) {
-      fail(err, errlen, "l'arena ha %d guglie (gruppi di muro o di roccia da 1 a 3 x 3 caselle, con il terreno tutto attorno): il boss ne vuole "
+      fail(err, errlen, "l'arena ha %d guglie (gruppi di muro da 1 a 3 x 3 caselle, con il terreno tutto attorno): il boss ne vuole "
            "almeno %d", L->nspires, BOSSES[L->boss].spires);
       return false;
     }

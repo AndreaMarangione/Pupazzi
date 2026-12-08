@@ -3,7 +3,7 @@
 # Le cavita' chiare di Mercurio, con le crepe (O). Zona 2: la trivella (k) va lungo i binari (:) fino in fondo,
 # con un eroe vicino e nessun mostro addosso. Zona 3: la piana del Golem Rovente.
 # Il sole arriva ogni 45 secondi (piu' o meno 5) e brucia per 8.
-nome: Le Cavita'
+nome: Le Cavità
 mondo: mercurio
 stile: cavita
 sole: 45 8

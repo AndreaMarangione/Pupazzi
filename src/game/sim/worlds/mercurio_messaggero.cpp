@@ -158,6 +158,7 @@ void begin_rise(Game& g) {
   act_begin(g, MS_RISE);
   g.boss.wind = RISE_T;
   ev_sound(g, SND_MESSENGER_CRY, g.boss.pos);
+  plat_log("messaggero: torna in volo (vita %.0f, fotogramma %u)", (double)g.boss.hp, g.tick);
 }
 
 // The fan of feathers at its target: five spokes marked from its middle, each as far as a feather flies before a wall.
@@ -415,6 +416,7 @@ void messenger_update(Game& g) {
       b.sq_v += 3.0f;
       act_begin(g, MS_PERCH);
       b.alt = 0;
+      plat_log("messaggero: si posa alla guglia %d (vita %.0f su %.0f, fotogramma %u)", b.den + 1, (double)b.hp, (double)b.hp_max, g.tick);
       break;
     }
     case MS_PERCH:
@@ -447,6 +449,8 @@ void messenger_update(Game& g) {
       b.den = b.queued;
       add_shake(g, 0.2f);
       act_begin(g, MS_PERCH);
+      plat_log("messaggero: in picchiata fino alla guglia %d (colpiti %d, fotogramma %u)", b.den + 1,
+               (b.hitmask & 1) + ((b.hitmask >> 1) & 1) + ((b.hitmask >> 2) & 1) + ((b.hitmask >> 3) & 1), g.tick);
       break;
     }
     case MS_RISE: {

@@ -1,0 +1,265 @@
+# Testi di Mercurio (0.10): nomi delle mappe, dei mini-boss e del messaggero alato, messaggi propri delle sue mappe
+# (il sole che brucia e l'ombra, le bobine, la trivella, le crepe). Stesse regole di lang/testi.txt (vedi lassu' le
+# regole e docs/pianeti/suoni_testi.md); i testi comuni a tutti i pianeti restano in testi.txt (anche quelli di Lesto,
+# con gli altri eroi). Come sugli altri pianeti: @T32 solo per quello che si scrive davvero in grande (il messaggio
+# grande al centro dello schermo); i nomi delle mappe anche nel menu delle mappe (S17), le righe sotto i messaggi
+# grandi in S15, i nomi dei mini-boss e la riga del compito in alto in B13.
+# SEGNAPOSTO del contratto (fetta M4, docs/pianeti/mercurio.md): M4 rivede tutte le traduzioni.
+
+# Mappe di Mercurio: nomi nel menu delle mappe e messaggio grande all'inizio della mappa (T32). Le Rupi sono le
+# lunghe scarpate di Mercurio (in inglese "scarps"); il Terminatore e' la linea tra il giorno e la notte (in cinese
+# 晨昏线, in giapponese 明暗境界線); le Cavita' sono le conche chiare di Mercurio (in inglese "hollows"); Caloris
+# resta in latino nelle lingue latine, nelle altre con il suo nome di bacino.
+@T32
+it Le Rupi
+en The Scarps
+es Los Escarpes
+pt As Escarpas
+zh 断崖带
+ja 断崖
+hi खड़ी चट्टानें
+
+@T32
+it Il Terminatore
+en The Terminator
+es El Terminador
+pt O Terminador
+zh 晨昏线
+ja 明暗境界線
+hi दिन-रात की रेखा
+
+@T32
+it Le Cavità
+en The Hollows
+es Las Cavidades
+pt As Cavidades
+zh 空洞地
+ja くぼ地
+hi खोखले गड्ढे
+
+@T32
+it Caloris
+en Caloris
+es Caloris
+pt Caloris
+zh 卡路里斯盆地
+ja カロリス盆地
+hi कैलोरिस घाटी
+
+# La riga piccola del messaggio grande all'inizio delle mappe di Mercurio (S15), al posto di "pronti... via!" (non
+# nell'arena del boss).
+it al sole si brucia: all'ombra!
+en the sun burns: get in the shade!
+es el sol quema: ¡a la sombra!
+pt o sol queima: para a sombra!
+zh 阳光会灼伤：快躲进阴影！
+ja 日なたはやける：かげに入れ！
+hi धूप जलाती है: छाँव में जाओ!
+
+# Il sole che arriva: l'annuncio (T32) e la riga sotto (S15); la stessa riga sotto l'accelerazione del messaggero.
+@T32
+it ARRIVA IL SOLE!
+en HERE COMES THE SUN!
+es ¡LLEGA EL SOL!
+pt AÍ VEM O SOL!
+zh 太阳来了！
+ja 太陽が来る！
+hi सूरज आ रहा है!
+
+it all'ombra!
+en into the shade!
+es ¡a la sombra!
+pt para a sombra!
+zh 躲进阴影！
+ja かげに入れ！
+hi छाँव में जाओ!
+
+it arriva il sole: all'ombra!
+en here comes the sun: into the shade!
+es llega el sol: ¡a la sombra!
+pt aí vem o sol: para a sombra!
+zh 太阳来了：躲进阴影！
+ja 太陽が来る：かげに入れ！
+hi सूरज आ रहा है: छाँव में जाओ!
+
+# Caduta in una crepa di Mercurio (T32, come "G%d È CADUTO NEL BURRONE!" in marte.txt; la scritta che vola dove si
+# cade, GIÙ!, e' quella della Luna). In hindi la crepa e' दरार (come il crepaccio della Luna: lì e' बर्फ़ की दरार).
+@T32
+it G%d È CADUTO NELLA CREPA!
+en P%d FELL INTO THE CRACK!
+es ¡J%d CAYÓ EN LA GRIETA!
+pt J%d CAIU NA FENDA!
+zh P%d掉进了裂缝！
+ja %dPが裂け目に落ちた！
+hi P%d दरार में गिर गया!
+
+# Compito "abbattete" su Mercurio: le bobine, che caricano le scintille (annuncio T32 con la riga sotto in S15; riga
+# del compito in alto, B13).
+@T32
+it ABBATTETE LE BOBINE!
+en DESTROY THE COILS!
+es ¡DERRIBA LAS BOBINAS!
+pt DERRUBA AS BOBINAS!
+zh 摧毁线圈！
+ja コイルを壊せ！
+hi कॉइल तोड़ दो!
+
+it le bobine caricano le scintille
+en the coils charge the sparks
+es las bobinas cargan las chispas
+pt as bobinas carregam as faíscas
+zh 线圈会给电火花充电
+ja コイルが火花をためる
+hi कॉइल चिंगारियों को चार्ज करती हैं
+
+it BOBINE %d/%d
+en COILS %d/%d
+es BOBINAS %d/%d
+pt BOBINAS %d/%d
+zh 线圈 %d/%d
+ja コイル %d/%d
+hi कॉइल %d/%d
+
+# Compito "scorta" su Mercurio: la trivella (annuncio e arrivo T32, le righe sotto sono in testi.txt; nome nella riga
+# del compito in alto, B13).
+@T32
+it SCORTATE LA TRIVELLA!
+en ESCORT THE DRILL!
+es ¡ESCOLTA LA PERFORADORA!
+pt ESCOLTA A PERFURADORA!
+zh 护送钻机！
+ja ドリルを守れ！
+hi ड्रिल की रक्षा करो!
+
+@T32
+it LA TRIVELLA È ARRIVATA!
+en THE DRILL HAS ARRIVED!
+es ¡LA PERFORADORA HA LLEGADO!
+pt A PERFURADORA CHEGOU!
+zh 钻机到达了！
+ja ドリルがついた！
+hi ड्रिल पहुँच गई!
+
+it TRIVELLA
+en DRILL
+es PERFORADORA
+pt PERFURADORA
+zh 钻机
+ja ドリル
+hi ड्रिल
+
+# Mini-boss di Mercurio a fine mappa: annuncio (T32, la riga sotto "battetelo" in luna.txt), nome accanto alla barra
+# della vita in alto (B13), sconfitta (T32). I messaggi grandi stanno nei 600 pixel della fascia in mezzo (test_tasks).
+@T32
+it ARRIVA IL VARANO DEL SOLE!
+en SUN MONITOR INCOMING!
+es ¡LLEGA EL VARANO DEL SOL!
+pt CHEGA O VARANO DO SOL!
+zh 太阳巨蜥来了！
+ja 太陽オオトカゲが来る！
+hi सूरज गोह आ रही है!
+
+@T32
+it ARRIVA IL PRISMA!
+en THE PRISM IS COMING!
+es ¡LLEGA EL PRISMA!
+pt CHEGA O PRISMA!
+zh 棱镜来了！
+ja プリズムが来る！
+hi प्रिज़्म आ रहा है!
+
+@T32
+it ARRIVA IL GOLEM ROVENTE!
+en GLOWING GOLEM INCOMING!
+es ¡LLEGA EL GÓLEM AL ROJO!
+pt CHEGA O GOLEM EM BRASA!
+zh 炽热魔像来了！
+ja 灼熱ゴーレムが来る！
+hi दहकता गोलेम आ रहा है!
+
+it VARANO DEL SOLE
+en SUN MONITOR
+es VARANO DEL SOL
+pt VARANO DO SOL
+zh 太阳巨蜥
+ja 太陽オオトカゲ
+hi सूरज गोह
+
+it PRISMA
+en PRISM
+es PRISMA
+pt PRISMA
+zh 棱镜
+ja プリズム
+hi प्रिज़्म
+
+it GOLEM ROVENTE
+en GLOWING GOLEM
+es GÓLEM AL ROJO
+pt GOLEM EM BRASA
+zh 炽热魔像
+ja 灼熱ゴーレム
+hi दहकता गोलेम
+
+@T32
+it VARANO DEL SOLE SCONFITTO!
+en SUN MONITOR DEFEATED!
+es ¡VARANO DEL SOL DERROTADO!
+pt VARANO DO SOL DERROTADO!
+zh 太阳巨蜥被击败！
+ja 太陽オオトカゲを倒した！
+hi सूरज गोह हार गई!
+
+@T32
+it PRISMA SCONFITTO!
+en PRISM DEFEATED!
+es ¡PRISMA DERROTADO!
+pt PRISMA DERROTADO!
+zh 棱镜被击败！
+ja プリズムを倒した！
+hi प्रिज़्म हार गया!
+
+@T32
+it GOLEM ROVENTE SCONFITTO!
+en GLOWING GOLEM DEFEATED!
+es ¡GÓLEM AL ROJO DERROTADO!
+pt GOLEM EM BRASA DERROTADO!
+zh 炽热魔像被击败！
+ja 灼熱ゴーレムを倒した！
+hi दहकता गोलेम हार गया!
+
+# Il boss di Mercurio, il Messaggero Alato: sconfitto (T32, con la riga sotto in S15: la prima volta Lesto si unisce
+# agli eroi), quando accelera (T32: a 2/3 e a 1/3 della vita, e chiama il sole; la riga sotto e' quella del sole).
+@T32
+it MESSAGGERO ALATO SCONFITTO!
+en WINGED MESSENGER DEFEATED!
+es ¡MENSAJERO ALADO DERROTADO!
+pt MENSAGEIRO ALADO DERROTADO!
+zh 飞翼信使被击败！
+ja 翼の使者を倒した！
+hi पंखों वाला दूत हार गया!
+
+it il sole di Caloris tramonta
+en the sun sets over Caloris
+es el sol de Caloris se pone
+pt o sol de Caloris põe-se
+zh 卡路里斯的太阳落下了
+ja カロリスに日がしずむ
+hi कैलोरिस का सूरज ढल गया
+
+it Lesto si unisce a voi!
+en Lesto joins you!
+es ¡Lesto se une a vosotros!
+pt O Lesto junta-se a vocês!
+zh 莱斯托加入了你们！
+ja レストが仲間になった！
+hi लेस्तो तुम्हारे साथ आ गया!
+
+@T32
+it IL MESSAGGERO ACCELERA!
+en THE MESSENGER SPEEDS UP!
+es ¡EL MENSAJERO ACELERA!
+pt O MENSAGEIRO ACELERA!
+zh 信使加速了！
+ja 使者が速くなった！
+hi दूत की रफ़्तार बढ़ गई!

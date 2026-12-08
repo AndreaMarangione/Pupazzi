@@ -417,6 +417,41 @@ void wind_lean(Game& g, const Player& p, float wx, float wz, float* mx, float* m
 }
 
 // The controls of bot i in this frame.
+// (0.10) Mercury: the way into the shade of the sun of the current zone (GameSession::sun_field: a field towards every
+// cell of the zone in the shade, built again when the sun comes from another side, in another zone or another map).
+Vec3 g_shade_goals[LV_MAX_W * LV_MAX_H];   // (scratch of sun_field_update: no state of the game)
+
+void sun_field_update(Game& g) {
+  GameSession& S = g.session;
+  const unsigned key = S.level_serial * 64u + (unsigned)((int)floorf(g.sun_yaw / (D_PI * 0.25f) + 0.5f) & 7) * 8u + 1u;
+  if (S.sun_field_ok && S.sun_field_zone == g.zone && S.sun_field_at == key) return;
+  int n = 0;
+  for (int cz = 0; cz < g.L.H; ++cz)
+    for (int cx = 0; cx < g.L.W; ++cx) {
+      if (g.L.zone[cz][cx] != g.zone || !((g.sun_shade[cz][cx >> 3] >> (cx & 7)) & 1u)) continue;
+      if (level_blocks(&g.L, cx, cz, 0.0f, PL_STEP, BODY_WALK | BODY_PIT)) continue;
+      g_shade_goals[n++] = cell_center(&g.L, cx, cz);
+    }
+  flow_build(g, S.sun_field, g_shade_goals, n, g.zone, g.L.hot_cells > 0 ? FLOW_HOT_AVOID : FLOW_HOT_FREE);
+  S.sun_field_ok = n > 0;
+  S.sun_field_zone = g.zone;
+  S.sun_field_at = key;
+}
+
+// (0.10) Lesto: how many monsters stand in the lane of his dash towards yaw (as long as it goes, as wide as a body).
+int dash_row(Game& g, const Player& p, float yaw) {
+  const Vec3 d = dir_yaw(yaw);
+  const float len = pl_dash_len(p);
+  int n = 0;
+  for (int k = 0; k < MAX_MONSTERS; ++k) {
+    const Monster& m = g.mo[k];
+    if (!m.alive || m.rise > 0 || m.flee > 0 || m.under) continue;
+    const float vx = m.pos.x - p.pos.x, vz = m.pos.z - p.pos.z, along = vx * d.x + vz * d.z, across = vx * d.z - vz * d.x;
+    n += along > 0.3f && along < len && fabsf(across) < PL_R + monster_r(m);
+  }
+  return n;
+}
+
 void bot_one(Game& g, int i, Pad& pad) {
   {
     memset(&pad, 0, sizeof(pad));
@@ -583,6 +618,23 @@ void bot_one(Game& g, int i, Pad& pad) {
         }
       }
     }
+    // (0.10) Mercury: while the sun is announced or burns, into the nearest shade (along the field of the shade), and
+    // from there they fight without leaving it; not Lesto (the sun does not burn him). The marks on the ground (below)
+    // come first.
+    if (g.sun != SUN_NONE && !pl_sunproof(p) && p.grounded) {
+      sun_field_update(g);
+      if (!sun_shade_at(g, p.pos.x, p.pos.z)) {
+        float sx, sz;
+        if (g.session.sun_field_ok && flow_dir(g, g.session.sun_field, p.pos.x, p.pos.z, &sx, &sz)) {
+          mx = sx;
+          mz = sz;
+          by_field = true;
+        }
+      } else if (mx != 0.0f || mz != 0.0f) {
+        const float ml = sqrtf(mx * mx + mz * mz);
+        if (!sun_shade_at(g, p.pos.x + mx / ml * 0.6f, p.pos.z + mz / ml * 0.6f)) mx = mz = 0.0f;   // it stays in the shade
+      }
+    }
     // Dangers marked on the ground: the gladiator's sweep and charge first of all, then incoming
     // javelins and cracks about to break open.
     float ex = 0.0f, ez = 0.0f;
@@ -734,6 +786,7 @@ void bot_one(Game& g, int i, Pad& pad) {
         switch (p.ch) {
           case CH_MARZIO: sp = monsters_near(g, p.pos, 3.5f) >= 2; break;
           case CH_MOCHI: sp = td > 1.5f && td < 6.0f; break;
+          case CH_LESTO: sp = dl > 1e-3f && dash_row(g, p, yaw_of(dx, dz)) >= 2; break;   // (0.10) a row of monsters ahead
           default: sp = td < cd.sp_range && (los || p.ch != CH_ASTRO || !at_target); break;
         }
       }

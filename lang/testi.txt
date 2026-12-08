@@ -810,6 +810,15 @@ zh 火焰喷射
 ja 火炎放射
 hi फ़्लेमथ्रोअर
 
+# (0.10) Lesto
+it veloce
+en fast
+es rápido
+pt rápido
+zh 速度型
+ja スピード型
+hi तेज़
+
 # colpo (R1) e speciale (L1) di ogni eroe (S13, in una riga lunga al massimo 576)
 it fucilone: raffica di 3 colpi a ventaglio
 en shotgun: 3 shots in a fan
@@ -874,6 +883,23 @@ pt erupção: 5 bolhas de lava
 zh 喷发：5个熔岩泡
 ja 噴火：溶岩の泡5つ
 hi ज्वालामुखी: लावा के 5 बुलबुले
+
+# (0.10) Lesto
+it raffica di 4 gocce d'argento
+en burst of 4 silver drops
+es ráfaga de 4 gotas de plata
+pt rajada de 4 gotas de prata
+zh 4发银色水滴连射
+ja 銀のしずく4連射
+hi चाँदी की 4 बूँदों की बौछार
+
+it scatto che attraversa i mostri
+en dash that goes through monsters
+es carrera que atraviesa a los monstruos
+pt arranque que atravessa os monstros
+zh 穿过怪物的冲刺
+ja モンスターをつらぬくダッシュ
+hi राक्षसों के आर-पार दौड़
 
 # riquadri dei giocatori (S13 e B13, larghi 134)
 it entra
@@ -3267,6 +3293,23 @@ zh 7个熔岩泡
 ja 泡7つ
 hi 7 बुलबुले
 
+# Lesto (0.10)
+it SCATTO
+en DASH
+es CARRERA
+pt ARRANQUE
+zh 冲刺
+ja ダッシュ
+hi दौड़
+
+it SCIA
+en TRAIL
+es ESTELA
+pt RASTO
+zh 轨迹
+ja すじ
+hi लकीर
+
 # Mochi
 it SETTE SCHEGGE
 en SEVEN SHARDS
@@ -3469,6 +3512,71 @@ pt a chama chega 30% mais longe
 zh 火焰射程+30%
 ja 炎が30%遠くまでとどく
 hi लौ 30% ज़्यादा दूर तक जाती है
+
+# Lesto (0.10)
+it GOCCE A RIMBALZO
+en BOUNCING DROPS
+es GOTAS REBOTANTES
+pt GOTAS SALTITANTES
+zh 弹跳水滴
+ja はねるしずく
+hi उछलती बूँदें
+
+it le gocce rimbalzano una volta su muri, massi e alberi
+en your drops bounce once off walls, rocks and trees
+es las gotas rebotan una vez en muros, rocas y árboles
+pt as gotas ressaltam uma vez em muros, rochas e árvores
+zh 水滴碰到墙、岩石和树会反弹一次
+ja しずくがかべ、岩、木で1回はねかえる
+hi बूँदें दीवारों, चट्टानों और पेड़ों से एक बार उछलती हैं
+
+it le gocce rimbalzano una volta sui muri
+en drops bounce once off walls
+es las gotas rebotan una vez en los muros
+pt as gotas ressaltam uma vez nos muros
+zh 水滴碰墙反弹一次
+ja しずくがかべで1回はねる
+hi बूँदें दीवारों से एक बार उछलती हैं
+
+it SCATTO LUNGO
+en LONG DASH
+es CARRERA LARGA
+pt ARRANQUE LONGO
+zh 长冲刺
+ja ロングダッシュ
+hi लंबी दौड़
+
+it lo scatto va il 50% più lontano
+en your dash goes 50% farther
+es la carrera llega un 50% más lejos
+pt o arranque vai 50% mais longe
+zh 冲刺距离+50%
+ja ダッシュが50%遠くまで行く
+hi दौड़ 50% ज़्यादा दूर जाती है
+
+it SCIA D'ARGENTO
+en SILVER TRAIL
+es ESTELA DE PLATA
+pt RASTO DE PRATA
+zh 银色轨迹
+ja 銀のすじ
+hi चाँदी की लकीर
+
+it lo scatto lascia una scia d'argento che rallenta i mostri
+en your dash leaves a silver trail that slows monsters
+es la carrera deja una estela de plata que frena a los monstruos
+pt o arranque deixa um rasto de prata que abranda os monstros
+zh 冲刺留下减速怪物的银色轨迹
+ja ダッシュのあとに怪物を遅くする銀のすじが残る
+hi दौड़ चाँदी की लकीर छोड़ती है जो राक्षसों को धीमा करती है
+
+it lo scatto lascia una scia che rallenta
+en your dash leaves a slowing trail
+es la carrera deja una estela que frena
+pt o arranque deixa um rasto que abranda
+zh 冲刺留下减速轨迹
+ja ダッシュが遅くするすじを残す
+hi दौड़ धीमा करने वाली लकीर छोड़ती है
 
 
 
