@@ -15,7 +15,8 @@
 //    reach (DA_BREATH: a sector 8 m long marked 1 s, then the flame for 1.5 s: whoever stays in it is hit and burns,
 //    whoever leaves it is not), the blow of the tail at whoever stands behind it (DA_TAIL: the sector behind marked
 //    0.6 s, then it sweeps them away, onto safe ground), the bubbles of lava in an arc at the heroes far away
-//    (DA_BUBBLES: SK_MAGMA, each with its red circle, a pool of lava for 3 s where it lands). Then it dives back (DA_DIVE);
+//    (DA_BUBBLES: SK_MAGMA, each with its red circle, a pool of lava for 3 s where it lands; only on an arc that comes
+//    down in its circle, over the trees and the rocks). Then it dives back (DA_DIVE);
 //  - at 2/3 and at 1/3 of its health, as soon as the move in progress is over: the card choice (as with the gladiator,
 //    the worm, Phobos and Deimos), then it roars (DA_ROAR: "IL DRAGO SI INFURIA!", the hits take a quarter) and makes
 //    the lava rise in the arena (lava_rise: the crust of the shore is lava for 8 s); then it is faster (it swims faster,
@@ -25,8 +26,10 @@
 //    with the shock wave (wave_new); it lies there 2 s, dazed (DA_DAZED: the hits deal 50% more), then flies back to the
 //    lava and dives.
 // Whoever keeps away from the shore is reached anyway: by the bubbles, and in the last phase by the flight. Whoever it
-// hits is pushed or thrown towards safe ground, and it starts no move while someone is still up in the air: who lands
-// has the whole mark of the next one to get out of it. It never gets stuck: under the lava it comes out within SWIM_MAX, in
+// hits is pushed or thrown towards safe ground (the throw follows the real flight, the shove of its body out of the way
+// included), and it starts no move while someone is still up in the air: who lands has the whole mark of the next one to
+// get out of it. A circle it marks under a hero is a little off them, on the side away from the open ground: stepping out
+// of it away from its middle leads into the open. It never gets stuck: under the lava it comes out within SWIM_MAX, in
 // the air it always comes down, on the ground (a map without lava) it goes on attacking.
 #include "game/sim/worlds/venere.h"
 #include "game/sim/monsters_int.h"
