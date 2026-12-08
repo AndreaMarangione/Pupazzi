@@ -404,8 +404,9 @@ if want mercurio; then
   has "$D/a" "si comincia con 2 console" "si comincia in due"
   for x in a b; do has "$D/$x" "=== mappa 17: Le Rupi (MERCURIO" "si gioca su Le Rupi ($x)"; done
   for x in a b; do has "$D/$x" "sole: la vampata" "il sole arriva e brucia ($x)"; done
-  sa=$(log "$D/a" | grep -a "sole: " | sed 's/.*sole: /sole: /' | tr '\n' ';'); sb=$(log "$D/b" | grep -a "sole: " | sed 's/.*sole: /sole: /' | tr '\n' ';')
-  if [ -n "$sa" ] && [ "$sa" = "$sb" ]; then ok "il sole uguale sulle due console ($(log "$D/a" | grep -a -c "sole: ") righe)"
+  # (only the lines of the sun: "comandi dalle altre console: ..." differs from console to console)
+  sa=$(log "$D/a" | grep -a "^sole: " | tr '\n' ';'); sb=$(log "$D/b" | grep -a "^sole: " | tr '\n' ';')
+  if [ -n "$sa" ] && [ "$sa" = "$sb" ]; then ok "il sole uguale sulle due console ($(log "$D/a" | grep -a -c "^sole: ") righe)"
   else bad "il sole diverso: '$sa' e '$sb'"; fi
   same "$D/a" "$D/b" 3000
   for x in a b; do hasnt "$D/$x" "ERRORE" "nessun errore ($x)"; done
