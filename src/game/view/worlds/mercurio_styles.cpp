@@ -1078,21 +1078,27 @@ void drill(MeshBuilder* mb, const Style& S, int piece) {
       break;
     }
     default: {
+      // the drill tower: a lattice mast standing on the front of the body, the motor at its top, the drill bit with its
+      // spiral hanging from the motor down in front of the robot, pointing at the ground where the ice is
       const Part p = part(mb);
-      mb_bevel_box(mb, v3(-0.22f, 0.0f, -0.22f), v3(0.22f, 0.34f, 0.22f), 0.04f, METAL_DARK);   // the motor
-      mb_cylinder(mb, v3(0, 0.34f, 0), 0.07f, 0.07f, 0.5f, 6, METAL);                          // the shaft
-      outline(mb, p, 0.03f, S.outline);
-      // the drill bit hanging down in front: a spiral of flutes around a cone pointing to the ground
-      const Part q = part(mb);
-      mb_cylinder(mb, v3(0, 0, 0), 0.13f, 0.02f, 0.55f, 8, METAL);
-      for (int k = 0; k < 3; ++k) {
-        const float y = 0.08f + 0.15f * (float)k, r = 0.14f - 0.035f * (float)k;
-        mb_ring(mb, v3(0, y, 0), r * 0.4f, r + 0.02f, 8, COPPER);
+      for (int k = 0; k < 4; ++k) {
+        const float x = (k & 1) ? 0.12f : -0.12f, z = (k & 2) ? 0.42f : 0.18f;
+        pipe(mb, v3(x, 0.0f, z), v3(x * 0.6f, 1.05f, 0.3f + (z - 0.3f) * 0.6f), 0.022f, 0.02f, 3, METAL_DARK);
       }
+      for (int k = 0; k < 3; ++k) {                  // the rungs
+        const float y = 0.25f + 0.28f * (float)k, w = 0.12f - 0.016f * (float)k;
+        mb_box(mb, v3(-w, y, 0.17f), v3(w, y + 0.03f, 0.43f), METAL);
+      }
+      mb_bevel_box(mb, v3(-0.16f, 1.02f, 0.12f), v3(0.16f, 1.3f, 0.48f), 0.04f, HAZARD);       // the motor
+      outline(mb, p, 0.025f, S.outline);
+      const Part q = part(mb);
+      mb_cylinder(mb, v3(0, 0, 0), 0.03f, 0.03f, 0.55f, 5, METAL);                           // the shaft
+      mb_cylinder(mb, v3(0, 0.55f, 0), 0.12f, 0.0f, 0.38f, 8, METAL);                        // the bit
+      for (int k = 0; k < 3; ++k) mb_ring(mb, v3(0, 0.6f + 0.1f * (float)k, 0), 0.03f, 0.13f - 0.035f * (float)k, 8, COPPER);
       outline(mb, q, 0.02f, S.outline);
-      place_xf(mb, q, xf_mul(xf_translate(v3(0, 0.7f, 0.0f)), xf_rot_x(D_PI)));
+      place_xf(mb, q, xf_mul(xf_translate(v3(0, 1.02f, 0.62f)), xf_rot_x(D_PI)));
       unlit(mb, true);
-      mb_ellipsoid(mb, v3(0, 0.36f, 0.22f), v3(0.05f, 0.05f, 0.02f), 5, 3, SPARK);
+      mb_ellipsoid(mb, v3(0, 1.18f, 0.49f), v3(0.05f, 0.05f, 0.02f), 5, 3, SPARK);
       unlit(mb, false);
       break;
     }

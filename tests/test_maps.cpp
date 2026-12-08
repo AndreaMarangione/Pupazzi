@@ -2701,6 +2701,15 @@ static MapRun map_run(int idx, int n, const char* chars, int limit) {
     for (int i = 0; i < n; ++i) {
       const Player& p = g.pl[i];
       if (alive[i] && !p.alive && level_type_at(&g.L, p.pos.x, p.pos.z) == C_PIT) r.falls++;
+      if (alive[i] && !p.alive && getenv("TRACCIA")) {        // who was around when a hero went down
+        int cx = -1, cz = -1;
+        level_cell(&g.L, p.pos.x, p.pos.z, &cx, &cz);
+        printf("    f%6d zona %d: G%d a terra nella casella %d,%d%s |", f, g.zone + 1, i + 1, cx, cz, g.sun == SUN_FLARE ? " (vampata)" : "");
+        for (int k = 0; k < MAX_MONSTERS; ++k)
+          if (g.mo[k].alive && dist2d(g.mo[k].pos, p.pos) <= 8.0f)
+            printf(" %s%s %.1f", MONS[g.mo[k].type].word, g.mo[k].elite ? "*" : "", (double)dist2d(g.mo[k].pos, p.pos));
+        printf("\n");
+      }
       alive[i] = p.alive;
       r.sun_burn += p.alive && p.hot == HOT_SUN;
     }
