@@ -278,7 +278,9 @@ REGOLE
     sulle rive: quando la lava sale la crosta brucia anche lei e non si salta piu') e il giro
     lungo a piedi. La crosta va accanto alla lava: e' lei che brucia quando la lava sale (riga
     "piena:"). Il drago di lava esce sulla riva del suo lago vicino agli eroi: nell'arena il
-    lago va in mezzo, con la riva a meno di 9 m da ogni casella.
+    lago va in mezzo, con la riva a meno di 9 m da ogni casella (il gioco lo controlla e dice la
+    prima casella troppo lontana; la riva e' la lava accanto al terreno, alla crosta, non
+    all'acido).
   - Niente fughe (il gioco rifiuta la mappa e dice dove sta l'errore):
       * sul bordo della griglia solo muri # (o spazi); tra la mappa e gli spazi sempre un muro,
         anche in diagonale;

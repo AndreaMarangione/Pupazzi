@@ -149,6 +149,10 @@ struct BossDef {
   bool (*force_act)(Game& g, int act);              // tests: it starts that action of its own at once (false: it cannot)
   float (*hurt)(const Game& g, float dmg);          // the damage it really takes from a hit of dmg (0: all of it)
   bool (*on_lane)(const Game& g);                   // is it running along the lane marked on the ground (MK_LANE)? (0: never)
+  // (0.9) It lives in the lava of its arena and comes out onto the shore near the heroes (the dragon): where the arena
+  // has lava, every cell one stands on must be at most this many metres from a shore of it, or the map is refused
+  // (level_parse). 0: no such need.
+  float shore;
 };
 extern const BossDef BOSSES[NBOSSES];
 int boss_by_word(const char* s);           // BOSS_* of that word, BOSS_NONE if there is none

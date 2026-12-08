@@ -120,7 +120,10 @@ il pianeta finto ora è Mercurio (`test_menus`: le sue mappe sono quelle della T
   velo caldo sul mondo (`veil`, `FrameDesc::haze_*`: dopo il mondo e prima dei segni a terra, uguale nei
   due renderer), luce calda. I segni a terra restano sopra il velo e sopra la lava.
 - **B in un lago**: la casella del boss con la lava sui quattro lati è lava anche lei (`level_parse`): il
-  drago parte da sotto.
+  drago parte da sotto. Dalla revisione: dove l'arena ha la lava, ogni casella dove si sta ha la riva
+  (la lava accanto al terreno o alla crosta, non all'acido: dove il drago esce) a meno di 9 m
+  (`BossDef::shore`), o la mappa è rifiutata con la prima casella troppo lontana (un lago chiuso da
+  muri con l'acido come riva: il drago restava in mezzo e le lotte non finivano).
 
 ## Segnaposto e chi li sostituisce
 

@@ -1488,6 +1488,23 @@ static const char* const MAP_SECCA =
   "#........34..........#\n"
   "######################\n";
 
+// A lake closed by walls, with the acid as its only shore: the dragon would have nowhere to come out near the heroes (it
+// stayed in the middle, the fights did not end): refused.
+static const char* const MAP_VASCA =
+  "nome: Prova vasca\nmondo: venere\nstile: maat\nboss: drago\n---\n"
+  "######################\n"
+  "#....................#\n"
+  "#...############.....#\n"
+  "#...#LLLLLLLLLL#.....#\n"
+  "#...#LLLLBLLLLL#.....#\n"
+  "#...#LLLLLLLLLL#.....#\n"
+  "#...#AAAAAAAAAA#.....#\n"
+  "#....................#\n"
+  "#....................#\n"
+  "#........12..........#\n"
+  "#........34..........#\n"
+  "######################\n";
+
 // The two lakes of Prova ponte with a calendar of their own: the lava rises every 20 s (+-5) for 5 s.
 static const char* const MAP_PIENA =
   "nome: Prova piena\nmondo: venere\nstile: maat\nboss: drago\npiena: 20 5\n---\n"
@@ -1583,7 +1600,21 @@ TEST_CASE("15) mai bloccato: 20000 fotogrammi con due eroi che corrono nell'aren
          buf);
 }
 
-TEST_CASE("16) le arene fatte a mano: sotto il ponte da un lago all'altro; senza lava a terra, mai bloccato") {
+TEST_CASE("16) le arene fatte a mano: sotto il ponte da un lago all'altro; senza lava a terra, mai bloccato; il lago chiuso da muri con l'acido come "
+          "unica riva rifiutato") {
+  // The rule of maps/LEGGIMI.txt (the shore within 9 m of every cell), checked by the game: the lake closed by walls and
+  // acid refused with a message that says where; the arenas with a shore near everyone (the two lakes, the one with no
+  // lava, Maat Mons) accepted.
+  {
+    static Level lv;
+    char err[300] = "", err2[300] = "";
+    const bool vasca = level_parse(&lv, MAP_VASCA, err, sizeof(err));
+    const bool ponte = level_parse(&lv, MAP_PONTE, err2, sizeof(err2)) && level_parse(&lv, MAP_SECCA, err2, sizeof(err2)) &&
+                       level_parse(&lv, MAP_PIENA, err2, sizeof(err2));
+    snprintf(buf, sizeof(buf), "il lago chiuso da muri con l'acido come riva: rifiutato (%d: \"%s\"); i due laghi, la secca, la piena accettati (%d%s%s)", !vasca, err,
+             ponte, err2[0] ? ": " : "", err2);
+    EXPECT(!vasca && strstr(err, "riva") && strstr(err, "riga") && ponte, buf);
+  }
   use_custom(MAP_PONTE);
   {
     const bool in = arena(1, "0") && !strcmp(g.L.name, "Prova ponte");

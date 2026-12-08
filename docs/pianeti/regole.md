@@ -46,7 +46,9 @@ Il Makefile compila da solo ogni `src/game/sim/worlds/*.cpp`. Esempio completo: 
      mini-boss (se c'è): fattore della vita, nome, annuncio, messaggio della sconfitta, passo.
    - `BOSSES`: la parola della riga `boss:`, il nome per il registro, pianeta, raggio, altezza fin
      dove lo trovano i colpi, vita (da soli, al giro 1), le funzioni: `start`, `update`, `force_act`
-     (prove), `hurt` (il danno che prende davvero), `on_lane` (sta correndo lungo la sua corsia).
+     (prove), `hurt` (il danno che prende davvero), `on_lane` (sta correndo lungo la sua corsia);
+     (0.9) `shore`: vive nella lava dell'arena ed esce sulla riva, che deve stare a meno di tanti metri
+     da ogni casella dove si sta (`level_parse` rifiuta la mappa; 0: niente).
 3. **Funzioni** nel file del pianeta, con le firme di `registry.h`:
    - un mostro: `void nome(Game& g, Monster& m, int k)`, un passo del mostro `k` (vivo e già uscito
      da terra: i contatori comuni li ha già fatti `monsters_update`);

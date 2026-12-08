@@ -1029,6 +1029,45 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
       return false;
     }
   }
+  // (0.9) A boss that lives in the lava of its arena and comes out onto the shore near the heroes (BossDef::shore: the
+  // dragon): where the arena has lava, every cell of it one stands on (cool ground) at most that far from a shore, a cell
+  // of lava beside ground one walks on that is not lava nor acid (where it comes out). Otherwise whoever stood far from
+  // it would never see it come out (a lake closed by walls, with the acid as its only shore: it stayed in the middle).
+  if (L->boss != BOSS_NONE && BOSSES[L->boss].shore > 0.0f) {
+    const int bzn = L->nzones - 1;
+    static int16_t shores[LV_MAX_W * LV_MAX_H][2];
+    static const int D4[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+    int ns = 0, lava = 0;
+    for (int cz = 0; cz < H; ++cz)
+      for (int cx = 0; cx < W; ++cx) {
+        if (L->cell[cz][cx] != C_LAVA) continue;
+        lava++;
+        for (int k = 0; k < 4; ++k) {
+          const int x = cx + D4[k][0], z = cz + D4[k][1];
+          if (x < 0 || z < 0 || x >= W || z >= H || L->zone[z][x] != bzn || L->cell[z][x] == C_LAVA || L->cell[z][x] == C_ACID ||
+              level_blocks(L, x, z, 0.0f, LV_WALK_STEP, BODY_WALK | BODY_PIT))
+            continue;
+          shores[ns][0] = (int16_t)cx;
+          shores[ns][1] = (int16_t)cz;
+          ns++;
+          break;
+        }
+      }
+    const float far = BOSSES[L->boss].shore;
+    for (int cz = 0; cz < H && lava > 0; ++cz)
+      for (int cx = 0; cx < W; ++cx) {
+        if (L->zone[cz][cx] != bzn || level_blocks(L, cx, cz, 0.0f, LV_WALK_STEP, BODY_WALK | BODY_PIT | BODY_HOT)) continue;
+        bool near = false;
+        for (int k = 0; k < ns && !near; ++k) {
+          const float dx = (float)(shores[k][0] - cx), dz = (float)(shores[k][1] - cz);
+          near = dx * dx + dz * dz <= far * far;
+        }
+        if (near) continue;
+        fail(err, errlen, "riga %d, colonna %d: la riva del lago di lava (dove il boss esce) è a più di %.0f m: nell'arena il lago va in mezzo, "
+             "con la riva vicina a ogni casella (l'acido non è una riva)", grid_line[cz], cx + 1, (double)far);
+        return false;
+      }
+  }
   for (int k = L->nzones; k < LV_MAX_ZONES; ++k)
     if (zone_given[k]) {
       fail(err, errlen, "c'è la riga \"zona %d\" ma la griglia ha solo %d zone", k + 1, L->nzones);
