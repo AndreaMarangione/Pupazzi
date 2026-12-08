@@ -2,8 +2,6 @@
 // mini-bosses and of the winged messenger, and Lesto's; the tunes of its maps (Le Rupi, Il Terminatore, Le Cavita') and
 // of the basin of Caloris. The ids are in audio.h (block of Mercury), the instruments in audio_int.h. The fall into a
 // crack of Mercury plays the Moon's SND_CREVASSE; whoever burns in the sun sizzles with Venus's SND_SIZZLE.
-//
-// PLACEHOLDER (slice M4, see docs/pianeti/mercurio.md): the tunes here are still simple stand-ins.
 #include "engine/audio_int.h"
 #include <string.h>
 
@@ -233,61 +231,354 @@ static void define_sounds(SDef* S) {
   lay(W_FM).at(0.224f).env(0.001f, 0.0f, 0.1f, 3).hz(1500.0f).fm(2.76f, 0.9f, 0.0f).gain(0.14f);
 }
 
-// --- the tunes ---------------------------------------------------------------------------------------
-// PLACEHOLDER: all four alike (soft lead, warm pad, glass arpeggio, soft bass, light drums), each in its own key and
-// tempo: one bar of intro, then eight bars in a loop (from bar 2).
-
-static void song_placeholder(SongSrc& s, const char* name, float bpm, int key, int mode, float gain, const char* chords,
-                             const char* lead) {
-  src_defaults(s);
-  s.name = name; s.bpm = bpm; s.swing = 0.5f; s.loop = 1; s.key = key; s.mode = mode; s.gain = gain;
-  s.chords = chords;
-  s.lead = lead;
-  s.tc[T_LEAD] = tcfg(I_LEAD_SOFT, 0.34f, 0.0f, 0.25f, 0.9f, 0);
-  s.tc[T_BASS] = tcfg(I_BASS_SOFT, 0.34f, 0.0f, 0.0f, 0.9f, 36);
-  s.pat[0][0] = "1------- 5-------";
-  s.arr[0] = "a aaaaaaaa";
-  s.tc[T_PAD] = tcfg(I_WARM, 0.15f, -0.15f, 0.2f, 1.0f, 55);
-  s.pat[2][0] = "x---------------";
-  s.arr[2] = "a aaaaaaaa";
-  s.tc[T_ARP] = tcfg(I_GLASS, 0.17f, 0.3f, 0.35f, 0.9f, 67);
-  s.pat[3][0] = "0-1-2-1-0-1-2-1-";
-  s.arr[3] = "a aaaaaaaa";
-  // kick, wooden rim, hi-hat, open hi-hat, finger cymbals, timpani, handclaps
-  const int dk[ND] = { I_KICK, I_BOMBO_RIM, I_HAT, I_OHAT, I_ZILLS, I_TIMPANI, I_CLAP };
-  const float dv[ND] = { 0.35f, 0.3f, 0.12f, 0.1f, 0.16f, 0.3f, 0.2f };
-  memcpy(s.dk, dk, sizeof(dk)); memcpy(s.dvol, dv, sizeof(dv));
-  s.drum[0][DK_KICK] = "x... .... x... ...."; s.drum[0][DK_SNARE] = ".... x... .... x..."; s.drum[0][DK_HAT] = "o.o. o.o. o.o. o.o.";
-  s.darr = "a aaaaaaaa";
-  s.dly_mix = 0.28f; s.dly_fb = 0.35f;
-}
+// --- the tunes (original compositions): see the notation at the title tune (sounds/comune.cpp) ----
+// Four characters for the planet next to the sun, all in its hard light and its metal: the scarps are a decisive stride
+// across open space, the terminator is the line where two colours take turns (the warm day, the cold night), the
+// hollows are glittering ice in the dark, the basin of Caloris is the fight with the winged messenger, fast and sharp.
+// What they share: the light (glass and bells that flicker in the echo) and the metal (the anvil, the horns, the
+// square and saw voices of the space age).
 
 static void song_rupi(SongSrc& s) {
-  song_placeholder(s, "rupi", 100.0f, 7, M_MIX, 0.8f,
-                   "G | G | F | C | G | Am | F | D | G |",
-                   "r:16 | D5:4 G5:4 B5:8 | C6:4 A5:4 F5:8 | E5:4 G5:4 C6:8 | B5:4 G5:4 D5:8 | C5:4 E5:4 A5:8 |"
-                   "A5:4 F5:4 C5:8 | D5:4 F#5:4 A5:8 | G5:8 D5:8 |");
+  // E mixolydian (the D natural: open and rugged), 112 BPM: Le Rupi, the long scarps of Mercury under the black sky and
+  // the hard white light. A decisive stride across open space: the kick and the bass step on every beat (root, fifth,
+  // octave, fifth), the snare drum marks the 2 and the 4, the anvil rings like iron struck in the sun; the chords are
+  // open (bare fifths, D over E, suspended fourths: the wide horizon), the glass flickers in the echo like the light on
+  // the rock. Intro (the horizon, the square lead calling from far away), A (the square lead: a theme that strides up in
+  // fourths), A' (the horn takes it, with the horns under it), B (the open space: C, D, E, the mixolydian climb, the lead
+  // high with the horns an octave below), break (the steps alone, the call again), A'' (the lead with the horns, to the
+  // turnaround on B). 40 bars, loop from bar 5.
+  src_defaults(s);
+  s.name = "rupi"; s.bpm = 112.0f; s.swing = 0.5f; s.loop = 4; s.key = 4; s.mode = M_MIX; s.gain = 0.7f;
+  s.chords =
+    "E5 | D/E | E5 | Bsus4 B |"
+    "E | D | A/C# | E/B | C#m | A | Bsus4 | B |"
+    "E | D | A/C# | E/B | C#m | A | D Bsus4 | E |"
+    "C | D | E | E | C | D | Bsus4 | B |"
+    "E5 | D/E | E5 | Bsus4 B |"
+    "E | D | A/C# | E/B | C#m | A | Bsus4 | B |";
+  s.lead =
+    // intro: the horizon, then the call from far away
+    "r:16 | r:8 'A4:4 'D5:4 | E5:6 F#5:2 B4:8 | E5:4 F#5:4 D#5:4 B4:4 |"
+    // A: the square lead strides up in fourths
+    "E5:3 B4:1 E5:4 G#5:2 A5:2 B5:4 | A5:6 F#5:2 D5:4 A4:4 | C#5:3 A4:1 C#5:4 E5:2 F#5:2 A5:4 | G#5:6 F#5:2 E5:8 |"
+    "E5:4 G#5:4 C#6:6 B5:2 | A5:6 B5:2 C#6:4 A5:4 | B5:4 E5:4 F#5:6 E5:2 | D#5:4 F#5:4 B5:8 |"
+    // A': the horn
+    "E5:3 B4:1 E5:4 G#5:2 A5:2 B5:4 | A5:6 F#5:2 D5:4 F#5:4 | E5:3 C#5:1 E5:4 A5:2 B5:2 C#6:4 | B5:6 A5:2 G#5:8 |"
+    "G#5:4 E5:4 C#5:6 D#5:2 | E5:4 A5:4 C#6:4 E6:4 | D6:4 A5:4 B5:6 A5:2 | G#5:6 F#5:2 E5:8 |"
+    // B: the open space
+    "E5:8 G5:4 C6:4 | D6:8 A5:4 F#5:4 | E6:6 D6:2 B5:4 G#5:4 | B5:12 r:4 |"
+    "C6:6 B5:2 G5:4 E5:4 | F#5:6 G5:2 A5:4 D6:4 | E6:8 B5:4 F#5:4 | D#6:6 C#6:2 B5:4 F#5:4 |"
+    // break: the steps alone, then the call again
+    "r:16 | r:16 | r:8 'B4:4 'E5:4 | E5:4 F#5:4 D#5:4 B4:4 |"
+    // A'': the lead with the horns, to the turnaround
+    "E5:3 B4:1 E5:4 G#5:2 A5:2 B5:4 | A5:6 F#5:2 D5:4 A4:4 | C#5:3 A4:1 C#5:4 E5:2 F#5:2 A5:4 | G#5:6 F#5:2 E5:8 |"
+    "E5:4 G#5:4 C#6:6 B5:2 | A5:6 B5:2 C#6:4 E6:4 | E6:4 B5:4 F#5:6 E5:2 | D#5:4 F#5:4 B5:4 B4:4 |";
+  s.tc[T_LEAD] = tcfg(I_LEAD, 0.3f, 0.0f, 0.25f, 0.85f, 0);      // the hard light
+  s.tl2 = tcfg(I_BUCCINA, 0.42f, 0.05f, 0.3f, 0.9f, 0);         // the horn
+  s.larr = ".... ........ xxxxxxxx ........ .... ........";
+  s.tc[T_HARM] = tcfg(I_HORN, 0.22f, -0.25f, 0.25f, 0.9f, 0);
+  s.harm = ".... ........ tttttttt oooooooo .... tttttttt";
+  s.tc[T_BASS] = tcfg(I_BASS, 0.22f, 0.0f, 0.0f, 0.7f, 40);
+  s.pat[0][0] = "1---5---8---5---";      // the stride: a step on every beat
+  s.pat[0][1] = "1---------------";      // intro: the horizon
+  s.pat[0][2] = "1-------5---8---";      // B: wide
+  s.arr[0] = "bbaa aaaaaaaa aaaaaaaa cccccccc aaaa aaaaaaaa";
+  s.tc[T_CHORD] = tcfg(I_STAB, 0.13f, 0.25f, 0.2f, 0.5f, 57);   // the push on the offbeat
+  s.pat[1][0] = "..x...x...x...x.";
+  s.pat[1][1] = "x.....x.....x...";      // B: 3 + 3 + 2, open
+  s.arr[1] = ".... aaaaaaaa aaaaaaaa bbbbbbbb .... aaaaaaaa";
+  s.tc[T_PAD] = tcfg(I_PAD, 0.09f, -0.2f, 0.25f, 1.0f, 52);     // the glare
+  s.pat[2][0] = "x---------------";
+  s.arr[2] = "aaaa aaaaaaaa aaaaaaaa aaaaaaaa aaaa aaaaaaaa";
+  s.tc[T_ARP] = tcfg(I_GLASS, 0.14f, 0.35f, 0.45f, 0.85f, 71);  // the light flickering on the rock
+  s.tc[T_ARP].ring = 1;
+  s.pat[3][0] = "0..2 ..1. 3..2 ..1.";
+  s.pat[3][1] = "0-2-1-3-2-4-3-1-";      // B: the open space
+  s.arr[3] = "aaaa ........ ........ bbbbbbbb aaaa ........";
+  // kick, snare drum, hi-hat, open hi-hat, dark cymbal, timpani (E, B, A), the anvil: iron struck in the sun
+  const int dk[ND] = { I_KICK, I_SNARE_MIL, I_HAT, I_OHAT, I_CYMBAL, I_TIMPANI, I_ANVIL };
+  const float dv[ND] = { 0.4f, 0.26f, 0.09f, 0.08f, 0.16f, 0.3f, 0.1f };
+  const float dp[ND] = { 0.0f, 0.05f, 0.28f, 0.28f, -0.22f, -0.05f, 0.2f };
+  memcpy(s.dk, dk, sizeof(dk)); memcpy(s.dvol, dv, sizeof(dv)); memcpy(s.dpan, dp, sizeof(dp));
+  s.choke = true;
+  s.tom[0] = 1.335f; s.tom[1] = 1.0f; s.tom[2] = 0.891f;
+  s.drum[0][DK_KICK] = "x... x... x... x..."; s.drum[0][DK_SNARE] = ".... x... .... x...";  // A: the stride
+  s.drum[0][DK_HAT] = "..x. ..x. ..x. ..x.";
+  s.drum[1][DK_KICK] = "x... x... x... x.x."; s.drum[1][DK_SNARE] = ".... x... .... x.xx";  // end of a phrase
+  s.drum[1][DK_HAT] = "..x. ..x. ..x. ...."; s.drum[1][DK_TOM] = ".... .... ..1. 2.3.";
+  s.drum[2][DK_CRASH] = "x... .... .... ...."; s.drum[2][DK_OHAT] = "x... .... .... ....";  // intro: the horizon
+  s.drum[2][DK_TOM] = "3... .... .... ....";
+  s.drum[3][DK_KICK] = "x... x... x... x..."; s.drum[3][DK_TOM] = ".... .... .... 2.1.";  // the stride begins
+  s.drum[4][DK_KICK] = "x... .... x... ...."; s.drum[4][DK_SNARE] = ".... .... x... ....";  // B: wide, half time
+  s.drum[4][DK_OHAT] = "..x. ..x. ..x. ..x."; s.drum[4][DK_TOM] = "1... .... 2... ....";
+  s.drum[5][DK_KICK] = "x... x... x... x..."; s.drum[5][DK_TOM] = "1... ..2. 3... ..2.";  // break: the steps alone
+  s.drum[5][DK_CLAP] = ".... .... .... x...";
+  s.drum[6][DK_KICK] = "x... x... x... x..."; s.drum[6][DK_SNARE] = ".... x... .... x...";  // a part begins
+  s.drum[6][DK_HAT] = "..x. ..x. ..x. ..x."; s.drum[6][DK_CRASH] = "x... .... .... ....";
+  s.drum[6][DK_CLAP] = "x... .... .... ....";
+  s.drum[7][DK_KICK] = "x... x... x... x..."; s.drum[7][DK_SNARE] = ".... x... .... x...";  // A'': with the anvil
+  s.drum[7][DK_HAT] = "x.x. x.x. x.x. x.x."; s.drum[7][DK_CLAP] = ".... .... .... x...";
+  s.darr = "c.db gaaaaaab gaaaaaab eeeeeeeb fffb ghhhhhhb";
+  s.dly_mix = 0.3f; s.dly_fb = 0.38f;
 }
 
 static void song_terminatore(SongSrc& s) {
-  song_placeholder(s, "terminatore", 88.0f, 11, M_MIN, 0.8f,
-                   "Bm | Bm | G | A | Bm | Em | G | A | F# |",
-                   "r:16 | B4:4 D5:4 F#5:8 | G5:4 F#5:4 D5:8 | E5:4 C#5:4 A4:8 | B4:4 D5:4 F#5:4 D5:4 | E5:4 G5:4 B5:8 |"
-                   "B5:4 G5:4 D5:8 | C#5:4 E5:4 A5:8 | A#4:4 C#5:4 F#5:8 |");
+  // D, 90 BPM with a light lilt: Il Terminatore, the line between the day and the night, where the burning side of
+  // Mercury meets the side in the shade for ever. Two colours that take turns every two bars over the drone on D and A,
+  // the line itself: the day (D major, G: the ocarina, warm; the marimba on the offbeats, the deep hand drum and the
+  // rattle) and the night (D minor, B flat: the same phrase on the bell, cold; the glass arpeggio, the finger cymbals,
+  // the wood block ticking). Intro (the light flickering on the line, the call), A (the phrase in the day, answered in
+  // the night: F sharp and B become F and B flat), A' (the same, moving more), B (the dusk: the two colours together,
+  // the ocarina with the fiddle an octave below, B flat, C, D minor and the light breaking through on D major), break
+  // (the line alone: the drone and the ticking), A'' (day and night again, to the turnaround on A7). 40 bars, loop from
+  // bar 5.
+  src_defaults(s);
+  s.name = "terminatore"; s.bpm = 90.0f; s.swing = 0.53f; s.loop = 4; s.key = 2; s.mode = M_DOR; s.gain = 0.87f;
+  s.chords =
+    "D | Dm | D | Dm |"
+    "D | G/D | Dm | Bb/D | D | Em7 A7 | Dm | Gm6 A7 |"
+    "D | G/D | Dm | Bb/D | D | Em7 A7 | Dm | Gm6 A7 |"
+    "Bb | C | Dm | D | Bb | C | Asus4 | A7 |"
+    "D5 | D5 | D5 | A7 |"
+    "D | G/D | Dm | Bb/D | D | Em7 A7 | Dm | Gm6 A7 |";
+  s.lead =
+    // intro: the light flickering on the line, then the call
+    "r:16 | r:16 | r:8 'A4:4 'D5:4 | F5:6 E5:2 D5:8 |"
+    // A: the phrase in the day, answered in the night
+    "A4:4 D5:4 F#5:6 E5:2 | D5:4 B4:4 G4:8 | A4:4 D5:4 F5:6 E5:2 | D5:4 Bb4:4 F4:8 |"
+    "F#5:4 A5:4 D6:6 C#6:2 | B5:4 G5:4 E5:4 C#5:4 | F5:4 A5:4 D6:6 C6:2 | Bb5:4 G5:4 E5:4 C#5:4 |"
+    // A': the same, moving more
+    "D5:6 E5:2 F#5:4 A5:4 | B5:6 A5:2 G5:8 | D5:6 E5:2 F5:4 A5:4 | Bb5:6 A5:2 F5:8 |"
+    "A5:4 F#5:4 D5:4 F#5:4 | G5:4 E5:4 C#5:4 A4:4 | A5:4 F5:4 D5:4 F5:4 | G5:4 Bb5:4 A5:4 C#5:4 |"
+    // B: the dusk, the two colours together
+    "D5:8 F5:4 Bb5:4 | C6:8 G5:4 E5:4 | F5:6 E5:2 D5:4 A4:4 | F#5:8 A5:4 D6:4 |"
+    "D6:6 C6:2 Bb5:4 F5:4 | E5:6 F5:2 G5:4 C6:4 | D6:8 A5:4 E5:4 | C#6:6 B5:2 A5:4 G5:4 |"
+    // break: the line alone, then the call
+    "r:16 | r:16 | r:8 'A4:4 'D5:4 | E5:6 C#5:2 A4:8 |"
+    // A'': day and night again, to the turnaround
+    "A4:4 D5:4 F#5:6 E5:2 | D5:4 B4:4 G4:8 | A4:4 D5:4 F5:6 E5:2 | D5:4 Bb4:4 F4:8 |"
+    "F#5:4 A5:4 D6:6 C#6:2 | B5:4 G5:4 E5:4 C#5:4 | F5:4 A5:4 D6:6 C6:2 | Bb5:4 G5:4 E5:4 C#5:4 |";
+  s.tc[T_LEAD] = tcfg(I_OCARINA, 0.42f, 0.0f, 0.3f, 0.92f, 0);   // the day
+  s.tc[T_LEAD].glide = 0.08f;
+  s.tl2 = tcfg(I_BELL, 0.36f, 0.12f, 0.35f, 0.95f, 0);           // the night
+  s.larr = "...x ..xx..xx ..xx..xx ........ .... ..xx..xx";
+  s.tc[T_HARM] = tcfg(I_ERHU, 0.22f, -0.25f, 0.3f, 0.92f, 0);    // the dusk: the fiddle an octave below
+  s.harm = ".... ........ ........ oooooooo .... ........";
+  s.tc[T_BASS] = tcfg(I_BASS_SOFT, 0.34f, 0.0f, 0.0f, 0.85f, 38);
+  s.pat[0][0] = "1-----5-8-----5-";      // the day: it sways
+  s.pat[0][1] = "1-------5-------";      // the night: still
+  s.pat[0][2] = "1---5---1---5---";      // B
+  s.pat[0][3] = "1---------------";      // break: the line
+  s.arr[0] = "abab aabbaabb aabbaabb cccccccc dddb aabbaabb";
+  s.tc[T_CHORD] = tcfg(I_MARIMBA, 0.15f, 0.25f, 0.25f, 0.9f, 57);   // the day: the warm wood on the offbeats
+  s.pat[1][0] = "..x...x...x...x.";
+  s.pat[1][1] = "x.....x.....x...";      // B
+  s.arr[1] = "a.a. aa..aa.. aa..aa.. bbbbbbbb .... aa..aa..";
+  s.tc[T_PAD] = tcfg(I_DRONE, 0.12f, -0.15f, 0.1f, 1.0f, 50);    // the line: D and A held all through
+  s.tc[T_PAD].pedal = 1;
+  s.pat[2][0] = "x---------------";
+  s.arr[2] = "aaaa aaaaaaaa aaaaaaaa aaaaaaaa aaaa aaaaaaaa";
+  s.tc[T_ARP] = tcfg(I_GLASS, 0.15f, 0.35f, 0.45f, 0.85f, 69);    // the night: the cold glitter
+  s.tc[T_ARP].ring = 1;
+  s.pat[3][0] = "0..2..1..3..2.1.";
+  s.pat[3][1] = "0.2.1.3.0.2.1.3.";      // B
+  s.arr[3] = ".a.a ..aa..aa ..aa..aa bbbbbbbb .... ..aa..aa";
+  // kick, deep hand drum and rattle (the day), finger cymbals, rain stick and wood block (the night), wooden rim
+  const int dk[ND] = { I_KICK, I_HUEHUETL, I_SONAJA, I_ZILLS, I_RAINSTICK, I_BLOCK, I_BOMBO_RIM };
+  const float dv[ND] = { 0.36f, 0.36f, 0.15f, 0.11f, 0.18f, 0.14f, 0.18f };
+  const float dp[ND] = { 0.0f, -0.1f, -0.3f, 0.3f, 0.25f, 0.2f, 0.1f };
+  memcpy(s.dk, dk, sizeof(dk)); memcpy(s.dvol, dv, sizeof(dv)); memcpy(s.dpan, dp, sizeof(dp));
+  s.choke = false;
+  s.tom[0] = 1.0f; s.tom[1] = 0.891f; s.tom[2] = 0.749f;
+  s.drum[0][DK_KICK] = "x... .... x.x. ...."; s.drum[0][DK_SNARE] = ".... x... .... x...";  // the day
+  s.drum[0][DK_HAT] = "..o. ..o. ..o. ..o.";
+  s.drum[1][DK_KICK] = "x... .... .... ...."; s.drum[1][DK_OHAT] = "x... .... .... ....";  // the night
+  s.drum[1][DK_TOM] = "..1. ..2. ..1. ..3."; s.drum[1][DK_CLAP] = ".... .... x... ....";
+  s.drum[2][DK_SNARE] = "x... .... .... ...."; s.drum[2][DK_HAT] = "..o. ..o. ..o. ..o.";  // intro: a day
+  s.drum[3][DK_KICK] = "x... .... x... ...."; s.drum[3][DK_SNARE] = ".... x... .... x...";  // B: the dusk
+  s.drum[3][DK_HAT] = "..o. ..o. ..o. ..o."; s.drum[3][DK_TOM] = ".... ..1. .... ..2.";
+  s.drum[4][DK_KICK] = "x... .... .... ...."; s.drum[4][DK_TOM] = "1... 1... 1... 1...";  // break: the line ticking
+  s.drum[5][DK_KICK] = "x... .... x.x. ...."; s.drum[5][DK_SNARE] = ".... x... .... x.x.";  // the end of a part: the day comes
+  s.drum[5][DK_HAT] = "..o. ..o. ..o. ...."; s.drum[5][DK_TOM] = ".... .... ..1. 2.3.";
+  s.drum[6][DK_KICK] = "x... .... x.x. ...."; s.drum[6][DK_SNARE] = ".... x... .... x...";  // a part begins
+  s.drum[6][DK_HAT] = "..o. ..o. ..o. ..o."; s.drum[6][DK_CRASH] = "x... .... .... ....";
+  s.drum[7][DK_KICK] = "x... .... .... ...."; s.drum[7][DK_OHAT] = "x... .... .... ....";  // the night ends a phrase
+  s.drum[7][DK_TOM] = "..1. ..2. 1.2. 3.3."; s.drum[7][DK_CLAP] = ".... .... x... ..x.";
+  s.darr = "cbah gabbaabf gabbaabf dddddddf eeee gabbaabf";
+  s.dly_mix = 0.3f; s.dly_fb = 0.4f;
 }
 
 static void song_cavita(SongSrc& s) {
-  song_placeholder(s, "cavita", 96.0f, 5, M_MAJ, 0.8f,
-                   "F | F | G | F | Am | G | C | Dm | F |",
-                   "r:16 | C5:4 F5:4 A5:8 | B5:4 A5:4 G5:8 | A5:4 F5:4 C5:8 | E5:4 A5:4 C6:8 | B5:4 G5:4 D5:8 |"
-                   "E5:4 G5:4 C6:8 | D5:4 F5:4 A5:8 | F5:8 C5:8 |");
+  // C sharp harmonic minor, 84 BPM: Le Cavita', the bright hollows at the bottom of the craters and the ice that hides
+  // in their shade for ever. Glittering and mysterious, slow: the bass is a low marimba dripping in the dark (in A it
+  // goes down the line C sharp, B sharp, B, A sharp, A, G sharp, F sharp), the choir is the cold air of the hollow, the
+  // wood block and the slit drum are the drops falling, the finger cymbals and the bell are the ice catching a glint of
+  // light; all of it with a long echo. The melody is a hollow square voice with the glass an octave above it (the
+  // glitter). Intro (the dark, the gong, the first drops), A (the hollow voice with the glass), A' (the zither takes the
+  // theme up high, the glass with it), B (the ice catches the light: A major and B over A, the lydian shine, the bell
+  // glittering), break (the drops alone, the call again), A'' (the hollow voice and the glass, to the turnaround on G
+  // sharp 7). 40 bars, loop from bar 5.
+  src_defaults(s);
+  s.name = "cavita"; s.bpm = 84.0f; s.swing = 0.5f; s.loop = 4; s.key = 1; s.mode = M_HMIN; s.gain = 1.2f;
+  s.chords =
+    "C#m | Amaj7/C# | C#m | G#sus4 G#7 |"
+    "C#m | C#m/B# | C#m7/B | F#/A# | Amaj7 | E/G# | F#m7 | G#7 |"
+    "C#m | C#m/B# | C#m7/B | F#/A# | Amaj7 | E/G# | F#m7 | G#7 |"
+    "Amaj7 | B/A | G#m7 | C#m | Amaj7 | B/A | F#m7 | G#7 |"
+    "C#m | Amaj7/C# | C#m | G#7 |"
+    "C#m | C#m/B# | C#m7/B | F#/A# | Amaj7 | E/G# | F#m7 | G#7 |";
+  s.lead =
+    // intro: the dark, then the call
+    "r:16 | r:16 | r:8 'G#4:4 'C#5:4 | C#5:4 D#5:4 B#4:4 G#4:4 |"
+    // A: the hollow voice, with the glass an octave above
+    "G#4:4 C#5:4 D#5:6 E5:2 | E5:6 D#5:2 C#5:8 | G#4:4 B4:4 C#5:4 E5:4 | F#5:6 E5:2 C#5:8 |"
+    "E5:6 G#5:2 C#6:4 G#5:4 | B5:6 A5:2 G#5:4 E5:4 | A5:4 F#5:4 E5:4 C#5:4 | D#5:6 B#4:2 G#4:8 |"
+    // A': the zither, up high
+    "G#5:4 C#6:4 D#6:6 E6:2 | E6:6 D#6:2 C#6:8 | B5:4 G#5:4 E5:4 C#5:4 | A#5:6 C#6:2 F#6:8 |"
+    "E6:6 C#6:2 A5:4 G#5:4 | B5:6 G#5:2 E5:8 | C#6:4 A5:4 F#5:4 E5:4 | D#6:4 B#5:4 G#5:4 F#5:4 |"
+    // B: the ice catches the light
+    "C#5:8 E5:4 G#5:4 | F#5:8 D#5:4 B4:4 | D#5:6 F#5:2 B5:4 G#5:4 | E5:12 r:4 |"
+    "E5:6 G#5:2 A5:4 C#6:4 | D#6:8 B5:4 F#5:4 | E5:6 F#5:2 A5:4 C#6:4 | B#5:6 A5:2 G#5:4 D#5:4 |"
+    // break: the drops alone, then the call
+    "r:16 | r:16 | r:8 'G#4:4 'C#5:4 | D#5:6 B#4:2 G#4:8 |"
+    // A'': the hollow voice and the glass, to the turnaround
+    "G#4:4 C#5:4 D#5:6 E5:2 | E5:6 D#5:2 C#5:8 | G#4:4 B4:4 C#5:4 E5:4 | F#5:6 E5:2 C#5:8 |"
+    "E5:6 G#5:2 C#6:4 G#5:4 | B5:6 A5:2 G#5:4 E5:4 | A5:4 F#5:4 E5:4 C#5:4 | D#5:6 B#4:2 G#4:8 |";
+  s.tc[T_LEAD] = tcfg(I_HARM, 0.3f, 0.0f, 0.4f, 0.92f, 0);      // the hollow voice
+  s.tc[T_LEAD].glide = 0.06f;
+  s.tl2 = tcfg(I_QANUN, 0.36f, 0.1f, 0.4f, 0.95f, 0);          // the zither: the ice, plucked
+  s.larr = ".... ........ xxxxxxxx ........ .... ........";
+  s.tc[T_HARM] = tcfg(I_GLASS, 0.14f, -0.25f, 0.45f, 0.9f, 0);  // the glitter
+  s.harm = ".... OOOOOOOO uuuuuuuu tttttttt .... OOOOOOOO";
+  s.tc[T_BASS] = tcfg(I_MARIMBA_BASS, 0.33f, 0.0f, 0.0f, 0.9f, 37);   // the drops in the dark
+  s.pat[0][0] = "1-----8---5-----";
+  s.pat[0][1] = "1-----------5---";      // intro and break
+  s.pat[0][2] = "1---5---8---5---";      // B
+  s.pat[0][3] = "1-----8---5---3-";      // the end of a part: one more drop
+  s.arr[0] = "bbbb aaaaaaad aaaaaaad cccccccc bbbb aaaaaaad";
+  s.tc[T_CHORD] = tcfg(I_STRINGS, 0.1f, 0.25f, 0.35f, 0.5f, 56);   // plucked: drops of ice
+  s.pat[1][0] = "x.......x.......";
+  s.pat[1][1] = "x...x...x...x...";      // B
+  s.arr[1] = ".... aaaaaaaa aaaaaaaa bbbbbbbb .... aaaaaaaa";
+  s.tc[T_PAD] = tcfg(I_CHOIR, 0.11f, -0.2f, 0.35f, 1.0f, 48);     // the cold air of the hollow
+  s.pat[2][0] = "x---------------";
+  s.arr[2] = "aaaa aaaaaaaa aaaaaaaa aaaaaaaa aaaa aaaaaaaa";
+  s.tc[T_ARP] = tcfg(I_BELL, 0.12f, 0.35f, 0.45f, 0.85f, 76);     // a glint on the ice
+  s.tc[T_ARP].ring = 1;
+  s.pat[3][0] = "..0...2...1...3.";
+  s.pat[3][1] = "0.2.1.3.2.4.3.1.";      // B: the ice catches the light
+  s.arr[3] = "aaaa ........ ........ bbbbbbbb aaaa aaaaaaaa";
+  // kick (a heartbeat), wooden rim (a drop on the rock), rain stick (the shimmer), finger cymbals (the ice), big gong (the
+  // depth), wood block (the drops), slit drum (the hollow)
+  const int dk[ND] = { I_KICK, I_BOMBO_RIM, I_RAINSTICK, I_ZILLS, I_GONG_BIG, I_BLOCK, I_TUNKUL };
+  const float dv[ND] = { 0.32f, 0.18f, 0.16f, 0.12f, 0.22f, 0.13f, 0.2f };
+  const float dp[ND] = { 0.0f, -0.2f, -0.3f, 0.3f, 0.0f, 0.15f, -0.1f };
+  memcpy(s.dk, dk, sizeof(dk)); memcpy(s.dvol, dv, sizeof(dv)); memcpy(s.dpan, dp, sizeof(dp));
+  s.choke = false;
+  s.tom[0] = 1.122f; s.tom[1] = 0.891f; s.tom[2] = 0.749f;
+  s.drum[0][DK_KICK] = "x... .... .... ...."; s.drum[0][DK_SNARE] = ".... .... .... ..x.";  // A: the drops
+  s.drum[0][DK_OHAT] = ".... .... .... x..."; s.drum[0][DK_TOM] = "..1. ...2 .... .3..";
+  s.drum[0][DK_CLAP] = ".... .... x... ....";
+  s.drum[1][DK_KICK] = "x... .... x... ...."; s.drum[1][DK_TOM] = "..1. ..2. 1.2. 3...";  // end of a phrase
+  s.drum[1][DK_OHAT] = ".... .... .... x..."; s.drum[1][DK_HAT] = ".... .... .... x...";
+  s.drum[2][DK_CRASH] = "x... .... .... ...."; s.drum[2][DK_HAT] = ".... .... x... ....";  // intro: the dark
+  s.drum[3][DK_TOM] = "..1. .... 2... ..3."; s.drum[3][DK_OHAT] = ".... .... .... x...";  // the first drops
+  s.drum[4][DK_KICK] = "x... .... x... ...."; s.drum[4][DK_SNARE] = ".... x... .... x...";  // B: the ice in the light
+  s.drum[4][DK_OHAT] = "..o. ..o. ..o. ..o."; s.drum[4][DK_TOM] = ".... ..1. .... 2...";
+  s.drum[5][DK_TOM] = "1..2 ..3. .1.. 2..."; s.drum[5][DK_CLAP] = "x... .... .... ....";  // break: the drops alone
+  s.drum[5][DK_OHAT] = ".... .... .... x...";
+  s.drum[6][DK_OHAT] = ".... ..x. .... x..."; s.drum[6][DK_KICK] = "x... .... .... ....";  // a part begins: the ice
+  s.drum[6][DK_TOM] = "..1. ...2 .... .3..";
+  s.drum[7][DK_CRASH] = "x... .... .... ...."; s.drum[7][DK_HAT] = "x... .... .... ....";  // B begins
+  s.drum[7][DK_KICK] = "x... .... x... ...."; s.drum[7][DK_SNARE] = ".... x... .... x...";
+  s.darr = "c.db gaaaaaab gaaaaaab heeeeeeb cfff gaaaaaab";
+  s.dly_mix = 0.36f; s.dly_fb = 0.46f;
 }
 
 static void song_caloris(SongSrc& s) {
-  song_placeholder(s, "caloris", 144.0f, 4, M_PHR, 0.8f,
-                   "Em | Em | F | Em | Dm | F | G | F | Em |",
-                   "r:16 | E5:2 E5:2 G5:2 B5:2 E6:8 | F6:4 E6:4 C6:8 | B5:4 G5:4 E5:8 | D5:2 F5:2 A5:4 D6:8 |"
-                   "C6:4 A5:4 F5:8 | G5:4 B5:4 D6:8 | C6:4 A5:4 F5:8 | E5:8 B4:8 |");
+  // E minor with the sharp F of the phrygian, 168 BPM: Caloris, the great basin, the fight with the winged messenger.
+  // Fast and sharp, all flight: the strings beat like wings in sixteenths, the bass drives in eighths, dry stabs cut on
+  // 3 + 3 + 2 and the anvil rings like the steel of its feathers. Its theme on the boss lead swoops up the E minor
+  // chord and dives down again; the heroes answer on the horn, with the horns under them. Intro (its cry: E minor and F
+  // over E, the alarm call), A (the messenger), A' (the heroes answer, in G major), B (the flight: C, D, B minor, E
+  // minor, the strings climbing two octaves and down again, the lead high, the saw pad), break (the blades: the anvil,
+  // the stabs and the drums alone, then the roll), A'' (the messenger again, everything together). 40 bars, loop from
+  // bar 5.
+  src_defaults(s);
+  s.name = "caloris"; s.bpm = 168.0f; s.swing = 0.5f; s.loop = 4; s.key = 4; s.mode = M_MIN; s.gain = 0.88f;
+  s.chords =
+    "Em | F/E | Em | B7 |"
+    "Em | C | Am | B7 | Em | C | F | B7 |"
+    "Em | G | D | Am | C | D | B7 | Em |"
+    "C | D | Bm | Em | C | D | F | B7 |"
+    "Em | F/E | Em | B7 |"
+    "Em | C | Am | B7 | Em | C | F | B7 |";
+  s.lead =
+    // intro: its cry, the alarm call
+    "r:16 | r:16 | !B5:2 E6:2 r:4 !B5:2 E6:2 r:4 | D#6:6 C6:2 B5:4 A5:4 |"
+    // A: the messenger swoops and dives
+    "!E5:2 B4:2 E5:2 G5:2 B5:4 G5:2 F#5:2 | E5:4 C5:2 E5:2 G5:4 C6:4 | A5:4 C6:2 B5:2 A5:4 E5:4 |"
+    "D#5:2 F#5:2 A5:2 B5:2 D#6:6 C6:2 |"
+    "!E6:2 B5:2 G5:2 E5:2 B4:4 E5:2 G5:2 | G5:6 E5:2 C5:2 E5:2 G5:4 | F5:2 A5:2 C6:2 F6:2 C6:4 A5:4 |"
+    "B5:4 A5:2 F#5:2 D#5:4 B4:4 |"
+    // A': the heroes answer
+    "B4:4 E5:4 G5:6 F#5:2 | D5:4 G5:4 B5:6 A5:2 | A5:6 F#5:2 D5:4 F#5:4 | E5:6 C5:2 A4:8 |"
+    "G5:4 C6:4 E6:6 D6:2 | F#5:4 A5:4 D6:6 C6:2 | B5:4 A5:4 F#5:4 D#5:4 | E5:8 r:4 B4:4 |"
+    // B: the flight
+    "E6:8 G5:4 C6:4 | F#6:8 A5:4 D6:4 | D6:6 C#6:2 B5:4 F#5:4 | G5:6 A5:2 B5:4 E6:4 |"
+    "E6:6 D6:2 C6:4 G5:4 | F#6:6 E6:2 D6:4 A5:4 | F6:4 C6:4 A5:4 C6:4 | D#6:6 C6:2 B5:4 A5:4 |"
+    // break: the blades, then the pick-up
+    "r:16 | r:16 | r:16 | r:8 B4:2 D#5:2 F#5:2 A5:2 |"
+    // A'': the messenger again, everything together
+    "!E5:2 B4:2 E5:2 G5:2 B5:4 G5:2 F#5:2 | E5:4 C5:2 E5:2 G5:4 C6:4 | A5:4 C6:2 B5:2 A5:4 E5:4 |"
+    "D#5:2 F#5:2 A5:2 B5:2 D#6:6 C6:2 |"
+    "!E6:2 B5:2 G5:2 E5:2 B4:4 E5:2 G5:2 | G5:6 E5:2 C5:2 E5:2 G5:4 | F5:2 A5:2 C6:2 F6:2 C6:4 A5:4 |"
+    "B5:4 A5:2 F#5:2 D#5:4 B4:4 |";
+  s.tc[T_LEAD] = tcfg(I_LEAD_BOSS, 0.46f, 0.0f, 0.18f, 0.8f, 0);   // the messenger
+  s.tl2 = tcfg(I_BUCCINA, 0.42f, 0.05f, 0.3f, 0.9f, 0);           // the heroes
+  s.larr = ".... ........ xxxxxxxx ........ .... ........";
+  s.tc[T_HARM] = tcfg(I_HORN, 0.22f, -0.2f, 0.2f, 0.85f, 0);
+  s.harm = ".... ........ tttttttt ........ .... oooooooo";
+  s.tc[T_BASS] = tcfg(I_BASS_BOSS, 0.32f, 0.0f, 0.0f, 0.7f, 40);
+  s.pat[0][0] = "1.1.1.1.8.1.1.1.";      // driving eighths
+  s.pat[0][1] = "1..1..1.1..1..1.";      // intro and break: the 3 + 3 + 2
+  s.pat[0][2] = "1.1.5.5.8.8.5.5.";      // B: the flight
+  s.arr[0] = "bbaa aaaaaaaa aaaaaaaa cccccccc bbbb aaaaaaaa";
+  s.tc[T_CHORD] = tcfg(I_STAB, 0.15f, 0.25f, 0.12f, 0.5f, 55);      // the blades: dry stabs on 3 + 3 + 2
+  s.pat[1][0] = "x..x..x.x..x..x.";
+  s.pat[1][1] = "x.......x.......";      // B
+  s.arr[1] = "aaaa aaaaaaaa aaaaaaaa bbbbbbbb aaaa aaaaaaaa";
+  s.tc[T_PAD] = tcfg(I_PAD, 0.1f, -0.2f, 0.25f, 1.0f, 52);         // the white sky of the flight
+  s.pat[2][0] = "x---------------";
+  s.arr[2] = ".... ........ ........ aaaaaaaa .... aaaaaaaa";
+  s.tc[T_ARP] = tcfg(I_STRINGS, 0.13f, 0.3f, 0.12f, 0.6f, 59);     // the wings, in sixteenths
+  s.pat[3][0] = "0121 0121 0121 0121";
+  s.pat[3][1] = "0123 4567 7654 3210";   // B: up two octaves and down
+  s.arr[3] = "..aa aaaaaaaa aaaaaaaa bbbbbbbb .... aaaaaaaa";
+  // kick, snare, hi-hat, open hi-hat, crash, toms, the anvil: the steel of the feathers
+  const int dk[ND] = { I_KICK, I_SNARE, I_HAT, I_OHAT, I_CRASH, I_TOM, I_ANVIL };
+  const float dv[ND] = { 0.45f, 0.3f, 0.08f, 0.07f, 0.15f, 0.3f, 0.1f };
+  const float dp[ND] = { 0.0f, 0.05f, 0.28f, 0.28f, -0.22f, 0.0f, 0.2f };
+  memcpy(s.dk, dk, sizeof(dk)); memcpy(s.dvol, dv, sizeof(dv)); memcpy(s.dpan, dp, sizeof(dp));
+  s.choke = true;
+  s.tom[0] = 1.3f; s.tom[1] = 1.0f; s.tom[2] = 0.78f;
+  s.drum[0][DK_KICK] = "x... ..x. x... ...."; s.drum[0][DK_SNARE] = ".... x... .... x...";  // A: the fight
+  s.drum[0][DK_HAT] = "xoxo xoxo xoxo xoxo";
+  s.drum[1][DK_KICK] = "x... ..x. x.x. ...."; s.drum[1][DK_SNARE] = ".... x... .... x.xx";  // end of a phrase
+  s.drum[1][DK_HAT] = "xoxo xoxo xoxo x..."; s.drum[1][DK_TOM] = ".... .... ..1. 2.3.";
+  s.drum[2][DK_CRASH] = "x... .... .... ...."; s.drum[2][DK_CLAP] = "x... .... .... ....";  // intro: its cry
+  s.drum[2][DK_KICK] = "x... .... .... ....";
+  s.drum[3][DK_KICK] = "x... ..x. x... ..x."; s.drum[3][DK_HAT] = "x.x. x.x. x.x. x.x.";  // the drums come in
+  s.drum[3][DK_CLAP] = "x... .... .... ....";
+  s.drum[4][DK_KICK] = "x... .... .... ...."; s.drum[4][DK_SNARE] = ".... .... x... ....";  // B: the flight, wide
+  s.drum[4][DK_OHAT] = "..x. ..x. ..x. ..x."; s.drum[4][DK_TOM] = ".... ..1. .... 2.3.";
+  s.drum[5][DK_KICK] = "x... ..x. .... x..."; s.drum[5][DK_CLAP] = "x... ..x. .... x...";  // break: the blades
+  s.drum[5][DK_TOM] = "1... ..2. .... 3...";
+  s.drum[6][DK_KICK] = "x... ..x. x... ...."; s.drum[6][DK_SNARE] = ".... x... .... x...";  // a part begins
+  s.drum[6][DK_HAT] = "..xo xoxo xoxo xoxo"; s.drum[6][DK_CRASH] = "x... .... .... ....";
+  s.drum[7][DK_KICK] = "x... x... x.x. x..."; s.drum[7][DK_SNARE] = "rrrr rrrr RRRR RRRR";  // the roll into a part
+  s.darr = "c.dh gaaaaaab gaaaaaab eeeeeeeb fffh gaaaaaab";
+  s.dly_mix = 0.16f; s.dly_fb = 0.25f;
 }
 
 // Calibration of the sounds of this file (see CalEntry in audio_int.h): name, hash, peak, skip.
