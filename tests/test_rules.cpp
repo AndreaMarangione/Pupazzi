@@ -2240,8 +2240,9 @@ TEST_CASE("14i) (0.9) Venere: lava, acido e crosta che bruciano, la lava che sal
            buf);
   }
 
-  // e) Pushed, thrown, pulled, in the wind: the lava burns whoever ends up on it; the monsters of the other planets never
-  // step on it, not even pushed, those of Venus walk on it.
+  // e) Pushed, pulled, in the wind towards the lava: they stop at its edge (no push carries anybody onto it, push_burns);
+  // thrown over it (player_launch, the way they go): no burn in the air, it burns whoever lands on it; the monsters of the
+  // other planets never step on it, not even pushed, those of Venus walk on it.
   fresh(m1, 2, "01");
   for (int f = 0; f < 400 && g.phase != PH_FIGHT; ++f) step();
   quiet();
@@ -2251,7 +2252,8 @@ TEST_CASE("14i) (0.9) Venere: lava, acido e crosta che bruciano, la lava che sal
     for (int dz = -5; dz <= 5; ++dz)
       for (int dx = 1; dx <= 2; ++dx) cell_at(cc + v3((float)dx, 0.0f, (float)dz), C_LAVA);     // a river of lava, two cells wide
     g.L.hot_cells = 22;
-    // Pushed onto it (a strong hit's push), pulled onto it (Mars's pull), thrown over it (player_launch): it burns after landing.
+    // Pushed towards it (a strong hit's push), pulled towards it (Mars's pull): to its edge, not onto it; thrown over it
+    // (player_launch): it burns after landing.
     hold(0, cc + v3(-0.4f, 0.0f, -3.0f));
     hold(1, cc + v3(-0.4f, 0.0f, 3.0f));
     push_player(g, 0, 14.0f, 0.0f, 10);
@@ -2260,6 +2262,7 @@ TEST_CASE("14i) (0.9) Venere: lava, acido e crosta che bruciano, la lava che sal
       step();
     }
     const bool pushed = g.pl[0].hot == HOT_LAVA || g.pl[0].hp < g.pl[0].hp_max, pulled = g.pl[1].hot == HOT_LAVA || g.pl[1].hp < g.pl[1].hp_max;
+    const float push_x = g.pl[0].pos.x - cc.x, pull_x = g.pl[1].pos.x - cc.x;   // (the lava from 0.5)
     hold(0, cc + v3(-0.8f, 0.0f, 0.0f));
     g.pl[0].hp = g.pl[0].hp_max;
     player_launch(g, 0, 1.2f, 3.5f, 0.0f);
@@ -2270,7 +2273,7 @@ TEST_CASE("14i) (0.9) Venere: lava, acido e crosta che bruciano, la lava che sal
       if (!g.pl[0].grounded) air_free &= g.pl[0].hp == g.pl[0].hp_max;
       else land_hot = level_type_at(&g.L, g.pl[0].pos.x, g.pl[0].pos.z);
     }
-    // The wind of a storm (a line "tempesta:" can be put on any map): it pushes onto the lava.
+    // The wind of a storm (a line "tempesta:" can be put on any map): it pushes towards the lava, to its edge.
     g.L.storm_every = 40;
     g.L.storm_len = 8;
     hold(1, cc + v3(-0.5f, 0.0f, -4.0f));
@@ -2281,12 +2284,16 @@ TEST_CASE("14i) (0.9) Venere: lava, acido e crosta che bruciano, la lava che sal
       step();
     }
     const bool windy = g.pl[1].hp < g.pl[1].hp_max;
+    const float wind_x = g.pl[1].pos.x - cc.x;
     g.storm = STORM_NONE;
     g.storm_next = 0;
     g.L.storm_every = g.L.storm_len = 0;
-    snprintf(buf, sizeof(buf), "spinto sulla lava brucia (%d), risucchiato sulla lava brucia (%d), lanciato sopra la lava non brucia in aria (%d) e "
-             "atterra (casella %d), il vento lo porta sulla lava (%d)", pushed, pulled, air_free, land_hot, windy);
-    EXPECT(pushed && pulled && air_free && land_hot >= 0 && windy, buf);
+    snprintf(buf, sizeof(buf), "spinto verso la lava si ferma al bordo (fino a %.2f, la lava da 0,5; brucia %d), risucchiato (%.2f, %d), col vento (%.2f, "
+             "%d); lanciato sopra la lava non brucia in aria (%d) e atterra (casella %d)", (double)push_x, pushed, (double)pull_x, pulled, (double)wind_x,
+             windy, air_free, land_hot);
+    EXPECT(!pushed && !pulled && !windy && push_x > -0.1f && push_x < 0.5f && pull_x > -0.1f && pull_x < 0.5f && wind_x > 0.0f && wind_x < 0.5f &&
+               air_free && land_hot == C_LAVA,
+           buf);
     // A scorpion (the Earth) next to the lava, pushed hard towards it: it stays off; a salamander walks over it.
     quiet();
     hold(0, cc + v3(6.0f, 0.0f, 0.0f));
