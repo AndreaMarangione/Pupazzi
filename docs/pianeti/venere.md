@@ -151,11 +151,12 @@ tocca prende il 40%); sputacido 50/12 (1,3 m/s); moscerino 12/5 (vola); tartarug
 drago. Una pozza brucia fin dove si vede: negli ultimi 40 fotogrammi (30 la nuvola di zolfo) si ritira, e
 con lei il cerchio che brucia (`pool_fade`).
 
-Durate con i giocatori automatici (mappe e mostri finali; da soli, in 2 e in 4): Le Cupole 2,5/2,3/1,8
-minuti (mini-boss 22/24/16 s), Baltis Vallis 2,9/2,8/2,5 (33/25/15 s), Maxwell Montes 3,3/3,0/2,6
-(37/33/34 s), nessuna caduta e nessuna zona rifatta. Il drago su Maat Mons: 0,9–2,6 minuti da soli,
-0,9–1,5 in 2, 1,2–1,3 in 4; 0–3 colpi presi, nessuna caduta (con 12 fotogrammi di ritardo sui segni 0–5
-colpi, quasi tutti dal soffio).
+Durate con i giocatori automatici (mappe e mostri finali; da soli, in 2 e in 4; dopo le correzioni della
+revisione): Le Cupole 3,0/2,2/1,8 minuti (mini-boss 26/21/21 s), Baltis Vallis 3,2/3,0/2,5 (36/31/12 s),
+Maxwell Montes 3,1/2,9/2,8 (32/31/27 s), nessuna caduta e nessuna zona rifatta (`test_venere_mostri`,
+prova 15). Il drago su Maat Mons (`test_venere_boss --lotte 2`): 1,4–2,7 minuti da soli, 0,9–1,5 in 2,
+1,3–1,4 in 4; 0–4 colpi presi, nessuna caduta (con 12 fotogrammi di ritardo sui segni 0–3 colpi, tutti
+dal soffio).
 
 ## File di ogni fetta (gli unici che toccava)
 
