@@ -4,18 +4,21 @@
 # con gli altri eroi). Come sugli altri pianeti: @T32 solo per quello che si scrive davvero in grande (il messaggio
 # grande al centro dello schermo); i nomi delle mappe anche nel menu delle mappe (S17), le righe sotto i messaggi
 # grandi in S15, i nomi dei mini-boss e la riga del compito in alto in B13.
-# SEGNAPOSTO del contratto (fetta M4, docs/pianeti/mercurio.md): M4 rivede tutte le traduzioni.
 
 # Mappe di Mercurio: nomi nel menu delle mappe e messaggio grande all'inizio della mappa (T32). Le Rupi sono le
-# lunghe scarpate di Mercurio (in inglese "scarps"); il Terminatore e' la linea tra il giorno e la notte (in cinese
-# 晨昏线, in giapponese 明暗境界線); le Cavita' sono le conche chiare di Mercurio (in inglese "hollows"); Caloris
-# resta in latino nelle lingue latine, nelle altre con il suo nome di bacino.
+# lunghe scarpate di Mercurio: nelle altre lingue le rupi, le scogliere di roccia (in inglese "cliffs", piu' chiaro di
+# "scarps"; in spagnolo "acantilados"). Il Terminatore e' la linea tra il giorno e la notte (in cinese 晨昏线; in
+# giapponese "il confine tra il giorno e la notte", 昼と夜のさかい目, piu' semplice di 明暗境界線). Le Cavita' sono le
+# conche chiare di Mercurio (in inglese "hollows", in spagnolo "hondonadas"; in cinese 洼地 e in giapponese くぼ地, la
+# terra che si abbassa). Caloris resta in latino nelle lingue latine, nelle altre con il suo nome di bacino (in cinese
+# 卡路里盆地, che vuol dire anche "il bacino delle calorie": Caloris viene dal latino calor; in hindi बेसिन, il bacino,
+# non घाटी, la valle).
 @T32
 it Le Rupi
-en The Scarps
-es Los Escarpes
+en The Cliffs
+es Los Acantilados
 pt As Escarpas
-zh 断崖带
+zh 断崖
 ja 断崖
 hi खड़ी चट्टानें
 
@@ -25,15 +28,15 @@ en The Terminator
 es El Terminador
 pt O Terminador
 zh 晨昏线
-ja 明暗境界線
+ja 昼と夜のさかい目
 hi दिन-रात की रेखा
 
 @T32
 it Le Cavità
 en The Hollows
-es Las Cavidades
+es Las Hondonadas
 pt As Cavidades
-zh 空洞地
+zh 洼地
 ja くぼ地
 hi खोखले गड्ढे
 
@@ -42,21 +45,23 @@ it Caloris
 en Caloris
 es Caloris
 pt Caloris
-zh 卡路里斯盆地
+zh 卡路里盆地
 ja カロリス盆地
-hi कैलोरिस घाटी
+hi कैलोरिस बेसिन
 
 # La riga piccola del messaggio grande all'inizio delle mappe di Mercurio (S15), al posto di "pronti... via!" (non
-# nell'arena del boss).
+# nell'arena del boss). Come quella di Venere: in cinese 灼伤你, in giapponese "al sole ci si scotta" (日なたでやけどする)
+# e l'ombra del sole e' 日かげ (かげ da sola e' anche l'ombra di una cosa); in portoghese "à sombra!", come "às armas!".
 it al sole si brucia: all'ombra!
 en the sun burns: get in the shade!
 es el sol quema: ¡a la sombra!
-pt o sol queima: para a sombra!
-zh 阳光会灼伤：快躲进阴影！
-ja 日なたはやける：かげに入れ！
+pt o sol queima: à sombra!
+zh 阳光会灼伤你：快躲进阴影！
+ja 日なたでやけどする：日かげに入れ！
 hi धूप जलाती है: छाँव में जाओ!
 
-# Il sole che arriva: l'annuncio (T32) e la riga sotto (S15); la stessa riga sotto l'accelerazione del messaggero.
+# Il sole che arriva: l'annuncio (T32, come "ARRIVA LA TEMPESTA!" di Marte) e la riga sotto (S15); la stessa riga sotto
+# l'accelerazione del messaggero, che chiama il sole.
 @T32
 it ARRIVA IL SOLE!
 en HERE COMES THE SUN!
@@ -69,32 +74,33 @@ hi सूरज आ रहा है!
 it all'ombra!
 en into the shade!
 es ¡a la sombra!
-pt para a sombra!
-zh 躲进阴影！
-ja かげに入れ！
+pt à sombra!
+zh 快躲进阴影！
+ja 日かげに入れ！
 hi छाँव में जाओ!
 
 it arriva il sole: all'ombra!
 en here comes the sun: into the shade!
 es llega el sol: ¡a la sombra!
-pt aí vem o sol: para a sombra!
-zh 太阳来了：躲进阴影！
-ja 太陽が来る：かげに入れ！
+pt aí vem o sol: à sombra!
+zh 太阳来了：快躲进阴影！
+ja 太陽が来る：日かげに入れ！
 hi सूरज आ रहा है: छाँव में जाओ!
 
 # Caduta in una crepa di Mercurio (T32, come "G%d È CADUTO NEL BURRONE!" in marte.txt; la scritta che vola dove si
-# cade, GIÙ!, e' quella della Luna). In hindi la crepa e' दरार (come il crepaccio della Luna: lì e' बर्फ़ की दरार).
+# cade, GIÙ!, e' quella della Luna). In giapponese la crepa e' 割れ目 (il 裂け目 e' la voragine di Venere); in hindi
+# दरार, come il crepaccio della Luna.
 @T32
 it G%d È CADUTO NELLA CREPA!
 en P%d FELL INTO THE CRACK!
 es ¡J%d CAYÓ EN LA GRIETA!
 pt J%d CAIU NA FENDA!
 zh P%d掉进了裂缝！
-ja %dPが裂け目に落ちた！
+ja %dPが割れ目に落ちた！
 hi P%d दरार में गिर गया!
 
-# Compito "abbattete" su Mercurio: le bobine, che caricano le scintille (annuncio T32 con la riga sotto in S15; riga
-# del compito in alto, B13).
+# Compito "abbattete" su Mercurio: le bobine aliene, da cui escono le scintille (annuncio T32 con la riga sotto in S15;
+# riga del compito in alto, B13). In giapponese le bobine "mandano la corrente alle scintille".
 @T32
 it ABBATTETE LE BOBINE!
 en DESTROY THE COILS!
@@ -109,7 +115,7 @@ en the coils charge the sparks
 es las bobinas cargan las chispas
 pt as bobinas carregam as faíscas
 zh 线圈会给电火花充电
-ja コイルが火花をためる
+ja コイルが火花に電気をおくる
 hi कॉइल चिंगारियों को चार्ज करती हैं
 
 it BOBINE %d/%d
@@ -120,8 +126,8 @@ zh 线圈 %d/%d
 ja コイル %d/%d
 hi कॉइल %d/%d
 
-# Compito "scorta" su Mercurio: la trivella (annuncio e arrivo T32, le righe sotto sono in testi.txt; nome nella riga
-# del compito in alto, B13).
+# Compito "scorta" su Mercurio: la trivella, un robot che va a cercare il ghiaccio (annuncio e arrivo T32, le righe sotto
+# sono in testi.txt; nome nella riga del compito in alto, B13).
 @T32
 it SCORTATE LA TRIVELLA!
 en ESCORT THE DRILL!
@@ -148,8 +154,11 @@ zh 钻机
 ja ドリル
 hi ड्रिल
 
-# Mini-boss di Mercurio a fine mappa: annuncio (T32, la riga sotto "battetelo" in luna.txt), nome accanto alla barra
-# della vita in alto (B13), sconfitta (T32). I messaggi grandi stanno nei 600 pixel della fascia in mezzo (test_tasks).
+# Mini-boss di Mercurio a fine mappa: annuncio (T32, la riga sotto "battetelo" in testi.txt: i tre sono maschili anche in
+# spagnolo e portoghese), nome accanto alla barra della vita in alto (B13), sconfitta (T32). I messaggi grandi stanno nei
+# 600 pixel della fascia in mezzo (test_tasks, caso 14). Il varano e' la grande lucertola (in inglese "monitor", in
+# cinese 巨蜥, in giapponese オオトカゲ, in hindi गोह); il golem rovente e' di ferro arroventato (in inglese "red-hot", in
+# spagnolo "ardiente", in portoghese "em brasa").
 @T32
 it ARRIVA IL VARANO DEL SOLE!
 en SUN MONITOR INCOMING!
@@ -170,8 +179,8 @@ hi प्रिज़्म आ रहा है!
 
 @T32
 it ARRIVA IL GOLEM ROVENTE!
-en GLOWING GOLEM INCOMING!
-es ¡LLEGA EL GÓLEM AL ROJO!
+en RED-HOT GOLEM INCOMING!
+es ¡LLEGA EL GÓLEM ARDIENTE!
 pt CHEGA O GOLEM EM BRASA!
 zh 炽热魔像来了！
 ja 灼熱ゴーレムが来る！
@@ -194,8 +203,8 @@ ja プリズム
 hi प्रिज़्म
 
 it GOLEM ROVENTE
-en GLOWING GOLEM
-es GÓLEM AL ROJO
+en RED-HOT GOLEM
+es GÓLEM ARDIENTE
 pt GOLEM EM BRASA
 zh 炽热魔像
 ja 灼熱ゴーレム
@@ -221,21 +230,23 @@ hi प्रिज़्म हार गया!
 
 @T32
 it GOLEM ROVENTE SCONFITTO!
-en GLOWING GOLEM DEFEATED!
-es ¡GÓLEM AL ROJO DERROTADO!
+en RED-HOT GOLEM DEFEATED!
+es ¡GÓLEM ARDIENTE DERROTADO!
 pt GOLEM EM BRASA DERROTADO!
 zh 炽热魔像被击败！
 ja 灼熱ゴーレムを倒した！
 hi दहकता गोलेम हार गया!
 
 # Il boss di Mercurio, il Messaggero Alato: sconfitto (T32, con la riga sotto in S15: la prima volta Lesto si unisce
-# agli eroi), quando accelera (T32: a 2/3 e a 1/3 della vita, e chiama il sole; la riga sotto e' quella del sole).
+# agli eroi, poi il sole tramonta), quando accelera (T32: a 2/3 e a 1/3 della vita, e chiama il sole; la riga sotto e'
+# quella del sole). In cinese il messaggero e' 有翼信使, in giapponese 翼の使者. In spagnolo e portoghese Lesto si unisce
+# alla squadra (niente vosotros: spagnolo neutro), in giapponese diventa un compagno (仲間になった).
 @T32
 it MESSAGGERO ALATO SCONFITTO!
 en WINGED MESSENGER DEFEATED!
 es ¡MENSAJERO ALADO DERROTADO!
 pt MENSAGEIRO ALADO DERROTADO!
-zh 飞翼信使被击败！
+zh 有翼信使被击败！
 ja 翼の使者を倒した！
 hi पंखों वाला दूत हार गया!
 
@@ -243,15 +254,15 @@ it il sole di Caloris tramonta
 en the sun sets over Caloris
 es el sol de Caloris se pone
 pt o sol de Caloris põe-se
-zh 卡路里斯的太阳落下了
+zh 卡路里盆地的太阳落下了
 ja カロリスに日がしずむ
 hi कैलोरिस का सूरज ढल गया
 
 it Lesto si unisce a voi!
 en Lesto joins you!
-es ¡Lesto se une a vosotros!
-pt O Lesto junta-se a vocês!
-zh 莱斯托加入了你们！
+es ¡Lesto se une al equipo!
+pt O Lesto junta-se à equipa!
+zh 莱斯托加入了队伍！
 ja レストが仲間になった！
 hi लेस्तो तुम्हारे साथ आ गया!
 
