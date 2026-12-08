@@ -319,6 +319,97 @@ nuotano nella lava (sotto, come le talpe della Luna, ma solo nella lava); il vol
 a terra; la luce di Venere. **Musiche**: una per mappa e quella del boss. **Sblocco**: Venere si apre
 battendo Fobos e Deimos. Mostri, numeri e mappe sono proposte: Andrea le corregge dopo averle giocate.
 
+## Progetto della 0.10
+
+Come Venere: prima il contratto (identificativi, righe, meccaniche comuni finite, segnaposto
+giocabili), poi quattro lavori in parallelo sui loro file (M1 mostri e mini-boss; M2 boss; M3 mappe e
+stili; M4 musiche, effetti e testi), revisione indipendente, correzioni, verifiche. **Lesto**, il primo
+eroe da sbloccare, lo fa il contratto: tocca i file comuni (eroi, carte, salvataggi, rete, menu).
+La Terra, la Luna, Marte e Venere restano identiche alla 0.9.0 (`riferimento.sh`); nei menu cambia
+solo la scheda di Lesto quando è sbloccato.
+
+### Mercurio
+
+**Gravità come sulla Terra**: la novità di Mercurio è il sole. Cielo nero, il sole enorme e bianco,
+luce dura con le ombre nette; roccia grigia piena di crateri.
+
+**Il sole che scotta** (non nell'arena, dove lo chiama il boss). Ogni 35–45 secondi, per 3 secondi il
+cielo si sbianca, "ARRIVA IL SOLE!" (piccola: "all'ombra!"), le frecce al bordo dello schermo dicono
+da dove arriva la luce e a terra si disegnano le **ombre** di muri, rocce e blocchi alti; poi per 8
+secondi la **vampata**: chi è al sole brucia (6 al secondo, anche in aria, per la via comune delle
+bruciature di Venere: fiammelle, numeri arancioni, sfrigolio), chi è all'ombra no. L'ombra è il riparo
+delle tempeste di Marte con la luce al posto del vento (fino a 3 caselle dietro l'ostacolo, dalla
+parte opposta al sole; in ogni zona, per ognuna delle 8 direzioni, un'ombra entro 7 m: `test_maps`).
+Se c'è già un messaggio grande l'annuncio aspetta. Riga della mappa `sole: OGNI DURATA` o `sole: no`.
+**Lesto**, che è di Mercurio, al sole non si brucia; il sole non brucia i mostri. I giocatori
+automatici all'annuncio vanno all'ombra più vicina e ci restano finché dura.
+
+**Mostri** (parole per le mappe tra parentesi; le parole sono uniche fra tutti i pianeti):
+- **lucertola del sole** (`lucertola`, `lucertole`; il corridore): corre a scatti, si ferma e
+  riparte come le lucertole vere; a 3 m si ferma, la corsia corta della lingua si segna 0,5 s e la
+  lingua frusta: danno e chi è preso viene tirato 1,2 m verso di lei (mai dentro un burrone o un
+  ostacolo). Durante la vampata è più veloce. Vita 55, danno 12, 4,6 m/s.
+- **cristallo** (`cristallo`, `cristalli`; il tiratore): scivola piano sul terreno, tiene 7–10 m; si
+  carica e brilla (la corsia lunga 10 m segnata 0,8 s), poi il **raggio** per un istante lungo la
+  corsia: i muri lo fermano. Durante la vampata si carica prima (il segno resta almeno di 0,5 s). Un
+  raggio alla volta sullo stesso eroe. Vita 60, danno 16.
+- **scintille** (`scintilla`, `scintille`; lo sciame): palline elettriche che volano dritte e
+  rimbalzano sui muri come biglie, a ogni rimbalzo verso l'eroe più vicino; fanno male al contatto.
+  Vita 10, danno 4.
+- **golem di ferro** (`golem_ferro`; il grosso): lento e pesantissimo; a 2–8 m il **pugno a razzo**:
+  la corsia segnata 0,7 s, il pugno vola e torna indietro lungo la stessa corsia (chi resta in mezzo
+  lo prende due volte). Vita 340, danno 30 (al contatto la metà).
+
+**Mini-boss**: **varano del sole** (lingua lunga che tira, corsia segnata 1 s; frustata di coda a giro
+attorno a sé, cerchio segnato; chiama le lucertole a metà vita), **prisma** (il gigante dei cristalli:
+tre raggi a ventaglio; ogni tre attacchi un raggio che gira piano, con il settore che spazzerà segnato
+davanti; nella vampata cinque raggi; chiama le scintille a 2/3 e a 1/3), **golem rovente** (due pugni a
+razzo di fila; poi si arroventa e dove pesta lascia pozze di ferro fuso, le pozze di lava di Venere,
+per 3 s; chiama i golem di ferro a 2/3 e a 1/3).
+
+**Boss: il Messaggero alato**, nell'arena *Caloris* (il grande bacino: creste ad anello e quattro
+guglie di roccia che fanno ombra). Vita 4800 (barra "MESSAGGERO ALATO"). Un grande uccello di metallo
+lucido con le ali a lame, velocissimo.
+- Vola attorno all'arena (lassù non si colpisce, l'ombra a terra: `boss_fly` della 0.9) e si posa su
+  una guglia: lì si colpisce per 4–5 s e fa due attacchi: **piume** (un ventaglio di cinque lame,
+  ognuna sul suo raggio segnato), **picchiata** attraverso l'arena lungo una corsia segnata 1 s fino
+  alla guglia di fronte (chi c'è è travolto e spinto di lato).
+- A 2/3 e a 1/3 della vita: carte, "IL MESSAGGERO ACCELERA!", la vampata nell'arena per 8 s (all'ombra
+  delle guglie), poi più veloce.
+- Nell'ultima fase la picchiata lascia una **scia di luce** che brucia per 2 s lungo la corsia, e dopo
+  due picchiate resta a terra stordito 2 s (prende il 50% in più).
+
+**Mappe** (3 zone ciascuna, compito nella zona 2, mini-boss alla fine):
+1. *Le Rupi* (`mercurio1`, stile `rupi`): la pianura grigia piena di crateri, attraversata dalle lunghe
+   scarpate a gradoni che fanno ombra. Lucertole e scintille. Compito: **abbattere le bobine** (tre
+   bobine aliene che caricano le scintille). Mini-boss: varano del sole.
+2. *Il Terminatore* (`mercurio2`, stile `terminatore`): la linea tra il giorno e la notte; il lato
+   della notte è in ombra per sempre (blu e freddo), il lato del giorno brucia a ogni vampata, e qui
+   arrivano spesso. Arrivano i cristalli. Compito: **resistere 60 secondi** (con una vampata in mezzo).
+   Mini-boss: prisma.
+3. *Le Cavità* (`mercurio3`, stile `cavita`): le buche chiare e luccicanti del fondo dei crateri.
+   Tutti i mostri, arrivano i golem di ferro. Compito: **scortare la trivella** (un robot che va a
+   cercare il ghiaccio nei crateri in ombra). Mini-boss: golem rovente.
+4. *Caloris* (`mercurio_boss`, stile `caloris`): l'arena del Messaggero alato.
+
+**Lesto** (eroe da sbloccare, battendo il Messaggero alato; la scheda chiusa della 0.6 si apre): goccia
+d'argento vivo, il veloce. Vita 90, velocità 5,6 (gli altri 4,7–5,0). Colpo: raffica di 4 gocce dritte
+e rapide, 8 ciascuna, gittata 7,5 m. Speciale: **scatto** di 6 m in avanti che attraversa i mostri (60
+a ciascuno; durante lo scatto non lo colpisce niente). Carte di livello: 3 gocce che rimbalzano una
+volta sui muri; 6 scatto più lungo (+50%); 9 lo scatto lascia una scia d'argento che rallenta i mostri.
+I giocatori automatici lo usano come gli altri. Nei salvataggi il suo livello e la sua esperienza (i
+salvataggi vecchi si leggono).
+
+**Meccaniche comuni del contratto**: il sole che scotta (stato nella partita e nell'impronta solo
+quando non è zero, calendario, riga della mappa, annuncio e frecce nell'HUD, ombre a terra nella vista,
+bruciatura con la via di Venere, chi non brucia, giocatori automatici all'ombra; il boss lo chiama
+quando vuole); il raggio (un colpo lungo una corsia segnata che i muri fermano); i rimbalzi sui muri
+delle scintille; la lingua che tira (spinta verso il mostro, mai dentro burroni o ostacoli); Lesto
+intero (eroe, colpi, aspetto, carte, salvataggi, rete, menu, giocatori automatici). **Musiche**: una
+per mappa e quella del boss. **Sblocco**: Mercurio si apre battendo il drago di lava. Il pianeta finto
+delle prove dei menu diventa Giove. Mostri, numeri e mappe sono proposte: Andrea le corregge dopo
+averle giocate.
+
 ## Da sistemare più avanti
 
 - Telecamera e HUD: la telecamera tiene le barre degli eroi sotto il bordo dello schermo, ma negli
