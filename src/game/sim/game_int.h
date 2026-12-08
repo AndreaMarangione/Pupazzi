@@ -1060,7 +1060,9 @@ void lava_update(Game& g);                       // every step of play: the cale
 void hot_step(Game& g, int i);                   // every step of hero i (player.cpp, after it moved): what burns them, and the burn
 bool acid_slows(const Game& g, const Player& p); // is hero p on the acid (a cell or a pool) with the feet on the ground, not Zolfo?
 // The boss makes the lava rise now (even where the map says no), the crust staying lava for `frames` frames:
-// announced as the others (it waits for the big message on the screen). False if it is already up.
+// announced as the others (it waits for the big message on the screen). If one is announced or up already, that one
+// lasts at least as asked from now (never an announcement without its whole flood); if one is cooling down, it rises
+// again. False only with frames <= 0.
 bool lava_rise(Game& g, int frames);
 static inline bool flood_on(const Game& g) { return g.flood == FLOOD_HIGH; }      // the crust is lava now
 // Does the ground at (x, z) burn now whoever has their feet on it (the lava, the acid, the crust while the lava

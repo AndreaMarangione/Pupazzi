@@ -82,8 +82,10 @@ il pianeta finto ora è Mercurio (`test_menus`: le sue mappe sono quelle della T
     DURATA) o `piena: no`; senza, quella dello stile (`MapStyleDef::flood_every`, `flood_len`): cupole
     35 e 8, vallis 30 e 8, maxwell 50 e 8, maat, la Terra, la Luna e Marte niente;
   - il boss la fa salire quando vuole con `lava_rise(g, fotogrammi)` (anche dove la mappa dice no):
-    annunciata come le altre. Registro: "lava: sale", "lava: la crosta e' lava", "lava: la crosta si
-    e' raffreddata".
+    annunciata come le altre. Se ce n'è già una annunciata o su (un secondo ruggito poco dopo il primo,
+    un ruggito durante una piena del calendario), quella dura almeno quanto chiesto da adesso; se una si
+    sta raffreddando, ne sale una nuova; mai un annuncio senza la sua piena intera. Registro: "lava:
+    sale", "lava: la crosta e' lava", "lava: la crosta si e' raffreddata".
 - **Pozze** (`pool_new(g, c, r, fotogrammi, POOL_*)`, segno `MK_POOL`, `pools_at`; `combat.cpp`):
   bruciano chi ci ha i piedi come il terreno del loro tipo (lava, acido); la nuvoletta di zolfo dei
   moscerini (10 al secondo, `SULFUR_DPS`) anche chi è in aria fino a 3 m, dopo un terzo di secondo

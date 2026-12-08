@@ -21,7 +21,9 @@
 //    view); if another big message is on the screen then, it waits until it is over and FLOOD_MSG_GAP frames
 //    more (as the sand storm: neither hides the other). FLOOD_HIGH, flood_len seconds: the crust is lava.
 //    FLOOD_COOL, one second: it cools down (it no longer burns). The boss can make it rise when it wants
-//    (lava_rise), also where the map says no. With the map won it cools down and no other comes.
+//    (lava_rise), also where the map says no: asked while one is announced or up, that one lasts as long as asked
+//    from then on; while one cools down, a new one rises (never an announcement without its whole flood). With the
+//    map won it cools down and no other comes.
 // Everything is game state (Game::flood*, Player::hot, burn_cd), in the hash only when it is not zero; on the
 // maps without the ground that burns nothing here moves or costs a number of the generator: the Earth, the
 // Moon and Mars stay as they were.
@@ -74,8 +76,20 @@ void lava_start(Game& g) {
 }
 
 bool lava_rise(Game& g, int frames) {
-  if (g.flood == FLOOD_WARN || g.flood == FLOOD_HIGH || frames <= 0) return false;
-  g.flood_high = frames;          // asked: announced at the next step (after the big message on the screen, if there is one)
+  if (frames <= 0) return false;
+  if (g.flood == FLOOD_WARN || g.flood == FLOOD_HIGH) {
+    // Announced or up already: that one lasts at least as asked, from now (the crust lava `frames` frames at least after
+    // this one).
+    const int want = g.flood == FLOOD_HIGH ? g.flood_t + 1 + frames : frames;
+    if (g.flood_high < want) g.flood_high = want;
+    plat_log("lava: il boss la fa salire per %d fotogrammi: la piena in corso dura %d fotogrammi (fotogramma %u)", frames, g.flood_high, g.tick);
+    return true;
+  }
+  if (g.flood == FLOOD_COOL) {    // cooling down: it rises again, a whole new one
+    g.flood = FLOOD_NONE;
+    g.flood_t = g.flood_high = 0;
+  }
+  if (g.flood_high < frames) g.flood_high = frames;   // asked: announced at the next step (after the big message on the screen, if any)
   g.flood_next = 1;
   plat_log("lava: il boss la fa salire per %d fotogrammi (fotogramma %u)", frames, g.tick);
   return true;
@@ -88,6 +102,7 @@ void lava_update(Game& g) {
       g.flood = FLOOD_COOL;
       g.flood_t = 0;
     }
+    if (g.flood == FLOOD_NONE) g.flood_high = 0;     // (nor the one the boss had asked for)
     g.flood_next = 0;
   }
   g.flood_t++;
@@ -125,7 +140,7 @@ void lava_update(Game& g) {
       plat_log("lava: l'annuncio aspetta la fine del messaggio grande sullo schermo (%d fotogrammi, fotogramma %u)", g.flood_next, g.tick);
     } else {
       if (g.flood_high <= 0) g.flood_high = g.L.flood_len * 60;   // the map's (the boss's, if it asked: lava_rise)
-      announce(g);
+      if (g.flood_high > 0) announce(g);                          // (never an announcement without its flood)
     }
   }
 }

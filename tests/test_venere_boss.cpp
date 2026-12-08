@@ -6,7 +6,8 @@
 // the breath of fire (its sector marked a second before, then the flame that burns whoever stays), the blow of the tail
 // at whoever is behind it (the sector behind marked 0.6 s, then swept away onto safe ground), the bubbles of lava at the
 // heroes far away (each with its circle, a pool where it lands); no hit at all without its mark half a second old; at 2/3
-// and 1/3 the card choice, the roar and the lava that rises in the arena, then faster; in the last phase the flight from
+// and 1/3 the card choice, the roar and the lava that rises in the arena, then faster (a second roar soon after the first,
+// or during a flood of a hand-made arena's calendar, never loses its lava); in the last phase the flight from
 // the lake (high up nothing hits it; the camera shows it, or at least its shadow and its circle), the swoop on a circle
 // marked 1.2 s with the shock wave, then dazed on the ground taking 50% more; heroes far from the shore are reached by the
 // bubbles and the flight; under the bridges from a lake to another; never stuck (in the lava, on the shore, in the air,
@@ -1487,6 +1488,22 @@ static const char* const MAP_SECCA =
   "#........34..........#\n"
   "######################\n";
 
+// The two lakes of Prova ponte with a calendar of their own: the lava rises every 20 s (+-5) for 5 s.
+static const char* const MAP_PIENA =
+  "nome: Prova piena\nmondo: venere\nstile: maat\nboss: drago\npiena: 20 5\n---\n"
+  "##########################\n"
+  "#........................#\n"
+  "#..LLLLLLLL..LLLLLLLLL...#\n"
+  "#..LLLLLLLL..LLLLLLLLL...#\n"
+  "#..LLLLBLLL..LLLLLLLLL...#\n"
+  "#..LLLLLLLL..LLLLLLLLL...#\n"
+  "#..LLLLLLLL..LLLLLLLLL...#\n"
+  "#...lll..................#\n"
+  "#........................#\n"
+  "#.........12.............#\n"
+  "#.........34.............#\n"
+  "##########################\n";
+
 static void use_custom(const char* text) {
   char path[160];
   snprintf(path, sizeof(path), "%s/venere_boss.txt", save_dir("mappe"));
@@ -1720,6 +1737,102 @@ TEST_CASE("20) quanti triangoli: il drago tra 1.200 e 1.800 in ogni posa fuori d
            seen[DA_DIVE], top[DA_DIVE], seen[DA_ROAR], top[DA_ROAR], seen[DA_FLY], top[DA_FLY], seen[DA_SWOOP], top[DA_SWOOP], seen[DA_REST], top[DA_REST],
            seen[DA_DAZED], top[DA_DAZED], under, under_most);
   EXPECT(least >= 1200 && most <= 1800 && under_most <= 300 && seen[DA_BREATH] + seen[DA_BUBBLES] > 0 && seen[DA_FLY] > 0 && seen[DA_DAZED] > 0, buf);
+}
+
+// --- 21) the lava of the roars is never lost ---------------------------------------------------------------------------
+
+// What the lava does in the next frames (heroes kept alive and out of harm's way): announcements; floods that ended, and
+// the shortest of those seen whole; the frames of crust lava of the first one, from now until it ends.
+struct Floods { int warns, highs, shortest, first; };
+static Floods watch_floods(int frames) {
+  Floods o = { 0, 0, 1 << 30, 0 };
+  int prev = g.flood, len = 0;
+  bool whole = g.flood != FLOOD_HIGH, first = true;
+  for (int f = 0; f < frames; ++f) {
+    keep_alive();
+    for (int i = 0; i < MAX_PLAYERS; ++i) g.pl[i].invuln = 100;
+    step();
+    if (g.flood == FLOOD_WARN && prev != FLOOD_WARN) o.warns++;
+    if (g.flood == FLOOD_HIGH) {
+      len++;
+      if (first) o.first++;
+    } else if (prev == FLOOD_HIGH) {
+      o.highs++;
+      if (whole && len < o.shortest) o.shortest = len;
+      len = 0;
+      whole = true;
+      first = false;
+    }
+    prev = g.flood;
+  }
+  return o;
+}
+
+// The dragon roars now, as at 2/3 (stage 1) or at 1/3 (stage 2), wherever the lava is: the lava rises for 8 s.
+static void roar_now(int stage) {
+  g.boss.stage = stage;
+  boss_force_act(g, DA_ROAR);
+}
+
+// Frames of the crust being lava from now on, with the second roar `delay` frames after the first (stage 1, then 2): how
+// many after the second, the shortest flood, announcements and floods; in *phase the lava's phase at the second roar.
+static Floods two_roars(int delay, int* phase) {
+  roar_now(1);
+  for (int f = 0; f < delay; ++f) {
+    keep_alive();
+    for (int i = 0; i < MAX_PLAYERS; ++i) g.pl[i].invuln = 100;
+    step();
+  }
+  *phase = g.flood;
+  roar_now(2);
+  return watch_floods(2400);
+}
+
+TEST_CASE("21) la lava dei ruggiti non si perde: il secondo pochi secondi dopo il primo (nell'attesa, nell'annuncio, nella piena, nel raffreddamento), "
+          "durante una piena del calendario di un'arena fatta a mano; mai un annuncio senza la sua piena intera") {
+  // The second roar D frames after the first: from it the crust stays lava 8 s at least (one flood that lasts, or a
+  // second one), every flood whole (never one of a frame), never two announcements for one flood.
+  static const int DELAY[5] = { 60, 250, 450, 840, 1000 };
+  static const char* const PHASE[4] = { "giu'", "annuncio", "piena", "raffreddamento" };
+  char line[700] = "";
+  bool ok = true;
+  for (int k = 0; k < 5; ++k) {
+    arena(2, "01");
+    out_at_shore();
+    int phase = 0;
+    const Floods o = two_roars(DELAY[k], &phase);
+    ok &= o.first >= 8 * 60 && o.highs >= 1 && o.shortest >= 8 * 60 && o.warns <= o.highs;
+    char one[160];
+    snprintf(one, sizeof(one), "%s D=%d (%s): la crosta lava %d fotogrammi dal secondo, piene %d (la piu' corta %d), annunci %d", k ? ";" : "", DELAY[k],
+             PHASE[phase & 3], o.first, o.highs, o.shortest == 1 << 30 ? 0 : o.shortest, o.warns);
+    strncat(line, one, sizeof(line) - strlen(line) - 1);
+  }
+  snprintf(buf, sizeof(buf), "il secondo ruggito D fotogrammi dopo il primo:%s", line);
+  EXPECT(ok, buf);
+
+  // A hand-made arena with its own calendar (piena: 20 5): a roar while its flood is announced and while it is up: from
+  // the roar the crust stays lava 8 s at least.
+  use_custom(MAP_PIENA);
+  int got[2] = { 0, 0 }, phase[2] = { -1, -1 };
+  bool in = true;
+  for (int k = 0; k < 2; ++k) {
+    in &= arena(2, "01") && !strcmp(g.L.name, "Prova piena") && g.L.flood_every == 20;
+    out_at_shore();
+    const int want = k == 0 ? FLOOD_WARN : FLOOD_HIGH;
+    for (int f = 0; f < 3000 && !(g.flood == want && g.flood_t == 60); ++f) {
+      keep_alive();
+      for (int i = 0; i < MAX_PLAYERS; ++i) g.pl[i].invuln = 100;
+      g.boss.cd = 300;                                // (it stays out of the lava, resting)
+      step();
+    }
+    phase[k] = g.flood;
+    roar_now(1);
+    got[k] = watch_floods(1500).first;
+  }
+  no_custom();
+  snprintf(buf, sizeof(buf), "arena con la piena del calendario (%d): il ruggito durante l'annuncio (%d): la crosta lava %d fotogrammi dopo; durante la "
+           "piena (%d): %d", in, phase[0], got[0], phase[1], got[1]);
+  EXPECT(in && phase[0] == FLOOD_WARN && phase[1] == FLOOD_HIGH && got[0] >= 8 * 60 && got[1] >= 8 * 60, buf);
 }
 
 // --- screens ------------------------------------------------------------------------------------------------------------------
