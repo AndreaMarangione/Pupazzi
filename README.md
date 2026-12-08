@@ -6,8 +6,10 @@ attraversando mappe fatte di zone piene di mostri. Si gioca sullo schermo della 
 l'HDMI e in rete, ognuno sulla sua console. Oggi ci sono la **Terra**, con **Le Piramidi**, **La
 Grande Muraglia**, **Chichén Itzá** e il boss nel **Colosseo**, la **Luna** (dalla 0.7), con il
 **Mare della Tranquillità**, **I Crateri**, **Il Lato Nascosto** e il verme nella **Tana del
-Verme**, e **Marte** (dalla 0.8), con **Le Dune Rosse**, **Valles Marineris**, **Il Polo Nord** e
-**Fobos e Deimos** sul **Monte Olimpo**; gli eroi sono **Astro**, **Mochi**, **Marzio** e **Zolfo**.
+Verme**, **Marte** (dalla 0.8), con **Le Dune Rosse**, **Valles Marineris**, **Il Polo Nord** e
+**Fobos e Deimos** sul **Monte Olimpo**, e **Venere** (dalla 0.9), con **Le Cupole**, **Baltis
+Vallis**, **Maxwell Montes** e il **Drago di lava** su **Maat Mons**; gli eroi sono **Astro**,
+**Mochi**, **Marzio** e **Zolfo**.
 
 - Le novità di ogni versione sono in `CHANGELOG.md`.
 - La specifica completa, decisa insieme, è in `SPECIFICA.md`.
@@ -165,7 +167,8 @@ comandi, A o B lo chiudono), scegliere la sua mira, regolare la grafica di quest
   bambù, dietro le felci della giungla, dietro le colonne cadute dell'arena; sulla Luna oltre un
   crepaccio, dentro un cratere basso, tra i cristalli, contro l'orlo della conca; su Marte dietro
   una cresta di sabbia, su una terrazza del canyon, tra le guglie di ghiaccio, contro la parete
-  della caldera): quando ci si
+  della caldera; su Venere dietro una cupola, dietro un tumulo sulla riva del canale, dietro una
+  vetta, contro la parete della caldera): quando ci si
   passa vicino lui chiama "AIUTO!". La capsula si apre a colpi o con una bomba (regge tre volte una
   cassa).
 - **Giri**: ogni pianeta ha il suo giro, sempre scritto in alto in partita, nei menu e a fine
@@ -187,11 +190,13 @@ comandi, A o B lo chiudono), scegliere la sua mira, regolare la grafica di quest
   Tranquillità), *Resistete* (I Crateri), *Scortate il rover* (Il Lato Nascosto). I bersagli
   chiamano solo i mostri piccoli e medi: golem e guerrieri arrivano con le ondate. Su Marte (dalla
   0.8): *Abbattete i nidi* dei ragni (Le Dune Rosse), *Resistete* con una tempesta in mezzo (Valles
-  Marineris), *Scortate la sonda*, un piccolo robot che cammina (Il Polo Nord).
+  Marineris), *Scortate la sonda*, un piccolo robot che cammina (Il Polo Nord). Su Venere (dalla
+  0.9): *Abbattete i camini* di zolfo, da cui escono i moscerini (Le Cupole), *Resistete* (Baltis
+  Vallis), *Scortate il pallone* sonda lungo i binari (Maxwell Montes).
   Rifacendo la zona il compito riparte da capo.
 - **Mini-boss** (dalla 0.6): finita l'ultima zona di una mappa arriva la versione gigante di un
   mostro, con il suo nome e la sua barra in alto; la mappa è completata quando cade (vedi **Mostri
-  della Terra**, **Mostri della Luna** e **Mostri di Marte**). Chi gioca da solo e cade ritrova
+  della Terra**, **Mostri della Luna**, **Mostri di Marte** e **Mostri di Venere**). Chi gioca da solo e cade ritrova
   solo lui, non le ondate.
 - **Livelli degli eroi** (dalla 0.6): la squadra guadagna esperienza con i mostri sconfitti, i
   mini-boss, il boss, la mappa finita e le stelle; a fine tentativo va a ogni eroe in partita e
@@ -245,6 +250,18 @@ comandi, A o B lo chiudono), scegliere la sua mira, regolare la grafica di quest
   - **burroni**: chi ci finisce sopra coi piedi a terra cade e perde una vita; in volo si passano;
     il vento ci spinge dentro chi resta fermo sul bordo;
   - **ragnatele**: cerchi bianchi dove è atterrato un ragno; chi ci cammina va a metà velocità.
+- **Venere** (dalla 0.9), si apre battendo Fobos e Deimos; la gravità è quella della Terra:
+  - **lava, acido e crosta**: ci si cammina sopra ma si brucia: la lava (arancione, brilla) 20 al
+    secondo, l'acido (verde, fuma) 8 al secondo e a metà velocità; in aria niente, quindi si
+    saltano. Una bruciatura ogni quarto di secondo, senza spinta; sull'eroe che brucia le fiammelle.
+    **Zolfo** non brucia. Una strada a piedi senza lava, acido né crosta c'è sempre;
+  - **la lava sale** (non nell'arena): ogni 25–55 secondi, secondo la mappa, "LA LAVA SALE!" e le
+    crepe della **crosta** scura si accendono; dopo 3 secondi la crosta è lava per 8 secondi, poi si
+    raffredda e ci si cammina di nuovo;
+  - **pozze**: dove cadono le gocce d'acido e le bolle di lava resta una pozza che brucia come il
+    suo terreno (5 secondi l'acido, 3 la lava); la **nuvoletta di zolfo** dei moscerini abbattuti
+    brucia anche chi salta;
+  - **voragini** di cenere: come i burroni di Marte.
 
 ### Eroi
 
@@ -407,6 +424,47 @@ Dalla 0.8. Come sulla Luna, ogni colpo è segnato a terra prima che arrivi.
     allineano, il mondo si scurisce, "SI ARRABBIANO!", e da lì sono più veloci e fanno cadere più
     meteoriti.
 
+### Mostri di Venere
+
+Dalla 0.9. Ogni colpo è segnato a terra prima che arrivi; lava, acido e crosta non bruciano i mostri
+di Venere.
+
+- **Salamandre** (da Le Cupole): veloci; sulla lava si tuffano e nuotano sotto, dove non si
+  colpiscono, ed escono accanto a un eroe. Da vicino la gola si gonfia, il settore davanti si segna a
+  terra e soffiano una fiamma di 3 m (un muro la ferma). Anche toccarle fa male.
+- **Moscerini** (da Le Cupole): piccoli e in volo; girano attorno all'eroe e pungono uno alla volta.
+  Abbattuti lasciano una **nuvoletta di zolfo** che brucia anche chi salta (dopo un attimo: chi ne ha
+  appena abbattuto uno ha il tempo di uscirne).
+- **Sputacido** (da Baltis Vallis): restano a 6–9 m e dietro un muro girano finché vedono l'eroe;
+  lanciano gocce d'acido ad arco sul cerchio dov'è l'eroe (se l'arco è chiuso la goccia cade dal
+  cielo), e dove cadono resta una **pozza d'acido** per 5 secondi.
+- **Tartarughe** (da Maxwell Montes): lente e resistentissime; fumano dal cratere sul guscio, poi
+  eruttano tre bolle di lava, una dopo l'altra, ognuna sul cerchio dov'è un eroe; dove cadono resta
+  una **pozza di lava** per 3 secondi.
+- **Mini-boss**, grandi e con la corona:
+  - **Salamandra di fuoco** (Le Cupole): un soffio largo, segnato prima; oppure si tuffa nel lago e
+    riemerge sotto chi le ha fatto più male, su un cerchio segnato.
+  - **Fiore d'acido** (Baltis Vallis): da 6–9 m un ventaglio di tre gocce; ogni tre attacchi la
+    **pioggia** di sette gocce, ognuna con il suo cerchio, segnate una alla volta (mai davanti a chi
+    corre).
+  - **Tartaruga montagna** (Maxwell Montes): l'eruzione di cinque bolle; poi si chiude nel guscio e
+    **rotola** lungo una corsia segnata; a due terzi e a un terzo della vita chiama uno sputacido.
+- **Drago di lava** (boss di Maat Mons): nuota sotto il lago di lava, dove non si colpisce (si vede la
+  scia di bolle, anche sotto il ponte).
+  - **esce** sulla riva vicino a chi gli ha fatto più danno di recente (altrimenti a turno): un
+    cerchio segnato un secondo prima, e chi ci resta prende il colpo ed è lanciato, sempre su terra
+    sicura;
+  - fuori fa due attacchi: il **soffio** di fuoco (un settore di 8 m segnato un secondo prima; le
+    fiamme restano un attimo), la **coda** a clava su chi gli sta dietro (settore segnato), le
+    **bolle di lava** ad arco, ognuna sul cerchio di un eroe (tre, quattro o cinque secondo la fase);
+    poi si rituffa;
+  - a due terzi e a un terzo della vita si scelgono le carte, poi **ruggisce** ("IL DRAGO SI
+    INFURIA!", poi "IL DRAGO È FURIOSO!") e fa salire la lava per 8 secondi: la crosta sulla riva
+    brucia. Da lì è più veloce;
+  - nell'ultima fase, un'uscita su due, **vola**: lassù non si colpisce (si vede l'ombra a terra),
+    poi **piomba** su un cerchio segnato con l'onda d'urto da saltare e resta **stordito** due
+    secondi, prendendo più danni.
+
 ## Cosa si vede a schermo
 
 La telecamera va da 15 a 30 m sullo schermo della console e da 22 a 30 m con l'HDMI collegato
@@ -432,11 +490,12 @@ in rete anche il tempo di andata e ritorno e, su chi si è unito, la scorta di f
 
 ## Sonoro
 
-Effetti per colpi, speciali, esplosioni, salti, raccolte, mostri, capsula, cancelli, tempesta e
-menu; quattordici musiche: titolo e menu, una per ogni mappa della Terra (Egitto, Cina, i Maya,
+Effetti per colpi, speciali, esplosioni, salti, raccolte, mostri, capsula, cancelli, tempesta,
+lava e menu; diciotto musiche: titolo e menu, una per ogni mappa della Terra (Egitto, Cina, i Maya,
 l'arena di Roma per il boss), della Luna (dalla 0.7: la Tranquillità, i Crateri, il Lato Nascosto,
-la tana del verme) e di Marte (dalla 0.8: le dune, il canyon, il polo, la lotta con le due lune) e
-la vittoria a fine mappa, tutto generato dal gioco mentre gira. I suoni lontani dal
+la tana del verme), di Marte (dalla 0.8: le dune, il canyon, il polo, la lotta con le due lune) e
+di Venere (dalla 0.9: le cupole, la valle di lava, i monti, la lotta con il drago) e la vittoria a
+fine mappa, tutto generato dal gioco mentre gira. I suoni lontani dal
 centro dello schermo si sentono più a sinistra o a destra e più piano. In pausa e durante la scelta
 delle carte la musica si abbassa. Volumi da 0 a 10 nella pausa, voci **MUSICA** (di partenza 6) e
 **EFFETTI** (8): ← → cambiano di uno, A sale e dopo 10 torna a 0.
@@ -500,7 +559,8 @@ caratteri cinesi, giapponesi o parole hindi nuove, `python3 tools/make_font.py` 
 Ogni mappa è un file di testo con una griglia di caratteri: le istruzioni sono in
 `maps/LEGGIMI.txt` (e sulla console in `pupazzi/mappe/LEGGIMI.txt`), compresa la riga `stile:`
 che sceglie l'aspetto (piramidi, muraglia, chichenitza, colosseo; sulla Luna tranquillita, crateri,
-lato_nascosto, tana; su Marte dune, canyon, polo, olimpo). Per provarne una modificata:
+lato_nascosto, tana; su Marte dune, canyon, polo, olimpo; su Venere cupole, vallis, maxwell,
+maat). Per provarne una modificata:
 
     ./deploy.sh mappa terra1.txt        # la mette sulla console, al posto di quella di serie
     ./deploy.sh togli-mappa terra1      # torna quella di serie
@@ -525,6 +585,12 @@ Dalla 0.8 la riga `mondo: marte` fa una mappa di Marte: le caselle `O` burroni, 
 `sputasabbia`, `diavoletto` e `rover` (mini-boss `diavoletto`, `ragno` o `rover`), il boss
 `fobos_deimos`, e le tempeste con la riga `tempesta: OGNI DURATA` (in secondi; di serie quelle
 dello stile, `tempesta: no` per toglierle).
+
+Dalla 0.9 la riga `mondo: venere` fa una mappa di Venere: le caselle `L` lava, `A` acido e `l` crosta
+(c'è sempre una strada a piedi senza), `O` voragini, i mostri `salamandra`, `sputacido`, `moscerino`
+e `tartaruga` (mini-boss `salamandra`, `sputacido` o `tartaruga`), il boss `drago` (nell'arena con il
+lago di lava), e la lava che sale con la riga `piena: OGNI DURATA` (in secondi; di serie quella dello
+stile, `piena: no` per toglierla).
 
 ## Gioco in rete
 

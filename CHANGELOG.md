@@ -6,6 +6,54 @@ Le note di ogni release su GitHub si prendono da qui (la sezione con il numero d
 
 ## [Non rilasciato]
 
+## [0.9.0] - DATA_090
+
+Venere, il quarto pianeta: lava, acido e crosta che bruciano, la lava che sale, quattro mostri nuovi
+con i loro mini-boss e il Drago di lava. Si apre battendo Fobos e Deimos (anche nei salvataggi in cui
+sono già stati battuti). In rete gioca solo con console alla 0.9.
+
+### Aggiunto
+
+- Le mappe di Venere, ognuna con il suo aspetto e la sua musica, sotto un cielo giallo e denso:
+  *Le Cupole* (cupole di lava larghe e basse, un fiume di lava stretto da saltare, pozze d'acido),
+  *Baltis Vallis* (il lungo canale di lava attraverso le tre zone, con i ponti), *Maxwell Montes*
+  (vette con la neve di metallo, laghi d'acido nelle valli) e l'arena *Maat Mons*, la caldera con il
+  lago di lava in mezzo e le isole.
+- Lava, acido e crosta: ci si cammina sopra ma si brucia (la lava 20 al secondo, l'acido 8 e a metà
+  velocità, la crosta scura solo quando la lava sale); in aria niente, quindi si saltano. Zolfo non
+  brucia. C'è sempre una strada a piedi senza lava, acido né crosta.
+- La lava sale (non nell'arena): ogni 25–55 secondi, secondo la mappa, "LA LAVA SALE!" e le crepe
+  della crosta si accendono; dopo 3 secondi la crosta è lava per 8 secondi, poi si raffredda.
+- Mostri di Venere, ognuno con il suo colpo segnato a terra prima che arrivi (sulla lava non
+  bruciano):
+  - **salamandra**: sulla lava si tuffa e nuota sotto, dove non si colpisce, ed esce accanto
+    all'eroe; da vicino gonfia la gola e soffia una fiamma (un muro la ferma);
+  - **sputacido**: resta a distanza e lancia gocce d'acido ad arco sul cerchio dov'è l'eroe; dove
+    cadono resta una pozza d'acido per 5 secondi;
+  - **moscerini**: volano attorno all'eroe e pungono uno alla volta; abbattuti lasciano una
+    nuvoletta di zolfo che brucia anche chi salta;
+  - **tartaruga**: lenta e robusta; fuma, poi erutta tre bolle di lava, ognuna sul cerchio di un
+    eroe (pozze di lava per 3 secondi).
+- Mini-boss di Venere: la **Salamandra di fuoco** (un soffio largo e il tuffo sotto chi le ha fatto
+  più male), il **Fiore d'acido** (un ventaglio di tre gocce e la pioggia di sette gocce segnate una
+  alla volta), la **Tartaruga montagna** (l'eruzione di cinque bolle, poi si chiude nel guscio e
+  rotola lungo una corsia segnata).
+- Il **Drago di lava**, il boss di Venere: nuota sotto il lago, dove non si colpisce, ed esce sulla
+  riva su un cerchio segnato lanciando chi c'è (sempre su terra sicura); fuori soffia il fuoco, frusta
+  con la coda chi gli sta dietro e sputa bolle di lava. A due terzi e a un terzo della vita le carte,
+  il ruggito e la lava che sale; nell'ultima fase vola, piomba su un cerchio segnato con l'onda d'urto
+  e resta stordito.
+- Compiti di Venere nella seconda zona: *Abbattete i camini* di zolfo, da cui escono i moscerini (Le
+  Cupole), *Resistete* 60 secondi (Baltis Vallis), *Scortate il pallone* sonda (Maxwell Montes).
+- Quindici effetti e quattro musiche nuove; i testi di Venere nelle 7 lingue.
+- Mappe personalizzate su Venere: `mondo: venere`, stili `cupole`, `vallis`, `maxwell` e `maat`,
+  caselle `L` lava, `A` acido e `l` crosta, mostri `salamandra`, `sputacido`, `moscerino` e
+  `tartaruga`, boss `drago`, riga `piena: OGNI DURATA` o `piena: no` (`maps/LEGGIMI.txt`).
+
+### Cambiato
+
+- `PUPAZZI_MAPPA` va da 1 a 16 (da 13 a 16 le mappe di Venere).
+
 ## [0.8.0] - 2026-12-07
 
 Marte, il terzo pianeta: tempeste di sabbia che spingono e nascondono, burroni, quattro mostri nuovi
