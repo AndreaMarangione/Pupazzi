@@ -370,16 +370,21 @@ void spurts(Game& g, Monster& m, int k, Vec3 to, float spd, float near) {
 
 // --- crystal and prism ------------------------------------------------------------------------------------------
 
-// Crystal: it keeps KEEP_MIN to KEEP_MAX metres from its target (backing off from a hero nearer than KEEP_MIN - 1,
-// drifting sideways at SIDE_K of its speed in between, nearer along the paths when its target does not see it); within
+// Crystal: it keeps CRYSTAL_BAND from its target (nearer when farther than its far end, backing off from a hero nearer
+// than `near`, drifting sideways at SIDE_K of its speed in between, round its target when it does not see it); within
 // CRYSTAL_RANGE, seen straight, with no other blow marked over that hero, it charges (CRYSTAL_*_T in mercurio.h), then
 // the beam: its damage, pushed BEAM_KNOCK along the lane; CRYSTAL_DIM_T still, CRYSTAL_CD before the next. Its lane
 // stays on the ground BEAM_SHOW_T frames after the beam: the next beam at that hero comes after it. Whoever touches it
 // takes CRYSTAL_TOUCH_K of its damage.
-const float KEEP_MIN = 7.0f, KEEP_MAX = 10.0f, SIDE_K = 0.45f, CRYSTAL_RANGE = 10.0f, BEAM_KNOCK = 3.0f, CRYSTAL_TOUCH_K = 0.5f;
+struct Band { float min, max, near; };
+const Band CRYSTAL_BAND = { 7.0f, 10.0f, 5.0f };
+const float SIDE_K = 0.45f, CRYSTAL_RANGE = 10.0f, BEAM_KNOCK = 3.0f, CRYSTAL_TOUCH_K = 0.5f;
 const int CRYSTAL_DIM_T = 30, CRYSTAL_CD = 150;
-// The prism: its fan within PRISM_RANGE (FAN_WIND, PRISM_FAN_A in mercurio.h), PRISM_CD after it; every SWEEP_EVERY
-// attacks the turning beam (SWEEP_* in mercurio.h), also at once at a hero in a nook it sees.
+// The prism: it keeps PRISM_BAND (a little nearer than the crystals: with 7-10 m the automatic players took 41-43 s to
+// beat it, 1 and 2 of them); its fan within PRISM_RANGE (FAN_WIND, PRISM_FAN_A in mercurio.h), PRISM_CD after it; every
+// SWEEP_EVERY attacks the turning beam at a target within its reach (SWEEP_* in mercurio.h), also at once at a hero in a
+// nook it sees.
+const Band PRISM_BAND = { 6.0f, 9.0f, 4.0f };
 const float PRISM_RANGE = 10.0f;
 const int PRISM_CD = 110, SWEEP_EVERY = 3;
 
@@ -405,9 +410,9 @@ void beam_flash(Game& g, Vec3 from, float yaw, float len) {
 
 // Round its target, at distance d from it, on its side (Monster::strafe: which way), at k of spd, pulled towards the
 // middle of its band: the way (dvx, dvz); false (nothing) if something is in that way, and the other side next time.
-bool circle(Game& g, Monster& m, float dx, float dz, float d, float spd, float k, float* dvx, float* dvz) {
+bool circle(Game& g, Monster& m, const Band& b, float dx, float dz, float d, float spd, float k, float* dvx, float* dvz) {
   const float s = m.strafe >= 0.0f ? 1.0f : -1.0f, ux = -dz / d * s, uz = dx / d * s;
-  const float in = clampf((0.5f * (KEEP_MIN + KEEP_MAX) - d) * 0.3f, -0.4f, 0.4f);
+  const float in = clampf((0.5f * (b.min + b.max) - d) * 0.3f, -0.4f, 0.4f);
   const float wx = ux + dx / d * in, wz = uz + dz / d * in, wl = sqrtf(wx * wx + wz * wz);
   const Vec3 ahead = v3(m.pos.x + wx / wl * (monster_r(m) + 0.8f), 0.0f, m.pos.z + wz / wl * (monster_r(m) + 0.8f));
   if (level_zone_at(&g.L, ahead.x, ahead.z) != g.zone || !walk_clear(g, m.pos, ahead, monster_r(m), false) ||
@@ -420,24 +425,24 @@ bool circle(Game& g, Monster& m, float dx, float dz, float d, float spd, float k
   return true;
 }
 
-// Keeping its distance on the ground from t (d away): backing off from a hero too near, nearer when too far, round its
-// target when its target cannot see it from its band (a wall between them: it goes round until it is seen, so that it
-// can shoot and be shot; with both ways closed, nearer along the paths), drifting slowly round it in between.
-void keep_away(Game& g, Monster& m, Vec3 t, float d, float spd) {
+// Keeping its distance on the ground from t (d away): nearer when too far; round its target when its target cannot see it
+// (a wall between them: it goes round until it is seen, so that it can shoot and be shot; with both ways closed, nearer
+// along the paths; the prism along its own paths, to the place near its target from where it sees it best), however near
+// it is; seen, backing off from a hero too near, drifting slowly round it in between.
+void keep_away(Game& g, Monster& m, const Band& b, Vec3 t, float d, float spd) {
   float dvx = 0.0f, dvz = 0.0f;
-  const bool tgt = m.target >= 0;
+  const bool tgt = m.target >= 0, seen = tgt && m.los && seen_by(g, m, m.target);
   const float dx = m.pos.x - t.x, dz = m.pos.z - t.z;
-  if (tgt && d > 1e-3f && d < KEEP_MIN - 1.0f) {
-    const float keep = 0.5f * (KEEP_MIN + KEEP_MAX);   // towards the middle of its band, on its side
+  if (!tgt || d > b.max || d < 1e-3f ||
+      (!seen && (m.elite || (!circle(g, m, b, dx, dz, d, spd, 1.0f, &dvx, &dvz) && !circle(g, m, b, dx, dz, d, spd, 1.0f, &dvx, &dvz))))) {
+    if (m.elite) elite_steer(g, m, t, spd, &dvx, &dvz);
+    else steer(g, m, t, spd, &dvx, &dvz);
+  } else if (seen && d < b.near) {
+    const float keep = 0.5f * (b.min + b.max);     // towards the middle of its band, on its side
     if (m.elite) elite_steer(g, m, v3(t.x + dx / d * keep, 0.0f, t.z + dz / d * keep), spd, &dvx, &dvz);
     else steer(g, m, v3(t.x + dx / d * keep, 0.0f, t.z + dz / d * keep), spd, &dvx, &dvz);
-  } else if (!tgt || d > KEEP_MAX ||
-             ((!m.los || !seen_by(g, m, m.target)) &&
-              (m.elite || (!circle(g, m, dx, dz, d, spd, 1.0f, &dvx, &dvz) && !circle(g, m, dx, dz, d, spd, 1.0f, &dvx, &dvz))))) {
-    if (m.elite) elite_steer(g, m, t, spd, &dvx, &dvz);   // (the prism: along its paths, to where it sees its target)
-    else steer(g, m, t, spd, &dvx, &dvz);
-  } else if (d > 1e-3f && dvx == 0.0f && dvz == 0.0f) {
-    circle(g, m, dx, dz, d, spd, SIDE_K, &dvx, &dvz);   // (in its band, seen: a slow drift)
+  } else if (seen) {
+    circle(g, m, b, dx, dz, d, spd, SIDE_K, &dvx, &dvz);   // (in its band: a slow drift)
   }
   move(g, m, dvx, dvz, 0.12f, !tgt);
   if (tgt) face_to(m, t, 3.0f);
@@ -459,7 +464,7 @@ float fan_yaw(const Monster& m, int w, int n) { return m.el_yaw + PRISM_FAN_A * 
 // SPARK_CD frames before it can sting again, and bounces off them. Flying RETARGET_T frames without a bounce (an open
 // zone), it turns towards the nearest hero with a crackle, as at a bounce.
 const float SPARK_KNOCK = 2.0f;
-const int SPARK_CD = 45, RETARGET_T = 210;
+const int SPARK_CD = 45, RETARGET_T = 120;
 
 // Turned towards the nearest hero (as it is now), from where it is, if that way is free a little ahead (a hero behind the
 // wall it has just hit: it keeps the way it bounced, as a marble; aiming back into the wall, it would stay against it).
@@ -484,8 +489,10 @@ const float FIST_MIN = 2.0f, FIST_MAX = 8.0f, GOLEM_TOUCH_K = 0.5f, GOLEM_KNOCK 
 const int GOLEM_REST_T = 30, GOLEM_CD = 160;
 // The glowing golem: the second fist FIST2_GAP frames after the first one is back; its molten walk (MOLTEN_* in
 // mercurio.h) right after the two fists, or on its own every MOLTEN_EVERY frames at a hero too near for the fists;
-// GLOW_CD after it.
+// GLOW_CD after it. Heavy, it walks on into a hero it reaches (GOLEM_PRESS into their body): it shoves them (never into
+// a crack or a pool: separate, task_nudge_player).
 const int FIST2_GAP = 12, MOLTEN_EVERY = 480, GLOW_CD = 120;
+const float GOLEM_PRESS = 0.15f;
 
 // Is another golem's fist coming at hero j (a blow marked over them: its lane stays as long as the fist flies, or another
 // golem aiming at them)? Then a golem waits: one fist at a time on the same hero.
@@ -610,7 +617,7 @@ void crystal(Game& g, Monster& m, int k) {
   m.windup = m.state_t = 0;
   const Vec3 t = goal_of(g, m);
   const float d = dist2d(t, m.pos);
-  keep_away(g, m, t, d, m.speed * slow_of(m));
+  keep_away(g, m, CRYSTAL_BAND, t, d, m.speed * slow_of(m));
   if (m.target >= 0 && m.cd == 0 && m.los && d <= CRYSTAL_RANGE && aimable(g, m.target) && !beam_busy(g, m, m.target)) {
     const float yaw = yaw_to(m, g.pl[m.target].pos), len = beam_len(g, m.pos, yaw, BEAM_LEN, BEAM_Y);
     if (len >= d - PL_R) {
@@ -769,7 +776,7 @@ void sun_monitor(Game& g, Monster& m, int k) {
 
 void prism(Game& g, Monster& m, int k) {
   if (m.el_act == EM_NONE) elite_target(g, m, k);
-  look(g, m, BEAM_Y + 0.3f);
+  look(g, m, BEAM_Y);
   const int third = m.hp < m.hp_max / 3.0f ? 2 : (m.hp < m.hp_max * 2.0f / 3.0f ? 1 : 0);
   if (third > m.calls) {
     if (count_monsters(g) < EL_SWARM_CAP + 4) elite_call(g, m, MO_SCINTILLA, 4 * (third - m.calls), true);
@@ -814,7 +821,7 @@ void prism(Game& g, Monster& m, int k) {
     }
     if (m.state == CRYSTAL_SWEEP) {
       // The beam where it points now: whoever it crosses, in the marked sector (their body touching it), is hit once.
-      const float a = sweep_yaw(m), len = beam_len(g, m.pos, a, BEAM_LEN, BEAM_Y);
+      const float a = sweep_yaw(m), len = beam_len(g, m.pos, a, SWEEP_LEN, BEAM_Y);
       uint8_t out = m.hitmask;
       for (int j = 0; j < MAX_PLAYERS; ++j) {
         const float dx = g.pl[j].pos.x - m.pos.x, dz = g.pl[j].pos.z - m.pos.z, dl = sqrtf(dx * dx + dz * dz);
@@ -841,7 +848,7 @@ void prism(Game& g, Monster& m, int k) {
   if (m.el_swarm < 0 || m.el_swarm > SWEEP_EVERY) m.el_swarm = 0;   // (its count of attacks: ELITE_SWARM_EVERY when it arrives)
   const Vec3 t = goal_of(g, m);
   const float d = dist2d(t, m.pos);
-  keep_away(g, m, t, d, m.speed * elite_slow(m));
+  keep_away(g, m, PRISM_BAND, t, d, m.speed * elite_slow(m));
   const bool nook = stuck(m, d);
   if (m.target < 0 || m.cd > 0 || !m.los || !aimable(g, m.target) || d > PRISM_RANGE || beam_busy(g, m, m.target)) {
     touch(g, m, m.dmg * CRYSTAL_TOUCH_K, 4.0f, 60);
@@ -852,12 +859,13 @@ void prism(Game& g, Monster& m, int k) {
   m.el_yaw = yaw_to(m, tp);
   m.el_t = 0;
   m.vx = m.vz = 0.0f;
-  if (m.el_swarm >= SWEEP_EVERY - 1 || nook) {
-    // The turning beam: its sector marked (it glows until the beam has gone across it: the bots keep out of it).
+  if ((m.el_swarm >= SWEEP_EVERY - 1 || nook) && d <= SWEEP_LEN - 0.5f) {
+    // The turning beam (at a target within its reach): its sector marked (it glows until the beam has gone across it: the
+    // bots keep out of it).
     m.el_act = EM_BEAM_SWEEP;
     m.el_swarm = 0;
     m.strafe = m.strafe >= 0.0f ? -1.0f : 1.0f;    // (the other way round each time)
-    Marker* mk = marker_new(g, MK_SWEEP, v3(m.pos.x, m.pos.y, m.pos.z), BEAM_LEN, SWEEP_WIND + SWEEP_T + 6);
+    Marker* mk = marker_new(g, MK_SWEEP, v3(m.pos.x, m.pos.y, m.pos.z), SWEEP_LEN, SWEEP_WIND + SWEEP_T + 6);
     if (mk) {
       mk->yaw = m.el_yaw;
       mk->len = SWEEP_HALF;
@@ -872,7 +880,7 @@ void prism(Game& g, Monster& m, int k) {
   const int n = sun_on(g) ? 5 : 3;
   m.el_act = EM_BEAM_FAN;
   m.el_run = (float)n;
-  m.el_swarm++;
+  if (m.el_swarm < SWEEP_EVERY - 1) m.el_swarm++;
   for (int w = 0; w < n; ++w) {
     const float a = fan_yaw(m, w, n);
     lane_mark(g, m.pos, a, beam_len(g, m.pos, a, BEAM_LEN, BEAM_Y), BEAM_HALF, FAN_WIND, BEAM_SHOW_T);
@@ -925,7 +933,7 @@ void glowing_golem(Game& g, Monster& m, int k) {
     // Red-hot, after its target: a pool of molten iron where it stamps, every MOLTEN_STEP metres.
     const Vec3 to = goal_of(g, m);
     float dvx = 0.0f, dvz = 0.0f;
-    if (dist2d(to, m.pos) > r + PL_R + 0.1f) elite_steer(g, m, to, m.speed * elite_slow(m), &dvx, &dvz);
+    if (dist2d(to, m.pos) > r + PL_R - GOLEM_PRESS) elite_steer(g, m, to, m.speed * elite_slow(m), &dvx, &dvz);
     m.el_run += move(g, m, dvx, dvz, 0.15f, true);
     steps(g, m, k);
     if (m.el_run >= MOLTEN_STEP) {
@@ -949,7 +957,7 @@ void glowing_golem(Game& g, Monster& m, int k) {
   const Vec3 to = goal_of(g, m);
   const float d = dist2d(to, m.pos);
   float dvx = 0.0f, dvz = 0.0f;
-  if (d > r + PL_R + 0.1f) elite_steer(g, m, to, m.speed * elite_slow(m), &dvx, &dvz);
+  if (d > r + PL_R - GOLEM_PRESS) elite_steer(g, m, to, m.speed * elite_slow(m), &dvx, &dvz);
   move(g, m, dvx, dvz, 0.15f, true);
   steps(g, m, k);
   const bool nook = stuck(m, d);

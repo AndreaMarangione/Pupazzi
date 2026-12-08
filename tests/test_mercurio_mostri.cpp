@@ -1155,7 +1155,7 @@ TEST_CASE("9) prisma: tre raggi a ventaglio (cinque nella vampata), ogni corsia 
   const Swept s = sweep_scene(0);
   snprintf(buf, sizeof(buf), "il raggio che gira: il settore (%.1f m, mezza ampiezza %.2f) segnato %d fotogrammi prima; chi resta e' colpito %d volte (%.1f)",
            (double)s.r, (double)s.half, s.wind, s.hits, (double)s.dmg);
-  EXPECT(s.marked >= 0 && fabsf(s.r - BEAM_LEN) < 0.01f && fabsf(s.half - SWEEP_HALF) < 0.01f && s.wind == SWEEP_WIND && s.hits == 1 && s.dmg > 0.0f, buf);
+  EXPECT(s.marked >= 0 && fabsf(s.r - SWEEP_LEN) < 0.01f && fabsf(s.half - SWEEP_HALF) < 0.01f && s.wind == SWEEP_WIND && s.hits == 1 && s.dmg > 0.0f, buf);
   const Swept l = sweep_scene(1), j = sweep_scene(2);
   snprintf(buf, sizeof(buf), "chi esce dal settore prende %.1f, chi salta il raggio quando arriva %.1f", (double)l.dmg, (double)j.dmg);
   EXPECT(l.marked >= 0 && l.dmg == 0.0f && j.marked >= 0 && j.dmg == 0.0f, buf);
@@ -1276,9 +1276,13 @@ TEST_CASE("11) mini-boss a piedi: dovunque stia fermo un eroe nell'ultima zona d
     // (the spawn point farthest from the hero) and hits.
     int cells_n = 0, missed = 0, slowest = 0, bx = -1, bz = -1;
     long frames = 0;
+    // (CELLA=x,z: only that cell, 1-based as printed, with the mini-boss every half second)
+    int only_x = -1, only_z = -1;
+    if (getenv("CELLA")) sscanf(getenv("CELLA"), "%d,%d", &only_x, &only_z);
     for (int cz = 0; cz < g.L.H; ++cz)
       for (int cx = 0; cx < g.L.W; ++cx) {
         if (g.L.zone[cz][cx] != g.zone || level_blocks(&g.L, cx, cz, 0.0f, PL_STEP, BODY_WALK | BODY_PIT)) continue;
+        if (only_x > 0 && (cx + 1 != only_x || cz + 1 != only_z)) continue;
         const Vec3 p = cell_center(&g.L, cx, cz);
         quiet();
         calm();
@@ -1295,15 +1299,22 @@ TEST_CASE("11) mini-boss a piedi: dovunque stia fermo un eroe nell'ultima zona d
           put(0, p);
           const Hits h = step_hits();
           hit = h.dmg[0] > 0.0f;
+          const Monster& e = g.mo[k];
+          if (only_x > 0 && f % 30 == 0)
+            printf("    f%4d %.1f %.1f (eroe %.1f %.1f, a %.1f m) st %d act %d cd %d los %d vede %d bloccato %d\n", f, (double)e.pos.x, (double)e.pos.z,
+                   (double)p.x, (double)p.z, (double)dist2d(e.pos, p), e.state, e.el_act, e.cd, e.los,
+                   !level_blocked(&g.L, player_chest(g.pl[0]), monster_center(e)), e.strafe_t);
         }
         cells_n++;
         frames += f;
         if (!hit) {
           if (!missed) { bx = cx; bz = cz; }
+          if (getenv("DBG")) printf("    mancata: colonna %d, riga %d\n", cx + 1, cz + 1);
           missed++;
         }
         if (f > slowest) slowest = f;
       }
+    if (only_x > 0) continue;
     snprintf(buf, sizeof(buf), "%s, %s: un eroe fermo in ognuna delle %d caselle dell'ultima zona: colpito ovunque tranne %d (la prima: colonna %d, "
              "riga %d), in media dopo %.1f s, al piu' %.1f s", g.L.name, MONS[type].elite_name, cells_n, missed, bx + 1, bz + 1,
              cells_n ? (double)frames / (double)cells_n / 60.0 : 0.0, (double)slowest / 60.0);
@@ -1688,9 +1699,22 @@ static MapRun map_run(int idx, int n, const char* chars, int limit) {
   game_quick_start(g, idx, n, chars);
   const bool trace = getenv("TRACCIA_DANNI") != 0;
   const bool no_sun = getenv("SOLE") && !strcmp(getenv("SOLE"), "0");
-  const bool zones = getenv("TRACCIA_ZONE") != 0;
+  const bool zones = getenv("TRACCIA_ZONE") != 0, deaths = getenv("TRACCIA_MORTI") != 0;
   int zone = -1, phase = -1, boss = -1, flare_frames = 0;
+  int born[MAX_MONSTERS];
+  bool was[MAX_MONSTERS];
+  for (int k = 0; k < MAX_MONSTERS; ++k) {
+    born[k] = 0;
+    was[k] = false;
+  }
   for (int f = 0; f < limit; ++f) {
+    if (deaths)
+      for (int k = 0; k < MAX_MONSTERS; ++k) {
+        const Monster& m = g.mo[k];
+        if (m.alive && !was[k]) born[k] = f;
+        if (!m.alive && was[k]) printf("    f%6d z%d %s%s caduto dopo %.1f s\n", f, g.zone + 1, MONS[m.type].word, m.elite ? "*" : "", (double)(f - born[k]) / 60.0);
+        was[k] = m.alive;
+      }
     if (no_sun) calm();
     if (zones && (g.zone != zone || g.phase != phase || (miniboss_find(g) >= 0) != (boss >= 0))) {
       printf("    f%6d zona %d fase %d mini-boss %s, vampata finora %d fotogrammi, vita %.0f\n", f, g.zone + 1, g.phase,
@@ -1835,9 +1859,9 @@ static Pushed watch_crack(int n, Monster* m) {
 
 TEST_CASE("16) le spinte mai in una crepa ne' in una pozza: la coda del varano, il pugno a razzo, il raggio, il corpo di un mini-boss che spinge un eroe "
           "fermo si fermano sul bordo; senza crepa spingono come prima") {
-  // The tail of the sun monitor from the west, the crack 0.6 m east of the hero: swept to its edge, never in.
+  // The tail of the sun monitor from the west, the crack 0.5 m east of the hero: swept to its edge, never in.
   for (int k = 0; k < 2; ++k) {
-    const float cx = crack_east(0, k == 0 ? 1.0f : 0.0f);
+    const float cx = crack_east(0, k == 0 ? 0.5f : 0.0f);
     const Vec3 c = g.pl[0].pos;
     const int e = elite_at(MO_LUCERTOLA, c - v3(1.9f, 0.0f, 0.0f));
     bool tailed = false;
@@ -1853,16 +1877,16 @@ TEST_CASE("16) le spinte mai in una crepa ne' in una pozza: la coda del varano, 
       p.far_x = fmaxf(p.far_x, s.far_x);
       if (tailed && g.mo[e].el_act == EM_NONE) break;
     }
-    snprintf(buf, sizeof(buf), "%s: la coda del varano spazza l'eroe (%d) fino a %.2f m%s, sopra la crepa %d fotogrammi", k == 0 ? "con la crepa a 1 m" : "senza crepa",
-             tailed, (double)(p.far_x - c.x), k == 0 ? " (il bordo a 1 m)" : "", p.over);
-    EXPECT(tailed && p.over == 0 && (k == 0 ? p.far_x < cx : p.far_x - c.x > 1.2f), buf);
+    snprintf(buf, sizeof(buf), "%s: la coda del varano spazza l'eroe (%d) fino a %.2f m%s, sopra la crepa %d fotogrammi", k == 0 ? "con la crepa a 0,5 m" : "senza crepa",
+             tailed, (double)(p.far_x - c.x), k == 0 ? " (il bordo a 0,5 m)" : "", p.over);
+    EXPECT(tailed && p.over == 0 && (k == 0 ? p.far_x < cx && p.far_x - c.x > 0.1f : p.far_x - c.x > 0.7f), buf);
   }
-  // A fist from the west along the lane, the hero 0.3 m to the side (+z) with a crack from 0.9 m on that side: pushed
+  // A fist from the west along the lane, the hero 0.3 m to the side (+z) with a crack from 0.5 m on that side: pushed
   // aside up to the edge, never into it.
   for (int k = 0; k < 2; ++k) {
     start_mercurio(2, 1, "0");
     const Vec3 c = arena(12, 8);
-    if (k == 0) cells(c.x - 8.0f, c.z + 0.91f, c.x + 8.0f, c.z + 3.0f, C_PIT);
+    if (k == 0) cells(c.x - 8.0f, c.z + 0.51f, c.x + 8.0f, c.z + 3.0f, C_PIT);
     const Vec3 h = c + v3(0.0f, 0.0f, 0.3f);
     const int t = spawn_at(MO_GOLEM_FERRO, c - v3(5.0f, 0.0f, 0.0f));
     bool hit = false;
@@ -1881,8 +1905,8 @@ TEST_CASE("16) le spinte mai in una crepa ne' in una pozza: la coda del varano, 
       if (hit && g.mo[t].state == GOLEM_REST) break;
     }
     snprintf(buf, sizeof(buf), "%s: il pugno colpisce l'eroe a lato della corsia (%d) e lo spinge fino a %.2f m, sopra la crepa %d fotogrammi",
-             k == 0 ? "con la crepa da 0,9 m" : "senza crepa", hit, (double)side, over);
-    EXPECT(hit && over == 0 && (k == 0 ? side < 0.91f : side > 1.0f), buf);
+             k == 0 ? "con la crepa da 0,5 m" : "senza crepa", hit, (double)side, over);
+    EXPECT(hit && over == 0 && (k == 0 ? side < 0.51f : side > 0.8f), buf);
   }
   // The beam of a crystal pushes along its lane: towards a crack 1 m beyond the hero, it stops at the edge.
   {

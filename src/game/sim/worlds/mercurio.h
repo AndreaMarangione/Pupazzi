@@ -102,13 +102,13 @@ const int TAIL_WIND = 48, TAIL_SWEEP = 12;
 const float BEAM_LEN = 10.0f, BEAM_HALF = 0.3f, BEAM_Y = 0.9f;
 const int CRYSTAL_CHARGE_T = 48, CRYSTAL_FLARE_T = 30, BEAM_SHOW_T = 10;
 // The prism's fan: its beams PRISM_FAN_A apart round Monster::el_yaw, as many as Monster::el_run (3, 5 in the flare),
-// marked FAN_WIND frames. Its turning beam: the sector SWEEP_HALF on each side of Monster::el_yaw, BEAM_LEN long, marked
-// SWEEP_WIND frames (MK_SWEEP: SWEEP_HALF is the half span of the fire salamander's breath, venere::FIRE_BREATH_HALF, so
-// that the common drawing of the narrow sectors fits it: SWEEP_SPANS in models.cpp), then the beam turns from one edge
-// to the other in SWEEP_T frames.
+// marked FAN_WIND frames. Its turning beam: the sector SWEEP_HALF on each side of Monster::el_yaw, SWEEP_LEN long (as far
+// as the walls let it), marked SWEEP_WIND frames (MK_SWEEP: SWEEP_HALF is the half span of the fire salamander's breath,
+// venere::FIRE_BREATH_HALF, so that the common drawing of the narrow sectors fits it: SWEEP_SPANS in models.cpp), then
+// the beam turns from one edge to the other in SWEEP_T frames.
 const float PRISM_FAN_A = 0.35f;
 const int FAN_WIND = 54;
-const float SWEEP_HALF = 0.85f;
+const float SWEEP_HALF = 0.85f, SWEEP_LEN = 8.0f;
 const int SWEEP_WIND = 60, SWEEP_T = 120;
 // The golem's fist: its lane marked GOLEM_AIM_T frames (the glowing golem's second one FIST2_AIM_T), FIST_LEN long at
 // most (fist_reach), 2 * FIST_HALF wide, at FIST_Y above the ground, flying FIST_V m/s out and back.
