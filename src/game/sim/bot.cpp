@@ -646,8 +646,9 @@ void bot_one(Game& g, int i, Pad& pad) {
       float ddx = 0.0f, ddz = 0.0f;
       bool pooled = false;
       // (0.9) the pools that burn, like a circle that is coming; not with the feet in the lava or the acid (getting
-      // out of it comes first: by a pool at the edge of a river of lava it went back and forth in the lava)
-      const bool pools = avoid && !cell_burns(g, p.pos.x, p.pos.z);
+      // out of it comes first: by a pool at the edge of a river of lava it went back and forth in the lava). (0.10) Also
+      // on the maps with nothing that burns in the ground (Mercury: the pools of molten iron): for whoever they burn.
+      const bool pools = !pl_fireproof(p) && !cell_burns(g, p.pos.x, p.pos.z);
       for (int k = 0; k < MAX_MARKERS; ++k) {
         const Marker& m = g.mk[k];
         if (!m.alive || m.t < g.session.bot_lag) continue;

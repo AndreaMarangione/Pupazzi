@@ -1723,8 +1723,10 @@ void sun_shade_build(View& v, const Game& g) {
         if (!shade_bit(g_lee[d], L, cx, cz) || shade_bit(g_lee[d - 1], L, cx, cz)) continue;
         const int c = L.cell[cz][cx];
         if (c != C_FLOOR && c != C_PATH && c != C_BUSH && c != C_GRASS && c != C_PLATFORM && c != C_GATE && c != C_CRUST) continue;
-        const float x0 = (float)cx, z0 = (float)cz, x1 = x0 + 1.0f, z1 = z0 + 1.0f;
-        const float y = level_ground(&L, x0 + 0.5f, z0 + 0.5f, 9.0f, 0.0f);
+        const Vec3 ctr = cell_center(&L, cx, cz);
+        const float x0 = ctr.x - 0.5f, z0 = ctr.z - 0.5f, x1 = x0 + 1.0f, z1 = z0 + 1.0f;
+        const float y = level_stand_top(&L, cx, cz);
+        if (c == C_GATE && y > 0.01f) continue;      // (a closed gate: no shade on its top)
         flat_quad(v3(x0, y + 0.014f, z0), v3(x1, y + 0.014f, z0), v3(x1, y + 0.014f, z1), v3(x0, y + 0.014f, z1), air.shade);
         const float ye = y + 0.01f;
         if (!shade_bit(g_lee[d], L, cx - 1, cz)) flat_quad(v3(x0 - EDGE, ye, z0), v3(x0, ye, z0), v3(x0, ye, z1), v3(x0 - EDGE, ye, z1), air.shade_soft);

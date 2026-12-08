@@ -67,13 +67,17 @@ void drill(MeshBuilder* mb, const Style& S, int piece) {
   }
 }
 
-// PLACEHOLDER: a crack in the rock (the pits 'O'): dark walls down to the black bottom.
+// PLACEHOLDER: a crack in the rock (the pits 'O'): from the black bottom (a wide strip, so that the deep ground of the
+// common code, the water of the cenotes, never shows) dark walls closing in going down, the grey lip at the top.
 void crack_pit(Profile* p, const Style& S, float yh) {
-  pf_pt(p, 0.0f, PIT_WATER_Y - 0.12f);
-  pf_seg(p, 0.0f, -1.6f, 0x0A0A0E, true);
-  pf_seg(p, 0.0f, -0.7f, 0x24262C, true);
-  pf_seg(p, 0.0f, -0.12f, 0x3E4048);
-  pf_seg(p, 0.0f, yh, S.bank);
+  const float yb = PIT_WATER_Y + 0.08f;
+  pf_pt(p, 2.7f, yb);
+  pf_seg(p, 0.66f, yb, 0x08080C, true);
+  pf_seg(p, 0.46f, -1.6f, 0x16171C, true);
+  pf_seg(p, 0.3f, -1.05f, 0x2A2C32, true);
+  pf_seg(p, 0.13f, -0.45f, 0x3E4048);
+  pf_seg(p, 0.03f, -0.06f, S.bank);
+  pf_seg(p, 0.0f, yh, S.pave);
   pf_hull(p, 0.03f, S.outline, 0.0f, -0.25f, yh);
 }
 

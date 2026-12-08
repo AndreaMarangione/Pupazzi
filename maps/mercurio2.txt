@@ -49,7 +49,7 @@ miniboss: cristallo
 #.PPPo........###.....nnnnnPPPPm#
 #mPQP.........###.....nnnnnPPQPn#
 #.PPP.................nnnnnPPPPn#
-#o........o.........o.nnnnnnnonn#
+#o........o.........o.nnnnnnnnnn#
 #.....................nnnnnnnnnn#
 #OOOOOOOOOOOO...OOOOOOOOOOnnnOOO#
 #OOOOOOOOOOOO...OOOOOOOOOOnnnOOO#

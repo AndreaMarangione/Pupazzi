@@ -112,6 +112,12 @@ Mini-boss: varano del sole ×16 (880), prisma ×18 (1080), golem rovente ×4 (13
 Messaggero raggio 1,3, altezza 3,6, vita 4800; vola a 4,5 m. Il sole ogni 40 s ±5 per 8 su Le Rupi, ogni
 30 sul Terminatore, ogni 45 sulle Cavità; nell'arena lo chiama il messaggero.
 
+Durate con i giocatori automatici e i segnaposto (da soli, in 2 e in 4: `PUPAZZI_BOT=N PUPAZZI_GIOCATORI=N
+PUPAZZI_MAPPA=M` dai salvataggi di `salva_mercurio`): Le Rupi 3,1/2,2/2,0 minuti (mini-boss 18/15/11 s),
+Il Terminatore 4,2/3,1/3,1 (60/24/25 s; da solo una caduta in una crepa e una zona rifatta), Le Cavità
+4,1/3,4/3,0 (49/33/32 s; in 2 una caduta), il messaggero su Caloris 2,3/2,4/2,0 minuti; nessuna mappa
+ricominciata da capo. Le fette li rifanno con i mostri e le mappe vere.
+
 ## File di ogni fetta (gli unici che tocca)
 
 - **M1**: `src/game/sim/worlds/mercurio.cpp`, `src/game/view/worlds/mercurio.cpp` (con l'aspetto di

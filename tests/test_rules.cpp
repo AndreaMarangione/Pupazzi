@@ -2710,6 +2710,47 @@ TEST_CASE("14j) (0.10) Mercurio: il sole (calendario, annuncio, vampata, ombra n
   snprintf(buf, sizeof(buf), "l'ombra perenne (n) del Terminatore: all'ombra in tutte le 8 direzioni %s, 2 s nella vampata %.1f", night ? "si'" : "NO",
            (double)night_hit);
   EXPECT(night && night_hit == 0.0f, buf);
+  // The view of the sun: every dark quad of the shade over a cell in the shade of the game (in the coordinates of the
+  // world: cell_center), one layer when it is announced and three at the end of the announcement and in the flare (the
+  // time of the game), the black sky whitened in the flare; without the sun none.
+  fresh(m1, 1, "0");
+  sun_now(3);
+  view_camera(v, g, CAM_CUT);
+  static Hud shud;
+  FrameDesc sfd{};
+  auto shade_items = [&]() {
+    view_build_frame(v, g, &sfd, 640, 480, &shud);
+    int n = 0;
+    for (int i = 0; i < sfd.nitems; ++i)
+      for (int d = 0; d < 3; ++d) n += sfd.items[i].mesh == &v.sun_shade[d];
+    return n;
+  };
+  g.sun_t = 0;
+  const int warn0 = shade_items();
+  const uint32_t sky0 = sfd.sky_top;
+  g.sun_t = SUN_WARN_FRAMES - 1;
+  const int warn1 = shade_items();
+  g.sun = SUN_FLARE;
+  g.sun_t = 0;
+  const int flare = shade_items();
+  const uint32_t sky1 = sfd.sky_top;
+  const uint32_t core = level_style_info(g.L.style).air.shade;
+  int quads = 0, astray = 0;
+  for (int d = 0; d < 3; ++d) {
+    const Mesh& m = v.sun_shade[d];
+    for (int t = 0; t < m.nt; ++t) {
+      const MeshTri& tri = m.t[t];
+      if (((uint32_t)tri.r << 16 | (uint32_t)tri.g << 8 | (uint32_t)tri.bl) != core) continue;   // (the softer edges: outside)
+      const Vec3 q = (m.v[tri.a] + m.v[tri.b] + m.v[tri.c]) * (1.0f / 3.0f);
+      quads++;
+      astray += !sun_shade_at(g, q.x, q.z);
+    }
+  }
+  sun_reset(g);
+  const int none = shade_items();
+  snprintf(buf, sizeof(buf), "la vista del sole: strati dell'ombra all'annuncio %d, alla fine dell'annuncio %d, nella vampata %d, senza sole %d; %d triangoli "
+           "dell'ombra, %d fuori dall'ombra della partita; il cielo %06X, nella vampata %06X", warn0, warn1, flare, none, quads, astray, sky0, sky1);
+  EXPECT(warn0 == 1 && warn1 == 3 && flare == 3 && none == 0 && quads > 100 && astray == 0 && sky1 != sky0, buf);
 
   // c) The hash: the sun counts while it is there (the same game with another moment of the flare is another game);
   // sun_flare in a flare lengthens it, from none it starts the announcement; the announcement waits for a big message.
