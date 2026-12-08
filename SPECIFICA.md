@@ -12,7 +12,7 @@ Ciò che è indicato come *prototipo* è il comportamento della versione 0.2.0, 
 console l'11/10/2026; *0.3*, *0.4* indicano come quella versione realizza una voce (valori da
 provare sulla console e da confermare).
 
-Ultimo aggiornamento: DATA_090 (0.9 fatta: Venere con lava, acido e crosta che bruciano, la lava che
+Ultimo aggiornamento: 8/12/2026 (0.9 fatta: Venere con lava, acido e crosta che bruciano, la lava che
 sale, quattro mostri con i loro mini-boss e il drago di lava; 0.8 il 7/12: Marte con le tempeste di
 sabbia, i burroni, quattro mostri con i loro mini-boss e Fobos e Deimos; 0.7 lo stesso giorno: la Luna;
 0.6 il 6/12: compiti nelle zone, mini-boss, livelli degli eroi e carte di livello, bonus dai mostri,
@@ -993,7 +993,7 @@ Il gioco completo si consegna a tappe; ognuna si prova sulla console prima della
 | 0.6 | [deciso 5/12] **Terra completa**, modello per gli altri pianeti: compiti nelle zone, mini-boss a fine mappa, livelli degli eroi (1–10, sbloccano carte), bonus anche dai mostri, menu dei 9 pianeti, eroi da sbloccare — fatta il 6/12, da provare |
 | 0.7 | **Luna**: gravità bassa, crepacci; pulci lunari, talpe dei crateri, sputasassi, golem di regolite e i loro mini-boss; il verme dei crateri; tre mappe con i compiti e l'arena — fatta il 7/12, da provare |
 | 0.8 | **Marte**: tempeste di sabbia che spingono e nascondono, burroni; ragno delle dune, verme sputasabbia, diavoletti di polvere, rover impazzito e i loro mini-boss; Fobos e Deimos; tre mappe con i compiti e l'arena — fatta il 7/12, da provare |
-| 0.9 | **Venere**: lava, acido e crosta che bruciano, la lava che sale; salamandra di lava, sputacido, moscerini di zolfo, tartaruga vulcano e i loro mini-boss; il drago di lava; tre mappe con i compiti e l'arena — fatta il DATA_090, da provare |
+| 0.9 | **Venere**: lava, acido e crosta che bruciano, la lava che sale; salamandra di lava, sputacido, moscerini di zolfo, tartaruga vulcano e i loro mini-boss; il drago di lava; tre mappe con i compiti e l'arena — fatta l'8/12, da provare |
 | 0.10 | Mercurio (eroe: Lesto) |
 | 0.11 | Giove (eroe: Nembo) |
 | 0.12 | Saturno (eroe: Anello) |
@@ -1119,6 +1119,6 @@ versione in corso. Ordine dei lavori e stato: `docs/PIANO.md`.
 - **7/12/2026**: 0.7 (Luna) e 0.8 (Marte) fatte; nessuna decisione nuova sul gioco ("continua").
   Mostri, mini-boss, Fobos e Deimos, tempeste e mappe di Marte restano proposte da correggere dopo
   averle giocate.
-- **DATA_090**: 0.9 (Venere) fatta; nessuna decisione nuova sul gioco ("continua"). Mostri,
+- **8/12/2026**: 0.9 (Venere) fatta; nessuna decisione nuova sul gioco ("continua"). Mostri,
   mini-boss, drago di lava, la lava che sale e mappe di Venere restano proposte da correggere dopo
   averle giocate.

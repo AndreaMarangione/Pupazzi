@@ -6,7 +6,7 @@ Le note di ogni release su GitHub si prendono da qui (la sezione con il numero d
 
 ## [Non rilasciato]
 
-## [0.9.0] - DATA_090
+## [0.9.0] - 2026-12-08
 
 Venere, il quarto pianeta: lava, acido e crosta che bruciano, la lava che sale, quattro mostri nuovi
 con i loro mini-boss e il Drago di lava. Si apre battendo Fobos e Deimos (anche nei salvataggi in cui

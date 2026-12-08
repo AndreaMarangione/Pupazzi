@@ -1005,7 +1005,15 @@ Fatto senza console, anche sui file veri del firmware (immagine della MOD 4.0.3)
   e una parola del registro), più il Diavolo di Polvere che nel vento era più veloce degli eroi e la
   sabbia che correva in pausa: tutti corretti con le loro prove.
 
-Si può sapere solo sulla console (0.8): come si gioca con il vento (controvento, il riparo dietro i
+Si può sapere solo sulla console (0.9): come si gioca con il terreno che brucia (i salti sui fiumi
+di lava, la crosta da lasciare quando la lava sale, l'acido che rallenta, Zolfo che non brucia); se la
+crosta scura, le crepe accese, le pozze e i segni a terra si leggono sotto il cielo giallo e sul
+basalto sullo schermo piccolo; il drago che esce dal lago, il lancio sulla riva, il volo e la
+picchiata; quanto durano e quanto sono difficili le mappe, i mini-boss e il drago con giocatori veri
+(con i giocatori automatici una mappa di Venere dura in media da 1,7 a 3,5 minuti, un mini-boss da 12
+a 36 secondi, il drago da 0,9 a 2,7 minuti); i volumi dei suoni e delle musiche nuove; la fluidità
+con la lava che sale e quattro giocatori (fino a 43 mila triangoli inviati, contro i 40 mila di
+Marte). E, dalla 0.8: come si gioca con il vento (controvento, il riparo dietro i
 muri, i burroni sottovento); se la foschia e la sabbia lasciano leggere i segni a terra, le ragnatele
 e le frecce al bordo sullo schermo piccolo; la luna in cielo di Fobos e Deimos nel suo angolo e
 l'eclissi; quanto durano e quanto sono difficili le mappe, i mini-boss e Fobos e Deimos con giocatori
