@@ -19,14 +19,16 @@
 //    default of its style): one every flood_every seconds, +-5 (the first one of a map, or of a zone played
 //    again, after half of it). FLOOD_WARN, 3 seconds: "LA LAVA SALE!", the cracks of the crust light up (the
 //    view); if another big message is on the screen then, it waits until it is over and FLOOD_MSG_GAP frames
-//    more (as the sand storm: neither hides the other). FLOOD_HIGH, flood_len seconds: the crust is lava.
+//    more, and a big message that comes during it waits for its end and FLOOD_MSG_GAP frames more (show_msg,
+//    Game::msg_hold; not when the fight is over: everyone down, the map won): neither hides the other, the
+//    danger stays readable. FLOOD_HIGH, flood_len seconds: the crust is lava.
 //    FLOOD_COOL, one second: it cools down (it no longer burns). The boss can make it rise when it wants
 //    (lava_rise), also where the map says no: asked while one is announced or up, that one lasts as long as asked
 //    from then on; while one cools down, a new one rises (never an announcement without its whole flood). With the
 //    map won it cools down and no other comes.
-// Everything is game state (Game::flood*, Player::hot, burn_cd), in the hash only when it is not zero; on the
-// maps without the ground that burns nothing here moves or costs a number of the generator: the Earth, the
-// Moon and Mars stay as they were.
+// Everything is game state (Game::flood*, msg_hold, msg_wait*, Player::hot, burn_cd), in the hash only when it is
+// not zero; on the maps without the ground that burns nothing here moves or costs a number of the generator: the
+// Earth, the Moon and Mars stay as they were.
 #include "game/sim/game_int.h"
 #include "platform/plat.h"
 #include <string.h>
@@ -37,7 +39,8 @@ const char* const HOT_NAME[NHOT] = { "niente", "lava", "acido", "crosta nella pi
 namespace {
 
 const int FLOOD_JITTER = 5;            // seconds, either way, around Level::flood_every
-const int FLOOD_MSG_GAP = 20;          // frames between the end of another big message and the announcement
+const int FLOOD_MSG_T = 170;           // frames of the big message of the announcement
+const int FLOOD_MSG_GAP = 20;          // frames between the end of another big message and the announcement (and back)
 const int FLOOD_BUBBLE_EVERY = 100;    // frames between two sounds of the lava while the crust is lava
 
 bool has_flood(const Game& g) { return g.L.flood_every > 0 && g.L.flood_len > 0; }
@@ -53,11 +56,21 @@ int flood_wait(Game& g, bool first) {
   return secs * 60;
 }
 
+// A big message that waited for the end of the announcement (show_msg): now, whole.
+void msg_release(Game& g) {
+  g.msg_hold = 0;
+  const int t = g.msg_wait_t;
+  if (t <= 0) return;
+  g.msg_wait_t = 0;
+  show_msg(g, g.msg_wait, g.msg2_wait, g.msg_wait_rgb, g.msg_wait_size, t);
+}
+
 void announce(Game& g) {
   g.flood = FLOOD_WARN;
   g.flood_t = 0;
   g.flood_next = has_flood(g) ? flood_wait(g, false) : 0;
-  show_msg(g, tr("LA LAVA SALE!"), tr("via dalla crosta che brilla"), 0xFF9A3A, 2, 170);
+  show_msg(g, tr("LA LAVA SALE!"), tr("via dalla crosta che brilla"), 0xFF9A3A, 2, FLOOD_MSG_T);
+  g.msg_hold = FLOOD_MSG_T + FLOOD_MSG_GAP;    // (no other big message covers it: they wait, show_msg)
   ev_sound_ui(g, SND_LAVA_RISE);
   plat_log("lava: sale (mappa %d, zona %d: la crosta e' lava per %d fotogrammi; fotogramma %u)", g.map_idx + 1, g.zone + 1, g.flood_high,
            g.tick);
@@ -68,6 +81,7 @@ void announce(Game& g) {
 void lava_reset(Game& g) {
   g.flood = FLOOD_NONE;
   g.flood_t = g.flood_next = g.flood_high = 0;
+  if (g.msg_hold > 0) msg_release(g);   // (no announcement any more: what waited for it, now)
 }
 
 void lava_start(Game& g) {
@@ -96,6 +110,7 @@ bool lava_rise(Game& g, int frames) {
 }
 
 void lava_update(Game& g) {
+  if (g.msg_hold > 0 && --g.msg_hold == 0) msg_release(g);     // the announcement is over: the big message that waited
   if (g.flood == FLOOD_NONE && g.flood_next == 0) return;      // (the Earth, the Moon, Mars: nothing here)
   if (g.phase == PH_MAP_DONE) {         // the map is won: the lava cools down and no other comes
     if (g.flood == FLOOD_WARN || g.flood == FLOOD_HIGH) {

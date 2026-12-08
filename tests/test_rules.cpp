@@ -2046,6 +2046,42 @@ TEST_CASE("14i) (0.9) Venere: lava, acido e crosta che bruciano, la lava che sal
   snprintf(buf, sizeof(buf), "un messaggio grande di %d fotogrammi con la lava dovuta mezzo secondo dopo: resta (%d), l'annuncio %d fotogrammi dopo (\"%s\")",
            msg_len, kept, warn_after, g.msg);
   EXPECT(kept && warn_after >= msg_len && warn_after <= msg_len + 30 && !strcmp(g.msg, "LA LAVA SALE!"), buf);
+  // ...and a big message that comes during the announcement (a wave, the mini-boss...) waits for its end: the newest of
+  // them, whole; with the fight over (the map won) it goes at once. The announcement is never covered.
+  {
+    fresh(m1, 1, "0");
+    g.msg_t = 0;
+    g.flood_next = 2;
+    int warn_at = -1, lava_t = 0, covered = 0, shown_at = -1, shown_t = 0;
+    for (int f = 0; f < 600 && shown_at < 0; ++f) {
+      hold(0, home);
+      if (warn_at >= 0 && f == warn_at + 10) show_msg(g, "PRIMO DI PROVA", "", 0xFFFFFF, 2, 90);
+      if (warn_at >= 0 && f == warn_at + 60) show_msg(g, "MESSAGGIO DI PROVA", "sotto", 0xFFFFFF, 2, 90);
+      step();
+      quiet();
+      if (warn_at < 0 && g.flood == FLOOD_WARN) warn_at = f;
+      if (warn_at < 0 || g.msg_t <= 0) continue;
+      if (!strcmp(g.msg, "LA LAVA SALE!")) lava_t++;
+      else if (!strcmp(g.msg, "MESSAGGIO DI PROVA")) {
+        shown_at = f - warn_at;
+        shown_t = g.msg_t;
+      } else {
+        covered++;
+      }
+    }
+    fresh(m1, 1, "0");
+    g.msg_t = 0;
+    g.flood_next = 2;
+    for (int f = 0; f < 300 && g.flood != FLOOD_WARN; ++f) step();
+    step(20);
+    g.phase = PH_MAP_DONE;
+    show_msg(g, "MAPPA DI PROVA", "", 0xFFFFFF, 2, 200);
+    const bool at_once = !strcmp(g.msg, "MAPPA DI PROVA") && g.msg_t == 200;
+    snprintf(buf, sizeof(buf), "un messaggio grande durante l'annuncio: l'annuncio resta intero (%d fotogrammi, coperto %d), poi il piu' nuovo (\"%s\" "
+             "dopo %d fotogrammi, intero: %d); con la mappa vinta subito (%d)", lava_t, covered, shown_at >= 0 ? "MESSAGGIO DI PROVA" : "-", shown_at,
+             shown_t, at_once);
+    EXPECT(lava_t >= 169 && covered == 0 && shown_at >= 170 && shown_at <= 200 && shown_t >= 89 && at_once, buf);
+  }
   // Where the lava does not rise nothing of it moves: the Earth, the Moon, Mars, the caldera of the dragon.
   bool none = true;
   char which[120] = "";

@@ -703,6 +703,11 @@ struct Game {
   // this stays zero): the phase (FLOOD_*), frames since it began, frames before the next announcement of the
   // map's calendar (it counts down in every phase), how many frames the crust stays lava in this one.
   int flood, flood_t, flood_next, flood_high;
+  // Its big message keeps its place (msg_hold frames: its own and a moment more): a big message that comes meanwhile
+  // waits (show_msg: the newest one, its texts, colour, size and frames in msg_wait*), then comes whole (lava_update).
+  int msg_hold, msg_wait_t, msg_wait_size;
+  uint32_t msg_wait_rgb;
+  char msg_wait[160], msg2_wait[224];
 
   GameSession session;          // keep it last: game_init clears everything before it
 };
@@ -818,6 +823,8 @@ int count_active(Game& g);
 int count_alive(Game& g);
 int count_in_play(Game& g);      // active and not yet out of lives
 int count_monsters(const Game& g);
+// The big message in the middle of the screen for `frames` frames. (0.9) While the announcement of the lava that rises
+// is on the screen it waits for its end (Game::msg_hold), unless the fight is over (everyone down, the map won).
 void show_msg(Game& g, const char* big, const char* small, uint32_t rgb, int size, int frames);
 float diff_hp(Game& g);          // monster multipliers according to the campaign round
 float diff_dmg(Game& g);

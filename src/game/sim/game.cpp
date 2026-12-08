@@ -725,6 +725,19 @@ float diff_dmg(Game& g) { return 1.0f + 0.25f * (float)g.loop; }
 float diff_speed(Game& g) { return fminf(1.0f + 0.05f * (float)g.loop, 1.25f); }
 
 void show_msg(Game& g, const char* big, const char* small, uint32_t rgb, int size, int frames) {
+  // (0.9) The announcement of the lava that rises keeps its place (Game::msg_hold, lava.cpp): a big message that comes
+  // meanwhile waits for its end (the newest one), unless the fight is over (everyone down, the map won): then it goes.
+  if (g.msg_hold > 0) {
+    if (g.phase != PH_WIPE && g.phase != PH_MAP_DONE) {
+      snprintf(g.msg_wait, sizeof(g.msg_wait), "%s", big);
+      snprintf(g.msg2_wait, sizeof(g.msg2_wait), "%s", small);
+      g.msg_wait_rgb = rgb;
+      g.msg_wait_size = size;
+      g.msg_wait_t = frames;
+      return;
+    }
+    g.msg_hold = g.msg_wait_t = 0;
+  }
   snprintf(g.msg, sizeof(g.msg), "%s", big);
   snprintf(g.msg2, sizeof(g.msg2), "%s", small);
   g.msg_rgb = rgb;
@@ -1103,6 +1116,10 @@ uint64_t game_state_hash(Game& g) {
     const int fi[4] = { g.flood, g.flood_t, g.flood_next, g.flood_high };
     mix(fi, sizeof(fi));
   }
+  if (g.msg_hold != 0 || g.msg_wait_t != 0) {      // (its big message keeps its place: what waits for it)
+    const int mi[2] = { g.msg_hold, g.msg_wait_t };
+    mix(mi, sizeof(mi));
+  }
   for (int i = 0; i < MAX_PLAYERS; ++i)
     if (g.pl[i].hot != 0 || g.pl[i].burn_cd != 0) {
       const int hi[3] = { i, (int)g.pl[i].hot, g.pl[i].burn_cd };
@@ -1248,6 +1265,7 @@ static void net_reset_sim(Game& g) {
   g.wave = g.spawn_cd = g.spawn_wait = g.enemies_left = 0;
   g.msg[0] = g.msg2[0] = 0;
   g.msg_t = 0;
+  g.msg_hold = g.msg_wait_t = 0;      // (0.9) nothing waits for the lava's announcement
   g.wipe_cleared = g.wipe_map = false;
   g.mvp = 0;
   g.cards_open = false;

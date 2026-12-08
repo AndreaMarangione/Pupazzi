@@ -80,8 +80,10 @@ il pianeta finto ora è Mercurio (`test_menus`: le sue mappe sono quelle della T
     dalla crosta che brilla", `SND_LAVA_RISE`, le crepe si accendono), poi la crosta è lava per
     `flood_len` secondi (`FLOOD_HIGH`, `SND_LAVA_BUBBLE` ogni tanto), poi 1 secondo per raffreddarsi
     (`FLOOD_COOL`). Se c'è già un messaggio grande sullo schermo l'annuncio aspetta che finisca e un
-    terzo di secondo (nessuno dei due copre l'altro). Con la mappa vinta si raffredda e non ne
-    arrivano altre;
+    terzo di secondo, e un messaggio grande che arriva durante l'annuncio aspetta la sua fine e un terzo
+    di secondo (`show_msg`, `Game::msg_hold`: il più nuovo, poi intero; non quando la lotta è finita,
+    tutti a terra o mappa vinta): nessuno dei due copre l'altro, il pericolo resta leggibile. Con la
+    mappa vinta si raffredda e non ne arrivano altre;
   - riga della mappa `piena: OGNI DURATA` (da 20 a 120 e da 3 a 20 secondi, OGNI almeno 13 più di
     DURATA) o `piena: no`; senza, quella dello stile (`MapStyleDef::flood_every`, `flood_len`): cupole
     35 e 8, vallis 30 e 8, maxwell 50 e 8, maat, la Terra, la Luna e Marte niente;
