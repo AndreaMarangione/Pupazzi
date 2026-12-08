@@ -26,7 +26,9 @@
 // as before; the fire salamander's dive never throws a hero onto the lava, the acid, the crust or a pool, from any cell
 // near the lakes of Le Cupole. A mini-boss on foot gets near enough to hit a hero standing on any cell of the last zones
 // of the maps of Venus;
-// how many triangles each monster costs; the automatic players beat the mini-bosses and finish the three maps with 1,
+// how many triangles each monster costs; the automatic players get out of a pool against a wall, of pools between a wall
+// and a river of lava (along the bank, not across the lava) and of the lava by the shore; they beat the mini-bosses and
+// finish the three maps with 1,
 // 2 and 4 players, never all down together (and how long they take, next to Mars's). The game without a frontend
 // (like test_rules) and a save in a temporary directory.
 //   make build/native/test_venere_mostri && ./build/native/test_venere_mostri [--immagini DIR [--vicino]] [--durate]
@@ -1928,8 +1930,8 @@ TEST_CASE("17) il tuffo della salamandra di fuoco mai sul caldo: da ogni casella
 
 // --- 18) the automatic players get off what burns ----------------------------------------------------------
 
-TEST_CASE("18) i giocatori automatici escono dal caldo: da una pozza contro un muro (scappando dal suo centro andrebbero nel muro), dalla lava "
-          "accanto alla riva") {
+TEST_CASE("18) i giocatori automatici escono dal caldo: da una pozza contro un muro (scappando dal suo centro andrebbero nel muro), dalle pozze "
+          "tra un muro e un fiume di lava (lungo la riva, non per la lava), dalla lava accanto alla riva") {
   // A pool of lava against a wall to the west, the bot between its middle and the wall; and the same with a pool of acid.
   int in_pool[2] = { 0, 0 };
   for (int k = 0; k < 2; ++k) {
@@ -1949,6 +1951,31 @@ TEST_CASE("18) i giocatori automatici escono dal caldo: da una pozza contro un m
   memset(g_pads, 0, sizeof(g_pads));
   snprintf(buf, sizeof(buf), "in una pozza di lava contro un muro: dentro %d fotogrammi su 150; d'acido %d", in_pool[0], in_pool[1]);
   EXPECT(in_pool[0] <= 40 && in_pool[1] <= 60, buf);
+
+  // Two pools of acid over the bank between a wall (west) and a river of lava a metre wide (east), the bot between them
+  // and the river: the ground out of the pools is nearer across the river (2.9 m) than along the bank (4 m), and it goes
+  // along the bank: never into the lava.
+  {
+    start_venere(0, 1, "0");
+    const Vec3 c = arena(9, 7);
+    cells(c.x - 3.0f, c.z - 6.0f, c.x - 3.0f, c.z + 6.0f, C_WALL);   // (the cells from x - 3.5 to x - 2.5)
+    cells(c.x, c.z - 6.0f, c.x, c.z + 6.0f, C_LAVA);                 // (from x - 0.5 to x + 0.5)
+    pool_new(g, c + v3(-1.5f, 0.0f, -1.2f), 2.0f, 900, POOL_ACID);
+    pool_new(g, c + v3(-1.5f, 0.0f, 1.2f), 2.0f, 900, POOL_ACID);
+    put(0, c + v3(-0.9f, 0.0f, 0.0f));
+    int in = 0, lava = 0;
+    for (int f = 0; f < 240; ++f) {
+      memset(g_pads, 0, sizeof(g_pads));
+      game_bot_pads(g, g_pads, 1);
+      step_hits();
+      in += pools_at(g, g.pl[0].pos, true) != 0;
+      lava += level_type_at(&g.L, g.pl[0].pos.x, g.pl[0].pos.z) == C_LAVA;
+    }
+    memset(g_pads, 0, sizeof(g_pads));
+    snprintf(buf, sizeof(buf), "nelle pozze d'acido tra un muro e un fiume di lava (fuori piu' vicino oltre il fiume): dentro %d fotogrammi su 240, "
+             "sulla lava %d", in, lava);
+    EXPECT(in <= 150 && lava == 0, buf);
+  }
 
   // Put on the lava 0.4 m from the shore, at every side of a lake in the middle of the bare ground: off it in a moment.
   int worst = 0;

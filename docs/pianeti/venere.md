@@ -63,8 +63,11 @@ il pianeta finto ora è Mercurio (`test_menus`: le sue mappe sono quelle della T
     revisione: le pozze contano come il terreno che brucia (`hot_under`, `hot_way_out`); chi ci ha i
     piedi sopra (spinto, lanciato, girato da una voragine) ne esce per la via più corta che raggiunge in
     linea retta, senza muri (anche seguendo un campo che gira attorno al caldo: solo quello che lo
-    attraversa, `FLOW_HOT_COST`, si segue dentro); la fuga da una pozza sceglie una direzione libera da
-    muri; vicino a una voragine non si gira mai verso il caldo. Zolfo ci cammina;
+    attraversa, `FLOW_HOT_COST`, si segue dentro); da una pozza, se può, non per la lava o l'acido
+    (`burns_between`), e con i piedi nella lava non scappa dalle pozze: prima esce dalla lava; la fuga da
+    una pozza sceglie una direzione libera da muri; vicino a una voragine non si gira mai verso il caldo;
+    fermo sulla riva non salta se ricadrebbe sul caldo entro 3 m (`hot_ahead`: si sposta solo di lato; il
+    salto lo portava nel lago). Zolfo ci cammina;
   - le mappe hanno sempre una strada a piedi senza lava, acido e crosta (`test_maps`, caso 7: ogni
     casella di terreno, i punti m, gli oggetti, i bersagli, il tracciato e il cancello d'uscita; le
     isole in mezzo alla lava a un salto dalla riva);

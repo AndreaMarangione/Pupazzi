@@ -193,10 +193,21 @@ bool pool_at(float x, float z) {
 }
 
 // (0.9) Is the ground at (x, z) one the bot keeps off? The lava and the acid always, the crust from the announcement
-// of the lava that rises until it has cooled down (then it is floor again), the pools.
-bool hot_cell_at(const Game& g, float x, float z) {
+// of the lava that rises until it has cooled down (then it is floor again) (cell_burns), the pools.
+bool cell_burns(const Game& g, float x, float z) {
   const int c = level_type_at(&g.L, x, z);
-  return c == C_LAVA || c == C_ACID || (c == C_CRUST && g.flood != FLOOD_NONE) || pool_at(x, z);
+  return c == C_LAVA || c == C_ACID || (c == C_CRUST && g.flood != FLOOD_NONE);
+}
+bool hot_cell_at(const Game& g, float x, float z) { return cell_burns(g, x, z) || pool_at(x, z); }
+// ...the cells on the straight way from a to b (its middle line, every 20 cm; not the pools)?
+bool burns_between(const Game& g, Vec3 a, Vec3 b) {
+  const float dx = b.x - a.x, dz = b.z - a.z;
+  const int n = (int)(sqrtf(dx * dx + dz * dz) / 0.2f) + 1;
+  for (int k = 1; k <= n; ++k) {
+    const float t = (float)k / (float)n;
+    if (cell_burns(g, a.x + dx * t, a.z + dz * t)) return true;
+  }
+  return false;
 }
 // ...anywhere under a hero standing at (x, z) (their radius).
 bool hot_under(const Game& g, float x, float z) {
@@ -206,6 +217,17 @@ bool hot_under(const Game& g, float x, float z) {
 // ...a pool anywhere under them.
 bool pool_under(float x, float z) {
   return pool_at(x, z) || pool_at(x + PL_R, z) || pool_at(x - PL_R, z) || pool_at(x, z + PL_R) || pool_at(x, z - PL_R);
+}
+// ...on the way of a jump towards (mx, mz) (unit length), straight on or 45 degrees to a side, within 3 m: where it
+// would come down (stuck at the edge of a lake, a jump took it into the lava).
+bool hot_ahead(const Game& g, const Player& p, float mx, float mz) {
+  const float dirs[3][2] = { { mx, mz }, { mx - mz, mz + mx }, { mx + mz, mz - mx } };
+  for (int t = 0; t < 3; ++t) {
+    const float dl = sqrtf(dirs[t][0] * dirs[t][0] + dirs[t][1] * dirs[t][1]);
+    for (int s = 1; s <= 3; ++s)
+      if (hot_under(g, p.pos.x + dirs[t][0] / dl * (float)s, p.pos.z + dirs[t][1] / dl * (float)s)) return true;
+  }
+  return false;
 }
 
 // Can a 1.6 m step be taken in that direction (no walls, rocks, tall crates; (0.9) no lava or acid, no crust while
@@ -242,25 +264,30 @@ void cool_goal(const Game& g, Vec3* goal) {
 
 // (0.9) Venus: the way off the ground that burns (or a pool) for a bot standing on it: towards the centre of the
 // nearest cell it keeps off nothing in, within 4 cells, that it reaches in a straight line (not through a wall, a rock
-// or a hole: against them it would stay where it burns); false if there is none.
+// or a hole: against them it would stay where it burns); from a pool or the edge, with the feet on ground that does not
+// burn, first a way not across the lava or the acid (from a pool by a wall it took the way across a river of lava),
+// then any; false if there is none.
 bool hot_way_out(Game& g, const Player& p, float* ox, float* oz) {
   int cx0, cz0;
   if (!level_cell(&g.L, p.pos.x, p.pos.z, &cx0, &cz0)) return false;
-  float bd = 1e30f;
-  bool found = false;
-  for (int cz = cz0 - 4; cz <= cz0 + 4; ++cz)
-    for (int cx = cx0 - 4; cx <= cx0 + 4; ++cx) {
-      if (cx < 0 || cz < 0 || cx >= g.L.W || cz >= g.L.H || g.L.zone[cz][cx] != g.zone) continue;
-      const Vec3 c = cell_center(&g.L, cx, cz);
-      const float d = dist2d(c, p.pos);
-      if (d >= bd || hot_under(g, c.x, c.z) || level_blocks(&g.L, cx, cz, 0.0f, PL_STEP, BODY_WALK | BODY_PIT)) continue;
-      if (!walk_clear(g, p.pos, c, PL_R * 0.9f, false)) continue;
-      bd = d;
-      *ox = c.x - p.pos.x;
-      *oz = c.z - p.pos.z;
-      found = true;
-    }
-  return found;
+  for (int pass = cell_burns(g, p.pos.x, p.pos.z) ? 1 : 0; pass < 2; ++pass) {
+    float bd = 1e30f;
+    bool found = false;
+    for (int cz = cz0 - 4; cz <= cz0 + 4; ++cz)
+      for (int cx = cx0 - 4; cx <= cx0 + 4; ++cx) {
+        if (cx < 0 || cz < 0 || cx >= g.L.W || cz >= g.L.H || g.L.zone[cz][cx] != g.zone) continue;
+        const Vec3 c = cell_center(&g.L, cx, cz);
+        const float d = dist2d(c, p.pos);
+        if (d >= bd || hot_under(g, c.x, c.z) || level_blocks(&g.L, cx, cz, 0.0f, PL_STEP, BODY_WALK | BODY_PIT)) continue;
+        if (!walk_clear(g, p.pos, c, PL_R * 0.9f, false) || (pass == 0 && burns_between(g, p.pos, c))) continue;
+        bd = d;
+        *ox = c.x - p.pos.x;
+        *oz = c.z - p.pos.z;
+        found = true;
+      }
+    if (found) return true;
+  }
+  return false;
 }
 
 // Gladiator: inside the sweep sector or the charge lane while they are being prepared (or while he
@@ -566,11 +593,14 @@ void bot_one(Game& g, int i, Pad& pad) {
     } else {
       float ddx = 0.0f, ddz = 0.0f;
       bool pooled = false;
+      // (0.9) the pools that burn, like a circle that is coming; not with the feet in the lava or the acid (getting
+      // out of it comes first: by a pool at the edge of a river of lava it went back and forth in the lava)
+      const bool pools = avoid && !cell_burns(g, p.pos.x, p.pos.z);
       for (int k = 0; k < MAX_MARKERS; ++k) {
         const Marker& m = g.mk[k];
         if (!m.alive || m.t < g.session.bot_lag) continue;
         const bool lob = m.kind == MK_LOB, root = m.kind == MK_ROOT && m.t < m.fire_at;
-        const bool pool = m.kind == MK_POOL && avoid;           // (0.9) the pools that burn, like a circle that is coming
+        const bool pool = m.kind == MK_POOL && pools;
         if (!lob && !root && !pool) continue;
         const float d = dist2d(p.pos, m.pos);
         if (d > m.r + (lob || pool ? 0.7f : 0.6f) || d < 1e-3f) continue;
@@ -599,11 +629,12 @@ void bot_one(Game& g, int i, Pad& pad) {
     const float l = sqrtf(mx * mx + mz * mz);
     if (l > 1e-4f) { mx /= l; mz /= l; }
 
-    // Stuck against something: jump and dodge sideways.
+    // Stuck against something: jump and dodge sideways ((0.9) only the dodge where the jump would come down on what
+    // burns: at the edge of a lake it holds back without moving, and a jump took it into the lava).
     if (++b.check_t >= 30) {
       b.check_t = 0;
       if (l > 1e-4f && dist2d(p.pos, b.last) < 0.35f) {
-        b.jump_t = 14;
+        if (!avoid || !hot_ahead(g, p, mx, mz)) b.jump_t = 14;
         b.side_t = 25;
         b.side = (g.tick & 32u) ? 1.0f : -1.0f;
       }
@@ -646,10 +677,10 @@ void bot_one(Game& g, int i, Pad& pad) {
       }
     }
     // (0.9) Venus: off the lava, the acid, the crust while the lava rises and the pools (the shortest way out, free of
-    // walls), and never into them, unless their way goes across because there is no other (a field that crosses them:
-    // FLOW_HOT_COST); not Zolfo. A field that goes round them is followed along their edges (by_field), but whoever
-    // stands with the feet on them (pushed, thrown, turned back by a hole) gets off them first, and the step ahead keeps
-    // off the pools, which no field knows.
+    // walls and, from a pool, if it can, not across the lava), and never into them, unless their way goes across
+    // because there is no other (a field that crosses them: FLOW_HOT_COST); not Zolfo. A field that goes round them is
+    // followed along their edges (by_field), but whoever stands with the feet on them (pushed, thrown, turned back by a
+    // hole) gets off them first, and the step ahead keeps off the pools, which no field knows.
     if (avoid && p.grounded) {
       float ox, oz;
       const bool crossing = by_field && b.field_cost;

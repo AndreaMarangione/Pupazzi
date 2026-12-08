@@ -11,8 +11,10 @@
 // the lake (high up nothing hits it; the camera shows it, or at least its shadow and its circle; it never comes between the
 // camera and the heroes, nor over its circle until the circle is nearly over), the swoop on a circle
 // marked 1.2 s with the shock wave, then dazed on the ground taking 50% more; heroes far from the shore are reached by the
-// bubbles and the flight; under the bridges from a lake to another; never stuck (in the lava, on the shore, in the air,
-// in an arena without lava); beaten by 1, 2 and 4 bots in about as long as the worm and Phobos and Deimos; it beats a
+// bubbles and the flight; under the bridges from a lake to another; a hand-made arena whose lake has no shore near every
+// cell (closed by walls, the acid as its only shore) refused; never stuck (in the lava, on the shore, in the air,
+// in an arena without lava); a bot at the shore, with the dragon out of the lava in the lake, never jumps into the lava;
+// beaten by 1, 2 and 4 bots in about as long as the worm and Phobos and Deimos; it beats a
 // hero who stands still; the same fight twice; 1,200-1,800 triangles. The game without a frontend (like test_boss), a
 // save in a temporary directory, hand-made arenas there (PUPAZZI_MAPS). The tests use the arena as it is, never fixed
 // coordinates.
@@ -1901,6 +1903,48 @@ TEST_CASE("21) la lava dei ruggiti non si perde: il secondo pochi secondi dopo i
   snprintf(buf, sizeof(buf), "arena con la piena del calendario (%d): il ruggito durante l'annuncio (%d): la crosta lava %d fotogrammi dopo; durante la "
            "piena (%d): %d", in, phase[0], got[0], phase[1], got[1]);
   EXPECT(in && phase[0] == FLOOD_WARN && phase[1] == FLOOD_HIGH && got[0] >= 8 * 60 && got[1] >= 8 * 60, buf);
+}
+
+// --- 22) a bot at the shore never jumps into the lake ----------------------------------------------------------------------
+
+TEST_CASE("22) un giocatore automatico sulla riva, il drago fuori dalla lava in mezzo al lago: non salta mai nella lava (fermo davanti "
+          "al lago, il salto per sbloccarsi lo buttava dentro)") {
+  // Every few cells of the shore, each hero that burns (Zolfo walks on it), alone, with the dragon resting out of the lava
+  // where it starts (the middle of the lake): 600 frames of the bot, how many with the feet on what burns.
+  static const char* const CH[3] = { "0", "1", "2" };
+  int scenes = 0, worst = 0, wx = -1, wz = -1, wch = -1;
+  for (int h = 0; h < 3; ++h) {
+    arena(1, CH[h]);
+    const Vec3 mid = g.boss.pos;
+    Shore sh[256];
+    mainland(false);
+    const int ns = shores(sh, 256);
+    for (int k = 0; k < ns; k += 5) {
+      arena(1, CH[h]);
+      const Vec3 at = cell_center(&g.L, sh[k].cx, sh[k].cz);
+      put(0, at);
+      dragon_out(mid, yaw_of(at.x - mid.x, at.z - mid.z));
+      int hot = 0;
+      for (int f = 0; f < 600; ++f) {
+        g.boss.act_t = -100000;
+        memset(g_pads, 0, sizeof(g_pads));
+        game_bot_pads(g, g_pads, 1);
+        step_hits();
+        hot += g.pl[0].hot != HOT_NONE;
+      }
+      scenes++;
+      if (hot > worst) {
+        worst = hot;
+        wx = sh[k].cx;
+        wz = sh[k].cz;
+        wch = h;
+      }
+    }
+  }
+  memset(g_pads, 0, sizeof(g_pads));
+  snprintf(buf, sizeof(buf), "%d prove (3 eroi, la riva ogni 5 caselle): sul caldo al piu' %d fotogrammi su 600 (eroe %d, casella %d,%d)", scenes,
+           worst, wch, wx, wz);
+  EXPECT(scenes >= 30 && worst == 0, buf);
 }
 
 // --- screens ------------------------------------------------------------------------------------------------------------------
