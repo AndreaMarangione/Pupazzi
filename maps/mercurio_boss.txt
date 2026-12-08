@@ -1,7 +1,11 @@
-# Mercurio, arena del boss: il bacino di Caloris. Legenda in LEGGIMI.txt
-# SEGNAPOSTO del contratto (fetta M3, docs/pianeti/mercurio.md): il terreno e' quello del Monte Olimpo di Marte.
-# Il grande cratere di Caloris con le sue quattro guglie (i blocchi di muro 2x2, liberi tutto attorno): il
-# messaggero alato vola alto sopra l'arena e si posa ai piedi di una guglia, poi si tuffa verso quella di fronte.
+# Mercurio, arena del boss: Caloris, il grande bacino. Legenda in LEGGIMI.txt
+# Il fondo del bacino di Caloris tra le pareti del suo orlo (# a ovale), con le creste ad anello (=) e le
+# quattro guglie di roccia (i blocchi di muro 2x2, liberi tutto attorno): il messaggero alato vola alto
+# sopra l'arena, si posa ai piedi di una guglia, dalla parte del centro, e si tuffa verso quella di fronte
+# (in mezzo all'arena le corsie restano libere). Tra le guglie e le creste i massi del bacino: con le
+# guglie e le pareti fanno ombra quando il messaggero chiama il sole (da ogni casella un'ombra a meno di
+# 7 m, da qualunque parte venga). Larga per quattro eroi, senza vicoli ciechi; la capsula e' a ovest,
+# dietro la cresta.
 # Nell'arena il sole non arriva da solo: lo chiama il messaggero quando accelera.
 nome: Caloris
 mondo: mercurio
@@ -11,28 +15,28 @@ boss: messaggero
                ######
           ######....######
         ###m............m###
-      ###..................###
-     ##........o...........b.##
-    ##..........X.............##
-   ##..........................##
+      ###.......o......b...###
+     ##....====......====....##
+    ##...........B............##
+   ##..o....................o..##
   ##.....##..............##.....##
  ##......##..............##......##
- #m..............B...............m#
- #................................#
- #.......b................+.......#
-##................................##
-#...x...........PQP............o...#
-#...............PPP................#
-##.......+................b.......##
- #p...............................#
- #.....o.##...........##.o........#
- #.......##...........##..........#
- ##m............................m##
-  ##............................##
-   ##o...x...............x....o##
-    ##........o.,,,,.o........##
+ #m..............o...............m#
+ #..=..........................=..#
+ #p.=...+..................x...=..#
+##..=..........................=..##
+#..o.......................o.......#
+#.......o.......................o..#
+##..=..........................=..##
+ #..=..........................=..#
+ #..=.......................b..=..#
+ #.m..x...........o.............m.#
+ ##......##..............##......##
+  ##...o.##..............##.o...##
+   ##..........................##
+    ##...====...,,,,...====...##
      ##.........,12,.........##
-      ###.......,34,.......###
+      ###....X..,34,.......###
         ###......,,......###
           ######....######
                ######
