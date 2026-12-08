@@ -21,7 +21,8 @@ sono già stati battuti). In rete gioca solo con console alla 0.9.
   lago di lava in mezzo e le isole.
 - Lava, acido e crosta: ci si cammina sopra ma si brucia (la lava 20 al secondo, l'acido 8 e a metà
   velocità, la crosta scura solo quando la lava sale); in aria niente, quindi si saltano. Zolfo non
-  brucia. C'è sempre una strada a piedi senza lava, acido né crosta.
+  brucia. C'è sempre una strada a piedi senza lava, acido né crosta, e nessuna spinta (colpi, onde,
+  mostri grossi) ci porta sopra: si ferma al bordo.
 - La lava sale (non nell'arena): ogni 25–55 secondi, secondo la mappa, "LA LAVA SALE!" e le crepe
   della crosta si accendono; dopo 3 secondi la crosta è lava per 8 secondi, poi si raffredda.
 - Mostri di Venere, ognuno con il suo colpo segnato a terra prima che arrivi (sulla lava non
@@ -48,7 +49,8 @@ sono già stati battuti). In rete gioca solo con console alla 0.9.
 - Quindici effetti e quattro musiche nuove; i testi di Venere nelle 7 lingue.
 - Mappe personalizzate su Venere: `mondo: venere`, stili `cupole`, `vallis`, `maxwell` e `maat`,
   caselle `L` lava, `A` acido e `l` crosta, mostri `salamandra`, `sputacido`, `moscerino` e
-  `tartaruga`, boss `drago`, riga `piena: OGNI DURATA` o `piena: no` (`maps/LEGGIMI.txt`).
+  `tartaruga`, boss `drago` (la riva del lago a meno di 9 m da ogni casella: il gioco lo controlla),
+  riga `piena: OGNI DURATA` o `piena: no` (`maps/LEGGIMI.txt`).
 
 ### Cambiato
 

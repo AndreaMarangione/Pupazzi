@@ -1,11 +1,16 @@
 # Venere (0.9): il contratto
 
-Questo commit mette Venere nel gioco **con dei segnaposto**: identificativi, righe delle tabelle, file
-da riempire, le meccaniche comuni già finite (il terreno che brucia e la lava che sale prima di tutto),
-quattro mappe giocabili da capo a fine. Da qui quattro lavori in parallelo (le "fette" V1–V4) che **non
-toccano file comuni**: ognuna scrive solo nei suoi file (elenco in fondo). Le regole di lavoro restano
-quelle di `docs/LAVORARE.md`; il progetto di Venere è in `docs/PIANO.md` (Progetto della 0.9). Il
-modello è il contratto di Marte (`docs/pianeti/marte.md`).
+Il commit del contratto mise Venere nel gioco **con dei segnaposto**: identificativi, righe delle
+tabelle, file da riempire, le meccaniche comuni già finite (il terreno che brucia e la lava che sale
+prima di tutto), quattro mappe giocabili da capo a fine. Da lì quattro lavori in parallelo (le "fette"
+V1–V4) che **non toccavano file comuni**: ognuna scriveva solo nei suoi file (elenco in fondo). Ora le
+quattro fette sono fatte (sotto, "Segnaposto e chi li ha sostituiti") e la revisione indipendente è
+corretta: le spinte mai sul terreno che brucia, il tuffo della salamandra di fuoco sempre sulla terra
+sicura, la piena chiesta dal drago che non si perde, i messaggi che aspettano la fine dell'annuncio
+della lava, i giocatori automatici fuori dalle pozze, l'arena con la riva lontana rifiutata, il drago in
+volo dalla parte lontana dalla telecamera. Le regole di lavoro restano quelle di `docs/LAVORARE.md`; il
+progetto di Venere è in `docs/PIANO.md` (Progetto della 0.9). Il modello è il contratto di Marte
+(`docs/pianeti/marte.md`).
 
 ## Identificativi (fissi: non si rinominano e non si riordinano)
 
@@ -125,7 +130,7 @@ il pianeta finto ora è Mercurio (`test_menus`: le sue mappe sono quelle della T
   (`BossDef::shore`), o la mappa è rifiutata con la prima casella troppo lontana (un lago chiuso da
   muri con l'acido come riva: il drago restava in mezzo e le lotte non finivano).
 
-## Segnaposto e chi li sostituisce
+## Segnaposto e chi li ha sostituiti
 
 | fetta | cosa | segnaposto di adesso |
 |---|---|---|
@@ -149,7 +154,7 @@ minuti (mini-boss 22/24/16 s), Baltis Vallis 2,9/2,8/2,5 (33/25/15 s), Maxwell M
 0,9–1,5 in 2, 1,2–1,3 in 4; 0–3 colpi presi, nessuna caduta (con 12 fotogrammi di ritardo sui segni 0–5
 colpi, quasi tutti dal soffio).
 
-## File di ogni fetta (gli unici che tocca)
+## File di ogni fetta (gli unici che toccava)
 
 - **V1**: `src/game/sim/worlds/venere.cpp`, `src/game/view/worlds/venere.cpp` (con l'aspetto di
   `SK_ACID` e di `SK_MAGMA`), `tests/test_venere_mostri.cpp`, le righe di Venere di `MONS`

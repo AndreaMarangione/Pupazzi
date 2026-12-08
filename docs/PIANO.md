@@ -428,9 +428,11 @@ averle giocate.
   di loro (`d < 1e-3`) non lo guardano e ci restano dentro (proposta di V2: uscire comunque, verso il
   largo; intanto il drago mette i suoi cerchi 0,3 m fuori centro). Cambia gli scenari dei giocatori
   automatici del riferimento: da fare con un riferimento nuovo.
-- Spinte dei colpi: l'onda della Luna (`WAVE_KNOCK`) e le gocce e le bolle di Venere (2 + raggio) non
-  guardano dove finisce l'eroe; su Venere si può finire nella lava (al più 0,56 m: si esce con un salto).
-  Da sistemare con un riferimento nuovo (cambia la Luna).
+- Spinte dei colpi: l'onda della Luna (`WAVE_KNOCK`, al più 0,56 m) non guarda dove finisce l'eroe e
+  può spingerlo in un crepaccio. Su Venere dalla revisione della 0.9 nessuna spinta porta sul terreno che
+  brucia (`push_burns`, una volta sola per tutte nel movimento dell'eroe e in `task_nudge_player`):
+  fare lo stesso con i buchi (crepacci, burroni, cenote) cambia la Luna, da sistemare con un riferimento
+  nuovo.
 - Messaggi (tutti i pianeti, dalla 0.5): quando cade il boss "... SCONFITTO!" viene coperto nello stesso
   fotogramma da "MAPPA COMPLETATA!" (in `game.cpp` il controllo di fine mappa viene dopo l'aggiornamento
   del boss); lo stesso può succedere ai mini-boss. Da sistemare con un riferimento nuovo (cambiano le
