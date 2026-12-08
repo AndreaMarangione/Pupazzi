@@ -1506,11 +1506,11 @@ TEST_CASE("17) i giocatori automatici lo battono: in 4, in 2 e da soli, in un te
   for (const Group& gr : G) {
     open_game(save_dir("lotte"));
     const Fight r = fight(gr.n, gr.chars, gr.limit, 0);
-    snprintf(buf, sizeof(buf), "%d giocatori automatici (%s): %s in %d fotogrammi (%.1f minuti, al massimo %d; il verme 1,1-1,3, Fobos e Deimos 1,3-1,6), fuori "
+    snprintf(buf, sizeof(buf), "%d giocatori automatici (%s): %s in %d fotogrammi (%.1f minuti, tra 0,8 e %d; il verme 1,1-1,3, Fobos e Deimos 1,3-1,6), fuori "
              "%.0f%% del tempo, colpi presi %d, cadute %d; uscite %d, soffi %d, code %d, bolle %d, voli %d, la lava sale %d volte", gr.n, gr.chars,
              r.won ? "battuto" : "NON battuto", r.frames, (double)r.frames / 3600.0, gr.limit / 3600, 100.0 * (double)r.out_frames / (double)r.frames, r.hits,
              r.deaths, r.acts[DA_EMERGE], r.acts[DA_BREATH], r.acts[DA_TAIL], r.acts[DA_BUBBLES], r.acts[DA_FLY], r.floods);
-    EXPECT(r.won && r.restarts == 0 && r.frames > 3600 && r.acts[DA_ROAR] == 2 && r.acts[DA_EMERGE] > 0 && r.acts[DA_FLY] > 0 && r.floods == 2, buf);
+    EXPECT(r.won && r.restarts == 0 && r.frames > 3600 * 8 / 10 && r.acts[DA_ROAR] == 2 && r.acts[DA_EMERGE] > 0 && r.acts[DA_FLY] > 0 && r.floods == 2, buf);
   }
   game_set_cards_enabled(g, false);
   open_game(save_dir("prove"));

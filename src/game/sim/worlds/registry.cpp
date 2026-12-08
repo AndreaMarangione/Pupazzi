@@ -303,7 +303,7 @@ const BossDef BOSSES[NBOSSES] = {
   // at the shore near a hero for 4-5 s (the breath, the tail, the bubbles of lava), then it dives back; at 2/3 and 1/3
   // the cards, its roar and the lava that rises; in its last phase it also flies (Boss::fly_h: high up nothing hits it)
   // and swoops down on a marked circle, then it lies dazed (it takes 50% more).
-  { "drago", "DRAGO DI LAVA", WORLD_VENERE, 1.4f, 4.0f, 5000.0f,
+  { "drago", "DRAGO DI LAVA", WORLD_VENERE, 1.4f, 4.0f, 4600.0f,
     venere::dragon_start, venere::dragon_update, venere::dragon_force_act, venere::dragon_hurt, venere::dragon_on_lane },
 };
 
