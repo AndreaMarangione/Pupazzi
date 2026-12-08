@@ -48,6 +48,7 @@ const int FAN_WIND = 60;
 // walk: it glows MOLTEN_WIND frames, then for MOLTEN_T frames a pool of iron (IRON_R) every MOLTEN_STAMP frames where it
 // stamps, every MOLTEN_EVERY frames.
 const int FIST2_GAP = 24, FIST2_AIM_T = 30;
+const float GOLEM_KEEP = 3.5f;          // the glowing golem walks up to this far from its target
 const int MOLTEN_WIND = 60, MOLTEN_T = 240, MOLTEN_STAMP = 40, MOLTEN_EVERY = 600;
 const float IRON_R = 1.0f;
 const int EL_SWARM_CAP = 8;
@@ -62,6 +63,18 @@ bool in_lane(Vec3 from, float yaw, float len, float half, Vec3 p) {
   const float vx = p.x - from.x, vz = p.z - from.z;
   const float along = vx * d.x + vz * d.z, across = vx * d.z - vz * d.x;
   return along >= -PL_R && along <= len + PL_R && fabsf(across) <= half + PL_R;
+}
+
+// Whether it sees its target straight from the height `eye` (Monster::los), looked at again every 6 frames
+// (Monster::los_t); no target, nothing seen.
+void look(Game& g, Monster& m, float eye) {
+  if (m.target < 0) {
+    m.los = false;
+    return;
+  }
+  if (--m.los_t > 0) return;
+  m.los_t = 6;
+  m.los = !level_blocked(&g.L, m.pos + v3(0, eye, 0), player_chest(g.pl[m.target]));
 }
 
 // The lane marked on the ground from `from` towards yaw: it fills in `wind` frames and stays `stay` more.
@@ -173,6 +186,7 @@ void walk_after(Game& g, Monster& m, float spd, float near) {
 // 1.2 m towards it.
 void lizard(Game& g, Monster& m, int k) {
   pick_target(g, m, k);
+  look(g, m, 0.5f);
   if (m.state_t > 0) m.state_t--;
   switch (m.state) {
     case LIZARD_AIM:
@@ -226,6 +240,7 @@ void lizard(Game& g, Monster& m, int k) {
 // lane for an instant: the walls stop it, whoever left the lane is not hit.
 void crystal(Game& g, Monster& m, int k) {
   pick_target(g, m, k);
+  look(g, m, BEAM_Y);
   if (m.state_t > 0) m.state_t--;
   if (m.state == CRYSTAL_CHARGE) {
     brace(m);
@@ -296,6 +311,7 @@ void spark(Game& g, Monster& m, int k) {
 // for it braced. Whoever touches it takes half its damage.
 void iron_golem(Game& g, Monster& m, int k) {
   pick_target(g, m, k);
+  look(g, m, FIST_Y);
   if (m.state_t > 0) m.state_t--;
   switch (m.state) {
     case GOLEM_AIM:
@@ -338,6 +354,7 @@ void iron_golem(Game& g, Monster& m, int k) {
 // and, at a hero near, the tail all round itself (its circle marked 0.8 s). At half health, once, three lizards.
 void sun_monitor(Game& g, Monster& m, int k) {
   elite_target(g, m, k);
+  look(g, m, 0.6f);
   if (!(m.calls & 1u) && m.hp < m.hp_max * 0.5f) {
     m.calls |= 1u;
     if (count_monsters(g) < EL_SWARM_CAP + 3) elite_call(g, m, MO_LUCERTOLA, 3, false);
@@ -394,14 +411,14 @@ void sun_monitor(Game& g, Monster& m, int k) {
   const Vec3 to = goal_of(g, m);
   const float d = dist2d(to, m.pos);
   walk_after(g, m, m.speed * elite_slow(m) * flare_k(g), monster_r(m) + PL_R);
-  touch_damage(g, m, m.dmg * 0.4f, 4.0f, 48);
-  if (m.target < 0 || m.cd > 0) return;
-  if (m.el_cd <= 0 && d <= TAIL_FROM + monster_r(m)) {
+  if (m.target >= 0 && m.el_cd <= 0 && d <= TAIL_FROM + monster_r(m)) {   // (before its touch: that one sets Monster::cd)
     m.el_act = EM_TAIL_SPIN;
     m.el_t = 0;
     marker_new(g, MK_LOB, v3(m.pos.x, m.pos.y, m.pos.z), TAIL_R, TAIL_WIND);
     return;
   }
+  touch_damage(g, m, m.dmg * 0.4f, 4.0f, 48);
+  if (m.target < 0 || m.cd > 0) return;
   if (d > LONG_FROM || !m.los) return;
   m.el_act = EM_LONG_TONGUE;
   m.el_t = 0;
@@ -417,6 +434,7 @@ void sun_monitor(Game& g, Monster& m, int k) {
 // marked 1 s; whoever is in one is hit once. At 2/3 and at 1/3 of its health four sparks around it.
 void prism(Game& g, Monster& m, int k) {
   elite_target(g, m, k);
+  look(g, m, BEAM_Y);
   const int third = m.hp < m.hp_max / 3.0f ? 2 : (m.hp < m.hp_max * 2.0f / 3.0f ? 1 : 0);
   if (third > m.calls) {
     if (count_monsters(g) < EL_SWARM_CAP + 4) elite_call(g, m, MO_SCINTILLA, 4 * (third - m.calls), true);
@@ -490,6 +508,7 @@ void prism(Game& g, Monster& m, int k) {
 // health an iron golem.
 void glowing_golem(Game& g, Monster& m, int k) {
   elite_target(g, m, k);
+  look(g, m, FIST_Y);
   const int third = m.hp < m.hp_max / 3.0f ? 2 : (m.hp < m.hp_max * 2.0f / 3.0f ? 1 : 0);
   if (third > m.calls) {
     if (count_monsters(g) < EL_SWARM_CAP + 2) elite_call(g, m, MO_GOLEM_FERRO, third - m.calls, false);
@@ -548,7 +567,7 @@ void glowing_golem(Game& g, Monster& m, int k) {
   m.state = GOLEM_WALK;
   const Vec3 to = goal_of(g, m);
   const float d = dist2d(to, m.pos);
-  walk_after(g, m, m.speed * elite_slow(m), monster_r(m) + PL_R);
+  walk_after(g, m, m.speed * elite_slow(m), GOLEM_KEEP);   // it keeps the distance of its fists
   if ((g.tick + (unsigned)k * 7u) % 40u == 0u && (m.vx != 0.0f || m.vz != 0.0f)) ev_sound(g, SND_IRON_STEP, m.pos);
   touch_damage(g, m, m.dmg * GOLEM_TOUCH_K, GOLEM_KNOCK, 50);
   if (m.target < 0 || m.cd > 0) return;
