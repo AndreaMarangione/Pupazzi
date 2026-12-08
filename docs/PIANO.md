@@ -526,3 +526,8 @@ averle giocate.
   Terra, la Luna e Marte identiche alla 0.8.0 tranne il numero della versione nei menu): è la base per
   Mercurio. Visto e lasciato: su Baltis Vallis i giocatori automatici possono ancora passare per la lava
   per uscire dalle pozze d'acido sulla riva (vedi "Da sistemare più avanti").
+- 8/12/2026: contratto di Mercurio fatto (`docs/pianeti/mercurio.md`): identificativi, righe, il sole che
+  brucia e la sua ombra (`sun.cpp`, l'ombra perenne `n`), raggio, rimbalzi, lingua che tira, pugno a razzo,
+  piume, ferro fuso, spinte mai in una crepa, le guglie dell'arena; Lesto finito (si apre battendo il
+  messaggero); segnaposto di mostri, messaggero, mappe, stili, suoni e testi per le fette M1-M4; il pianeta
+  finto delle prove ora e' Giove. Terra, Luna, Marte e Venere identiche alla 0.9.0 (riferimento rif_090).

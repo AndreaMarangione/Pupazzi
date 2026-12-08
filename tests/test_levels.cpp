@@ -547,16 +547,19 @@ TEST_CASE("5) vita e danni crescono con il livello: +4% e +3% a livello; le bomb
     open_game(save_dir("cinque"));
     set_levels(lv);
     fresh(0, 4, "0123");
-    static const float BASE[NCHARS] = { 100.0f, 140.0f, 95.0f, 120.0f };
+    static const float BASE[NCHARS] = { 100.0f, 140.0f, 95.0f, 120.0f, 90.0f };
     bool ok = true;
     float got[NCHARS];
-    for (int i = 0; i < NCHARS; ++i) {
+    for (int i = 0; i < NHEROES_START; ++i) {   // the four players, one hero each (Lesto below)
       got[i] = g.pl[i].hp_max;
       ok &= near(got[i], BASE[i] * (1.0f + 0.04f * (float)(lv - 1)), 1e-3f) && g.pl[i].hp == g.pl[i].hp_max;
       if (lv == 1) ok &= got[i] == CHARS[i].hp && got[i] == BASE[i];
     }
-    snprintf(buf, sizeof(buf), "livello %d: vita massima %.1f %.1f %.1f %.1f (x%.2f)", lv, (double)got[0], (double)got[1], (double)got[2],
-             (double)got[3], (double)(1.0f + 0.04f * (float)(lv - 1)));
+    fresh(0, 1, "4");                              // (0.10) Lesto
+    got[CH_LESTO] = g.pl[0].hp_max;
+    ok &= g.pl[0].ch == CH_LESTO && near(got[CH_LESTO], BASE[CH_LESTO] * (1.0f + 0.04f * (float)(lv - 1)), 1e-3f) && (lv > 1 || got[CH_LESTO] == CHARS[CH_LESTO].hp);
+    snprintf(buf, sizeof(buf), "livello %d: vita massima %.1f %.1f %.1f %.1f, Lesto %.1f (x%.2f)", lv, (double)got[0], (double)got[1], (double)got[2],
+             (double)got[3], (double)got[CH_LESTO], (double)(1.0f + 0.04f * (float)(lv - 1)));
     EXPECT(ok, buf);
   }
   // PELLE DURA adds its 30 on top.
@@ -575,10 +578,10 @@ TEST_CASE("5) vita e danni crescono con il livello: +4% e +3% a livello; le bomb
     float d[8];
     bool ok = true;
     // Normal shots: Astro's bullets 12, Mochi's shards 9, Marzio's ice 6, Zolfo's flame 4.5.
-    static const int KIND[NCHARS] = { SK_BULLET, SK_SHARD, SK_FROST, SK_FLAME };
-    static const float NORMAL[NCHARS] = { 12.0f, 9.0f, 6.0f, 4.5f };
+    static const int KIND[NCHARS] = { SK_BULLET, SK_SHARD, SK_FROST, SK_FLAME, SK_DROP };
+    static const float NORMAL[NCHARS] = { 12.0f, 9.0f, 6.0f, 4.5f, 8.0f };
     float shown[NCHARS];
-    for (int i = 0; i < NCHARS; ++i) {
+    for (int i = 0; i < NHEROES_START; ++i) {
       const int n = count_new_shots(i, KIND[i], PAD_R, 14, NULL, d, 8);
       ok &= n >= 1;
       for (int q = 0; q < n && q < 8; ++q) ok &= lv == 1 ? d[q] == NORMAL[i] : near(d[q], NORMAL[i] * k, 1e-3f);
@@ -679,7 +682,7 @@ TEST_CASE("6) livello 1: la partita e' quella di prima") {
   open_game(save_dir("sei"));
   fresh(0, 4, "0123");
   bool ok = true;
-  for (int i = 0; i < NCHARS; ++i) {
+  for (int i = 0; i < NHEROES_START; ++i) {
     const Player& p = g.pl[i];
     const CharDef& cd = CHARS[i];
     ok &= g.hero_lv[i] == 1 && hero_level(g, i) == 1 && p.hp_max == cd.hp && p.ammo == cd.ammo_max;
@@ -770,7 +773,7 @@ TEST_CASE("7) carte di livello: solo al loro eroe, dal loro livello") {
     game_init(g);
     memset(g_pads, 0, sizeof(g_pads));
     game_quick_start(g, 0, 4, "0123");
-    for (int i = 0; i < NCHARS; ++i) {
+    for (int i = 0; i < NHEROES_START; ++i) {
       const uint64_t seen = offered_to(i, 400);
       for (int c = CA_LEVEL_FIRST; c < NCARDS; ++c) {
         const bool want = card_hero(c) == i && card_level(c) <= lv;
@@ -783,6 +786,19 @@ TEST_CASE("7) carte di livello: solo al loro eroe, dal loro livello") {
       }
       for (int c = 1; c < CA_LEVEL_FIRST; ++c)       // the cards of before keep coming
         if (!CARDS[c].combo && c != CA_GENEROSO && !(i == CH_ZOLFO && (c == CA_PERFORANTE || c == CA_RIMBALZO))) ok &= ((seen >> c) & 1u) != 0u;
+    }
+    // (0.10) Lesto, alone: his three cards from their level, never the others'.
+    game_init(g);
+    memset(g_pads, 0, sizeof(g_pads));
+    game_quick_start(g, 0, 1, "4");
+    const uint64_t lesto = offered_to(0, 400);
+    for (int c = CA_LEVEL_FIRST; c < NCARDS; ++c) {
+      const bool want = card_hero(c) == CH_LESTO && card_level(c) <= lv;
+      const bool got = ((lesto >> c) & 1u) != 0u;
+      if (want != got) {
+        ok = false;
+        if (!bad[0]) snprintf(bad, sizeof(bad), " (LESTO al livello %d: %s %s)", lv, CARDS[c].name, got ? "offerta" : "mai offerta");
+      }
     }
   }
   snprintf(buf, sizeof(buf), "in 400 offerte per eroe ai livelli 1, 2, 3, 5, 6 e 9: ognuno vede le sue carte dal livello giusto, mai quelle degli altri%s", bad);
@@ -797,7 +813,7 @@ TEST_CASE("7) carte di livello: solo al loro eroe, dal loro livello") {
   game_quick_start(g, 0, 4, "0123");
   give_card(0, CA_QUARTO_RAZZO);
   uint64_t seen[NCHARS];
-  for (int i = 0; i < NCHARS; ++i) seen[i] = offered_to(i, 400);
+  for (int i = 0; i < NHEROES_START; ++i) seen[i] = offered_to(i, 400);
   const uint64_t level_bits = ~(card_bit(CA_LEVEL_FIRST) - 1u);
   EXPECT((seen[0] & level_bits) == (card_bit(CA_RAFFICA) | card_bit(CA_ESPLOSIVI)) && (seen[1] & level_bits) == 0 &&
              (seen[2] & level_bits) == card_bit(CA_GELO_PROFONDO) && (seen[3] & level_bits) == 0,

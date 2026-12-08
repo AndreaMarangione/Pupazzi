@@ -226,16 +226,20 @@ TEST_CASE("1) mappe di serie e mappe sbagliate") {
     EXPECT(ok, buf);
   }
   // (0.7 review) A word that is not known: the message lists those of the planet of the map, even when
-  // its "mondo:" line comes after; a planet with none of its own yet (0.8: Venere; 0.9: Mercurio; its maps
+  // its "mondo:" line comes after; a planet with none of its own yet (0.8: Venere; 0.9: Mercurio; 0.10: Giove; its maps
   // take those of the Earth) lists those of every planet, never an empty list. (0.9) The boss's words are
   // those of every planet ("drago" is good on Mars too): the unknown one is "serpente".
   {
     struct Words { const char* header; const char* want; const char* not_want; };
     static const Words CASES[] = {
-      { "mondo: mercurio\nstile: deserto\n", "tranquillita", "()" },
-      { "mondo: mercurio\nzona 1: draghi 2\n", "golem", "()" },
-      { "mondo: mercurio\nminiboss: drago\n", "talpa", "()" },
-      { "mondo: mercurio\nboss: serpente\n", "verme", "()" },
+      { "mondo: giove\nstile: deserto\n", "tranquillita", "()" },
+      { "mondo: giove\nzona 1: draghi 2\n", "golem", "()" },
+      { "mondo: giove\nminiboss: drago\n", "talpa", "()" },
+      { "mondo: giove\nboss: serpente\n", "verme", "()" },
+      { "mondo: mercurio\nstile: deserto\n", "rupi", "cupole" },
+      { "zona 1: draghi 2\nmondo: mercurio\n", "lucertola", "salamandra" },
+      { "mondo: mercurio\nminiboss: drago\n", "golem_ferro", "tartaruga" },
+      { "mondo: mercurio\nboss: serpente\n", "messaggero", "fobos_deimos" },
       { "mondo: venere\nstile: deserto\n", "cupole", "dune" },
       { "zona 1: draghi 2\nmondo: venere\n", "salamandra", "ragno" },
       { "mondo: venere\nminiboss: drago\n", "tartaruga", "diavoletto" },
@@ -1584,6 +1588,114 @@ static bool lake_shore(const Level* L, int cx, int cz) {
     if (ground_free(L, x, z) && L->cell[z][x] != C_LAVA) return true;
   }
   return false;
+}
+
+// (0.10) The cells in the shade of the sun of Mercury for light going towards the step (dx, dz): those in the lee of
+// whatever stands at least 1 m high (the same rule as the storms: sun.cpp uses lee_cells of storm.cpp, SUN_SHADE ==
+// STORM_LEE) and the cells of perpetual shade 'n'; how far from the nearest of them the farthest cell of the zone is.
+static float shade_far(const Level* L, int zone, int dx, int dz, int* n) {
+  static int16_t sh[LV_MAX_W * LV_MAX_H][2];
+  *n = 0;
+  for (int cz = 0; cz < L->H; ++cz)
+    for (int cx = 0; cx < L->W; ++cx) {
+      if (L->zone[cz][cx] != zone || !ground_free(L, cx, cz)) continue;
+      bool in = level_night(L, cx, cz);
+      for (int s = 1; s <= SUN_SHADE && !in; ++s) {
+        const int x = cx - dx * s, z = cz - dz * s;
+        in = x >= 0 && z >= 0 && x < L->W && z < L->H && level_solid_top(L, x, z) >= CRATE_H - 0.01f;
+      }
+      if (!in) continue;
+      sh[*n][0] = (int16_t)cx;
+      sh[*n][1] = (int16_t)cz;
+      (*n)++;
+    }
+  float worst = 0.0f;
+  for (int cz = 0; cz < L->H; ++cz)
+    for (int cx = 0; cx < L->W; ++cx) {
+      if (L->zone[cz][cx] != zone || !ground_free(L, cx, cz)) continue;
+      float best = 99.0f * 99.0f;
+      for (int k = 0; k < *n; ++k) {
+        const float ddx = (float)(sh[k][0] - cx), ddz = (float)(sh[k][1] - cz);
+        best = fminf(best, ddx * ddx + ddz * ddz);
+      }
+      worst = fmaxf(worst, sqrtf(best));
+    }
+  return worst;
+}
+
+TEST_CASE("6b) (0.10) le mappe di Mercurio: a piedi, crepe, giganti, compiti, il sole e l'ombra in ogni zona, l'ombra perenne, le guglie") {
+  char buf[600];
+  int merc = 0;
+  for (int i = 0; i < MAP_TEXT_COUNT; ++i) {
+    char err[200];
+    Level& L = g_lv;
+    if (!level_parse(&L, MAP_TEXTS[i].text, err, sizeof(err)) || L.world != WORLD_MERCURIO) continue;
+    merc++;
+    const char* id = MAP_TEXTS[i].id;
+    const bool arena = L.boss != BOSS_NONE;
+    // Dry and without dens; the sun as its line says (Le Rupi 40 8, Il Terminatore 30 8, Le Cavita' 45 8), none of its own
+    // in Caloris; the perpetual shade only on Il Terminatore; the spires only in the arena.
+    int water = 0;
+    for (int cz = 0; cz < L.H; ++cz)
+      for (int cx = 0; cx < L.W; ++cx) water += L.cell[cz][cx] == C_WATER;
+    const int every = L.style == STYLE_RUPI ? 40 : (L.style == STYLE_TERMINATORE ? 30 : (L.style == STYLE_CAVITA ? 45 : 0));
+    snprintf(buf, sizeof(buf), "%s: niente acqua (%d) ne' tane (%d), il sole ogni %d s per %d, %d caselle d'ombra perenne, %d guglie", id, water,
+             L.ndens, L.sun_every, L.sun_len, L.night_cells, L.nspires);
+    EXPECT(water == 0 && L.ndens == 0 && L.sun_every == every && L.sun_len == (every ? 8 : 0) &&
+               (L.night_cells > 0) == (L.style == STYLE_TERMINATORE) && (L.nspires >= 4) == arena && (arena || L.nspires == 0),
+           buf);
+    for (int z = 0; z < L.nzones; ++z) {
+      // Every zone on foot from where the players come in (as on Mars), and the shade of the sun: for each of the
+      // eight directions of its light, the nearest shade within 7 m of every cell (also in Caloris: the messenger
+      // calls the flare there).
+      const ZoneDef& zd = L.zones[z];
+      int sx, sz;
+      level_cell(&L, zd.start[0].x, zd.start[0].z, &sx, &sz);
+      walk_from(&L, z, sx, sz);
+      int ground = 0, cut = 0;
+      for (int cz = 0; cz < L.H; ++cz)
+        for (int cx = 0; cx < L.W; ++cx) {
+          if (L.zone[cz][cx] != z || !ground_free(&L, cx, cz)) continue;
+          ground++;
+          cut += g_walk[cz][cx] < 0;
+        }
+      int least = 1 << 30;
+      float worst = 0.0f;
+      static const int STEP[8][2] = { { 0, 1 }, { 1, 1 }, { 1, 0 }, { 1, -1 }, { 0, -1 }, { -1, -1 }, { -1, 0 }, { -1, 1 } };
+      for (int d = 0; d < 8; ++d) {
+        int n = 0;
+        worst = fmaxf(worst, shade_far(&L, z, STEP[d][0], STEP[d][1], &n));
+        least = n < least ? n : least;
+      }
+      snprintf(buf, sizeof(buf), "%s, zona %d: %d caselle a terra, staccate %d; all'ombra, per ogni direzione del sole, almeno %d caselle; "
+               "l'ombra piu' vicina al piu' a %.1f m (al piu' 7)", id, z + 1, ground, cut, least, (double)worst);
+      EXPECT(cut == 0 && least >= 15 && worst <= 7.0f, buf);
+    }
+    // The tasks and the mini-bosses of the contract: the coils on Le Rupi, the countdown on Il Terminatore, the drill in
+    // Le Cavita'; the sun monitor, the prism, the glowing golem.
+    if (!arena) {
+      static const int TASK[3] = { TASK_ABBATTI, TASK_RESISTI, TASK_SCORTA };
+      static const int MINI[3] = { MO_LUCERTOLA, MO_CRISTALLO, MO_GOLEM_FERRO };
+      const int k = merc - 1;
+      snprintf(buf, sizeof(buf), "%s: compito della zona 2 %d, mini-boss %s", id, L.zones[1].task, L.miniboss >= 0 ? MONS[L.miniboss].word : "nessuno");
+      EXPECT(k < 3 && L.zones[1].task == TASK[k] && L.miniboss == MINI[k], buf);
+    }
+    if (arena) {
+      // The spires: in the arena, with free ground all round them, the feet where the messenger lands free for its body.
+      int ok = 0;
+      const float r = BOSSES[BOSS_MESSAGGERO].r;
+      const ZoneDef& zd = L.zones[L.nzones - 1];
+      const Vec3 mid = v3(0.5f * (zd.wx0 + zd.wx1), 0.0f, 0.5f * (zd.wz0 + zd.wz1));
+      for (int k = 0; k < L.nspires; ++k) {
+        const Vec3 s = L.spire[k], d = (mid - s) * (1.0f / fmaxf(0.01f, dist2d(mid, s)));
+        const Vec3 foot = s + d * (L.spire_r[k] + r + 0.3f);
+        ok += level_body_ok(&L, foot.x, foot.z, 0.0f, r * 0.9f, LV_WALK_STEP, BODY_WALK | BODY_PIT) && level_zone_at(&L, foot.x, foot.z) == L.nzones - 1;
+      }
+      snprintf(buf, sizeof(buf), "%s: %d guglie, ai piedi di %d il messaggero si posa senza toccare nulla", id, L.nspires, ok);
+      EXPECT(L.nspires >= 4 && ok == L.nspires, buf);
+    }
+  }
+  EXPECT(merc == 4, "quattro mappe di Mercurio");
 }
 
 TEST_CASE("7) le mappe di Venere: a piedi senza scottarsi, isole, voragini, giganti, compiti, la lava che sale, l'arena, triangoli") {

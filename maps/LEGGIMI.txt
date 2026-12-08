@@ -22,18 +22,20 @@ Le mappe di Marte, nell'ordine:     marte1.txt Le Dune Rosse, marte2.txt Valles 
                                     marte3.txt Il Polo Nord, marte_boss.txt Il Monte Olimpo (arena)
 Le mappe di Venere, nell'ordine:    venere1.txt Le Cupole, venere2.txt Baltis Vallis,
                                     venere3.txt Maxwell Montes, venere_boss.txt Maat Mons (arena)
+Le mappe di Mercurio, nell'ordine:  mercurio1.txt Le Rupi, mercurio2.txt Il Terminatore,
+                                    mercurio3.txt Le Cavità, mercurio_boss.txt Caloris (arena)
 
 INTESTAZIONE
   nome: Le Piramidi            nome mostrato nei menu (i nomi delle mappe di serie sono tradotti
                                nelle altre lingue; un nome nuovo resta com'e' in tutte)
-  mondo: terra                 il pianeta: terra, luna, marte o venere
+  mondo: terra                 il pianeta: terra, luna, marte, venere o mercurio
   stile: piramidi              aspetto della mappa: piramidi, chichenitza, muraglia, colosseo
                                (Terra); tranquillita, crateri, lato_nascosto, tana (Luna);
                                dune, canyon, polo, olimpo (Marte); cupole, vallis, maxwell,
-                               maat (Venere)
+                               maat (Venere); rupi, terminatore, cavita, caloris (Mercurio)
                                (senza questa riga: colosseo per le arene, piramidi per le altre;
                                sulla Luna tana e tranquillita, su Marte olimpo e dune, su Venere
-                               maat e cupole)
+                               maat e cupole, su Mercurio caloris e rupi)
   zona 1: scorpioni 3, scarabei 4 | scorpioni 4
                                mostri della zona 1: le ondate sono separate da |
                                mostri: scorpione (o scorpioni), arciere (o arcieri: quelli di
@@ -45,14 +47,18 @@ INTESTAZIONE
                                sulla Luna: pulce (o pulci), talpa (o talpe), sputasassi, golem;
                                su Marte: ragno (o ragni), sputasabbia, diavoletto (o diavoletti),
                                rover; su Venere: salamandra (o salamandre), sputacido, moscerino
-                               (o moscerini), tartaruga (o tartarughe)
+                               (o moscerini), tartaruga (o tartarughe); su Mercurio: lucertola (o
+                               lucertole), cristallo (o cristalli), scintilla (o scintille),
+                               golem_ferro
                                il numero cresce da solo con i giocatori e con i giri
   boss: gladiatore             solo per l'arena del boss (serve la casella B): gladiatore sulla
                                Terra, verme sulla Luna (esce dalle tane V), fobos_deimos su Marte
                                (Fobos e Deimos: una luna giu', che parte da B, l'altra in cielo),
                                drago su Venere (il Drago di Lava: nuota sotto la lava L e ne esce
                                sulla riva; B in mezzo a un lago, con la lava sui quattro lati, e'
-                               lava anche lei: il drago parte da sotto)
+                               lava anche lei: il drago parte da sotto), messaggero su Mercurio
+                               (il Messaggero Alato: vola sopra l'arena e si posa ai piedi delle
+                               guglie: l'arena ne vuole almeno 4, vedi sotto)
   compito 2: abbatti           il compito della zona 2 (uno per zona, al massimo): finche' non e'
   compito 2: resisti 60        fatto la zona non si libera e il cancello resta chiuso
   compito 2: scorta              abbatti    distruggere tutti i bersagli K della zona (obelischi
@@ -71,7 +77,9 @@ INTESTAZIONE
                                Golem Antico); su Marte diavoletto (il Diavolo di Polvere), ragno
                                (il Ragno Gigante) o rover (il Rover Corazzato); su Venere
                                salamandra (la Salamandra di Fuoco), sputacido (il Fiore d'Acido)
-                               o tartaruga (la Tartaruga Montagna). Arriva
+                               o tartaruga (la Tartaruga Montagna); su Mercurio lucertola (il
+                               Varano del Sole), cristallo (il Prisma) o golem_ferro (il Golem
+                               Rovente). Arriva
                                nell'ultima zona quando e' finita, da un punto m lontano dai
                                giocatori; la mappa e' completata quando cade. Non per le arene.
   tempesta: 40 8               tempeste di sabbia: una ogni 40 secondi (piu' o meno 5; la prima dopo
@@ -89,6 +97,16 @@ INTESTAZIONE
                                della durata). "piena: no" la toglie. Senza questa riga quella dello
                                stile: cupole 35 8, vallis 30 8, maxwell 50 8, gli altri niente.
                                Nell'arena di Venere la fa salire il drago quando vuole
+  sole: 40 8                   il sole di Mercurio: uno ogni 40 secondi (piu' o meno 5; il primo
+                               dopo la meta'), 3 secondi di annuncio ("ARRIVA IL SOLE!", le ombre
+                               si allungano), poi la vampata per 8 secondi: chi e' al sole brucia
+                               (6 al secondo, anche in salto; Lesto no, i mostri no); da 20 a 120 e
+                               da 3 a 20 secondi (ogni almeno 13 piu' della durata). "sole: no" lo
+                               toglie. Senza questa riga quello dello stile: rupi 40 8, terminatore
+                               30 8, cavita 45 8, gli altri niente. All'ombra, fino a 3 caselle
+                               dietro quello che e' alto almeno 1 m, dalla parte opposta al sole
+                               (come il riparo dalle tempeste), e sulle caselle n, non si brucia.
+                               Nell'arena di Mercurio il sole lo chiama il messaggero
   # commento                 le righe che cominciano con # nell'intestazione si ignorano
 
 CARATTERI DELLA GRIGLIA
@@ -104,7 +122,8 @@ CARATTERI DELLA GRIGLIA
   O   cenote: ci si cade dentro e si perde una vita (saltandoci sopra no: e' l'atterraggio che
       conta); i mostri che camminano non ci entrano da soli, ma una spinta (bombe, colpi forti)
       ce li butta dentro; i colpi e gli scarabei ci passano sopra. Su Marte e' un burrone di
-      polvere rossa (stesse regole del crepaccio). Sulla Luna e' un crepaccio
+      polvere rossa (stesse regole del crepaccio), su Mercurio una crepa nella roccia (stesse
+      regole, ma nessuna spinta ci butta dentro un eroe: si ferma sul bordo). Sulla Luna e' un crepaccio
       (senz'acqua): stesse regole, le pulci ci passano sopra, le talpe sottoterra no
   V   tana del verme (solo nell'arena della Luna, boss: verme): come l'acqua per chi cammina,
       nemmeno saltando; da 1 a 12 caselle vicine fanno una tana (meglio 5 a croce: .V. VVV .V.,
@@ -126,6 +145,8 @@ CARATTERI DELLA GRIGLIA
   A   acido (Venere): si va a meta' velocita' e si brucia piano (8 al secondo)
   l   crosta (Venere): lava raffreddata, si cammina come sul terreno; quando la lava sale
       (riga "piena:", o il drago) brucia come la lava: va accanto alla lava, come una riva
+  n   ombra perenne (Mercurio): terreno su cui il sole non arriva mai (piu' scuro e azzurro),
+      il lato della notte del Terminatore; chi ci sta non brucia nella vampata
 
 COME SI VEDONO NEGLI STILI
   Il gioco disegna da solo le forme morbide: angoli arrotondati tra sabbia, sentiero, prato e
@@ -248,6 +269,15 @@ COME SI VEDONO NEGLI STILI
                basalto; * cristalli rossi; m uno sfiatatoio. Blocchi: coni di scorie con la
                lava in bocca. Fuori: l'orlo della caldera a gradoni con i fumi, basso a sud
                (# meglio a ovale, come in venere_boss.txt), sotto il cielo arrossato.
+  rupi         la roccia grigia e calda di Mercurio sotto il cielo nero, con le lunghe scarpate
+               (le rupi: i muri #); K le bobine che caricano le scintille; k la trivella. Nella
+               vampata le ombre blu scuro dietro i muri, le rocce e gli alberi.
+  terminatore  la roccia piu' scura della linea tra il giorno e la notte; le caselle n del lato
+               della notte piu' scure e azzurre, dove il sole non arriva mai.
+  cavita       la roccia chiara e azzurrina delle conche di Mercurio, con le crepe O.
+  caloris      il fondo marrone e grigio del grande bacino di Caloris; le guglie sono i gruppi
+               di muro # liberi tutto attorno (da 1 a 3 x 3 caselle, meglio 2x2), dove il
+               messaggero alato si posa: almeno 4, lontane tra loro.
 
 REGOLE
   - La zona 1 e' quella con le partenze. Ogni cancello G porta alla zona successiva: le zone
@@ -268,6 +298,13 @@ REGOLE
   - Su Marte, con le tempeste: in ogni zona ripari sparsi (rocce, blocchi, muri, guglie: alti
     almeno 1 m) per ogni direzione del vento, senza fare della zona un corridoio. Le mappe di
     serie hanno un riparo entro 7 m da ogni casella, per ognuno degli 8 venti.
+  - Su Mercurio, con il sole: lo stesso per l'ombra, per ognuna delle 8 direzioni del sole
+    (anche nell'arena: il messaggero chiama la vampata); le caselle n sono ombra sempre. Le
+    mappe di serie hanno un'ombra entro 7 m da ogni casella (le controlla test_maps).
+  - Nell'arena di Mercurio (boss: messaggero) almeno 4 guglie: gruppi di muro # da 1 a 3 x 3
+    caselle con il terreno dell'arena tutto attorno (il gioco le conta e rifiuta l'arena che
+    ne ha meno); ai loro piedi, dalla parte del centro dell'arena, posto libero per il
+    messaggero (largo 2,6 m).
   - Su Venere lava L, acido A e crosta l non chiudono mai una strada: in ogni zona si arriva a
     piedi senza scottarsi (senza passare su L, A e l) dappertutto, ai punti m, agli oggetti,
     ai bersagli K, lungo il tracciato : e al cancello di uscita; i giocatori automatici le
@@ -316,7 +353,9 @@ REGOLE
       * il mini-boss che cammina (scorpione, guerriero; sulla Luna talpa e golem; su Marte ragno
         e rover: largo 1,6 m il ragno gigante, 1,8 m il rover corazzato; su Venere salamandra,
         sputacido e tartaruga: 1,6 m la salamandra di fuoco e il fiore d'acido, 1,8 m la
-        tartaruga montagna, che camminano anche sulla lava, sull'acido e sulla crosta) e' grande
+        tartaruga montagna, che camminano anche sulla lava, sull'acido e sulla crosta; su
+        Mercurio lucertola, cristallo e golem_ferro: 1,6 m il varano del sole, il prisma, 1,8 m
+        il golem rovente) e' grande
         quasi il doppio del mostro normale: largo 1,6 m lo scorpione e la talpa gigante, 1,8 m il
         guerriero e il golem antico. Deve poter arrivare vicino a chi
         sta in qualunque punto dell'ultima zona, e il gioco lo controlla cosi': il mini-boss si

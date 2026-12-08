@@ -78,6 +78,12 @@ loro forme per le aperture di `SWEEP_SPANS` (`models.cpp`: le costanti dei soffi
 quindi si possono cambiare); un soffio con un'apertura nuova va aggiunto lì (file comune: si chiede),
 altrimenti si disegna con il settore del gladiatore.
 
+Su Mercurio (0.10) il raggio dei cristalli si disegna dalla posa (`push_beams` in `view/worlds/mercurio.cpp`:
+un lampo lungo la corsia nei primi `BEAM_SHOW_T` fotogrammi dopo il colpo; per il ventaglio del prisma
+`mon::beam_len` di ogni raggio), la lingua delle lucertole anche (dalla posa, lungo `Monster::el_yaw`). Le
+ombre del sole, la scia d'argento di Lesto e la pozza di ferro fuso sono comuni (`game_draw.cpp`,
+`models.cpp`); l'ombra a terra del messaggero in volo è `push_air_shadow`, come per il drago.
+
 ## Limiti (docs/LAVORARE.md)
 
 Un mostro 400–1.000 triangoli (tutti i pezzi insieme, contorno compreso), un personaggio

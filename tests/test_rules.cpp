@@ -12,6 +12,7 @@
 #include "game/sim/worlds/luna.h"
 #include "game/sim/worlds/marte.h"
 #include "game/sim/worlds/venere.h"
+#include "game/sim/worlds/mercurio.h"
 #include "game/sim/monsters_int.h"
 #include "game/view/view.h"
 #include "game/view/level_mesh.h"
@@ -1025,8 +1026,9 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
     reg_check(d.elite_update != 0, "passo", k);
   }
   snprintf(buf, sizeof(buf), "%d mini-boss: nome, annuncio, sconfitta e passo%s", elites, g_reg_why);
-  EXPECT(g_reg_ok && elites == 12 && !monster_elite_ok(MO_ARCIERE) && !monster_elite_ok(MO_SPUTASASSI) && !monster_elite_ok(MO_SPUTASABBIA) &&
-             !monster_elite_ok(MO_MOSCERINO) && monster_elite_ok(MO_SPUTACIDO) && !monster_elite_ok(-1) && !monster_elite_ok(MO_NTYPES),
+  EXPECT(g_reg_ok && elites == 15 && !monster_elite_ok(MO_ARCIERE) && !monster_elite_ok(MO_SPUTASASSI) && !monster_elite_ok(MO_SPUTASABBIA) &&
+             !monster_elite_ok(MO_MOSCERINO) && monster_elite_ok(MO_SPUTACIDO) && !monster_elite_ok(MO_SCINTILLA) && monster_elite_ok(MO_CRISTALLO) &&
+             !monster_elite_ok(-1) && !monster_elite_ok(MO_NTYPES),
          buf);
   // (0.8) The damage a monster really takes (MonDef::hurt): the rover's (stunned against a wall); (0.9) the turtle's
   // (in its shell it takes nothing).
@@ -1056,7 +1058,9 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
   EXPECT(g_reg_ok && boss_by_word("gladiatore") == BOSS_GLADIATORE && boss_by_word("verme") == BOSS_VERME && boss_by_word("serpente") == BOSS_NONE &&
              BOSSES[BOSS_VERME].world == WORLD_LUNA && boss_by_word("fobos_deimos") == BOSS_FOBOS_DEIMOS &&
              BOSSES[BOSS_FOBOS_DEIMOS].world == WORLD_MARTE && boss_by_word("drago") == BOSS_DRAGO && BOSSES[BOSS_DRAGO].world == WORLD_VENERE &&
-             BOSSES[BOSS_DRAGO].hp == 4600.0f && boss_r() == BOSSES[BOSS_GLADIATORE].r,
+             BOSSES[BOSS_DRAGO].hp == 4600.0f && boss_by_word("messaggero") == BOSS_MESSAGGERO && BOSSES[BOSS_MESSAGGERO].world == WORLD_MERCURIO &&
+             BOSSES[BOSS_MESSAGGERO].hp == 4800.0f && BOSSES[BOSS_MESSAGGERO].spires == 4 && BOSSES[BOSS_DRAGO].spires == 0 &&
+             boss_r() == BOSSES[BOSS_GLADIATORE].r,
          buf);
 
   // Map styles: word, planet, gates, the announcement of "abbatti"; the default ones.
@@ -1074,11 +1078,17 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
     reg_check(d.pit_dust < NPCOL && d.pit_sound > SND_NONE && d.pit_sound < NSOUNDS && d.pit_word && d.pit_word[0] && d.pit_fall &&
                   strstr(d.pit_fall, "%d"),
               "cenote o crepaccio", k);
-    reg_check(d.pit_water == (d.world == WORLD_TERRA), "acqua sul fondo: i cenote della Terra si', i crepacci della Luna, i burroni di Marte e le "
-              "voragini di Venere no", k);
+    reg_check(d.pit_water == (d.world == WORLD_TERRA), "acqua sul fondo: i cenote della Terra si', i crepacci della Luna, i burroni di Marte, le "
+              "voragini di Venere e le crepe di Mercurio no", k);
     reg_check(d.pit_name && !strcmp(d.pit_name, d.world == WORLD_TERRA ? "nel cenote" : (d.world == WORLD_LUNA ? "nel crepaccio" :
-                                                (d.world == WORLD_MARTE ? "nel burrone" : "nella voragine"))),
-              "nel registro: nel cenote sulla Terra, nel crepaccio sulla Luna, nel burrone su Marte, nella voragine su Venere", k);
+                                                (d.world == WORLD_MARTE ? "nel burrone" : (d.world == WORLD_VENERE ? "nella voragine" : "nella crepa")))),
+              "nel registro: nel cenote sulla Terra, nel crepaccio sulla Luna, nel burrone su Marte, nella voragine su Venere, nella crepa su "
+              "Mercurio", k);
+    // (0.10) The sun of Mercury: Le Rupi every 40 seconds, Il Terminatore every 30, Le Cavita' every 45, for 8; in Caloris only
+    // when the messenger calls it; never on the other planets. Only there no push carries a hero into a hole (pit_guard).
+    const int sun = k == STYLE_RUPI ? 40 : (k == STYLE_TERMINATORE ? 30 : (k == STYLE_CAVITA ? 45 : 0));
+    reg_check(d.sun_every == sun && d.sun_len == (sun ? 8 : 0), "il sole", k);
+    reg_check(d.pit_guard == (d.world == WORLD_MERCURIO), "spinte mai in una buca (solo su Mercurio)", k);
     // (0.8) The sand storms: on the maps of Mars every 40 seconds for 8, none in the caldera nor on the other planets.
     const bool storms = d.world == WORLD_MARTE && d.dflt != STYLE_DEF_ARENA;
     reg_check(storms ? d.storm_every == 40 && d.storm_len == 8 : d.storm_every == 0 && d.storm_len == 0, "tempeste di sabbia", k);
@@ -1098,8 +1108,10 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
              style_default(WORLD_LUNA, false) == STYLE_TRANQUILLITA && style_default(WORLD_LUNA, true) == STYLE_TANA &&
              style_default(WORLD_MARTE, false) == STYLE_DUNE && style_default(WORLD_MARTE, true) == STYLE_OLIMPO &&
              style_default(WORLD_VENERE, false) == STYLE_CUPOLE && style_default(WORLD_VENERE, true) == STYLE_MAAT &&
-             style_default(WORLD_MERCURIO, false) == STYLE_PIRAMIDI && style_by_word("tana") == STYLE_TANA && style_by_word("polo") == STYLE_POLO &&
-             style_by_word("maxwell") == STYLE_MAXWELL && style_by_word("giungla") < 0,
+             style_default(WORLD_MERCURIO, false) == STYLE_RUPI && style_default(WORLD_MERCURIO, true) == STYLE_CALORIS &&
+             style_by_word("tana") == STYLE_TANA && style_by_word("polo") == STYLE_POLO && style_by_word("maxwell") == STYLE_MAXWELL &&
+             style_by_word("rupi") == STYLE_RUPI && style_by_word("terminatore") == STYLE_TERMINATORE && style_by_word("cavita") == STYLE_CAVITA &&
+             style_by_word("caloris") == STYLE_CALORIS && style_by_word("giungla") < 0,
          buf);
 
   // Planets: word, name, gravity, what is special there. The Earth's gravity is 22, the value of
@@ -1110,8 +1122,8 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
   for (int w = 0; w < NWORLDS; ++w) {
     reg_check(WORLDS[w].word && world_by_word(WORLDS[w].word) == w && WORLDS[w].name && WORLD_NAMES[w] == WORLDS[w].name, "nome", w);
     reg_check(WORLDS[w].gravity == (w == WORLD_LUNA ? 8.8f : 22.0f), "gravita' (la Luna 8.8, gli altri per ora quella della Terra)", w);
-    reg_check(WORLDS[w].hint && (WORLDS[w].hint[0] != 0) == (w == WORLD_LUNA || w == WORLD_MARTE || w == WORLD_VENERE),
-              "la riga all'inizio delle mappe (la Luna, Marte e Venere)", w);
+    reg_check(WORLDS[w].hint && (WORLDS[w].hint[0] != 0) == (w == WORLD_LUNA || w == WORLD_MARTE || w == WORLD_VENERE || w == WORLD_MERCURIO),
+              "la riga all'inizio delle mappe (la Luna, Marte, Venere e Mercurio)", w);
   }
   fresh(0, 1, "0");
   const float gt = grav(g);
@@ -1138,7 +1150,7 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
                   strstr(err, "(scorpione, scarabeo, guerriero)");
   const bool m3 = !level_parse(&lv, "stile: giungla\n", err, sizeof(err)) && strstr(err, "(piramidi, chichenitza, muraglia, colosseo)");
   const bool m4 = !level_parse(&lv, "boss: serpente\n", err, sizeof(err)) && strstr(err, "(gladiatore)");
-  const bool m5 = !level_parse(&lv, "mondo: plutone\n", err, sizeof(err)) && strstr(err, "(terra, luna, marte, venere;");
+  const bool m5 = !level_parse(&lv, "mondo: plutone\n", err, sizeof(err)) && strstr(err, "(terra, luna, marte, venere, mercurio;");
   EXPECT(m1 && m2 && m3 && m4 && m5, "le mappe: per una parola sconosciuta l'elenco viene dal registro (mostri, mini-boss, stili...)");
 }
 
@@ -2536,6 +2548,358 @@ TEST_CASE("14i) (0.9) Venere: lava, acido e crosta che bruciano, la lava che sal
   snprintf(buf, sizeof(buf), "le righe del registro di questa prova (%d) stanno entro 140 caratteri (la piu' lunga %d: \"%s\")", g_log_n, g_log_long,
            g_log_longest);
   EXPECT(g_log_n > 0 && g_log_long <= 140, buf);
+}
+
+// --- (0.10) the common mechanics of Mercury (docs/pianeti/mercurio.md, point 3 of the contract) -------
+
+static int mercurio_map(int k) {   // the k-th map of Mercury (3: the arena of the messenger)
+  for (int i = 0; i < maps_count(); ++i)
+    if (maps_world(i) == WORLD_MERCURIO && k-- == 0) return i;
+  return -1;
+}
+
+// The sun announced now from the side such that its light goes towards yaw (k: 0..7, 45 degrees each): the shade worked
+// out as the announcement does (lee_cells and the perpetual shade). The flare after the usual announcement.
+static void sun_now(int k) {
+  sun_reset(g);
+  g.sun_next = 1;
+  for (int t = 0; t < 400 && g.sun != SUN_WARN; ++t) {
+    g.msg_t = 0;
+    g.msg_hold = 0;
+    sun_update(g);
+  }
+  g.sun_yaw = (float)k * D_PI * 0.25f;
+  uint8_t lee[LV_MAX_H][(LV_MAX_W + 7) / 8];
+  lee_cells(&g.L, g.sun_yaw, SUN_SHADE, lee);
+  for (int cz = 0; cz < LV_MAX_H; ++cz)
+    for (int b = 0; b < (LV_MAX_W + 7) / 8; ++b) g.sun_shade[cz][b] = (uint8_t)(lee[cz][b] | g.L.night[cz][b]);
+}
+
+TEST_CASE("14j) (0.10) Mercurio: il sole (calendario, annuncio, vampata, ombra nelle 8 direzioni, ombra perenne, chi brucia e chi no), "
+          "raggio, rimbalzi, lingua che tira, Lesto, spinte mai in una crepa") {
+  open_game(save_dir("mercurio"));
+  game_init(g);
+  const int m1 = mercurio_map(0), m2 = mercurio_map(1), mb = mercurio_map(3);
+  EXPECT(m1 >= 0 && m2 >= 0 && mb >= 0 && maps_is_boss(mb) && mercurio_map(4) < 0, "le quattro mappe di Mercurio sono nella campagna");
+  g_log_n = g_log_long = 0;
+  g_log_longest[0] = 0;
+  plat_set_sink(log_sink);
+
+  // a) The calendar of the sun on Le Rupi: the first after half the period (15-25 s), then one every 40 +- 5 s; 3 s of
+  // announcement ("ARRIVA IL SOLE!", "all'ombra!" and its sound), 8 of flare.
+  game_init(g);
+  game_quick_start(g, m1, 1, "0");
+  const int first = g.sun_next;
+  const Vec3 home = g.pl[0].pos;
+  int warn_at[3] = { -1, -1, -1 }, flare_at[3] = { -1, -1, -1 }, end_at[3] = { -1, -1, -1 }, n = 0, prev = SUN_NONE;
+  bool msg_ok = true;
+  for (int f = 1; f <= 9000 && n < 3; ++f) {
+    hold(0, home);
+    g.pl[0].hp = g.pl[0].hp_max;
+    step();
+    quiet();
+    if (g.sun == SUN_WARN && prev != SUN_WARN) {
+      warn_at[n] = f;
+      msg_ok &= !strcmp(g.msg, "ARRIVA IL SOLE!") && !strcmp(g.msg2, "all'ombra!");
+    }
+    if (g.sun == SUN_FLARE && prev != SUN_FLARE) flare_at[n] = f;
+    if (g.sun == SUN_NONE && prev == SUN_FLARE) end_at[n++] = f;
+    prev = g.sun;
+  }
+  bool cal = n == 3 && first >= 15 * 60 && first <= 25 * 60;
+  for (int k = 0; k < 3 && cal; ++k) {
+    cal &= flare_at[k] - warn_at[k] == SUN_WARN_FRAMES && end_at[k] - flare_at[k] == 8 * 60;
+    if (k > 0) cal &= warn_at[k] - warn_at[k - 1] >= 35 * 60 - 2 && warn_at[k] - warn_at[k - 1] <= 45 * 60 + 2;
+  }
+  snprintf(buf, sizeof(buf), "Le Rupi: il primo sole dopo %d fotogrammi, annunci a %d %d %d, vampate a %d %d %d, finite a %d %d %d; messaggio %s",
+           first, warn_at[0], warn_at[1], warn_at[2], flare_at[0], flare_at[1], flare_at[2], end_at[0], end_at[1], end_at[2], msg_ok ? "si'" : "NO");
+  EXPECT(cal && msg_ok, buf);
+  // The other maps: as their lines say; the arena none of its own; the other planets never.
+  game_init(g);
+  game_quick_start(g, m2, 1, "0");
+  const bool l2 = g.L.sun_every == 30 && g.L.sun_len == 8 && g.L.night_cells > 0;
+  game_init(g);
+  game_quick_start(g, mb, 1, "0");
+  const bool lb = g.L.sun_every == 0 && g.sun_next == 0 && g.L.nspires >= 4;
+  bool others = true;
+  for (int i = 0; i < maps_count(); ++i) {
+    if (maps_world(i) == WORLD_MERCURIO) continue;
+    game_init(g);
+    game_quick_start(g, i, 1, "0");
+    others &= g.L.sun_every == 0 && g.sun == SUN_NONE && g.sun_next == 0 && g.L.night_cells == 0 && g.L.nspires == 0;
+  }
+  snprintf(buf, sizeof(buf), "Il Terminatore ogni 30 s per 8 con l'ombra perenne, Caloris senza sole suo e con le guglie: %s %s; altri pianeti mai %s",
+           l2 ? "si'" : "NO", lb ? "si'" : "NO", others ? "si'" : "NO");
+  EXPECT(l2 && lb && others, buf);
+  // The line of a map: "sole: 50 6", "sole: no"; out of range refused.
+  static Level lv;
+  static char text[16384];
+  char err[200];
+  const char* t1 = 0;
+  for (int i = 0; i < MAP_TEXT_COUNT; ++i)
+    if (!strcmp(MAP_TEXTS[i].id, "mercurio1")) t1 = MAP_TEXTS[i].text;
+  auto with_sun = [&](const char* line) {
+    const char* at = t1 ? strstr(t1, "sole: 40 8") : 0;
+    if (!at) return (const char*)"";
+    snprintf(text, sizeof(text), "%.*s%s%s", (int)(at - t1), t1, line, at + strlen("sole: 40 8"));
+    return (const char*)text;
+  };
+  const bool p1 = level_parse(&lv, with_sun("sole: 50 6"), err, sizeof(err)) && lv.sun_every == 50 && lv.sun_len == 6;
+  const bool p2 = level_parse(&lv, with_sun("sole: no"), err, sizeof(err)) && lv.sun_every == 0 && lv.sun_len == 0;
+  const bool p3 = !level_parse(&lv, with_sun("sole: 10 8"), err, sizeof(err)) && strstr(err, "sole");
+  EXPECT(p1 && p2 && p3, "la riga \"sole:\" delle mappe: ogni quanto e per quanto, no, e i numeri fuori dai limiti rifiutati");
+
+  // b) The shade: for each of the 8 directions, the cells up to 3 behind a wall away from the sun are in the shade, those
+  // in front of it are not; in the flare whoever is in the sun burns 6 a second (also in the air), in the shade not,
+  // Lesto never; the monsters never.
+  fresh(m1, 2, "04");
+  const Vec3 c = bare_middle(8, 8);
+  cell_at(c, C_WALL);
+  bool shade8 = true;
+  for (int k = 0; k < 8; ++k) {
+    sun_now(k);
+    const Vec3 d = dir_yaw(g.sun_yaw);
+    const Vec3 behind = c + d * 2.0f, before = c - d * 2.0f;
+    shade8 &= sun_shade_at(g, behind.x, behind.z) && !sun_shade_at(g, before.x, before.z);
+  }
+  EXPECT(shade8, "l'ombra in tutte le 8 direzioni del sole: dietro il muro, dalla parte opposta al sole, si'; davanti no");
+  sun_now(2);
+  g.sun = SUN_FLARE;
+  g.sun_t = 0;
+  g.sun_len = 100000;
+  const Vec3 d2 = dir_yaw(g.sun_yaw);
+  const float sun_hit = burn_over(0, c - d2 * 3.0f, 120), shade_hit = burn_over(0, c + d2 * 1.5f, 120);
+  const float lesto_hit = burn_over(1, c - d2 * 3.0f, 120);
+  // In the air: a jump in the sun burns all the same.
+  hold(0, c - d2 * 3.0f);
+  g.pl[0].hp = g.pl[0].hp_max;
+  memset(g_pads, 0, sizeof(g_pads));
+  g_pads[0].btn = 1u << PAD_R2;
+  float air_hit = 0.0f;
+  int air = 0;
+  for (int f = 0; f < 40; ++f) {
+    const float hp = g.pl[0].hp;
+    step();
+    if (!g.pl[0].grounded) {
+      air++;
+      air_hit += hp - g.pl[0].hp;
+    }
+  }
+  memset(g_pads, 0, sizeof(g_pads));
+  const int mk = monster_at(MO_LUCERTOLA, c - d2 * 4.0f, false);
+  const float mhp = g.mo[mk].hp;
+  for (int f = 0; f < 120; ++f) step();
+  snprintf(buf, sizeof(buf), "nella vampata, 2 s: al sole %.1f (6 al secondo), all'ombra %.1f, Lesto al sole %.1f, in aria (%d fotogrammi) %.1f; la "
+           "lucertola al sole perde %.1f", (double)sun_hit, (double)shade_hit, (double)lesto_hit, air, (double)air_hit, (double)(mhp - g.mo[mk].hp));
+  EXPECT(fabsf(sun_hit - 12.0f) < 1.5f && shade_hit == 0.0f && lesto_hit == 0.0f && air > 10 && air_hit > 0.5f && g.mo[mk].hp == mhp, buf);
+  // The perpetual shade 'n' of Il Terminatore: in the shade from whichever side the sun comes.
+  fresh(m2, 1, "0");
+  int nx = -1, nz = -1;
+  for (int cz = 0; cz < g.L.H && nx < 0; ++cz)
+    for (int cx = 0; cx < g.L.W && nx < 0; ++cx)
+      if (level_night(&g.L, cx, cz) && g.L.zone[cz][cx] == g.zone && g.L.cell[cz][cx] == C_FLOOR) { nx = cx; nz = cz; }
+  bool night = nx >= 0;
+  for (int k = 0; k < 8 && night; ++k) {
+    sun_now(k);
+    const Vec3 q = cell_center(&g.L, nx, nz);
+    night &= sun_shade_at(g, q.x, q.z);
+  }
+  g.sun = SUN_FLARE;
+  g.sun_len = 100000;
+  const float night_hit = nx >= 0 ? burn_over(0, cell_center(&g.L, nx, nz), 120) : -1.0f;
+  snprintf(buf, sizeof(buf), "l'ombra perenne (n) del Terminatore: all'ombra in tutte le 8 direzioni %s, 2 s nella vampata %.1f", night ? "si'" : "NO",
+           (double)night_hit);
+  EXPECT(night && night_hit == 0.0f, buf);
+
+  // c) The hash: the sun counts while it is there (the same game with another moment of the flare is another game);
+  // sun_flare in a flare lengthens it, from none it starts the announcement; the announcement waits for a big message.
+  fresh(m1, 1, "0");
+  sun_now(1);
+  const uint64_t h1 = game_state_hash(g);
+  g.sun_t++;
+  const uint64_t h2 = game_state_hash(g);
+  sun_reset(g);
+  const uint64_t h3 = game_state_hash(g);
+  g.sun_yaw = 1.0f;                            // no sun: what is left of the last one does not count
+  const uint64_t h4 = game_state_hash(g);
+  EXPECT(h1 != h2 && h3 == h4, "impronta: il sole conta mentre c'e'; senza sole quello che resta dell'ultimo no");
+  sun_now(0);
+  g.sun = SUN_FLARE;
+  g.sun_t = 100;
+  g.sun_len = 480;
+  const bool more = sun_flare(g, 480) && g.sun_len >= 100 + 480;
+  sun_reset(g);
+  g.sun_next = 50 * 60;
+  const bool now = sun_flare(g, 300);
+  int waited = 0;
+  show_msg(g, "PROVA", "", 0xFFFFFF, 2, 90);
+  for (int f = 0; f < 400 && g.sun != SUN_WARN; ++f) {
+    sun_update(g);
+    if (g.msg_t > 0) g.msg_t--;
+    waited++;
+  }
+  snprintf(buf, sizeof(buf), "sun_flare nella vampata la allunga (%d), senza sole la fa arrivare (dopo %d fotogrammi: aspetta il messaggio grande)", g.sun_len,
+           waited);
+  EXPECT(more && now && waited >= 90 && g.sun == SUN_WARN && g.sun_len >= 300, buf);
+
+  // d) The beam (mon::beam_*): whoever is in its lane is hit and pushed along it, whoever stepped out of it not; a wall stops it.
+  fresh(m1, 2, "00");
+  const Vec3 b0 = bare_middle(8, 4);
+  hold(0, b0 + v3(4.0f, 0.0f, 0.0f));
+  hold(1, b0 + v3(4.0f, 0.0f, 1.2f));
+  const float len = mon::beam_len(g, b0, D_HALF_PI, 10.0f, 0.9f);
+  const int hit = mon::beam_blow(g, b0, D_HALF_PI, len, 0.3f, 10.0f, 3.0f);
+  cell_at(b0 + v3(2.0f, 0.0f, 0.0f), C_WALL);
+  const float len2 = mon::beam_len(g, b0, D_HALF_PI, 10.0f, 0.9f);
+  snprintf(buf, sizeof(buf), "raggio: corsia di %.1f m, colpiti %d (chi era fuori no); con un muro a 2 m la corsia e' lunga %.1f", (double)len, hit, (double)len2);
+  EXPECT(len > 9.0f && hit == 1 && len2 < 2.0f, buf);
+
+  // e) The flyers that bounce (mon::bounce_move): pushed into a corner, never stuck; always inside the zone.
+  fresh(m1, 1, "0");
+  const Vec3 b1 = bare_middle(4, 4);
+  const int sk = monster_at(MO_SCINTILLA, b1, false);
+  Monster& sp = g.mo[sk];
+  const ZoneDef& zd = g.L.zones[g.zone];
+  sp.pos = v3(zd.wx0 + 0.6f, 0.0f, zd.wz0 + 0.6f);
+  float dx = -0.7071f, dz = -0.7071f, moved = 0.0f;
+  int outside = 0;
+  for (int f = 0; f < 600; ++f) {
+    const Vec3 p0 = sp.pos;
+    mon::bounce_move(g, sp, &dx, &dz, 4.0f);
+    moved += dist2d(p0, sp.pos);
+    outside += level_zone_at(&g.L, sp.pos.x, sp.pos.z) != g.zone;
+  }
+  snprintf(buf, sizeof(buf), "una scintilla spinta in un angolo: %.0f m in 10 s, fuori dalla zona %d volte", (double)moved, outside);
+  EXPECT(moved > 20.0f && outside == 0, buf);
+
+  // f) The pull (pull_player): towards the point, never nearer than `stop`, never into a crack on the way.
+  fresh(m1, 1, "0");
+  const Vec3 b2 = bare_middle(6, 3);
+  cell_at(b2 + v3(1.0f, 0.0f, 0.0f), C_PIT);
+  hold(0, b2 + v3(3.0f, 0.0f, 0.0f));
+  bool over = false;
+  for (int f = 0; f < 120; ++f) {
+    pull_player(g, 0, b2, 6.0f, 0.8f);
+    step();
+    over |= level_hole_at(&g.L, g.pl[0].pos.x, g.pl[0].pos.z) || !g.pl[0].alive;
+  }
+  snprintf(buf, sizeof(buf), "tirato verso un punto oltre una crepa: si ferma a %.2f m dal punto, mai nella crepa %s", (double)(g.pl[0].pos.x - b2.x),
+           over ? "NO" : "si'");
+  EXPECT(!over && g.pl[0].pos.x - b2.x > 1.3f, buf);
+  // A push never carries a hero into a crack on Mercury (on Mars into a ravine it does: a fall).
+  hold(0, b2 + v3(2.0f, 0.0f, 0.0f));
+  hurt_player(g, 0, 1.0f, b2 + v3(3.0f, 0.0f, 0.0f), 12.0f);
+  over = false;
+  for (int f = 0; f < 60; ++f) {
+    step();
+    over |= level_hole_at(&g.L, g.pl[0].pos.x, g.pl[0].pos.z) || !g.pl[0].alive;
+  }
+  EXPECT(!over, "una spinta verso una crepa di Mercurio si ferma sul bordo");
+
+  // g) Lesto: a burst of 4 drops of quicksilver (8 each, 7.5 m), the dash of 6 m through the monsters (60 each, nothing
+  // hurts him while he dashes, never into a crack nor out of the zone); his cards: the drops bounce once, the dash 50%
+  // longer, the silver trail that slows the monsters.
+  fresh(m1, 1, "4");
+  const Vec3 b3 = bare_middle(9, 4);
+  hold(0, b3);
+  Player& le = g.pl[0];
+  EXPECT(le.ch == CH_LESTO && le.hp_max == 90.0f && CHARS[CH_LESTO].speed == 5.6f && CHARS[CH_LESTO].sp_range == 6.0f, "Lesto: 90 di vita, 5,6 m/s");
+  le.aim_yaw = D_HALF_PI;
+  memset(g_pads, 0, sizeof(g_pads));
+  g_pads[0].rx = 1.0f;
+  g_pads[0].btn = 1u << PAD_R;
+  int drops = 0;
+  float drop_dmg = 0.0f, drop_left = 0.0f;
+  for (int f = 0; f < 20; ++f) {
+    step();
+    for (int i = 0; i < MAX_SHOTS; ++i)
+      if (g.sh[i].alive && g.sh[i].kind == SK_DROP && g.sh[i].life == 1) {
+        drops++;
+        drop_dmg = g.sh[i].dmg;
+        drop_left = g.sh[i].left;
+      }
+  }
+  memset(g_pads, 0, sizeof(g_pads));
+  snprintf(buf, sizeof(buf), "una raffica: %d gocce da %.0f, gittata %.1f m", drops, (double)drop_dmg, (double)drop_left);
+  EXPECT(drops == 4 && drop_dmg == 8.0f && drop_left > 6.5f && drop_left <= 7.5f, buf);
+  quiet();
+  hold(0, b3 - v3(3.0f, 0.0f, 0.0f));
+  const int k1 = monster_at(MO_LUCERTOLA, b3 - v3(1.0f, 0.0f, 0.0f), false), k2 = monster_at(MO_LUCERTOLA, b3 + v3(1.0f, 0.0f, 0.0f), false);
+  const float hp1 = g.mo[k1].hp, hp2 = g.mo[k2].hp;
+  le.charge = 1000.0f;
+  le.aim_yaw = D_HALF_PI;
+  g_pads[0].rx = 1.0f;
+  g_pads[0].btn = 1u << PAD_L;
+  step();
+  memset(g_pads, 0, sizeof(g_pads));
+  bool safe = true;
+  for (int f = 0; f < 30; ++f) {
+    if (le.leap_n > 0) safe &= !hurt_player(g, 0, 10.0f, le.pos, 0.0f);
+    step();
+  }
+  const float dash = le.pos.x - (b3.x - 3.0f);
+  snprintf(buf, sizeof(buf), "lo scatto: %.1f m, le due lucertole sulla strada perdono %.0f e %.0f, durante lo scatto nessun colpo %s", (double)dash,
+           (double)(hp1 - g.mo[k1].hp), (double)(hp2 - g.mo[k2].hp), safe ? "si'" : "NO");
+  EXPECT(dash > 5.5f && dash < 6.5f && hp1 - g.mo[k1].hp >= 59.0f && hp2 - g.mo[k2].hp >= 59.0f && safe, buf);
+  // Towards a crack: it stops before it.
+  quiet();
+  hold(0, b3 - v3(3.0f, 0.0f, 0.0f));
+  cell_at(b3 + v3(0.0f, 0.0f, 0.0f), C_PIT);
+  cell_at(b3 + v3(0.0f, 0.0f, 1.0f), C_PIT);
+  cell_at(b3 + v3(0.0f, 0.0f, -1.0f), C_PIT);
+  le.charge = 1000.0f;
+  g_pads[0].rx = 1.0f;
+  g_pads[0].btn = 1u << PAD_L;
+  step();
+  memset(g_pads, 0, sizeof(g_pads));
+  over = false;
+  for (int f = 0; f < 30; ++f) {
+    step();
+    over |= level_hole_at(&g.L, le.pos.x, le.pos.z) || !le.alive;
+  }
+  EXPECT(!over, "lo scatto verso una crepa si ferma prima");
+  // The cards.
+  EXPECT(level_card(CH_LESTO, 3) == CA_GOCCE_RIMBALZO && level_card(CH_LESTO, 6) == CA_SCATTO_LUNGO && level_card(CH_LESTO, 9) == CA_SCIA_ARGENTO,
+         "le carte di livello di Lesto: gocce a rimbalzo, scatto lungo, scia d'argento");
+  le.cards |= card_bit(CA_SCATTO_LUNGO) | card_bit(CA_SCIA_ARGENTO) | card_bit(CA_GOCCE_RIMBALZO);
+  EXPECT(pl_dash_len(le) == 9.0f, "SCATTO LUNGO: 9 m");
+  fresh(m1, 1, "4");
+  const Vec3 b4 = bare_middle(9, 4);
+  g.pl[0].cards |= card_bit(CA_SCIA_ARGENTO) | card_bit(CA_GOCCE_RIMBALZO);
+  hold(0, b4 - v3(3.0f, 0.0f, 0.0f));
+  const int kt = monster_at(MO_GOLEM_FERRO, b4 + v3(0.5f, 0.0f, 0.0f), false);   // on the way of the dash: then on its trail
+  g.pl[0].charge = 1000.0f;
+  g.pl[0].aim_yaw = D_HALF_PI;
+  g_pads[0].rx = 1.0f;                  // aiming along +x a moment, then the special
+  for (int f = 0; f < 5; ++f) {
+    hold(0, b4 - v3(3.0f, 0.0f, 0.0f));
+    step();
+  }
+  g_pads[0].btn = 1u << PAD_L;
+  step();
+  memset(g_pads, 0, sizeof(g_pads));
+  for (int f = 0; f < 30; ++f) step();
+  int trails = 0;
+  for (int i = 0; i < MAX_MARKERS; ++i) trails += g.mk[i].alive && g.mk[i].kind == MK_TRAIL;
+  for (int f = 0; f < 3; ++f) step();
+  const bool slowed = kt >= 0 && g.mo[kt].alive && g.mo[kt].slow_t > 0 && g.mo[kt].slow_k <= TRAIL_SLOW;
+  const float slow_k = kt >= 0 && g.mo[kt].slow_t > 0 ? g.mo[kt].slow_k : 1.0f;
+  hold(0, b4 + v3(6.0f, 0.0f, 3.0f));
+  g_pads[0].rx = -1.0f;
+  g_pads[0].btn = 1u << PAD_R;
+  int bounced = 0;
+  for (int f = 0; f < 10; ++f) {
+    step();
+    for (int i = 0; i < MAX_SHOTS; ++i) bounced += g.sh[i].alive && g.sh[i].kind == SK_DROP && g.sh[i].bounce > 0 && g.sh[i].life == 1;
+  }
+  memset(g_pads, 0, sizeof(g_pads));
+  snprintf(buf, sizeof(buf), "SCIA D'ARGENTO: %d scie, il golem sulla scia rallentato (%.2f; golem %d, vita %.0f, a %.1f m dall'inizio della scia); "
+           "GOCCE A RIMBALZO: %d gocce con un rimbalzo", trails, (double)slow_k, kt, kt >= 0 ? (double)g.mo[kt].hp : -1.0,
+           kt >= 0 ? (double)(g.mo[kt].pos.x - (b4.x - 3.0f)) : -1.0, bounced);
+  EXPECT(trails == 1 && slowed && bounced == 4, buf);
+  plat_set_sink(0);
+  snprintf(buf, sizeof(buf), "%d righe del registro, la piu' lunga di %d caratteri (al piu' 140): %s", g_log_n, g_log_long, g_log_longest);
+  EXPECT(g_log_long <= 140, buf);
 }
 
 int main(int argc, char** argv) {

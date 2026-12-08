@@ -12,7 +12,8 @@
 //    the heroes the monsters likewise (monster_drawn: the view).
 // The lee: the cells up to STORM_LEE cells downwind of whatever is at least 1 m high (walls, rocks, trees,
 // blocks, closed gates, standing targets and crates), worked out when the wind starts and kept until it
-// stops (a crate broken meanwhile still shelters until the next storm).
+// stops (a crate broken meanwhile still shelters until the next storm). (0.10) The same rule for any direction and
+// depth is lee_cells (game_int.h): the shade of the sun of Mercury is its lee (sun.cpp).
 // Everything is game state (Game::storm*), in the hash; on the maps without storms nothing here moves,
 // costs a number of the generator or changes the hash: the Earth and the Moon stay as they were.
 #include "game/sim/game_int.h"

@@ -95,6 +95,15 @@ Il Makefile compila da solo ogni `src/game/sim/worlds/*.cpp`. Esempio completo: 
   `swim_step`, `lava_under`, `lava_nearest`, `lava_shore`); il boss che vola (`boss_fly`, `Boss::fly_h`:
   da `BOSS_ALOFT` in su niente lo colpisce); `Marker::dmg` di un `MK_SWEEP` (la fiamma che brucia
   finché il segno sbiadisce). Dettagli in `docs/pianeti/venere.md`.
+- (0.10, Mercurio) il sole che brucia (`sun.cpp`: la riga `sole:` delle mappe e
+  `MapStyleDef::sun_every`, `sun_len`; l'ombra fino a 3 caselle dietro quello che è alto almeno 1 m,
+  dalla parte opposta al sole, con `lee_cells`, e le caselle `n` di ombra perenne, `Level::night`;
+  `sun_flare` per il boss; `pl_sunproof` per Lesto); il raggio lungo una corsia (`mon::beam_len`,
+  `beam_blow`); chi vola e rimbalza sui muri (`mon::bounce_move`); la lingua che tira (`pull_player`); il
+  pugno a razzo che va e torna (`SK_FIST`, `fist_new`), le piume (`SK_FEATHER`), la pozza di ferro fuso
+  (`POOL_IRON`), la scia che rallenta (`MK_TRAIL`); le spinte mai in una buca sugli stili con
+  `MapStyleDef::pit_guard` (`push_falls`); le guglie dell'arena (`Level::spire`, `BossDef::spires`).
+  Dettagli in `docs/pianeti/mercurio.md`.
 - Crepe (`MK_ROOT`, con `marker_new`): `open_at` quando si apre, `fire_at` quando spuntano le pietre,
   `dmg` il danno che porta. Le fa scattare `cracks_update` (`combat.cpp`, a ogni passo, prima del boss)
   su ogni pianeta: chi ci sta sopra (piedi sotto 1 m) prende `dmg` una volta per mossa (le crepe fatte
@@ -134,7 +143,8 @@ come si muove (dritto, a parabola, freccia, razzo; oppure una funzione nuova).
 - `tests/test_rules.cpp`, caso 14e: controlla da solo ogni riga (parole che riportano alla riga,
   valori, funzioni, messaggi, stili e boss, gravità); 14f le meccaniche della Luna, 14h quelle di
   Marte (tempeste, ragnatele, risucchio, colpo lungo una corsia, boss a due corpi), 14i quelle di
-  Venere (terreno che brucia, lava che sale, pozze, nuoto nella lava, boss che vola).
+  Venere (terreno che brucia, lava che sale, pozze, nuoto nella lava, boss che vola), 14j quelle di
+  Mercurio (il sole e l'ombra, raggio, rimbalzi, lingua che tira, Lesto, spinte mai in una crepa).
 - `tests/test_tasks.cpp`, caso 14: i messaggi delle righe (bersagli, mini-boss) stanno al loro
   posto in tutte le lingue.
 - Una prova per ogni mossa di mostri e mini-boss (come `test_tasks` per i mini-boss della Terra) e

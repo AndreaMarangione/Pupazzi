@@ -179,7 +179,8 @@ stessi file.
   e il Gladiatore della Terra in `sim/worlds/terra.cpp`, quelli della Luna in `sim/worlds/luna.cpp` e
   `luna_verme.cpp` (0.7), quelli di Marte in `sim/worlds/marte.cpp` e `marte_lune.cpp` (0.8), quelli di
   Venere in `sim/worlds/venere.cpp` e `venere_drago.cpp` (0.9; dove atterra chi i loro colpi lanciano in
-  aria in `venere_lancio.cpp`), con gli aiuti comuni di
+  aria in `venere_lancio.cpp`), quelli di Mercurio in `sim/worlds/mercurio.cpp` e `mercurio_messaggero.cpp`
+  (0.10), con gli aiuti comuni di
   `sim/monsters_int.h` (namespace `mon`). `grav(g)` è la gravità del pianeta della mappa.
 - Vista: `view/draw_int.h` e le tabelle di `view/worlds/looks.cpp` (`MONSTER_LOOKS`, `BOSS_LOOKS`,
   `SHOT_LOOKS`: costruzione delle mesh, pose, barre); `view/level_look.h` e la tabella degli stili di
@@ -188,16 +189,18 @@ stessi file.
   `view/worlds/luna.cpp`, `luna_verme.cpp`, `luna_styles.cpp` e il sasso `luna_sasso.cpp`; Marte (0.8):
   `view/worlds/marte.cpp`, `marte_lune.cpp` (con la meteorite e la scheggia), `marte_styles.cpp`; Venere
   (0.9): `view/worlds/venere.cpp` (con la goccia d'acido e la bolla di lava), `venere_drago.cpp`,
-  `venere_styles.cpp`.
+  `venere_styles.cpp`; Mercurio (0.10): `view/worlds/mercurio.cpp` (con il pugno a razzo),
+  `mercurio_messaggero.cpp` (con le piume), `mercurio_styles.cpp`. Lesto (0.10) è un eroe come gli altri
+  (`models.cpp`: `build_lesto`, costruito per ultimo con la sua goccia e la scia).
 - Sonoro: il motore in `engine/audio.cpp`, gli effetti e le musiche in `engine/sounds/` (`comune.cpp`
   e un file per pianeta, ognuno con la sua tabella di taratura `CAL`).
 - Testi: `lang/testi.txt` e un file per pianeta (`lang/terra.txt`, `lang/luna.txt`, `lang/marte.txt`,
-  `lang/venere.txt`); `make_lang.py` e `make_font.py` leggono tutti i `lang/*.txt`. L'atlante dei
-  caratteri cresce a passi di 64 righe (al massimo 4096; con la Luna 2048×2176, con Marte 2048×2304, con
-  Venere 2048×2432, 2417 righe usate).
+  `lang/venere.txt`, `lang/mercurio.txt`); `make_lang.py` e `make_font.py` leggono tutti i `lang/*.txt`.
+  L'atlante dei caratteri cresce a passi di 64 righe (al massimo 4096; con la Luna 2048×2176, con Marte
+  2048×2304, con Venere 2048×2432, con Mercurio 2048×2560, 2539 righe usate).
 - Come si aggiunge un pianeta: `docs/pianeti/`; il contratto della Luna, con i file di ognuno dei
   quattro lavori in parallelo, in `docs/pianeti/luna.md`; quello di Marte in `docs/pianeti/marte.md`;
-  quello di Venere in `docs/pianeti/venere.md`.
+  quello di Venere in `docs/pianeti/venere.md`; quello di Mercurio in `docs/pianeti/mercurio.md`.
 
 Meccaniche comuni nate con la Luna, a disposizione di ogni pianeta (nei file comuni):
 - gravità della mappa (`grav(g)`) e tiri ad arco che salgono alla stessa altezza in un tempo che
@@ -246,6 +249,23 @@ Meccaniche comuni nate con Venere (0.9):
   brucia);
 - giocatori automatici che girano attorno al terreno che brucia (campi dei percorsi `FLOW_HOT_*`,
   `cool_goal`, `step_ok`) e lo attraversano solo se non c'è altra strada.
+
+Meccaniche comuni nate con Mercurio (0.10):
+- il sole che brucia (`sim/sun.cpp`, stato in `Game::sun*` e nell'impronta solo quando c'è): calendario
+  (riga `sole:` della mappa o dello stile), annuncio (aspetta i messaggi grandi e tiene lontani gli altri:
+  `Game::msg_hold`), vampata in cui chi è al sole brucia (`HOT_SUN` nella via comune delle bruciature,
+  anche in salto; Lesto no, i mostri no), l'ombra dietro quello che è alto almeno 1 m (`lee_cells` di
+  `storm.cpp`, generalizzato dal riparo dalle tempeste) e sulle caselle `n` (`Level::night`), `sun_flare`
+  per il boss; nella vista le ombre blu a terra in tre strati che si allungano (`View::sun_shade`), il
+  cielo nero che si sbianca e la luce dal sole (`StyleAir::shade`, `shade_soft`, `night`, `sun_sky`), le
+  frecce al bordo; i giocatori automatici all'ombra (`GameSession::sun_field`);
+- il raggio lungo una corsia (`mon::beam_len`, `beam_blow`), chi vola e rimbalza (`mon::bounce_move`), la
+  lingua che tira (`pull_player`), il pugno a razzo (`SK_FIST`), le piume (`SK_FEATHER`), la pozza di ferro
+  fuso (`POOL_IRON`), la scia che rallenta (`MK_TRAIL`);
+- le spinte mai in una buca sugli stili di Mercurio (`MapStyleDef::pit_guard`, `push_falls`);
+- le guglie dell'arena (`Level::spire`, `BossDef::spires`: `level_parse` le trova e le conta);
+- il quinto eroe, Lesto (`CH_LESTO`, `NHEROES_START` gli eroi di sempre; `hero_playable` lo apre battendo il
+  messaggero).
 
 ## Stile del codice
 

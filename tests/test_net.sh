@@ -7,7 +7,7 @@
 #   sh tests/test_net.sh            all the tests (a few minutes)
 #   sh tests/test_net.sh perdite    only that one (tre_console perdite scollegamento caduta
 #                                   chi_crea_esce rifiuto fine_al_titolo quattro_console progressi
-#                                   mappa_intera menu storia_prima salva_anche_qui livelli)
+#                                   mappa_intera menu storia_prima salva_anche_qui livelli mercurio)
 #   TEMPO=60 sh tests/test_net.sh   frames per second of each copy (120: twice the real rate)
 #   BASE=57010 sh tests/test_net.sh first UDP port, to run two of these at the same time on one machine
 set -u
@@ -388,6 +388,30 @@ if want livelli; then
   ha=$(sed -n 's/^esperienza.astro=//p' "$D/a/partita1.sav")
   if [ "${ha:-0}" -ge "${xa:-0}" ] && [ "${xa:-0}" -gt 0 ]; then ok "chi ha creato la partita ha salvato la sua (Astro $ha)"
   else bad "chi ha creato la partita: Astro '$ha' (la console b: '$xa')"; fi
+fi
+
+# 15) (0.10) Mercury in the LAN game: the sun (its calendar, the announcement, the shade, the flare: the same game frame by
+# frame on both consoles, the bots in the shade) and Lesto's experience, which travels with START like the other heroes'
+# (the console that joins and saves the game has it in its slot).
+if want mercurio; then
+  say "15) Mercurio in rete: il sole e l'esperienza di Lesto"
+  D=$OUT/mercurio; P=PUPAZZI_RETE_PORTA=$((BASE + 140))
+  start "$D/a" 4200 $P $BOT PUPAZZI_MAPPA=17 PUPAZZI_RETE=crea:1 PUPAZZI_RETE_DOPO=60
+  printf 'versione=2\nnome=CASA\nmappe.terra=4\nmappe.luna=4\nmappe.marte=4\nmappe.venere=4\nmappe.mercurio=4\nesperienza.lesto=2100\n' > "$D/a/partita1.sav"
+  sleep 0.3
+  start "$D/b" 4100 $P $BOT PUPAZZI_RETE=unisciti+salva
+  wait_all
+  has "$D/a" "si comincia con 2 console" "si comincia in due"
+  for x in a b; do has "$D/$x" "=== mappa 17: Le Rupi (MERCURIO" "si gioca su Le Rupi ($x)"; done
+  for x in a b; do has "$D/$x" "sole: la vampata" "il sole arriva e brucia ($x)"; done
+  sa=$(log "$D/a" | grep -a "sole: " | sed 's/.*sole: /sole: /' | tr '\n' ';'); sb=$(log "$D/b" | grep -a "sole: " | sed 's/.*sole: /sole: /' | tr '\n' ';')
+  if [ -n "$sa" ] && [ "$sa" = "$sb" ]; then ok "il sole uguale sulle due console ($(log "$D/a" | grep -a -c "sole: ") righe)"
+  else bad "il sole diverso: '$sa' e '$sb'"; fi
+  same "$D/a" "$D/b" 3000
+  for x in a b; do hasnt "$D/$x" "ERRORE" "nessun errore ($x)"; done
+  xl=$(cat "$D/b"/partita?.sav 2>/dev/null | sed -n 's/^esperienza.lesto=//p' | head -1)
+  if [ "${xl:-0}" -ge 2100 ]; then ok "b: nella partita salvata anche qui l'esperienza di Lesto di chi l'ha creata ($xl)"
+  else bad "b: esperienza di Lesto '${xl:-}' (attesa 2100)"; fi
 fi
 
 if [ "$FAILS" -eq 0 ]; then say "tutto bene"; exit 0; fi

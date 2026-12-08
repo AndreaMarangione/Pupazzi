@@ -20,8 +20,9 @@
 //    again, after half of it). FLOOD_WARN, 3 seconds: "LA LAVA SALE!", the cracks of the crust light up (the
 //    view); if another big message is on the screen then, it waits until it is over and FLOOD_MSG_GAP frames
 //    more, and a big message that comes during it waits for its end and FLOOD_MSG_GAP frames more (show_msg,
-//    Game::msg_hold; not when the fight is over: everyone down, the map won): neither hides the other, the
-//    danger stays readable. FLOOD_HIGH, flood_len seconds: the crust is lava.
+//    Game::msg_hold, counted down here for every planet: (0.10) the announcement of the sun of Mercury, sun.cpp,
+//    holds the big messages the same way; not when the fight is over: everyone down, the map won): neither hides
+//    the other, the danger stays readable. FLOOD_HIGH, flood_len seconds: the crust is lava.
 //    FLOOD_COOL, one second: it cools down (it no longer burns). The boss can make it rise when it wants
 //    (lava_rise), also where the map says no: asked while one is announced or up, that one lasts as long as asked
 //    from then on; while one cools down, a new one rises (never an announcement without its whole flood). With the

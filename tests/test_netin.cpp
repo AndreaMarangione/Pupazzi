@@ -117,8 +117,8 @@ TEST_CASE("4) (0.6) START porta l'esperienza degli eroi: chi si unisce gioca con
   // The console that creates the game: its progress goes into START, as host_start prepares it.
   Peer& p = fresh_peer();
   g_game = game;
-  static const uint32_t XP[SAVE_HEROES] = { 520, 199, 5400, 0 };      // Astro level 3, Mochi 1, Marzio 10, Zolfo 1
-  static const int LV[SAVE_HEROES] = { 3, 1, 10, 1 };
+  static const uint32_t XP[SAVE_HEROES] = { 520, 199, 5400, 0, 1000 };   // Astro level 3, Mochi 1, Marzio 10, Zolfo 1, (0.10) Lesto 4
+  static const int LV[SAVE_HEROES] = { 3, 1, 10, 1, 4 };
   S.start.seed = 0x1234567u;
   S.start.consoles = 3;
   S.start.map_sel = 0;
@@ -131,7 +131,7 @@ TEST_CASE("4) (0.6) START porta l'esperienza degli eroi: chi si unisce gioca con
   snprintf(S.summary.name, sizeof(S.summary.name), "CASA");
   Wr w;
   start_write(w, p);
-  EXPECT(!w.bad && w.n > 60 && w.n < PKT, "il messaggio START con i progressi e l'esperienza dei quattro eroi sta in un pacchetto");
+  EXPECT(!w.bad && w.n > 60 && w.n < PKT, "il messaggio START con i progressi e l'esperienza dei cinque eroi sta in un pacchetto");
   // The console that joins has other experience in its own game: what counts is the host's.
   sockaddr_in from;
   memset(&from, 0, sizeof(from));

@@ -16,6 +16,8 @@
 #include <unistd.h>
 #include "test.h"
 
+static const int CH_LESTO_SAVE = 4;   // (0.10) Lesto's place among the heroes of the save (save.h: HERO_ID)
+
 static int g_logs = 0;
 static char g_lastlog[512];
 static char g_base[64] = "/tmp/pupazzi_test_save_XXXXXX";
@@ -931,8 +933,9 @@ TEST_CASE("20) esperienza degli eroi (0.6)") {
   get_file(save_slot_path(0), buf, sizeof(buf));
   EXPECT(!strstr(buf, "esperienza") && strstr(buf, "\ntempo=3726\n"), "senza esperienza il file resta quello di prima: nessuna riga esperienza.*");
   EXPECT(!strcmp(save_hero_id(0), "astro") && !strcmp(save_hero_id(1), "mochi") && !strcmp(save_hero_id(2), "marzio") &&
-             !strcmp(save_hero_id(3), "zolfo") && !strcmp(save_hero_id(SAVE_HEROES), "") && !strcmp(save_hero_id(-1), ""),
-         "eroi nel file: astro, mochi, marzio, zolfo");
+             !strcmp(save_hero_id(3), "zolfo") && !strcmp(save_hero_id(4), "lesto") && !strcmp(save_hero_id(SAVE_HEROES), "") &&
+             !strcmp(save_hero_id(-1), ""),
+         "eroi nel file: astro, mochi, marzio, zolfo e (0.10) lesto");
   // Written and read back.
   save_data()->xp[0] = 1234;
   save_data()->xp[2] = 5;
@@ -966,16 +969,26 @@ TEST_CASE("20) esperienza degli eroi (0.6)") {
          "esperienza e tempo oltre i 32 bit: al massimo, non zero o un numero a caso (come li leggeva il core a 32 bit)");
   // Out of range, not a number, a hero of a later version, spaces, twice.
   ok = load_text(X, "versione=2\nesperienza.astro=-5\nesperienza.mochi=1000000\nesperienza.marzio=99999999999999\nesperienza.zolfo=tanta\n"
-                    "esperienza.lesto=77\nesperienza.=3\nesperienza.ASTRO=9\n");
+                    "esperienza.nembo=77\nesperienza.=3\nesperienza.ASTRO=9\n");
   d = save_data();
   EXPECT(ok && d->xp[0] == 0 && d->xp[1] == SAVE_XP_MAX && d->xp[2] == SAVE_XP_MAX && d->xp[3] == 0 && strstr(save_slot_status(), "righe non valide ignorate: 1"),
          "valori fuori dai limiti riportati tra 0 e 999999; un valore che non e' un numero: riga ignorata");
   save_data()->seconds = 9;
   save_write();
   get_file(save_slot_path(0), buf, sizeof(buf));
-  EXPECT(count_of(buf, "\nesperienza.lesto=77\n") == 1 && count_of(buf, "\nesperienza.=3\n") == 1 && count_of(buf, "\nesperienza.ASTRO=9\n") == 1 &&
+  EXPECT(count_of(buf, "\nesperienza.nembo=77\n") == 1 && count_of(buf, "\nesperienza.=3\n") == 1 && count_of(buf, "\nesperienza.ASTRO=9\n") == 1 &&
              strstr(buf, "\nesperienza.mochi=999999\n") && !strstr(buf, "esperienza.astro") && !strstr(buf, "esperienza.zolfo"),
-         "un eroe che questa versione non conosce (esperienza.lesto) resta nel file com'era");
+         "un eroe che questa versione non conosce (esperienza.nembo) resta nel file com'era");
+  // (0.10) Lesto: his experience is read and written like the others'; a save of 0.9 (without the line) has him at 0.
+  ok = load_text(X, "versione=2\nesperienza.zolfo=40\nesperienza.lesto=2100\n");
+  EXPECT(ok && save_data()->xp[CH_LESTO_SAVE] == 2100 && save_data()->xp[3] == 40, "esperienza.lesto=2100 letta (Lesto, 0.10)");
+  save_data()->seconds = 11;
+  save_write();
+  get_file(save_slot_path(0), buf, sizeof(buf));
+  EXPECT(count_of(buf, "\nesperienza.lesto=2100\n") == 1 && strstr(buf, "\nesperienza.zolfo=40\n") < strstr(buf, "\nesperienza.lesto="),
+         "e riscritta dopo quella di Zolfo");
+  ok = load_text(X, "versione=2\nesperienza.zolfo=40\n");
+  EXPECT(ok && save_data()->xp[CH_LESTO_SAVE] == 0, "un salvataggio della 0.9 (senza la riga di Lesto): Lesto a zero, livello 1");
   ok = load_text(X, "esperienza.mochi = 300 \nesperienza.mochi=40\n");
   EXPECT(ok && save_data()->xp[1] == 40, "con gli spazi va bene; due volte: vale l'ultima");
   // The game changes the data by hand: brought back into range when written.

@@ -127,6 +127,15 @@ su lava, acido e crosta, fino a ogni casella di terreno, ai punti m, agli oggett
 tracciato e al cancello d'uscita (le isole nella lava a un salto dalla riva): `tests/test_maps.cpp`, caso
 7. Una `B` con la lava sui quattro lati è lava anche lei: il drago parte da sotto.
 
+Su Mercurio (0.10) uno stile sceglie anche i colori del sole nella sua aria (`StyleAir`: `shade` e
+`shade_soft` le ombre a terra, `night` le caselle `n` di ombra perenne, `sun_sky` il cielo nella vampata;
+il cielo nero è `sky_top`/`sky_bot` quasi nero, non 0) e il suo calendario (`MapStyleDef::sun_every`,
+`sun_len`: rupi 40 8, terminatore 30 8, cavita 45 8) o la riga `sole: OGNI DURATA`; `sole: no` lo toglie.
+In ogni zona un'ombra entro 7 m da ogni casella, per ognuna delle 8 direzioni del sole (`tests/test_maps.cpp`,
+caso 6b, come il riparo dalle tempeste di Marte); nell'arena le guglie del messaggero (`BossDef::spires`:
+gruppi di muro liberi tutto attorno, almeno 4, `level_parse` li conta). Sugli stili di Mercurio
+(`MapStyleDef::pit_guard`) nessuna spinta butta un eroe in una crepa.
+
 ## Limiti (da `docs/LAVORARE.md`)
 
 - geometria fissa di una mappa (`LevelMeshes::chunk`) attorno a **20–27 mila triangoli**: oggi la
