@@ -254,7 +254,8 @@ void merc_low_wall(MeshBuilder* mb, const Style& S, int cx, int cz, Vec3 c, uint
   dome(mb, c + v3(ox, -0.05f, oz), ex, LOW_H + 0.06f, ez, 10, 2, S.low);
   for (int dz = -1; dz <= 1; dz += 2)             // towards the neighbours on the diagonals: a saddle that joins them
     for (int dx = -1; dx <= 1; dx += 2)
-      if (cell_or_void(B.L, cx + dx, cz + dz) == C_LOW && cell_or_void(B.L, cx + dx, cz) != C_LOW && cell_or_void(B.L, cx, cz + dz) != C_LOW)
+      if (cell_or_void(B.L, cx + dx, cz + dz) == C_LOW && cell_or_void(B.L, cx + dx, cz) != C_LOW &&
+          cell_or_void(B.L, cx, cz + dz) != C_LOW)
         dome(mb, c + v3(0.5f * (float)dx, -0.05f, 0.5f * (float)dz), 0.52f, LOW_H - 0.02f, 0.52f, 8, 2, S.low_top);
   if (kind_of(S) == K_CALORIS) {                   // the crest of the wrinkle ridge
     const bool along_x = lw.w || lw.e || !(lw.n || lw.s);
@@ -747,21 +748,22 @@ void far_scarps(const Style& S) {
   map_box(&cx, &cz, &hx, &hz);
   for (int k = 0; k < 6; ++k) {
     const float side = (k & 1) ? 1.0f : -1.0f;
-    float x = cx - 70.0f + 25.0f * (float)k + 6.0f * hs(k, 1, 541), z = side > 0.0f ? cz + hz + 18.0f + 14.0f * hf(k, 2, 541) : cz - hz - 18.0f - 14.0f * hf(k, 2, 541);
+    float x = cx - 70.0f + 25.0f * (float)k + 6.0f * hs(k, 1, 541);
+    float z = side > 0.0f ? cz + hz + 18.0f + 14.0f * hf(k, 2, 541) : cz - hz - 18.0f - 14.0f * hf(k, 2, 541);
     for (int s = 0; s < 6; ++s) {
       const float nx = x + 4.5f, nz = z + 1.6f * hs(k, s, 542);
       if (far_seen(0.5f * (x + nx), 0.5f * (z + nz), 4.0f) && !in_ring(x, z, 2.0f)) {
         MeshBuilder* mb = scene_mb(0.5f * (x + nx), 0.5f * (z + nz));
         const float H = 1.6f + 0.6f * hf(k, s, 543);
         const Vec3 f = v3(0, 0, side);   // the face of the scarp looks towards the map
-        quad_f(mb, v3(x, -0.2f, z), v3(nx, -0.2f, nz), v3(nx, 0.5f * H, nz - side * 0.6f), v3(x, 0.5f * H, z - side * 0.6f), f * -1.0f + v3(0, 0.3f, 0),
-               S.wall_dark);
+        quad_f(mb, v3(x, -0.2f, z), v3(nx, -0.2f, nz), v3(nx, 0.5f * H, nz - side * 0.6f), v3(x, 0.5f * H, z - side * 0.6f),
+               f * -1.0f + v3(0, 0.3f, 0), S.wall_dark);
         quad_f(mb, v3(x, 0.5f * H, z - side * 0.6f), v3(nx, 0.5f * H, nz - side * 0.6f), v3(nx, 0.55f * H, nz - side * 1.0f),
                v3(x, 0.55f * H, z - side * 1.0f), v3(0, 1, 0), S.wall_band);
-        quad_f(mb, v3(x, 0.55f * H, z - side * 1.0f), v3(nx, 0.55f * H, nz - side * 1.0f), v3(nx, H, nz - side * 1.5f), v3(x, H, z - side * 1.5f),
-               f * -1.0f + v3(0, 0.3f, 0), S.wall);
-        quad_f(mb, v3(x, H, z - side * 1.5f), v3(nx, H, nz - side * 1.5f), v3(nx, H - 0.2f, nz - side * 6.0f), v3(x, H - 0.2f, z - side * 6.0f), v3(0, 1, 0),
-               S.wall_top);
+        quad_f(mb, v3(x, 0.55f * H, z - side * 1.0f), v3(nx, 0.55f * H, nz - side * 1.0f), v3(nx, H, nz - side * 1.5f),
+               v3(x, H, z - side * 1.5f), f * -1.0f + v3(0, 0.3f, 0), S.wall);
+        quad_f(mb, v3(x, H, z - side * 1.5f), v3(nx, H, nz - side * 1.5f), v3(nx, H - 0.2f, nz - side * 6.0f),
+               v3(x, H - 0.2f, z - side * 6.0f), v3(0, 1, 0), S.wall_top);
       }
       x = nx;
       z = nz;
@@ -785,15 +787,13 @@ void night_beyond(const Style& S) {
   const float x0 = cx + hx + 0.02f;
   for (int s = 0; s < 22; ++s) {
     const float za = cz - hz - 6.0f + 4.0f * (float)s, zb = za + 4.0f;
-    // the line of the terminator out there: it wanders a little west and east
-    const float w0 = 1.2f + 1.0f * hf(s, 1, 551), w1 = 1.2f + 1.0f * hf(s + 1, 1, 551);
     for (int b = 0; b < 4; ++b) {
-      const float xa = x0 + 3.0f * (float)b - (b ? 0.0f : w0 - 1.2f), xb = xa + 3.0f;
+      const float xa = x0 + 3.0f * (float)b, xb = xa + 3.0f;
       if (!shown(0.5f * (xa + xb), 0.5f * (za + zb), 3.0f)) continue;
       MeshBuilder* mb = scene_mb(0.5f * (xa + xb), 0.5f * (za + zb));
-      quad_f(mb, v3(xa - (b ? 0.0f : w1 - w0), 0.006f, zb), v3(xb, 0.006f, zb), v3(xb, 0.006f, za), v3(xa, 0.006f, za), v3(0, 1, 0), col);
-      if (b < 3 && in_ring(0.5f * (xa + xb), 0.5f * (za + zb), 0.0f)) glints(mb, v3(0.5f * (xa + xb), 0.0f, 0.5f * (za + zb)), 1.3f, 3, hash2(s, b, 552),
-                                                                     FROST, FROST_BLUE);
+      quad_f(mb, v3(xa, 0.006f, zb), v3(xb, 0.006f, zb), v3(xb, 0.006f, za), v3(xa, 0.006f, za), v3(0, 1, 0), col);
+      if (b < 3 && in_ring(0.5f * (xa + xb), 0.5f * (za + zb), 0.0f))
+        glints(mb, v3(0.5f * (xa + xb), 0.0f, 0.5f * (za + zb)), 1.3f, 3, hash2(s, b, 552), FROST, FROST_BLUE);
     }
   }
 }
@@ -906,7 +906,10 @@ void pylon(MeshBuilder* mb, const Style& S, Vec3 base) {
   // the sunshade: a little white cone turned down
   const int top = mb_vert(mb, base + v3(0, 2.52f, 0));
   const int ring = mb->nv;
-  for (int k = 0; k < 8; ++k) mb_vert(mb, base + v3(0.42f * d_cos(D_TWO_PI * (float)k / 8.0f), 2.32f, 0.42f * d_sin(D_TWO_PI * (float)k / 8.0f)));
+  for (int k = 0; k < 8; ++k) {
+    const float a = D_TWO_PI * (float)k / 8.0f;
+    mb_vert(mb, base + v3(0.42f * d_cos(a), 2.32f, 0.42f * d_sin(a)));
+  }
   for (int k = 0; k < 8; ++k) {
     mb_tri(mb, top, ring + (k + 1) % 8, ring + k, (k & 1) ? SHIELD : SHIELD_SHADE);
     mb_tri(mb, top, ring + k, ring + (k + 1) % 8, 0xA8A49C);
@@ -928,8 +931,8 @@ void merc_bush(MeshBuilder* mb, const Style& S) {
     for (int k = 0; k < 7; ++k) {
       const float a = 0.9f * (float)k + 0.3f, lean = 0.25f + 0.35f * hf(k, 3, 7), rr = k == 0 ? 0.0f : 0.16f;
       const Vec3 d = k == 0 ? v3(0, 1, 0) : normalize(v3(lean * d_cos(a), 1.0f, lean * d_sin(a)));
-      crystal(mb, v3(rr * d_cos(a), 0.05f, rr * d_sin(a)), d, (k == 0 ? 0.75f : 0.4f + 0.3f * hf(k, 4, 7)), k == 0 ? 0.09f : 0.065f, S.bush0,
-              S.bush_flower);
+      const float len = k == 0 ? 0.75f : 0.4f + 0.3f * hf(k, 4, 7);
+      crystal(mb, v3(rr * d_cos(a), 0.05f, rr * d_sin(a)), d, len, k == 0 ? 0.09f : 0.065f, S.bush0, S.bush_flower);
     }
     return;
   }
@@ -1010,7 +1013,8 @@ void coil_target(MeshBuilder* mb, const Style& S, int d) {
     const Part p = part(mb);
     for (int k = 0; k < 3; ++k) {                  // the tripod
       const float a = D_TWO_PI * (float)k / 3.0f + 0.5f;
-      pipe(mb, v3(0.55f * d_cos(a), 0.0f, 0.55f * d_sin(a)), v3(0.12f * d_cos(a), 0.62f, 0.12f * d_sin(a)), 0.08f, 0.06f, 5, S.target_stone);
+      pipe(mb, v3(0.55f * d_cos(a), 0.0f, 0.55f * d_sin(a)), v3(0.12f * d_cos(a), 0.62f, 0.12f * d_sin(a)), 0.08f, 0.06f, 5,
+           S.target_stone);
       mb_cylinder(mb, v3(0.55f * d_cos(a), -0.02f, 0.55f * d_sin(a)), 0.14f, 0.1f, 0.06f, 6, ALIEN_HI);
     }
     mb_cylinder(mb, v3(0, 0.55f, 0), 0.26f, 0.2f, 0.18f, 8, ALIEN_HI);
@@ -1046,8 +1050,8 @@ void drill(MeshBuilder* mb, const Style& S, int piece) {
       mb_bevel_box(mb, v3(-0.4f, 0.24f, -0.52f), v3(0.4f, 0.3f, 0.52f), 0.02f, FOIL);
       for (int s = -1; s <= 1; s += 2)                // the axles
         for (int f = -1; f <= 1; f += 2)
-          pipe(mb, v3(0.3f * (float)s, CART_WHEEL_Y, CART_WHEEL_Z * (float)f), v3((CART_WHEEL_X - 0.06f) * (float)s, CART_WHEEL_Y, CART_WHEEL_Z * (float)f),
-               0.03f, 0.03f, 4, METAL_DARK);
+          pipe(mb, v3(0.3f * (float)s, CART_WHEEL_Y, CART_WHEEL_Z * (float)f),
+               v3((CART_WHEEL_X - 0.06f) * (float)s, CART_WHEEL_Y, CART_WHEEL_Z * (float)f), 0.03f, 0.03f, 4, METAL_DARK);
       pipe(mb, v3(-0.28f, 0.5f, -0.36f), v3(-0.28f, 1.35f, -0.36f), 0.025f, 0.025f, 4, METAL_DARK);   // the mast
       outline(mb, p, 0.03f, S.outline);
       const int top = mb_vert(mb, v3(-0.28f, 1.48f, -0.36f));

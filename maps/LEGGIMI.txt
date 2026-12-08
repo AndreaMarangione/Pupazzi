@@ -336,9 +336,9 @@ REGOLE
   - Nell'arena di Mercurio (boss: messaggero) almeno 4 guglie: gruppi di muro # da 1 a 3 x 3
     caselle con il terreno dell'arena tutto attorno (il gioco le conta e rifiuta l'arena che
     ne ha meno); ai loro piedi, dalla parte del centro dell'arena, posto libero per il
-    messaggero (largo 2,6 m), e dal piede di ogni guglia a quello della guglia piu' lontana la
-    strada libera da quello che e' alto almeno 1 m (il messaggero ci si tuffa: niente massi o
-    muri in mezzo, le creste = si').
+    messaggero (largo 2,6 m). Meglio lasciare libera da quello che e' alto almeno 1 m la strada
+    dal piede di ogni guglia a quello della guglia piu' lontana: il messaggero ci si tuffa (le
+    creste = non la chiudono; se e' chiusa sceglie un'altra guglia).
   - Su Venere lava L, acido A e crosta l non chiudono mai una strada: in ogni zona si arriva a
     piedi senza scottarsi (senza passare su L, A e l) dappertutto, ai punti m, agli oggetti,
     ai bersagli K, lungo il tracciato : e al cancello di uscita; i giocatori automatici le
