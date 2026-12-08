@@ -34,8 +34,8 @@ static void define_sounds(SDef* S) {
   // the flare (asked every half a second while it lasts: one voice that stays on, SF_LOOP, and lets go 0.6 s after the
   // last request). First the hot blast as the light hits (a soft "whumf" of air and a bright chime fading), then the
   // heat for as long as it burns: the air quivering (two soft rushes that come and go slowly, nothing shrill), a low
-  // warm hum under them that wavers (two voices a hair apart, beating gently), a faint high tone of the glare and now
-  // and then the tick of the scorched rock. Quiet and slow: whoever is out in the sun hears it for 8 s and more
+  // warm hum under them that wavers (a fifth a hair out of tune, beating gently), a faint high tone of the glare and
+  // now and then the tick of the scorched rock. Quiet and slow: whoever is out in the sun hears it for 8 s and more
   defsnd(S[SND_SUN_BURN], "sole_vampata", -16.0f, PR_MID, 1, 0.02f, 0.0f);
   S[SND_SUN_BURN].flags = SF_LOOP; S[SND_SUN_BURN].keep = 0.6f;
   lay(W_NOISE).opt(LF_ONESHOT).env(0.02f, 0.06f, 0.5f, 2).lp(2400.0f, 300.0f, 0.8f, 0.45f).gain(1.0f);
@@ -50,7 +50,7 @@ static void define_sounds(SDef* S) {
   // the lizard's tongue lashes along its lane (after the 0.5 s of its mark): it shoots out with a wet "thwip" (a
   // whistle that leaps up, the air it cuts), snaps like a whip at the end, splats on whoever it catches and reels back
   // in with a sticky slurp (a gurgle that drops) while it pulls them
-  defsnd(S[SND_LIZARD_TONGUE], "lucertola_lingua", -13.0f, PR_MID, 2, 0.05f, 0.08f);
+  defsnd(S[SND_LIZARD_TONGUE], "lucertola_lingua", -14.0f, PR_MID, 2, 0.05f, 0.08f);
   lay(W_SINE).env(0.002f, 0.0f, 0.06f, 2).hz(380.0f, 1700.0f, 0.05f, P_OUT).gain(0.5f);
   lay(W_NOISE).env(0.004f, 0.0f, 0.05f, 2).bp(1200.0f, 3200.0f, 2.0f, 0.05f).gain(0.6f);
   lay(W_CRACK).at(0.05f).hz(700.0f, 200.0f).env(0.001f, 0.005f, 0.03f, 2).bp(2600.0f, 2200.0f, 1.4f).gain(1.4f);
@@ -76,7 +76,7 @@ static void define_sounds(SDef* S) {
   // the crystal charges its beam (the 0.8 s of its marked lane, 0.5 s in the flare): a glass that starts to sing and
   // climbs (a wet finger round the rim, ever higher and brighter, with its fifth over it), the energy gathering in a
   // resonant whoosh, a ticking that speeds up and sparkles that thicken; it stops dead as the beam goes
-  defsnd(S[SND_CRYSTAL_CHARGE], "cristallo_carica", -14.0f, PR_MID, 2, 0.05f, 0.1f);
+  defsnd(S[SND_CRYSTAL_CHARGE], "cristallo_carica", -16.0f, PR_MID, 2, 0.05f, 0.1f);
   lay(W_FM).env(0.5f, 0.25f, 0.06f, 2).hz(520.0f, 1040.0f, 0.75f, P_IN).fm(2.0f, 0.2f, 1.4f).vib(7.0f, 0.15f).gain(0.5f);
   lay(W_SINE).at(0.1f).env(0.45f, 0.2f, 0.06f, 2).hz(780.0f, 1560.0f, 0.65f, P_IN).vib(7.0f, 0.15f).gain(0.22f);
   lay(W_TRI).env(0.5f, 0.25f, 0.06f, 2).hz(260.0f, 520.0f, 0.75f, P_IN).gain(0.3f);
@@ -114,7 +114,7 @@ static void define_sounds(SDef* S) {
 
   // the iron golem's rocket fist goes (along its marked lane, out to its end in up to 0.8 s): the clamp lets go with a
   // heavy metal "KA-CHUNK", the rocket ignites with a boom and roars off, its jet crackling and its whine climbing
-  defsnd(S[SND_FIST_LAUNCH], "pugno_lancio", -11.0f, PR_HIGH, 2, 0.04f, 0.12f);
+  defsnd(S[SND_FIST_LAUNCH], "pugno_lancio", -12.0f, PR_HIGH, 2, 0.04f, 0.12f);
   lay(W_FM).env(0.001f, 0.0f, 0.2f, 2).hz(330.0f).fm(1.41f, 3.0f, 0.3f).gain(0.45f);
   lay(W_CRACK).env(0.002f, 0.02f, 0.12f, 2).hz(500.0f, 100.0f).bp(1700.0f, 1000.0f, 1.2f).gain(1.2f);
   lay(W_SINE).env(0.001f, 0.02f, 0.22f, 2).hz(170.0f, 50.0f, 0.15f, P_OUT).gain(0.8f);
@@ -164,7 +164,7 @@ static void define_sounds(SDef* S) {
   // bird of prey of polished steel ("KREEEE-ah"): the hard "k" of its beak, a scream that falls with a quiver, the two
   // formants of its metal throat, the inharmonic ring of the steel and its echo off the walls of the basin. Big, but
   // its body stays between 800 and 3000 Hz
-  defsnd(S[SND_MESSENGER_CRY], "messaggero_grido", -8.0f, PR_TOP, 1, 0.02f, 0.3f);
+  defsnd(S[SND_MESSENGER_CRY], "messaggero_grido", -10.0f, PR_TOP, 1, 0.02f, 0.3f);
   S[SND_MESSENGER_CRY].duck = 0.75f;
   lay(W_NOISE).env(0.002f, 0.01f, 0.04f, 2).bp(2600.0f, 1600.0f, 1.5f).gain(0.8f);
   lay(W_SAW).env(0.03f, 0.3f, 0.35f, 2).hz(1250.0f, 860.0f, 0.65f).bp(2300.0f, 1700.0f, 2.5f).vib(9.0f, 0.6f, 0.05f).gain(1.0f);
