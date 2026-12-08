@@ -776,12 +776,12 @@ void push_markers(const Game& g) {
         break;
       }
       case MK_POOL: {
-        // (0.9) A pool: it spreads in the first frames and shrinks away in its last two thirds of a second; the
-        // little cloud of sulfur puffs up (SULFUR_GROW: it does not burn yet) and breathes.
-        const int left = m.life - m.t;
-        float k = clampf((float)(m.t + 1) / 8.0f, 0.0f, 1.0f) * clampf((float)left / 40.0f, 0.0f, 1.0f);
+        // (0.9) A pool: it spreads in the first frames and shrinks away in its last two thirds of a second, exactly
+        // as the circle that burns (pool_fade); the little cloud of sulfur puffs up (SULFUR_GROW: it does not burn
+        // yet) and breathes.
+        float k = clampf((float)(m.t + 1) / 8.0f, 0.0f, 1.0f) * pool_fade(m);
         if (m.pool == POOL_SULFUR) {
-          k = clampf((float)(m.t + 1) / (float)SULFUR_GROW, 0.2f, 1.0f) * clampf((float)left / 30.0f, 0.0f, 1.0f);
+          k = clampf((float)(m.t + 1) / (float)SULFUR_GROW, 0.2f, 1.0f) * pool_fade(m);
           const float b = 1.0f + 0.06f * d_sin((float)g.tick * 0.2f + (float)i);
           if (k > 0.02f) push(&M.pool[POOL_SULFUR], xf_mul(at(m.pos.x, m.pos.y, m.pos.z, (float)i * 0.7f + (float)g.tick * 0.01f),
                                                           xf_scale(m.r * k * b, m.r * k, m.r * k * b)));
@@ -851,6 +851,25 @@ void push_particles(const Game& g) {
   }
 }
 
+// Does the crust that turns to lava go on into the cell (cx, cz)? (the lava and the crust; off the map: no)
+bool crust_goes_on(const Game& g, int cx, int cz) {
+  if (cx < 0 || cz < 0 || cx >= g.L.W || cz >= g.L.H) return false;
+  const int c = g.L.cell[cz][cx];
+  return c == C_LAVA || c == C_CRUST;
+}
+
+// A cell of crust turned to lava, in four quarters: the corners where the crust ends on both sides round like the
+// banks of the lava, the others square (whole square cells made steps next to the round banks).
+void push_crust_lava(const Game& g, int cx, int cz, Vec3 ctr) {
+  for (int k = 0; k < 4; ++k) {
+    const Xform r = xf_rot_y(D_HALF_PI * (float)k);
+    const Vec3 corner = xf_dir(r, v3(1.0f, 0.0f, 1.0f));      // the corner this quarter reaches
+    const int sx = corner.x > 0.0f ? 1 : -1, sz = corner.z > 0.0f ? 1 : -1;
+    const bool round = !crust_goes_on(g, cx + sx, cz) && !crust_goes_on(g, cx, cz + sz);
+    push(round ? &M.crust_lava_round : &M.crust_lava, xf_mul(xf_translate(v3(ctr.x, 0.0f, ctr.z)), r));
+  }
+}
+
 // (0.9) The ground that burns of Venus near the framing (only on the maps that have it): blobs of brighter lava that
 // move on the lava, bubbles of acid that swell and burst; the cracks of the crust light up while the lava rises
 // (FLOOD_WARN: they blink faster and faster) and the crust is lava while it is up (FLOOD_HIGH), its cracks
@@ -881,7 +900,7 @@ void push_hot(const View& v, const Game& g) {
       const Vec3 ctr = cell_center(&g.L, cx, cz);
       const float ph = (float)(h % 628u) * 0.01f;
       if (c == C_LAVA || (c == C_CRUST && lava)) {
-        if (c == C_CRUST) push(&M.crust_lava, xf_translate(v3(ctr.x, 0.0f, ctr.z)));
+        if (c == C_CRUST) push_crust_lava(g, cx, cz, ctr);
         if ((h & 1u) == 0u && !g_low) {                  // a blob of brighter lava that wanders round the cell
           const float a = tk * 0.012f + ph, s = 0.22f + 0.06f * d_sin(tk * 0.05f + ph);
           const float y = c == C_LAVA ? HOT_SURFACE_Y : 0.005f;

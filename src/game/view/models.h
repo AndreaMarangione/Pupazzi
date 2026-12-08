@@ -81,10 +81,10 @@ struct Models {
   // their own, so that the mark is exactly where the flame hits; radius 1 towards +Z: edge, fill, flash). The
   // pools (MK_POOL, radius 1: it is scaled; POOL_LAVA, POOL_ACID unlit discs, POOL_SULFUR a little cloud of
   // yellow puffs). On the ground that burns (game_draw.cpp, push_hot): a blob of glowing lava (radius 1, flat),
-  // a bubble of acid (radius 1), the glowing cracks of a cell of crust and the cell of crust turned to lava (1 x 1,
-  // centred at the origin).
+  // a bubble of acid (radius 1), the glowing cracks of a cell of crust (1 x 1, centred at the origin) and a quarter
+  // of a cell of crust turned to lava (from the origin to the corner +X +Z), square or with the outer corner round.
   Mesh mark_span[3], mark_span_fill[3], mark_span_hit[3];
-  Mesh pool[3], lava_blob, acid_bubble, crust_glow, crust_lava;
+  Mesh pool[3], lava_blob, acid_bubble, crust_glow, crust_lava, crust_lava_round;
 };
 // (0.9) The half spans (radians) of the narrow sectors with meshes of their own (Models::mark_span): the breaths
 // of the monsters and of the boss of Venus (game/sim/worlds/venere.h). sweep_span: the index of a half span in

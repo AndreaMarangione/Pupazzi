@@ -681,7 +681,7 @@ int pools_at(const Game& g, Vec3 p, bool grounded) {
   int bits = 0;
   for (int i = 0; i < MAX_MARKERS; ++i) {
     const Marker& m = g.mk[i];
-    if (!m.alive || m.kind != MK_POOL || dist2d(m.pos, p) > m.r) continue;
+    if (!m.alive || m.kind != MK_POOL || dist2d(m.pos, p) > m.r * pool_fade(m)) continue;
     if (m.pool == POOL_SULFUR) {
       if (m.t >= SULFUR_GROW && p.y <= m.pos.y + SULFUR_TOP) bits |= 1 << POOL_SULFUR;
     } else if (grounded && p.y <= m.pos.y + 0.3f) {

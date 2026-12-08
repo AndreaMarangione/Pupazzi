@@ -2377,6 +2377,27 @@ TEST_CASE("14i) (0.9) Venere: lava, acido e crosta che bruciano, la lava che sal
     const uint64_t h_none = game_state_hash(g);
     pool_new(g, g.pl[0].pos + v3(3.0f, 0.0f, 0.0f), 1.0f, 100, POOL_ACID);
     EXPECT(game_state_hash(g) != h_none && h_pool != h_none, "le pozze sono nell'impronta della partita");
+    // A pool burns as far as it is drawn: in its last frames it shrinks away, and so does the circle that burns
+    // (until the review of V1 the whole radius burned to the end, where nothing was drawn any more).
+    {
+      bool whole = false, edge_late = true, centre_late = false, cloud_whole = false, cloud_late = true;
+      Marker* mp = pool_new(g, g.pl[0].pos + v3(-3.0f, 0.0f, 0.0f), 1.0f, 100, POOL_LAVA);
+      Marker* ms = pool_new(g, g.pl[0].pos + v3(0.0f, 0.0f, 3.0f), 1.0f, 100, POOL_SULFUR);
+      if (mp && ms) {
+        const Vec3 edge = mp->pos + v3(0.8f, 0.0f, 0.0f);
+        mp->t = 100 - POOL_FADE;
+        whole = pools_at(g, edge, true) != 0;
+        mp->t = 100 - POOL_FADE / 4;                     // a quarter of the radius left
+        edge_late = pools_at(g, edge, true) != 0;
+        centre_late = pools_at(g, mp->pos, true) != 0;
+        ms->t = 100 - SULFUR_FADE;
+        cloud_whole = pools_at(g, ms->pos + v3(0.8f, 0.5f, 0.0f), false) != 0;
+        ms->t = 100 - SULFUR_FADE / 4;
+        cloud_late = pools_at(g, ms->pos + v3(0.8f, 0.5f, 0.0f), false) != 0;
+      }
+      EXPECT(mp && ms && whole && !edge_late && centre_late && cloud_whole && !cloud_late,
+             "una pozza brucia fin dove si vede: negli ultimi fotogrammi si ritira, e con lei il cerchio che brucia (anche la nuvola di zolfo)");
+    }
   }
 
   // g) Swimming in the lava: a salamander on a lake of lava with its target far away dives (nothing reaches it), moves only

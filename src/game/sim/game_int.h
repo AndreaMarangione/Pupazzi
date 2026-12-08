@@ -925,12 +925,19 @@ bool web_at(const Game& g, Vec3 p);
 // MAX_POOLS at a time (the oldest gives way); none down a hole. The pools that burn whoever stands at p, as
 // bits (1 << POOL_*): those of lava and of acid only with the feet on the ground (grounded, at p.y), the cloud
 // of sulfur also in the air, up to SULFUR_TOP over it, once it has puffed up (SULFUR_GROW frames: whoever has just
-// struck a gnat down next to them has the time to step out of it).
+// struck a gnat down next to them has the time to step out of it). A pool burns as far as it is drawn: in its
+// last POOL_FADE frames (SULFUR_FADE for the cloud) it shrinks away, and so does the circle that burns.
 enum { POOL_LAVA = 0, POOL_ACID, POOL_SULFUR, NPOOLS };
 const int MAX_POOLS = 12;
 const int ACID_POOL_T = 300, MAGMA_POOL_T = 180;   // the pools of SK_ACID (5 s) and of SK_MAGMA (3 s)
 const float SULFUR_TOP = 3.0f;
 const int SULFUR_GROW = 20;
+const int POOL_FADE = 40, SULFUR_FADE = 30;
+// How much of its radius a pool still has (1 until its last POOL_FADE / SULFUR_FADE frames, then down to 0).
+inline float pool_fade(const Marker& m) {
+  const float left = (float)(m.life - m.t), span = (float)(m.pool == POOL_SULFUR ? SULFUR_FADE : POOL_FADE);
+  return left >= span ? 1.0f : (left <= 0.0f ? 0.0f : left / span);
+}
 Marker* pool_new(Game& g, Vec3 c, float r, int frames, int kind);
 int pools_at(const Game& g, Vec3 p, bool grounded);
 // The cracks (MK_ROOT) of every planet whose stones spring up now hit, with the damage they carry

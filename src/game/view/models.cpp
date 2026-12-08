@@ -1467,10 +1467,29 @@ void build_venus(void) {
     }
   }
   M.crust_glow = end();
+  // A cell of crust turned to lava, a quarter at a time (from the centre to the corner +X +Z; game_draw.cpp turns
+  // it for the other three): square, or with the outer corner rounded like the banks of the lava.
   begin();
   unlit(true);
-  flat_quad(v3(-0.5f, 0.03f, -0.5f), v3(0.5f, 0.03f, -0.5f), v3(0.5f, 0.03f, 0.5f), v3(-0.5f, 0.03f, 0.5f), 0xFF6A1A);
+  flat_quad(v3(0.0f, 0.03f, 0.0f), v3(0.5f, 0.03f, 0.0f), v3(0.5f, 0.03f, 0.5f), v3(0.0f, 0.03f, 0.5f), 0xFF6A1A);
   M.crust_lava = end();
+  begin();
+  unlit(true);
+  {
+    const float R = 0.32f, y = 0.03f;
+    const int N = 4;                                   // segments of the round corner
+    const Vec3 below = v3(0.2f, y - 1.0f, 0.2f);
+    const int c0 = mb_vert(&B, v3(0.0f, y, 0.0f));
+    int prev = mb_vert(&B, v3(0.0f, y, 0.5f));
+    for (int k = 0; k <= N + 1; ++k) {                 // (0.5 - R, 0.5), the arc round (0.5 - R, 0.5 - R), (0.5, 0)
+      const float a = D_HALF_PI * (float)(k < N ? k : N) / (float)N;
+      const Vec3 q = k <= N ? v3(0.5f - R + R * d_sin(a), y, 0.5f - R + R * d_cos(a)) : v3(0.5f, y, 0.0f);
+      const int cur = mb_vert(&B, q);
+      tri_from(c0, prev, cur, below, 0xFF6A1A);
+      prev = cur;
+    }
+  }
+  M.crust_lava_round = end();
 }
 
 }  // namespace
@@ -1513,7 +1532,8 @@ void models_free(void) {
                    &M.capsule, &M.capsule_open, &M.capsule_light, &M.explorer,
                    &M.cart, &M.cart_wheel, &M.idol, &M.task_mark, &M.task_ring, &M.cart_ring[0], &M.cart_ring[1], &M.cart_ring[2],
                    &M.crown, &M.mark_half, &M.mark_half_fill, &M.mark_half_hit,
-                   &M.pool[0], &M.pool[1], &M.pool[2], &M.lava_blob, &M.acid_bubble, &M.crust_glow, &M.crust_lava };
+                   &M.pool[0], &M.pool[1], &M.pool[2], &M.lava_blob, &M.acid_bubble, &M.crust_glow, &M.crust_lava,
+                   &M.crust_lava_round };
   for (Mesh* m : rest) mesh_free(m);
   for (int s = 0; s < NSWEEP_SPANS; ++s) {
     mesh_free(&M.mark_span[s]);
