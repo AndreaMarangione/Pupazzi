@@ -331,8 +331,14 @@ battendo Fobos e Deimos. Mostri, numeri e mappe sono proposte: Andrea le corregg
   ricerca del talismano `heal_t` si azzera appena il talismano passa i 14 m; sulla Valles Marineris uno
   da solo, a zona 2 libera, a volte resta fermo per sempre tra una roccia o un albero e l'orlo dei
   burroni (righe 36 e 41 della mappa: 12 partite su 120 con 30 semi per eroe, mai in quelle delle prove
-  di serie). Cambia gli scenari dei giocatori automatici del riferimento: da fare con un riferimento
-  nuovo.
+  di serie); contro un mini-boss nascosto dietro un muro o una roccia (ramo `BOT_ELITE`) girano attorno e
+  non sparano (proposta di V1: se la linea dal petto al bersaglio è chiusa da più di mezzo secondo, si va
+  verso il bersaglio come fa già `at_target` quando non lo vede). Cambia gli scenari dei giocatori
+  automatici del riferimento: da fare con un riferimento nuovo.
+- Messaggi (tutti i pianeti, dalla 0.5): quando cade il boss "... SCONFITTO!" viene coperto nello stesso
+  fotogramma da "MAPPA COMPLETATA!" (in `game.cpp` il controllo di fine mappa viene dopo l'aggiornamento
+  del boss); lo stesso può succedere ai mini-boss. Da sistemare con un riferimento nuovo (cambiano le
+  immagini degli scenari con una mappa intera).
 - GitHub Actions: `actions/checkout@v4`, `setup-python@v5`, `upload-artifact@v4` usano Node.js 20,
   deprecato (oggi GitHub li fa girare con Node 24 e lo segnala): passare alle versioni nuove.
 
