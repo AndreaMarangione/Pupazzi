@@ -85,8 +85,9 @@ const float DAZED_K = 1.5f;
 // Whom it comes out at: the hero who hurt it the most lately (at least AGGRO_MIN, the one of the last time AGGRO_AGAIN
 // more), otherwise the heroes in turn. The damage fades by AGGRO_FADE a frame (about a third a second).
 const float AGGRO_MIN = 40.0f, AGGRO_AGAIN = 60.0f, AGGRO_FADE = 0.993f;
-// Whoever it throws up lands TOSS_MIN to TOSS_FAR metres away, TOSS_PREF if it can, never faster than TOSS_VMAX.
-const float TOSS_MIN = 1.2f, TOSS_PREF = 2.6f, TOSS_FAR = 6.0f, TOSS_VMAX = 9.0f;
+// Whoever it throws up lands TOSS_MIN to TOSS_FAR metres away, TOSS_PREF if it can, never faster than TOSS_VMAX; who
+// stands inside its body when a blow comes is thrown up at least INSIDE_UP.
+const float TOSS_MIN = 1.2f, TOSS_PREF = 2.6f, TOSS_FAR = 6.0f, TOSS_VMAX = 9.0f, INSIDE_UP = 0.8f;
 
 int stage_of(const Game& g) { return g.boss.stage < 0 ? 0 : (g.boss.stage > 2 ? 2 : g.boss.stage); }
 int stage_by_hp(const Boss& b) { return b.hp < b.hp_max / 3.0f ? 2 : (b.hp < b.hp_max * 2.0f / 3.0f ? 1 : 0); }
@@ -384,14 +385,47 @@ int air_frames(const Game& g, float h) {
   return n;
 }
 
+// Where a hero thrown from `from` at (vx, vz) comes down after n frames, moved as player_update moves them: at most
+// 0.22 m a frame, and shoved out of the dragon's body while it is out of the lava (boss_push: who stands where it comes
+// out is shoved aside first). False if a wall or an obstacle is in the way (they would stop against it).
+bool flight(const Game& g, Vec3 from, float vx, float vz, int n, Vec3* end) {
+  const Boss& b = g.boss;
+  const bool body = b.alive && !b.under;
+  const float R = boss_r(g) + PL_R;
+  float mx = vx * DT, mz = vz * DT;
+  const float m = sqrtf(mx * mx + mz * mz);
+  if (m > 0.22f) {
+    mx *= 0.22f / m;
+    mz *= 0.22f / m;
+  }
+  float x = from.x, z = from.z;
+  for (int k = 0; k < n; ++k) {
+    x += mx;
+    z += mz;
+    const float dx = x - b.pos.x, dz = z - b.pos.z, d = sqrtf(dx * dx + dz * dz);
+    if (body && d < R) {
+      if (d < 1e-4f) {
+        z += R;
+      } else {
+        x = b.pos.x + dx / d * R;
+        z = b.pos.z + dz / d * R;
+      }
+    }
+    if (!level_body_ok(&g.L, x, z, 0.0f, PL_R * 0.8f, PL_STEP, BODY_WALK)) return false;
+  }
+  *end = v3(x, 0.0f, z);
+  return true;
+}
+
 // Hero j, hit by a blow from c, thrown up h metres: onto the safe ground (safe_at) nearest to TOSS_PREF metres from where
-// they are, away from c if it can, along a way free of walls and of the dragon's body; straight up if there is none.
-// Returns where they will land.
+// they are, away from c if it can, along a way free of walls (the shove of its body included: flight); straight up if
+// there is none. Returns where they will land.
 Vec3 toss(Game& g, int j, Vec3 c, float h) {
   const Player& p = g.pl[j];
   const int main = land_pieces(g), own = piece_at(g, p.pos);
   const int n = air_frames(g, h);
-  const float reach = fminf(TOSS_FAR, TOSS_VMAX * (float)n * DT);
+  const float t = (float)n * DT;
+  const float reach = fminf(TOSS_FAR, TOSS_VMAX * t);
   float ax = p.pos.x - c.x, az = p.pos.z - c.z, al = sqrtf(ax * ax + az * az);
   if (al < 0.05f) {
     ax = d_sin(p.yaw + D_PI);
@@ -403,7 +437,7 @@ Vec3 toss(Game& g, int j, Vec3 c, float h) {
   int pcx, pcz;
   if (!level_cell(&g.L, p.pos.x, p.pos.z, &pcx, &pcz)) pcx = pcz = 0;
   const int span = (int)reach + 1;
-  float bs = -1e30f;
+  float bs = -1e30f, bvx = 0.0f, bvz = 0.0f;
   Vec3 best = flat(p.pos);
   for (int cz = pcz - span; cz <= pcz + span; ++cz)
     for (int cx = pcx - span; cx <= pcx + span; ++cx) {
@@ -414,21 +448,15 @@ Vec3 toss(Game& g, int j, Vec3 c, float h) {
       const bool own_land = main < 0 || piece_at(g, q) == main;
       const float score = (dx * ax + dz * az) / d * 1.5f - fabsf(d - TOSS_PREF) - (own_land ? 0.0f : 2.0f) -
                           (g.L.cell[cz][cx] == C_CRUST ? 0.6f : 0.0f);
-      if (score <= bs || !safe_at(g, q, main, own)) continue;
-      bool clear = true;                            // the way in the air: no wall, nothing tall, not through its body
-      const int steps = (int)(d / 0.25f) + 1;
-      for (int s = 1; s <= steps && clear; ++s) {
-        const float f = (float)s / (float)steps;
-        const Vec3 w = v3(p.pos.x + dx * f, 0.0f, p.pos.z + dz * f);
-        clear = level_body_ok(&g.L, w.x, w.z, 0.0f, PL_R * 0.8f, PL_STEP, BODY_WALK) &&
-                (g.boss.under || dist2d(w, g.boss.pos) > boss_r(g) + PL_R);
-      }
-      if (!clear) continue;
+      if (score <= bs) continue;
+      Vec3 land;
+      if (!flight(g, p.pos, dx / t, dz / t, n, &land) || !safe_at(g, land, main, own)) continue;
       bs = score;
-      best = q;
+      best = land;
+      bvx = dx / t;
+      bvz = dz / t;
     }
-  const float t = (float)n * DT;
-  player_launch(g, j, h, (best.x - p.pos.x) / t, (best.z - p.pos.z) / t);
+  player_launch(g, j, h, bvx, bvz);
   return best;
 }
 
@@ -460,13 +488,17 @@ void hit(Game& g, int j, float dmg, Vec3 c, float knock) {
 }
 
 // Whoever has their feet on the ground within the circle (c, r) when the blow comes (not who was thrown up and came down
-// into it): dmg, then thrown up `up` metres onto safe ground or (up 0) pushed away.
+// into it): dmg, then thrown up `up` metres onto safe ground or (up 0) pushed away; who stands inside its body (where it
+// comes out of the lava or down from the air) is thrown up all the same, at least INSIDE_UP: a push would end where its
+// body shoves them (boss_push), maybe in the lava.
 void ground_blow(Game& g, Vec3 c, float r, float dmg, float knock, float up) {
+  const Boss& b = g.boss;
   for (int j = 0; j < MAX_PLAYERS; ++j) {
     const Player& p = g.pl[j];
     if (!in_play(g, j) || !p.grounded || p.pos.y > c.y + 0.3f || thrown(p) || dist2d(p.pos, c) > r + PL_R * 0.5f) continue;
-    if (up > 0.0f) {
-      if (hurt_player(g, j, dmg, c, 0.0f)) toss(g, j, c, up);
+    const bool inside = !b.under && dist2d(p.pos, b.pos) < boss_r(g) + PL_R + 0.05f;
+    if (up > 0.0f || inside) {
+      if (hurt_player(g, j, dmg, c, 0.0f)) toss(g, j, c, fmaxf(up, INSIDE_UP));
     } else {
       hit(g, j, dmg, c, knock);
     }
@@ -653,23 +685,48 @@ void begin_bubbles(Game& g) {
   b.end_t = -100;
 }
 
-// A bubble of lava out of its mouth at a hero far away (in turn), or at its target if nobody is far: where they are.
+// Does a bubble lobbed from `from` to dest in T seconds (as lob throws it and land_pool_shot moves it) come down in its
+// circle? Not if something tall is on its way (a tree, a rock, a wall): it would burst on it, out of its circle.
+bool arc_clear(const Game& g, Vec3 from, Vec3 dest, float T) {
+  T = lob_time(g, T);
+  dest.y = level_ground(&g.L, dest.x, dest.z, 9.0f, 0.0f);
+  Vec3 vel = v3((dest.x - from.x) / T, (dest.y - from.y + 0.5f * grav(g) * T * T) / T, (dest.z - from.z) / T);
+  Vec3 pos = from;
+  for (int k = 0; k < 600; ++k) {
+    vel.y -= grav(g) * DT;
+    pos = pos + vel * DT;
+    int cx, cz;
+    float top = 0.0f;
+    if (level_cell(&g.L, pos.x, pos.z, &cx, &cz)) top = fmaxf(0.0f, level_solid_top(&g.L, cx, cz));
+    if (pos.y <= top) return dist2d(pos, dest) < 0.5f;
+  }
+  return false;
+}
+
+// A bubble of lava out of its mouth at a hero far away (in turn), or at its target if nobody is far: where they are, on
+// an arc that comes down in its circle (higher, and slower, if the usual one would burst on something on its way; none
+// at a hero no arc reaches).
 void bubble(Game& g) {
   Boss& b = g.boss;
+  static const float SLOWER[3] = { 1.0f, 1.3f, 1.6f };
   int who[MAX_PLAYERS];
   const int n = far_heroes(g, who);
-  int j = -1;
-  if (n > 0) j = who[(g.boss_seq + b.shots) % n];
-  else if (has_target(g)) j = b.target;
-  if (j < 0) return;
-  const Vec3 dest = flat(g.pl[j].pos);
-  if (level_zone_at(&g.L, dest.x, dest.z) != g.zone) return;
-  face_toward(g, dest, 30.0f);
-  const Vec3 from = flat(b.pos) + dir_yaw(b.face) * MOUTH_Z + v3(0.0f, MOUTH_Y, 0.0f);
-  lob(g, SK_MAGMA, -2, from, dest, BUBBLE_T, BUBBLE_DMG * diff_dmg(g), BUBBLE_R, BUBBLE_R);
-  ev_sound(g, SND_LAVA_BUBBLE, from);
-  b.end_t = b.act_t;
-  b.sq_v -= 1.5f;
+  for (int k = 0; k < (n > 0 ? n : 1); ++k) {
+    const int j = n > 0 ? who[(g.boss_seq + b.shots + k) % n] : (has_target(g) ? b.target : -1);
+    if (j < 0) return;
+    const Vec3 dest = flat(g.pl[j].pos);
+    if (level_zone_at(&g.L, dest.x, dest.z) != g.zone) continue;
+    face_toward(g, dest, 30.0f);
+    const Vec3 from = flat(b.pos) + dir_yaw(b.face) * MOUTH_Z + v3(0.0f, MOUTH_Y, 0.0f);
+    for (const float sl : SLOWER) {
+      if (!arc_clear(g, from, dest, BUBBLE_T * sl)) continue;
+      lob(g, SK_MAGMA, -2, from, dest, BUBBLE_T * sl, BUBBLE_DMG * diff_dmg(g), BUBBLE_R, BUBBLE_R);
+      ev_sound(g, SND_LAVA_BUBBLE, from);
+      b.end_t = b.act_t;
+      b.sq_v -= 1.5f;
+      return;
+    }
+  }
 }
 
 // Back into the lava (from the shore, or from the air over it). False if it is not over the lava.

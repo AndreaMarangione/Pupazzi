@@ -255,20 +255,32 @@ static bool open_ground(Vec3 p, float r) {
   return true;
 }
 
-// A shore where the dragon comes out at its lava cell (with room for its body) facing a hero on open ground `ahead` metres
-// in front of it, towards the land; false if none.
-static bool shore_scene(Vec3* lava, Vec3* hero, float ahead) {
+// A free way for a hero from p along dir for len metres: cool open ground all the way (room).
+static bool way_out(Vec3 p, Vec3 dir, float len) {
+  for (float s = 0.25f; s <= len + 1e-3f; s += 0.25f)
+    if (!room(p + dir * s)) return false;
+  return true;
+}
+
+// A shore where the dragon comes out at its lava cell (with room for its body) facing a hero on open ground (`open`
+// metres around) `ahead` metres in front of it, towards the land (straight, or a little to a side); the `skip`-th of them
+// (the shores in their order); false if none.
+static bool shore_scene(Vec3* lava, Vec3* hero, float ahead, int skip = 0, float open = 2.6f) {
+  static const float TURN[5] = { 0.0f, 0.35f, -0.35f, 0.7f, -0.7f };
   Shore sh[256];
   mainland(false);
   const int ns = shores(sh, 256);
   for (int k = 0; k < ns; ++k) {
     const Vec3 lv = cell_center(&g.L, sh[k].lx, sh[k].lz), land = cell_center(&g.L, sh[k].cx, sh[k].cz);
     if (!level_body_ok(&g.L, lv.x, lv.z, 0.0f, 1.4f, PL_STEP, BODY_WALK | BODY_PIT)) continue;
-    const Vec3 d = normalize(land - lv), h = lv + d * ahead;
-    if (!open_ground(h, 2.6f) || !on_main(h) || level_blocked(&g.L, lv + v3(0, 1.4f, 0), h + v3(0, 0.8f, 0))) continue;
-    *lava = lv;
-    *hero = h;
-    return true;
+    for (const float t : TURN) {
+      const Vec3 h = lv + dir_yaw(yaw_of(land.x - lv.x, land.z - lv.z) + t) * ahead;
+      if (!open_ground(h, open) || !on_main(h) || level_blocked(&g.L, lv + v3(0, 1.4f, 0), h + v3(0, 0.8f, 0))) continue;
+      if (skip-- > 0) continue;
+      *lava = lv;
+      *hero = h;
+      return true;
+    }
   }
   return false;
 }
@@ -749,16 +761,32 @@ static Breath breath_scene(float ahead, bool leave, const char* ch, bool flood =
     }
     quiet();
   }
-  Vec3 lv, h;
-  if (!shore_scene(&lv, &h, ahead)) return o;
+  // Whoever leaves takes the shortest way out of the sector that is free all the way (sideways, or backwards far from it),
+  // short enough to run in the 40 frames they run: a scene that has one.
+  Vec3 lv = v3(0, 0, 0), h = v3(0, 0, 0), side = v3(0, 0, 0);
+  bool ok = false;
+  for (int k = 0; k < 80 && !ok; ++k) {
+    if (!shore_scene(&lv, &h, ahead, k, leave ? 1.6f : 2.6f)) break;
+    if (!leave) {
+      ok = true;
+      break;
+    }
+    const float yaw = yaw_of(h.x - lv.x, h.z - lv.z), d = dist2d(h, lv);
+    const float out_r = DRAGON_BREATH_R + PL_R + 0.3f - d, out_s = d * d_sin(DRAGON_BREATH_HALF) + PL_R + 0.3f;
+    const Vec3 ways[3] = { dir_yaw(yaw + D_HALF_PI), dir_yaw(yaw - D_HALF_PI), dir_yaw(yaw) };
+    const float lens[3] = { out_s, out_s, out_r };
+    float shortest = 3.0f;
+    for (int w = 0; w < 3; ++w)
+      if (lens[w] < shortest && way_out(h, ways[w], lens[w] + 0.4f)) {
+        shortest = lens[w];
+        side = ways[w];
+        ok = true;
+      }
+  }
+  if (!ok) return o;
   put(0, h);
   dragon_out(lv, yaw_of(h.x - lv.x, h.z - lv.z));
   boss_force_act(g, DA_BREATH);
-  const float yaw = g.boss.act_yaw;
-  Vec3 side = v3(d_cos(yaw), 0.0f, -d_sin(yaw));
-  if (!room(h + side * 2.6f)) side = side * -1.0f;
-  const float d = dist2d(h, lv), out_r = DRAGON_BREATH_R + PL_R + 0.3f - d, out_s = d * d_sin(DRAGON_BREATH_HALF) + PL_R + 0.3f;
-  if (out_r < out_s && room(h + dir_yaw(yaw) * (out_r + 0.5f))) side = dir_yaw(yaw);   // the shortest way out: backwards, far from it
   for (int f = 0; f < DRAGON_BREATH_WIND + DRAGON_FLAME_T + 12; ++f) {
     if (o.mark_at < 0 || !leave) put(0, h);
     const Marker* mk = newest(MK_SWEEP);
@@ -848,18 +876,23 @@ static Tail tail_scene(Vec3 d, float yaw, Vec3 h, bool leave) {
 TEST_CASE("7) il colpo di coda: il settore dietro segnato 0,6 s; chi resta e' colpito e spinto via sulla terra (mai nella lava se si puo'), chi esce no") {
   arena(1, "0");
   mainland(false);
-  // On open ground of the mainland, a hero 3 m behind it.
-  Vec3 c = v3(0, 0, 0);
+  // On the most open ground of the mainland (4.5 m around it, or less where the arena has no such room), a hero 3 m behind
+  // it with a free way out of the sector (away from it).
+  Vec3 c = v3(0, 0, 0), h = v3(0, 0, 0);
   bool found = false;
-  for (int cz = 0; cz < g.L.H && !found; ++cz)
-    for (int cx = 0; cx < g.L.W && !found; ++cx) {
-      const Vec3 p = cell_center(&g.L, cx, cz);
-      if (g_main[cz][cx] && open_ground(p, 4.5f)) {
-        c = p;
-        found = true;
+  for (float r = 4.5f; r > 2.8f && !found; r -= 0.4f)
+    for (int cz = 0; cz < g.L.H && !found; ++cz)
+      for (int cx = 0; cx < g.L.W && !found; ++cx) {
+        const Vec3 p = cell_center(&g.L, cx, cz);
+        if (!g_main[cz][cx] || !open_ground(p, r)) continue;
+        for (int k = 0; k < 8 && !found; ++k) {
+          const Vec3 d = dir_yaw(0.3f + D_TWO_PI * (float)k / 8.0f), q = p + d * 3.0f;
+          if (!room(q) || !way_out(q, d, 2.4f)) continue;
+          c = p;
+          h = q;
+          found = true;
+        }
       }
-    }
-  const Vec3 h = c + dir_yaw(0.3f) * 3.0f;
   const Tail a = tail_scene(c, yaw_of(c.x - h.x, c.z - h.z), h, false);
   const float dmg = TAIL_HIT * diff_dmg(g);
   int cx, cz;
@@ -921,13 +954,22 @@ TEST_CASE("7) il colpo di coda: il settore dietro segnato 0,6 s; chi resta e' co
   }
 }
 
+// A hero far from the dragon at a shore (farther than BUBBLE_FAR: 8 m, or a little less where the land is narrower).
+static bool far_scene(Vec3* lv, Vec3* h) {
+  static const float AHEAD[4] = { 8.0f, 7.6f, 7.2f, 6.9f };
+  for (const float a : AHEAD)
+    for (int k = 0; k < 2; ++k)
+      if (shore_scene(lv, h, a, 0, k ? 1.6f : 2.6f)) return true;
+  return false;
+}
+
 TEST_CASE("8) le bolle di lava sugli eroi lontani: ognuna col suo cerchio rosso; chi resta e' colpito e resta la pozza di lava, chi esce no; 3, 4, 5") {
   int circles[2] = { 0, 0 }, pools[2] = { 0, 0 };
   float dmg[2] = { 0, 0 };
   for (int leave = 0; leave < 2; ++leave) {
     arena(1, "0");
     Vec3 lv, h;
-    shore_scene(&lv, &h, 8.0f);
+    far_scene(&lv, &h);
     put(0, h);
     dragon_out(lv, yaw_of(h.x - lv.x, h.z - lv.z));
     boss_force_act(g, DA_BUBBLES);
@@ -944,7 +986,22 @@ TEST_CASE("8) le bolle di lava sugli eroi lontani: ognuna col suo cerchio rosso;
         ox += d > 0.05f ? dx / d : 1.0f;
         oz += d > 0.05f ? dz / d : 0.0f;
       }
-      if (leave) pad_to(0, ox, oz);
+      if (leave && (ox != 0.0f || oz != 0.0f)) {           // the way most away from them that is free for a metre
+        float best = -2.0f, bx = ox, bz = oz;
+        const float ol = sqrtf(ox * ox + oz * oz);
+        for (int k = 0; k < 16; ++k) {
+          const Vec3 d = dir_yaw(D_TWO_PI * (float)k / 16.0f);
+          const float sc = (d.x * ox + d.z * oz) / ol;
+          if (sc > best && way_out(g.pl[0].pos, d, 1.0f)) {
+            best = sc;
+            bx = d.x;
+            bz = d.z;
+          }
+        }
+        pad_to(0, bx, bz);
+      } else if (leave) {
+        memset(g_pads, 0, sizeof(g_pads));
+      }
       const Hits hh = step_hits();
       if (hh.blow[0]) dmg[leave] += hh.dmg[0];
     }
@@ -958,7 +1015,7 @@ TEST_CASE("8) le bolle di lava sugli eroi lontani: ognuna col suo cerchio rosso;
   for (int st = 0; st < 3; ++st) {
     arena(1, "0");
     Vec3 lv, h;
-    shore_scene(&lv, &h, 8.0f);
+    far_scene(&lv, &h);
     put(0, h);
     g.boss.stage = st;
     dragon_out(lv, yaw_of(h.x - lv.x, h.z - lv.z));
@@ -1213,13 +1270,13 @@ TEST_CASE("12) l'ultima fase: si alza dal lago, in alto niente lo colpisce; la p
     arena(1, "0");
     Boss& b = g.boss;
     Vec3 p = v3(0, 0, 0);
-    const bool found = open_spot(3.5f, 2, &p);
+    const bool found = open_spot(3.5f, 2, &p) || open_spot(3.5f, 0, &p) || open_spot(3.0f, 0, &p) || open_spot(2.6f, 0, &p);
     put(0, p);
     last_phase();
     int lifted = -1, mark_at = -1, landed = -1, back = -1, air = 0, air_hits = 0;
     bool from_lake = false, dazed_more = false, waved = false;
     float r = 0.0f, off = 99.0f, dmg = 0.0f;
-    Vec3 c = p;
+    Vec3 c = p, away = v3(1, 0, 0);
     for (int f = 0; f < 2000 && back < 0; ++f) {
       if (mark_at < 0 || !leave) put(0, p);
       if (b.act == DA_FLY && b.act_t == 1 && lifted < 0) {
@@ -1241,7 +1298,17 @@ TEST_CASE("12) l'ultima fase: si alza dal lago, in alto niente lo colpisce; la p
         off = dist2d(mk->pos, p);
       }
       if (leave && mark_at >= 0) {
-        if (f < mark_at + 40) pad_to(0, p.x - c.x + 0.01f, p.z - c.z);
+        if (f == mark_at) {                             // away from the circle's middle, or the nearest way that is free
+          const float a0 = dist2d(p, c) > 0.2f ? yaw_of(p.x - c.x, p.z - c.z) : 0.0f;
+          for (int k = 0; k < 12; ++k) {
+            const float a = a0 + D_PI * (float)((k + 1) / 2) / 6.0f * ((k & 1) ? 1.0f : -1.0f);
+            if (way_out(p, dir_yaw(a), SWOOP_R + PL_R + 0.6f)) {
+              away = dir_yaw(a);
+              break;
+            }
+          }
+        }
+        if (f < mark_at + 40) pad_to(0, away.x, away.z);
         else g_pads[0].lx = g_pads[0].ly = 0.0f;
         if (f >= mark_at + 40) jump_waves(0);
       }
