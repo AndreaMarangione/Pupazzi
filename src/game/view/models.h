@@ -47,7 +47,8 @@ struct Models {
   // is scaled).
   Mesh pw_coin[4], pw_ring[4];
   Mesh shadow[4];        // small, medium, large, boss (on grass)
-  Mesh shadow_tone[2][4];  // the same shadows on sand and on stone (the drawing chooses based on the map's ground)
+  Mesh shadow_tone[3][4];  // the same shadows on sand and on stone (the drawing chooses based on the map's ground);
+                           // (0.9) and dark on basalt (StyleAir::dark_shadows)
   Mesh ring[4], ring_big[4];
   Mesh aim_dash[4], aim_ring[4];
   Mesh mark_lob, mark_fill, mark_crack, mark_crack_glow, rock_spikes, mark_rise, mark_blast;

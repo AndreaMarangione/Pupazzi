@@ -40,11 +40,11 @@ void push(const Mesh* m, const Xform& xf, uint8_t flash, uint8_t dim, uint32_t f
 float ground_under(const Game& g, Vec3 p) { return level_ground(&g.L, p.x, p.z, p.y, PL_STEP); }
 
 // Disc shadow of size k (small, medium, large, boss) in the tone of the map's ground: grass,
-// sand or stone, chosen once per map from the average color of the floor. None with low details; (0.9) the
-// dark ones of the game where the style wants them (StyleAir::dark_shadows: the basalt of Venus).
+// sand or stone, chosen once per map from the average color of the floor. None with low details; (0.9) dark
+// basalt where the style wants them (StyleAir::dark_shadows: Venus).
 const Mesh* shadow(const Game& g, int k) {
   if (g_low) return 0;
-  if (level_style_info(g.L.style).air.dark_shadows) return &M.shadow[k];
+  if (level_style_info(g.L.style).air.dark_shadows) return &M.shadow_tone[2][k];
   static uint32_t seen = 0;
   static int tone = -1;
   if (g_lm->nchunks > 0 && g_lm->chunk[0].id != seen) {

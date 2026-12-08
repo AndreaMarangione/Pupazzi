@@ -29,8 +29,8 @@ void level_meshes_free(LevelMeshes* m);
 // sky (sky_top, sky_bot; 0: the blue one of the game), a veil over the world (0xAARRGGBB, alpha 0: none: the
 // dense, warm and yellow air of Venus; the marks on the ground stay clear over it), the colours of the lava, of
 // its glow, of the acid and of the crust with its cracks (0: the common ones, level_mesh.cpp and game_draw.cpp);
-// dark_shadows: the shadows are the dark ones of the game, not in the tone of the ground (on the dark basalt of
-// Venus the warm "sand" tone came out lighter than the ground).
+// dark_shadows: the shadows are dark basalt, not in the tone of the ground (on the dark basalt of Venus the warm
+// "sand" tone came out lighter than the ground, and the green one of the grass came out green).
 struct StyleAir {
   uint32_t sky_top, sky_bot, veil;
   uint32_t lava, lava_glow, acid, crust, crack;

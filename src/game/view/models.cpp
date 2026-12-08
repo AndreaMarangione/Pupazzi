@@ -919,6 +919,7 @@ void build_items(void) {
       M.shadow[k] = flat_disc(R[k], SEG[k], 0x4E6E3C);
       M.shadow_tone[0][k] = flat_disc(R[k], SEG[k], 0xA88A5A);     // sand
       M.shadow_tone[1][k] = flat_disc(R[k], SEG[k], 0x6E6C66);     // stone
+      M.shadow_tone[2][k] = flat_disc(R[k], SEG[k], 0x342824);     // (0.9) basalt: darker than the darkest floor of Venus
     }
   }
   for (int i = 0; i < 4; ++i) {
@@ -1546,6 +1547,7 @@ void models_free(void) {
     mesh_free(&M.shadow[i]);
     mesh_free(&M.shadow_tone[0][i]);
     mesh_free(&M.shadow_tone[1][i]);
+    mesh_free(&M.shadow_tone[2][i]);
     mesh_free(&M.ring[i]);
     mesh_free(&M.ring_big[i]);
     mesh_free(&M.aim_dash[i]);

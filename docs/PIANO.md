@@ -333,8 +333,13 @@ battendo Fobos e Deimos. Mostri, numeri e mappe sono proposte: Andrea le corregg
   burroni (righe 36 e 41 della mappa: 12 partite su 120 con 30 semi per eroe, mai in quelle delle prove
   di serie); contro un mini-boss nascosto dietro un muro o una roccia (ramo `BOT_ELITE`) girano attorno e
   non sparano (proposta di V1: se la linea dal petto al bersaglio è chiusa da più di mezzo secondo, si va
-  verso il bersaglio come fa già `at_target` quando non lo vede). Cambia gli scenari dei giocatori
+  verso il bersaglio come fa già `at_target` quando non lo vede); un cerchio rosso centrato proprio su
+  di loro (`d < 1e-3`) non lo guardano e ci restano dentro (proposta di V2: uscire comunque, verso il
+  largo; intanto il drago mette i suoi cerchi 0,3 m fuori centro). Cambia gli scenari dei giocatori
   automatici del riferimento: da fare con un riferimento nuovo.
+- Spinte dei colpi: l'onda della Luna (`WAVE_KNOCK`) e le gocce e le bolle di Venere (2 + raggio) non
+  guardano dove finisce l'eroe; su Venere si può finire nella lava (al più 0,56 m: si esce con un salto).
+  Da sistemare con un riferimento nuovo (cambia la Luna).
 - Messaggi (tutti i pianeti, dalla 0.5): quando cade il boss "... SCONFITTO!" viene coperto nello stesso
   fotogramma da "MAPPA COMPLETATA!" (in `game.cpp` il controllo di fine mappa viene dopo l'aggiornamento
   del boss); lo stesso può succedere ai mini-boss. Da sistemare con un riferimento nuovo (cambiano le
