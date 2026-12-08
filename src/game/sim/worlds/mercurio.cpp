@@ -1,13 +1,62 @@
-// Mercury (0.10): its monsters (lizards, crystals, sparks, iron golems) and their mini-bosses (the sun monitor, the
+// Mercury (0.10): its monsters (sun lizards, crystals, sparks, iron golems) and their mini-bosses (the sun monitor, the
 // prism, the glowing golem). Their rows are in MONS (worlds/registry.cpp), the states they share with their drawings
 // in worlds/mercurio.h; what they share with the monsters of the other planets is in monsters.cpp (namespace mon,
-// monsters_int.h: the beam along a lane is mon::beam_*, the flyers that bounce off the walls mon::bounce_move), the
-// tongue that pulls in player.cpp (pull_player), the rocket fist and the pools of molten iron in combat.cpp.
+// monsters_int.h: beam_len, bounce_move), the tongue that pulls in player.cpp (pull_player), the rocket fist and the
+// pools of molten iron in combat.cpp (fist_new, pool_new with POOL_IRON). The design is in docs/PIANO.md (Mercurio).
 //
-// PLACEHOLDERS of the contract of Mercury (docs/pianeti/mercurio.md, slice M1): simple behaviours that work with the
-// common mechanics of 0.10 (the sun and its flare: sun_on; the beam: beam_len, beam_blow; the bounces: bounce_move;
-// the pull: pull_player; the fist: fist_new; the iron: pool_new(POOL_IRON)). Every blow is marked on the ground before
-// it comes. The final ones are written in this file.
+// Every blow of theirs is marked on the ground before it comes, and each one asks something different of the heroes.
+// The sun burns no monster: in its flare the lizards run faster, the crystals charge sooner, the prism fans five beams.
+// Whoever has been thrown up (a trampoline) has no control until they land: until they have been back on the ground for
+// a moment (thrown(), a third of a second) no tongue, beam or tail finds them, no blow is aimed at them and no spark
+// stings them, so that the next blow is always one they can see coming.
+//  - sun lizard (the runner): it runs in spurts, darting a little to one side and then to the other, and stops a moment
+//    between two with its head up, like the real lizards (never for good against an obstacle: blocked, it darts the
+//    other way, then straight along the paths). Within 3 m, seen straight, it stops: the short lane of its tongue is
+//    marked 0.5 s, then the tongue lashes along it: whoever is in it is hit and pulled 1.2 m towards it (pull_player:
+//    never into a crack or a ravine, against a wall or an obstacle, onto a pool; out of the shade in the flare, yes).
+//    Step out of the lane, or jump it. One tongue at a time on the same hero. Whoever touches it is hurt a little.
+//  - crystal (the shooter): it glides slowly, keeping 7-10 m from its target (backing off from one who comes near,
+//    drifting sideways in between), and behind a wall it comes round until its target sees it. It charges and glows,
+//    the long lane of its beam marked 0.8 s (in the flare 0.5 s), then the beam along the lane for an instant, as far as
+//    the first wall: step out of the lane, or jump it. One beam at a time on the same hero (several crystals never make
+//    a grid of beams with no way out: a crystal waits while another one's lane covers its target or has just fired at
+//    it).
+//  - sparks (the swarm): little electric balls that fly straight and bounce off the walls and the edges of the zone like
+//    marbles (bounce_move: always inside the zone, never stuck in a corner), at every bounce towards the nearest hero;
+//    they sting whoever they touch and bounce off them too. Struck down they leave nothing that hurts (a bomb that
+//    strikes ten of them down hurts nobody).
+//  - iron golem (the big one): slow and very heavy (the hits barely push it), as wide as the golems of the Moon; at 2-8
+//    m, seen straight, its arm drawn back with the lane of its fist marked 0.7 s, then the rocket fist along it and back
+//    along the same one (fist_new: whoever stays in the middle is hit twice, whoever leaves the lane never); it waits for
+//    it braced. Whoever touches it takes half its damage. One fist at a time on the same hero.
+// The mini-bosses are their giant, crowned versions with one move more; they call their reinforcements as those of Mars
+// and of Venus do, and each one reaches a hero in a nook too narrow for it (near it for a second and a half without
+// being able to touch them: stuck()) with a move of its own: the tail, the beams, the fists. Their bodies never shove a
+// hero into a crack or a pool (task_nudge_player, push_burns), nor do their blows push anybody into one on the maps of
+// Mercury (push_falls).
+//  - sun monitor: the lizard's spurts, bigger; its long tongue (6 m, its lane marked 1 s: whoever it catches is pulled
+//    1.8 m); its tail all round itself (EM_TAIL_SPIN: the circle of TAIL_R marked 0.8 s, then the whip: whoever is in it
+//    is hit and swept away; jumping, it passes below), at a hero near it or in a nook. Three lizards at half health.
+//  - prism: it keeps its distance as the crystals do; three beams in a fan (five in the flare), each along its own lane
+//    marked: one stands between two of them, or out of the fan; every third attack a beam that turns slowly across the
+//    sector marked in front of it (EM_BEAM_SWEEP: step out of the sector, or jump the beam when it comes). Four sparks
+//    round it at 2/3 and at 1/3 of its health.
+//  - glowing golem: two rocket fists one after the other (EM_DOUBLE_FIST: the second aimed again, its lane marked
+//    again); then it glows red-hot (EM_MOLTEN) and for 4 s, where it stamps, leaves pools of molten iron (POOL_IRON,
+//    IRON_POOL_T: 3 s; they burn as the lava): never under a hero (they are born under its body). An iron golem at 2/3
+//    and one at 1/3.
+//
+// Phases that a drawing follows keep their length in Monster::windup and count down in Monster::state_t (mercurio.h).
+// Other fields the monsters of Mercury use:
+//  - lizards: strafe the side of the spurt; strafe_t, running, the frames it has been blocked; los, los_t whether they
+//    see their target straight; el_yaw, el_len the lane of the tongue, el_run how far the tongue went, hitmask whom it
+//    caught;
+//  - crystals: strafe the side they drift to; el_yaw, el_len the lane of the beam; the prism's el_run the beams of its
+//    fan, el_swarm its attacks since its last turning beam, strafe the way that beam turns;
+//  - sparks: cdx, cdz the direction of their flight; strafe_t the frames since their last bounce;
+//  - golems: el_yaw, el_len the lane of the fist; the glowing golem's el_run the fists thrown (EM_DOUBLE_FIST) or the
+//    metres walked since its last pool (EM_MOLTEN);
+//  - the mini-bosses: strafe_t, walking, the frames near their target without being able to touch it (stuck).
 #include "game/sim/worlds/mercurio.h"
 #include "game/sim/monsters_int.h"
 #include "platform/plat.h"
@@ -18,51 +67,45 @@ using namespace mon;
 
 namespace {
 
-// Lizard: spurts of LIZARD_SPURT frames (plus up to LIZARD_SPURT_RAND), still LIZARD_PAUSE_T between two; within
-// LIZARD_REACH of its target, seen straight, the tongue (TONGUE_LEN along its lane, marked LIZARD_AIM_T); whoever is
-// caught is hit and pulled PULL_DIST metres towards it at PULL_V (pull_player: never into a hole, against a wall, onto
-// what burns). In the flare of the sun FLARE_K times faster.
-const int LIZARD_SPURT = 36, LIZARD_SPURT_RAND = 24, LIZARD_PAUSE_T = 14, LIZARD_REST_T = 24, LIZARD_CD = 90;
-const float LIZARD_REACH = 3.0f, FLARE_K = 1.3f;
-const int PULL_T = (int)(PULL_DIST / PULL_V * 60.0f + 0.5f);
-// Crystal: it keeps CRYSTAL_NEAR to CRYSTAL_FAR metres from its target; within CRYSTAL_RANGE the beam.
-const float CRYSTAL_NEAR = 7.0f, CRYSTAL_FAR = 10.0f, CRYSTAL_RANGE = 10.5f, BEAM_KNOCK = 3.0f;
-const int CRYSTAL_DIM_T = 30, CRYSTAL_CD = 150;
-// Spark: it stings by touching (SPARK_KNOCK), then SPARK_CD frames of pause.
-const float SPARK_KNOCK = 2.0f;
-const int SPARK_CD = 40;
-// Iron golem: the fist at a target FIST_MIN to FIST_MAX metres away; GOLEM_REST_T still after it; by touching
-// GOLEM_TOUCH_K of its damage.
-const float FIST_MIN = 2.0f, FIST_MAX = 8.0f, GOLEM_TOUCH_K = 0.5f, GOLEM_KNOCK = 5.0f;
-const int GOLEM_REST_T = 30, GOLEM_CD = 160;
-// Mini-bosses. The sun monitor: the long tongue (LONG_TONGUE metres, marked LONG_AIM_T frames, it pulls LONG_PULL
-// metres); the tail all round itself (TAIL_R, marked TAIL_WIND frames) at a hero within TAIL_FROM, every TAIL_EVERY.
-const float LONG_TONGUE = 6.0f, LONG_HALF = 0.45f, LONG_PULL = 1.8f, LONG_FROM = 6.0f;
-const int LONG_AIM_T = 60;
-const float TAIL_R = 2.6f, TAIL_FROM = 2.6f, TAIL_KNOCK = 6.0f;
-const int TAIL_WIND = 48, TAIL_EVERY = 240;
-// The prism: three beams FAN_A apart (five in the flare), marked FAN_WIND frames.
-const float FAN_A = PRISM_FAN_A;
-const int FAN_WIND = 60;
-// The glowing golem: two fists, the second FIST2_GAP frames after the first (its lane marked FIST2_AIM_T); the molten
-// walk: it glows MOLTEN_WIND frames, then for MOLTEN_T frames a pool of iron (IRON_R) every MOLTEN_STAMP frames where it
-// stamps, every MOLTEN_EVERY frames.
-const int FIST2_GAP = 24, FIST2_AIM_T = 30;
-const float GOLEM_KEEP = 3.5f;          // the glowing golem walks up to this far from its target
-const int MOLTEN_WIND = 60, MOLTEN_T = 240, MOLTEN_STAMP = 40, MOLTEN_EVERY = 600;
-const float IRON_R = 1.0f;
-const int EL_SWARM_CAP = 8;
+// --- what the monsters of Mercury share ---------------------------------------------------------------------
+
+// A blow along the ground (the tongue, the beam, the tail) finds whoever has their feet at most this high: jumping, it
+// passes below.
+const float GROUND_TOP = 0.4f;
+// The tongue and the beam start this high (what stops them: beam_len).
+const float TONGUE_Y = 0.35f;
+const int EL_SWARM_CAP = 8;          // the prism's sparks: only with fewer monsters than this (and its sparks) around
 
 bool in_play(const Game& g, int j) { return g.pl[j].active && g.pl[j].alive; }
 float slow_of(const Monster& m) { return m.elite ? elite_slow(m) : (m.slow_t > 0 ? m.slow_k : 1.0f); }
-float flare_k(const Game& g) { return sun_on(g) ? FLARE_K : 1.0f; }
+// Thrown up and not yet able to get out of the way: in the air without control (Player::tramp_t > 0) or back on the
+// ground for less than 20 frames (tramp_t < 0, counting up to 0).
+bool thrown(const Player& p) { return p.tramp_t != 0; }
+// A hero a blow can be aimed at: in play and not thrown up.
+bool aimable(const Game& g, int j) { return j >= 0 && in_play(g, j) && !thrown(g.pl[j]); }
 
-// Is p (a hero's feet) in the lane from `from` towards yaw, len long and 2 * half wide (its body touching it)?
+// Is p (a hero's feet) in the lane from `from` towards yaw, len long and 2 * half wide (their body touching it)?
 bool in_lane(Vec3 from, float yaw, float len, float half, Vec3 p) {
   const Vec3 d = dir_yaw(yaw);
   const float vx = p.x - from.x, vz = p.z - from.z;
   const float along = vx * d.x + vz * d.z, across = vx * d.z - vz * d.x;
   return along >= -PL_R && along <= len + PL_R && fabsf(across) <= half + PL_R;
+}
+
+// A blow along a lane (the tongue, the beam): whoever has their feet on the ground in it (not who jumps over it, nor who
+// was thrown up and could not get out of it) and is not in `skip` takes dmg, once, pushed along the lane by knock. The
+// bits of whom it hit.
+uint8_t lane_hit(Game& g, Vec3 from, float yaw, float len, float half, float dmg, float knock, uint8_t skip = 0) {
+  const Vec3 d = dir_yaw(yaw);
+  uint8_t hit = 0;
+  for (int j = 0; j < MAX_PLAYERS; ++j) {
+    const Player& p = g.pl[j];
+    if (((skip >> j) & 1u) || !aimable(g, j) || p.pos.y > from.y + GROUND_TOP || !in_lane(from, yaw, len, half, p.pos)) continue;
+    if (!hurt_player(g, j, dmg, p.pos - d, 0.0f)) continue;
+    if (knock > 0.0f) push_player(g, j, d.x * knock, d.z * knock, 0);
+    hit |= (uint8_t)(1u << j);
+  }
+  return hit;
 }
 
 // Whether it sees its target straight from the height `eye` (Monster::los), looked at again every 6 frames
@@ -77,6 +120,10 @@ void look(Game& g, Monster& m, float eye) {
   m.los = !level_blocked(&g.L, m.pos + v3(0, eye, 0), player_chest(g.pl[m.target]));
 }
 
+// Does hero j see it? The straight line from the hero's chest to the middle of its body (the one the automatic players
+// shoot along) is free.
+bool seen_by(const Game& g, const Monster& m, int j) { return j >= 0 && !level_blocked(&g.L, player_chest(g.pl[j]), monster_center(m)); }
+
 // The lane marked on the ground from `from` towards yaw: it fills in `wind` frames and stays `stay` more.
 Marker* lane_mark(Game& g, Vec3 from, float yaw, float len, float half, int wind, int stay) {
   Marker* mk = marker_new(g, MK_LANE, v3(from.x, from.y, from.z), half, wind + stay);
@@ -88,8 +135,8 @@ Marker* lane_mark(Game& g, Vec3 from, float yaw, float len, float half, int wind
   return mk;
 }
 
-// The yaw from the monster to its goal.
-float yaw_to(const Monster& m, Vec3 to) { return yaw_of(to.x - m.pos.x, to.z - m.pos.z); }
+// The yaw from the monster to p.
+float yaw_to(const Monster& m, Vec3 p) { return yaw_of(p.x - m.pos.x, p.z - m.pos.z); }
 
 // A phase of `t` frames that the drawing follows (Monster::windup, counting down in Monster::state_t).
 void phase(Monster& m, int state, int t) {
@@ -97,493 +144,808 @@ void phase(Monster& m, int state, int t) {
   m.windup = m.state_t = t > 0 ? t : 1;
 }
 
-// --- the tongue ---
+// Near its target for a while without being able to touch it (Monster::strafe_t counts the frames, walking): a hero in a
+// nook too narrow for a mini-boss on foot. Checked twice a second, after a second and a half.
+bool stuck(Monster& m, float d) {
+  m.strafe_t = m.target >= 0 && d < 4.0f && d > monster_r(m) + PL_R + 0.12f ? m.strafe_t + 1 : 0;   // (0.12: touch_damage's reach)
+  return m.strafe_t >= 90 && m.strafe_t % 30 == 0;
+}
 
-// The tongue lashes along its lane: whoever has their feet on the ground in it (not who jumps over it) is hit and
-// marked in Monster::hitmask, to be pulled.
-void tongue_lash(Game& g, Monster& m, float len, float half, float dmg) {
-  m.hitmask = 0;
+// Its touch: whoever it touches (not who was thrown up) takes dmg, pushed away by knock; then cd frames of pause
+// (Monster::cd, shared with its moves: they come first).
+void touch(Game& g, Monster& m, float dmg, float knock, int cd) {
+  if (m.cd > 0) return;
+  const float top = MONS[m.type].flying ? m.fly + 0.5f : 0.8f;
   for (int j = 0; j < MAX_PLAYERS; ++j) {
     const Player& p = g.pl[j];
-    if (!in_play(g, j) || p.pos.y > m.pos.y + 0.4f || !in_lane(m.pos, m.el_yaw, len, half, p.pos)) continue;
-    if (hurt_player(g, j, dmg, m.pos, 0.0f)) m.hitmask |= (uint8_t)(1u << j);
+    if (!aimable(g, j) || p.pos.y > top || dist2d(p.pos, m.pos) > monster_r(m) + PL_R + 0.12f) continue;
+    hurt_player(g, j, dmg, m.pos, knock);
+    m.cd = cd;
+    return;
   }
-  const Vec3 d = dir_yaw(m.el_yaw);
-  for (int s = 1; s <= 4; ++s)
-    puff(g, m.pos + d * (len * (float)s / 4.0f) + v3(0, 0.4f, 0), PK_PUFF, PC_MOLTEN, v3(0, 0.4f, 0), 0.35f, 12);
-  ev_sound(g, SND_LIZARD_TONGUE, m.pos);
-  m.sq_v -= 2.0f;
 }
 
-// Those caught by the tongue are pulled towards the monster (never nearer than its body).
-void tongue_pull(Game& g, Monster& m) {
-  for (int j = 0; j < MAX_PLAYERS; ++j)
-    if ((m.hitmask >> j) & 1u) pull_player(g, j, m.pos, PULL_V, monster_r(m) + PL_R + 0.2f);
+// The hero nearest to p that a blow can be aimed at (in the current zone), -1 none.
+int nearest_hero(const Game& g, Vec3 p) {
+  int best = -1;
+  float bd = 1e30f;
+  for (int j = 0; j < MAX_PLAYERS; ++j) {
+    if (!aimable(g, j) || level_zone_at(&g.L, g.pl[j].pos.x, g.pl[j].pos.z) != g.zone) continue;
+    const float d = dist2d(g.pl[j].pos, p);
+    if (d < bd) {
+      bd = d;
+      best = j;
+    }
+  }
+  return best;
 }
 
-// --- the beam ---
+// --- sun lizard and sun monitor -----------------------------------------------------------------------------
 
-// A beam marked from the monster towards yaw (as long as the walls let it): Monster::el_yaw, el_len.
-void beam_begin(Game& g, Monster& m, float yaw, int wind) {
-  m.el_yaw = m.yaw = yaw;
-  m.el_len = beam_len(g, m.pos, yaw, BEAM_LEN, BEAM_Y);
-  lane_mark(g, m.pos, yaw, m.el_len, BEAM_HALF, wind, BEAM_SHOW_T);
-  ev_sound(g, SND_CRYSTAL_CHARGE, m.pos);
-}
+// Lizard: spurts of SPURT_MIN frames (plus up to SPURT_RAND), still PAUSE_MIN (plus up to PAUSE_RAND) between two; each
+// spurt darts DART_A radians to one side of its way and the next to the other (straight within DART_NEAR of its target);
+// blocked BLOCK_T frames in a spurt (it hardly moved), the other side, then straight along the paths. In the flare of
+// the sun FLARE_K times as fast, and its pauses FLARE_PAUSE as long. Within LIZARD_REACH of its target, seen straight,
+// the tongue (TONGUE_* in mercurio.h), then LIZARD_REST_T still and LIZARD_CD before the next. Whoever touches it takes
+// TOUCH_K of its damage.
+const int SPURT_MIN = 22, SPURT_RAND = 18, PAUSE_MIN = 10, PAUSE_RAND = 16, BLOCK_T = 10;
+const float DART_A = 0.45f, DART_NEAR = 4.5f, DART_LOOK = 1.2f, FLARE_K = 1.3f, FLARE_PAUSE = 0.6f;
+const float LIZARD_REACH = 3.0f, TOUCH_K = 0.4f, LIZARD_KNOCK = 3.0f;
+const int LIZARD_REST_T = 24, LIZARD_CD = 90;
+const int PULL_T = (int)(PULL_DIST / PULL_V * 60.0f + 0.5f), LONG_PULL_T = (int)(LONG_PULL / PULL_V * 60.0f + 0.5f);
+// The sun monitor: its long tongue within LONG_FROM of its target (LONG_* in mercurio.h), MONITOR_CD after it; its tail
+// (TAIL_* in mercurio.h) at a hero within TAIL_NEAR of it, every TAIL_EVERY frames (or at once at a hero in a nook within
+// its reach): TAIL_K of its damage, swept away by TAIL_KNOCK.
+const float LONG_FROM = 5.6f, TAIL_NEAR = 2.3f, TAIL_K = 1.0f, TAIL_KNOCK = 7.0f;
+const int MONITOR_CD = 90, TAIL_EVERY = 240;
 
-// The flash of a beam along its lane (the drawing of the beam itself is in the view: these are the sparkles).
-void beam_sparkles(Game& g, Vec3 from, float yaw, float len) {
-  const Vec3 d = dir_yaw(yaw);
-  for (float s = 0.5f; s < len; s += 1.5f) puff(g, from + d * s + v3(0, BEAM_Y, 0), PK_SPARK, PC_CRYSTAL, v3(0, 0.8f, 0), 0.3f, 14);
-  ev_sound(g, SND_CRYSTAL_BEAM, from);
-}
-
-// Is another crystal (or the prism) already charging its beam at hero t? One beam at a time on the same hero.
-bool beam_busy(const Game& g, const Monster& self, int t) {
+// Is another lizard (or the sun monitor) aiming its tongue at hero j, or pulling them? Then a lizard waits: the tongues
+// at one hero come one at a time, each one with its lane to get out of.
+bool tongue_at(const Game& g, const Monster& m, int j) {
   for (int k = 0; k < MAX_MONSTERS; ++k) {
     const Monster& o = g.mo[k];
-    if (!o.alive || &o == &self || o.target != t || o.type != MO_CRISTALLO) continue;
-    if (o.state == CRYSTAL_CHARGE) return true;
+    if (&o == &m || !o.alive || o.type != MO_LUCERTOLA) continue;
+    if ((o.state == LIZARD_AIM && (o.target == j || in_lane(o.pos, o.el_yaw, o.el_len, o.elite ? LONG_HALF : TONGUE_HALF, g.pl[j].pos))) ||
+        (o.state == LIZARD_PULL && ((o.hitmask >> j) & 1u)))
+      return true;
   }
   return false;
 }
 
-// --- the fist ---
-
-// The fist from the golem's arm along the lane already marked (Monster::el_yaw, el_len): the golem waits for it, braced,
-// as long as it takes to go and come back.
-void fist_throw(Game& g, Monster& m, float dmg) {
-  const Vec3 from = m.pos + dir_yaw(m.el_yaw) * (monster_r(m) * 0.5f) + v3(0, FIST_Y, 0);
-  fist_new(g, -1, from, m.el_yaw, m.el_len, FIST_V, dmg);
-  m.sq_v -= 3.0f;
-  phase(m, GOLEM_FIST, (int)(2.0f * m.el_len / FIST_V * 60.0f) + 6);
+// The tongue aimed at its target, d away (len at most, half wide, marked `wind` frames): its lane as far as the walls let
+// it; false (nothing) if a wall stops it before the hero.
+bool tongue_aim(Game& g, Monster& m, float d, float len, float half, int wind) {
+  const Vec3 t = g.pl[m.target].pos;
+  const float yaw = yaw_to(m, t), free = beam_len(g, m.pos, yaw, len, TONGUE_Y);
+  if (free < d - PL_R) return false;
+  m.el_yaw = yaw;
+  m.el_len = free;
+  m.el_run = 0.0f;
+  m.hitmask = 0;
+  lane_mark(g, m.pos, yaw, free, half, wind, 4);
+  phase(m, LIZARD_AIM, wind);
+  m.vx = m.vz = 0.0f;
+  m.sq_v += 2.0f;
+  return true;
 }
 
-// The lane of a fist marked towards yaw (as long as the walls let it).
-void fist_aim(Game& g, Monster& m, float yaw, int wind) {
-  m.el_yaw = m.yaw = yaw;
-  m.el_len = fist_reach(g, m.pos + v3(0, FIST_Y, 0), yaw, FIST_LEN);
-  lane_mark(g, m.pos, yaw, m.el_len, FIST_HALF, wind, (int)(2.0f * m.el_len / FIST_V * 60.0f) + 4);
+// The tongue lashes along its lane: whoever is in it is hit (Monster::hitmask: to be pulled); el_run how far it went (to
+// the nearest it caught, or to the end of its lane).
+void tongue_lash(Game& g, Monster& m, float half) {
+  m.hitmask = lane_hit(g, m.pos, m.el_yaw, m.el_len, half, m.dmg, 0.0f);
+  m.el_run = m.el_len;
+  for (int j = 0; j < MAX_PLAYERS; ++j)
+    if ((m.hitmask >> j) & 1u) m.el_run = fminf(m.el_run, dist2d(g.pl[j].pos, m.pos));
+  const Vec3 d = dir_yaw(m.el_yaw);
+  puff(g, m.pos + d * m.el_run + v3(0, 0.5f, 0), PK_PUFF, PC_CRATER, v3(0, 0.6f, 0), m.elite ? 0.6f : 0.4f, 12);
+  ev_sound(g, SND_LIZARD_TONGUE, m.pos);
+  m.sq_v -= 2.0f;
 }
 
-// A walker after its goal (on foot: the mini-bosses along their own path field).
-void walk_after(Game& g, Monster& m, float spd, float near) {
-  float dvx = 0.0f, dvz = 0.0f;
-  const Vec3 to = goal_of(g, m);
-  if (dist2d(to, m.pos) > near) {
-    if (m.elite) elite_steer(g, m, to, spd, &dvx, &dvz);
-    else steer(g, m, to, spd, &dvx, &dvz);
+// Those the tongue caught are pulled towards the monster (never nearer than its body: pull_player); how far the tongue
+// still reaches out (the drawing: to the nearest).
+void tongue_pull(Game& g, Monster& m) {
+  const float stop = monster_r(m) + PL_R + 0.25f;
+  float reach = 0.0f;
+  for (int j = 0; j < MAX_PLAYERS; ++j) {
+    if (!((m.hitmask >> j) & 1u)) continue;
+    if (!in_play(g, j)) {
+      m.hitmask &= (uint8_t)~(1u << j);
+      continue;
+    }
+    pull_player(g, j, m.pos, PULL_V, stop);
+    const float d = dist2d(g.pl[j].pos, m.pos);
+    reach = reach > 0.0f ? fminf(reach, d) : d;
   }
-  move(g, m, dvx, dvz, 0.2f, true);
+  if (reach > 0.0f) m.el_run = reach;
 }
 
-}  // namespace
-
-// --- monsters ---------------------------------------------------------------------------------------
-
-// Placeholder: it runs in spurts after its target (faster in the flare); within 3 m, seen straight, it stops and the
-// lane of its tongue is marked in front of it (0.5 s), then the tongue: whoever is still in the lane is hit and pulled
-// 1.2 m towards it.
-void lizard(Game& g, Monster& m, int k) {
-  pick_target(g, m, k);
-  look(g, m, 0.5f);
-  if (m.state_t > 0) m.state_t--;
+// One step of a tongue, while there is one (false: it is running). The lane filling (its mouth opening), the lash and
+// the pull (pull_t frames), a moment still.
+bool tongue_step(Game& g, Monster& m, float half, int pull_t) {
   switch (m.state) {
     case LIZARD_AIM:
       brace(m);
       move(g, m, 0.0f, 0.0f, 0.4f, false);
       face_yaw(m, m.el_yaw, 10.0f);
-      if (m.state_t > 0) return;
-      tongue_lash(g, m, m.el_len, TONGUE_HALF, m.dmg);
-      phase(m, LIZARD_PULL, PULL_T);
-      return;
+      if (--m.state_t > 0) return true;
+      m.yaw = m.el_yaw;
+      tongue_lash(g, m, half);
+      phase(m, LIZARD_PULL, pull_t);
+      return true;
     case LIZARD_PULL:
       brace(m);
       move(g, m, 0.0f, 0.0f, 0.4f, false);
       tongue_pull(g, m);
-      if (m.state_t > 0) return;
+      if (--m.state_t > 0) return true;
+      m.hitmask = 0;
       phase(m, LIZARD_REST, LIZARD_REST_T);
-      m.cd = (int)((float)LIZARD_CD / shoot_scale(g));
-      return;
+      return true;
     case LIZARD_REST:
-    case LIZARD_PAUSE:
       move(g, m, 0.0f, 0.0f, 0.3f, false);
       if (m.target >= 0) face_to(m, g.pl[m.target].pos, 6.0f);
-      if (m.state_t > 0) return;
-      {
-        const int spurt = LIZARD_SPURT + (int)(rng_next(g) % (uint32_t)LIZARD_SPURT_RAND);
-        phase(m, LIZARD_RUN, spurt);
-      }
-      return;
+      if (--m.state_t > 0) return true;
+      m.state = LIZARD_RUN;
+      m.windup = m.state_t = 0;
+      return true;
     default:
-      break;
+      return false;
   }
-  if (m.state != LIZARD_RUN) phase(m, LIZARD_RUN, LIZARD_SPURT);
-  const Vec3 to = goal_of(g, m);
-  const float d = dist2d(to, m.pos);
-  if (m.target >= 0 && m.cd <= 0 && d <= LIZARD_REACH && m.los) {
-    m.el_yaw = yaw_to(m, to);
-    m.el_len = beam_len(g, m.pos, m.el_yaw, TONGUE_LEN, 0.5f);
-    lane_mark(g, m.pos, m.el_yaw, m.el_len, TONGUE_HALF, LIZARD_AIM_T, 4);
-    phase(m, LIZARD_AIM, sun_on(g) ? LIZARD_AIM_T * 3 / 4 : LIZARD_AIM_T);
-    m.vx = m.vz = 0.0f;
-    m.sq_v += 2.0f;
-    return;
-  }
-  walk_after(g, m, m.speed * slow_of(m) * flare_k(g), monster_r(m) + PL_R);
-  if ((m.state_t & 7) == 0) ev_sound(g, SND_LIZARD_RUN, m.pos);
-  if (m.state_t <= 0) phase(m, LIZARD_PAUSE, LIZARD_PAUSE_T);
 }
 
-// Placeholder: it glides slowly, keeping 7 to 10 m from its target; within reach, seen straight and with no other
-// crystal charging at the same hero, it charges (the lane marked 0.8 s, 0.5 s in the flare), then the beam along the
-// lane for an instant: the walls stop it, whoever left the lane is not hit.
-void crystal(Game& g, Monster& m, int k) {
-  pick_target(g, m, k);
-  look(g, m, BEAM_Y);
-  if (m.state_t > 0) m.state_t--;
-  if (m.state == CRYSTAL_CHARGE) {
-    brace(m);
-    move(g, m, 0.0f, 0.0f, 0.4f, false);
-    if ((m.state_t % 6) == 0) puff(g, m.pos + v3(0, monster_h(m) * 0.8f, 0), PK_SPARK, PC_CRYSTAL, v3(0, 0.6f, 0), 0.3f, 12);
-    if (m.state_t > 0) return;
-    beam_blow(g, m.pos, m.el_yaw, m.el_len, BEAM_HALF, m.dmg, BEAM_KNOCK);
-    beam_sparkles(g, m.pos, m.el_yaw, m.el_len);
-    m.sq_v -= 2.0f;
-    phase(m, CRYSTAL_BEAM, CRYSTAL_DIM_T);
-    m.cd = (int)((float)CRYSTAL_CD / shoot_scale(g));
-    return;
-  }
-  if (m.state == CRYSTAL_BEAM && m.state_t > 0) {
-    move(g, m, 0.0f, 0.0f, 0.3f, false);
-    return;
-  }
-  m.state = CRYSTAL_KEEP;
-  const Vec3 to = goal_of(g, m);
-  const float d = dist2d(to, m.pos), spd = m.speed * slow_of(m);
-  float dvx = 0.0f, dvz = 0.0f;
-  if (d < CRYSTAL_NEAR && m.target >= 0) {               // too near: away from it
-    const float a = yaw_of(m.pos.x - to.x, m.pos.z - to.z);
-    steer(g, m, m.pos + dir_yaw(a) * 2.0f, spd, &dvx, &dvz);
-  } else if (d > CRYSTAL_FAR || !m.los) {
-    steer(g, m, to, spd, &dvx, &dvz);
-  }
-  move(g, m, dvx, dvz, 0.15f, false);
-  if (m.target >= 0) face_to(m, g.pl[m.target].pos, 3.0f);
-  if (m.target < 0 || m.cd > 0 || !m.los || d > CRYSTAL_RANGE || beam_busy(g, m, m.target)) return;
-  const int wind = sun_on(g) ? CRYSTAL_FLARE_T : CRYSTAL_CHARGE_T;
-  beam_begin(g, m, yaw_to(m, g.pl[m.target].pos), wind);
-  phase(m, CRYSTAL_CHARGE, wind);
-}
-
-// Placeholder: it flies straight and bounces off the walls and the edges of the zone; at every bounce it turns towards
-// its target. Whoever it touches is stung.
-void spark(Game& g, Monster& m, int k) {
-  pick_target(g, m, k);
-  m.fly += (SPARK_HOVER + 0.12f * d_sin((float)g.tick * 0.31f + (float)k) - m.fly) * 0.2f;
-  if (m.state != SPARK_FLY || (m.cdx == 0.0f && m.cdz == 0.0f)) {
-    const Vec3 to = goal_of(g, m);
-    const float a = dist2d(to, m.pos) > 0.1f ? yaw_to(m, to) : m.yaw;
-    m.cdx = d_sin(a);
-    m.cdz = d_cos(a);
-    m.state = SPARK_FLY;
-  }
-  if (bounce_move(g, m, &m.cdx, &m.cdz, m.speed * slow_of(m))) {
-    if (m.target >= 0) {
-      const Vec3 t = g.pl[m.target].pos;
-      const float dx = t.x - m.pos.x, dz = t.z - m.pos.z, l = sqrtf(dx * dx + dz * dz);
-      if (l > 0.1f) {
-        m.cdx = dx / l;
-        m.cdz = dz / l;
-      }
+// The dart of a spurt: the way it wants to go (dvx, dvz) turned DART_A towards the side of this spurt (Monster::strafe),
+// never towards a wall, a rock or a hole (the other side, or straight).
+void dart(Game& g, Monster& m, float* dvx, float* dvz) {
+  const float l = sqrtf(*dvx * *dvx + *dvz * *dvz);
+  if (l < 1e-3f) return;
+  const float c = d_cos(DART_A), s = d_sin(DART_A), r = monster_r(m);
+  for (int t = 0; t < 2; ++t) {
+    const float a = m.strafe >= 0.0f ? s : -s;
+    const float x = *dvx * c + *dvz * a, z = *dvz * c - *dvx * a;
+    const Vec3 to = v3(m.pos.x + x / l * DART_LOOK, 0.0f, m.pos.z + z / l * DART_LOOK);
+    if (walk_clear(g, m.pos, to, r, false) && !level_pit_near(&g.L, to.x, to.z, r + 0.15f)) {
+      *dvx = x;
+      *dvz = z;
+      return;
     }
-    ev_sound(g, SND_SPARK_BOUNCE, m.pos);
-    puff(g, m.pos + v3(0, m.fly, 0), PK_SPARK, PC_ENERGY, v3(0, 0.5f, 0), 0.25f, 10);
+    m.strafe = -m.strafe;
   }
-  m.yaw = yaw_of(m.cdx, m.cdz);
-  const int cd = m.cd;
-  touch_damage(g, m, m.dmg, SPARK_KNOCK, SPARK_CD);
-  if (cd <= 0 && m.cd > 0) ev_sound(g, SND_SPARK_ZAP, m.pos);
 }
 
-// Placeholder: slow after its target; at 2 to 8 m, seen straight, the arm drawn back with the lane of the fist marked
-// (0.7 s), then the fist along it and back along the same one (whoever stays in the middle takes it twice); it waits
-// for it braced. Whoever touches it takes half its damage.
-void iron_golem(Game& g, Monster& m, int k) {
-  pick_target(g, m, k);
-  look(g, m, FIST_Y);
-  if (m.state_t > 0) m.state_t--;
+// One step of the run in spurts (LIZARD_RUN, LIZARD_PAUSE; also the sun monitor's, on its own paths): towards `to` at
+// spd while a spurt lasts, still while a pause lasts, near: within `near` of it it does not press on.
+void spurts(Game& g, Monster& m, int k, Vec3 to, float spd, float near) {
+  const bool flare = sun_on(g);
+  if (m.state == LIZARD_PAUSE) {
+    move(g, m, 0.0f, 0.0f, 0.35f, false);
+    if (m.target >= 0) face_to(m, g.pl[m.target].pos, 5.0f);
+    if (--m.state_t > 0) return;
+    const int run = SPURT_MIN + (int)(rng_next(g) % (uint32_t)SPURT_RAND);
+    phase(m, LIZARD_RUN, m.elite ? run + run / 2 : run);
+    m.strafe = -m.strafe;                          // the next spurt darts to the other side
+    m.strafe_t = m.elite ? m.strafe_t : 0;
+    return;
+  }
+  if (m.state != LIZARD_RUN || m.windup <= 0) {   // (just out of the ground, after a move, forced)
+    m.state = LIZARD_RUN;
+    m.windup = m.state_t = SPURT_MIN;
+  }
+  float dvx = 0.0f, dvz = 0.0f;
+  const float d = dist2d(to, m.pos);
+  if (d > near) {
+    if (m.elite) elite_steer(g, m, to, spd, &dvx, &dvz);
+    else steer(g, m, to, spd, &dvx, &dvz);
+    if (!m.elite && d > DART_NEAR && m.strafe_t < BLOCK_T) dart(g, m, &dvx, &dvz);
+  }
+  const float moved = move(g, m, dvx, dvz, 0.35f, true);
+  // Blocked (it hardly moved while it wanted to): first the other side, then straight along the paths.
+  if (!m.elite) {
+    const bool want = dvx * dvx + dvz * dvz > 0.01f;
+    if (want && moved < spd * DT * 0.3f) {
+      if (++m.strafe_t == BLOCK_T / 2) m.strafe = -m.strafe;
+    } else if (moved > spd * DT * 0.6f && m.strafe_t > 0 && m.strafe_t < BLOCK_T) {
+      m.strafe_t = 0;
+    }
+  }
+  if (((g.tick + (unsigned)k) & 7u) == 0u && moved > 1e-3f) ev_sound(g, SND_LIZARD_RUN, m.pos);
+  if (--m.state_t > 0) return;
+  const int pause = PAUSE_MIN + (int)(rng_next(g) % (uint32_t)PAUSE_RAND);
+  phase(m, LIZARD_PAUSE, flare ? (int)((float)pause * FLARE_PAUSE) : (m.elite ? pause + pause / 2 : pause));
+}
+
+// --- crystal and prism ------------------------------------------------------------------------------------------
+
+// Crystal: it keeps KEEP_MIN to KEEP_MAX metres from its target (backing off from a hero nearer than KEEP_MIN - 1,
+// drifting sideways at SIDE_K of its speed in between, nearer when its target does not see it); within CRYSTAL_RANGE,
+// seen straight, with no other beam at that hero, it charges (CRYSTAL_*_T in mercurio.h), then the beam: BEAM_K of its
+// damage... all of it, pushed BEAM_KNOCK along the lane; CRYSTAL_DIM_T still, CRYSTAL_CD before the next. A crystal does
+// not start a beam at a hero BEAM_GAP frames after another one fired at them. Whoever touches it takes CRYSTAL_TOUCH_K.
+const float KEEP_MIN = 7.0f, KEEP_MAX = 10.0f, SIDE_K = 0.45f, CRYSTAL_RANGE = 10.0f, BEAM_KNOCK = 3.0f, CRYSTAL_TOUCH_K = 0.5f;
+const int CRYSTAL_DIM_T = 30, CRYSTAL_CD = 150, BEAM_GAP = 18;
+// The prism: its fan within PRISM_RANGE (FAN_WIND, PRISM_FAN_A in mercurio.h), PRISM_CD after it; every SWEEP_EVERY
+// attacks the turning beam (SWEEP_* in mercurio.h), also at once at a hero in a nook it sees.
+const float PRISM_RANGE = 10.0f;
+const int PRISM_CD = 110, SWEEP_EVERY = 3;
+
+// Is a beam coming at hero j (another crystal, or the prism, charging with its target on j or its lane over j, or one
+// that fired at j a moment ago)? Then a crystal waits: one beam at a time on the same hero.
+bool beam_busy(const Game& g, const Monster& self, int j) {
+  const Vec3 p = g.pl[j].pos;
+  for (int k = 0; k < MAX_MONSTERS; ++k) {
+    const Monster& o = g.mo[k];
+    if (!o.alive || &o == &self || o.type != MO_CRISTALLO) continue;
+    if (o.state == CRYSTAL_CHARGE && (o.target == j || (!o.elite && in_lane(o.pos, o.el_yaw, o.el_len, BEAM_HALF + 0.3f, p)))) return true;
+    if (o.state == CRYSTAL_BEAM && o.target == j && o.windup - o.state_t < BEAM_GAP) return true;
+    if (o.state == CRYSTAL_SWEEP) return true;     // (the prism's beam turning: nothing else meanwhile)
+  }
+  return false;
+}
+
+// The light of a beam along its lane (the beam itself is drawn by the view: these are the sparkles where it ends).
+void beam_flash(Game& g, Vec3 from, float yaw, float len) {
+  const Vec3 d = dir_yaw(yaw), end = from + d * len + v3(0, BEAM_Y, 0);
+  for (int s = 0; s < 4; ++s) {
+    const float a = yaw + 1.57f * (float)s;
+    puff(g, end, PK_SPARK, PC_CRYSTAL, v3(d_sin(a) * 1.2f, 1.0f, d_cos(a) * 1.2f), 0.45f, 14);
+  }
+}
+
+// Keeping its distance on the ground from t (d away): backing off from a hero too near, nearer when too far or when its
+// target cannot see it (a wall between them: it comes round, so that it can shoot and be shot), sideways in between
+// (Monster::strafe: which way; the other way when something is in the way).
+void keep_away(Game& g, Monster& m, Vec3 t, float d, float spd) {
+  float dvx = 0.0f, dvz = 0.0f;
+  const bool tgt = m.target >= 0;
+  const float dx = m.pos.x - t.x, dz = m.pos.z - t.z;
+  if (tgt && d > 1e-3f && d < KEEP_MIN - 1.0f) {
+    const float keep = 0.5f * (KEEP_MIN + KEEP_MAX);   // towards the middle of its band, on its side
+    if (m.elite) elite_steer(g, m, v3(t.x + dx / d * keep, 0.0f, t.z + dz / d * keep), spd, &dvx, &dvz);
+    else steer(g, m, v3(t.x + dx / d * keep, 0.0f, t.z + dz / d * keep), spd, &dvx, &dvz);
+  } else if (!tgt || d > KEEP_MAX || !m.los || !seen_by(g, m, m.target)) {
+    if (m.elite) elite_steer(g, m, t, spd, &dvx, &dvz);
+    else steer(g, m, t, spd, &dvx, &dvz);
+  } else if (d > 1e-3f) {
+    // In its band: a slow drift round its target, turning back when something is in the way.
+    const float s = m.strafe >= 0.0f ? 1.0f : -1.0f, ux = -dz / d * s, uz = dx / d * s;
+    const Vec3 ahead = v3(m.pos.x + ux * (monster_r(m) + 0.8f), 0.0f, m.pos.z + uz * (monster_r(m) + 0.8f));
+    if (level_zone_at(&g.L, ahead.x, ahead.z) == g.zone && walk_clear(g, m.pos, ahead, monster_r(m), false) &&
+        !level_pit_near(&g.L, ahead.x, ahead.z, monster_r(m))) {
+      dvx = ux * spd * SIDE_K;
+      dvz = uz * spd * SIDE_K;
+    } else {
+      m.strafe = -s;
+    }
+  }
+  move(g, m, dvx, dvz, 0.12f, !tgt);
+  if (tgt) face_to(m, t, 3.0f);
+}
+
+// The glow of a crystal charging: sparkles rising from its tip.
+void charge_glow(Game& g, const Monster& m) {
+  if ((m.state_t % (m.elite ? 4 : 6)) == 0)
+    puff(g, m.pos + v3(0, monster_h(m) * 0.85f, 0), PK_SPARK, PC_CRYSTAL, v3(0.3f * d_sin((float)m.state_t), 0.8f, 0.3f * d_cos((float)m.state_t)),
+         m.elite ? 0.5f : 0.3f, 14);
+}
+
+// The yaw of the beam w of a fan of n round el_yaw.
+float fan_yaw(const Monster& m, int w, int n) { return m.el_yaw + PRISM_FAN_A * (float)(w - n / 2); }
+
+// --- spark ---------------------------------------------------------------------------------------------------
+
+// Spark: it stings whoever it touches (feet lower than its middle + 0.5) with its damage and SPARK_KNOCK, then
+// SPARK_CD frames before it can sting again, and bounces off them. Flying RETARGET_T frames without a bounce (an open
+// zone), it turns towards the nearest hero with a crackle, as at a bounce.
+const float SPARK_KNOCK = 2.0f;
+const int SPARK_CD = 45, RETARGET_T = 210;
+
+// Turned towards the nearest hero (as it is now), from where it is.
+void spark_aim(const Game& g, Monster& m) {
+  const int j = nearest_hero(g, m.pos);
+  if (j < 0) return;
+  const float dx = g.pl[j].pos.x - m.pos.x, dz = g.pl[j].pos.z - m.pos.z, l = sqrtf(dx * dx + dz * dz);
+  if (l < 0.1f) return;
+  m.cdx = dx / l;
+  m.cdz = dz / l;
+}
+
+// --- iron golem and glowing golem -------------------------------------------------------------------------------
+
+// Iron golem: the fist at a target FIST_MIN to FIST_MAX metres away (seen straight, nothing in the way short of it),
+// GOLEM_REST_T still after it, GOLEM_CD before the next; whoever touches it takes GOLEM_TOUCH_K of its damage, pushed
+// GOLEM_KNOCK.
+const float FIST_MIN = 2.0f, FIST_MAX = 8.0f, GOLEM_TOUCH_K = 0.5f, GOLEM_KNOCK = 5.0f;
+const int GOLEM_REST_T = 30, GOLEM_CD = 160;
+// The glowing golem: the second fist FIST2_GAP frames after the first one is back; its molten walk (MOLTEN_* in
+// mercurio.h) right after the two fists, or on its own every MOLTEN_EVERY frames at a hero too near for the fists;
+// GLOW_CD after it.
+const int FIST2_GAP = 12, MOLTEN_EVERY = 480, GLOW_CD = 120;
+
+// Is another golem's fist coming at hero j (its lane marked over them, or flying along it)? Then a golem waits: one fist
+// at a time on the same hero.
+bool fist_at(const Game& g, const Monster& self, int j) {
+  const Vec3 p = g.pl[j].pos;
+  for (int k = 0; k < MAX_MONSTERS; ++k) {
+    const Monster& o = g.mo[k];
+    if (!o.alive || &o == &self || o.type != MO_GOLEM_FERRO) continue;
+    if ((o.state == GOLEM_AIM || o.state == GOLEM_FIST) && (o.target == j || in_lane(o.pos, o.el_yaw, o.el_len, FIST_HALF + 0.3f, p))) return true;
+  }
+  return false;
+}
+
+// Where the fist starts from: the front of the golem, at FIST_Y.
+Vec3 fist_from(const Monster& m) { return m.pos + dir_yaw(m.el_yaw) * (monster_r(m) * 0.5f) + v3(0, FIST_Y, 0); }
+
+// The lane of a fist marked towards yaw (as long as the walls let it), `wind` frames, staying while the fist flies.
+void fist_aim(Game& g, Monster& m, float yaw, int wind) {
+  m.el_yaw = m.yaw = yaw;
+  m.el_len = fist_reach(g, m.pos + v3(0, FIST_Y, 0), yaw, FIST_LEN);
+  lane_mark(g, m.pos, yaw, m.el_len, FIST_HALF, wind, (int)(2.0f * m.el_len / FIST_V * 60.0f) + 8);
+  phase(m, GOLEM_AIM, wind);
+  m.vx = m.vz = 0.0f;
+}
+
+// The fist from the golem's arm along the lane already marked (Monster::el_yaw, el_len): its front reaches the end of the
+// lane; the golem waits for it, braced, as long as it takes to go and come back.
+void fist_throw(Game& g, Monster& m) {
+  const float len = fmaxf(0.1f, m.el_len - monster_r(m) * 0.5f - 0.35f);
+  fist_new(g, -1, fist_from(m), m.el_yaw, len, FIST_V, m.dmg);
+  m.sq_v -= 3.0f;
+  add_shake(g, m.elite ? 0.12f : 0.06f);
+  phase(m, GOLEM_FIST, (int)(2.0f * len / FIST_V * 60.0f) + 4);
+}
+
+// Can a fist reach the target d away along its way (no wall short of them)?
+bool fist_way(const Game& g, const Monster& m, Vec3 t, float d) { return fist_reach(g, m.pos + v3(0, FIST_Y, 0), yaw_to(m, t), FIST_LEN) >= d - PL_R; }
+
+// One step of a fist, while there is one (false: it walks): the arm drawn back with the lane filling, the fist out and
+// back, a moment still.
+bool fist_step(Game& g, Monster& m) {
   switch (m.state) {
     case GOLEM_AIM:
       brace(m);
       move(g, m, 0.0f, 0.0f, 0.4f, false);
       face_yaw(m, m.el_yaw, 6.0f);
-      if (m.state_t > 0) return;
-      fist_throw(g, m, m.dmg);
-      return;
+      if (--m.state_t > 0) return true;
+      m.yaw = m.el_yaw;
+      fist_throw(g, m);
+      return true;
     case GOLEM_FIST:
       brace(m);
       move(g, m, 0.0f, 0.0f, 0.4f, false);
-      if (m.state_t > 0) return;
-      phase(m, GOLEM_REST, GOLEM_REST_T);
-      m.cd = (int)((float)GOLEM_CD / shoot_scale(g));
-      return;
+      if (--m.state_t > 0) return true;
+      phase(m, GOLEM_REST, m.elite && m.el_act == EM_DOUBLE_FIST && m.el_run < 2.0f ? FIST2_GAP : GOLEM_REST_T);
+      return true;
     case GOLEM_REST:
       move(g, m, 0.0f, 0.0f, 0.3f, false);
-      if (m.state_t > 0) return;
-      break;
+      if (--m.state_t > 0) return true;
+      m.state = GOLEM_WALK;
+      m.windup = m.state_t = 0;
+      return true;
     default:
-      break;
+      return false;
   }
-  m.state = GOLEM_WALK;
+}
+
+// Heavy steps: the sound, every 36 frames while it walks.
+void steps(Game& g, const Monster& m, int k) {
+  if ((g.tick + (unsigned)k * 7u) % 36u == 0u && (m.vx * m.vx + m.vz * m.vz) > 0.01f) ev_sound(g, SND_IRON_STEP, m.pos);
+}
+
+}  // namespace
+
+float sweep_yaw(const Monster& m) {
+  const float s = m.strafe >= 0.0f ? 1.0f : -1.0f;
+  if (m.state != CRYSTAL_SWEEP || m.windup <= 0) return m.el_yaw - s * SWEEP_HALF;
+  const float u = clampf(1.0f - (float)m.state_t / (float)m.windup, 0.0f, 1.0f);
+  return m.el_yaw + s * SWEEP_HALF * (2.0f * u - 1.0f);
+}
+
+// --- monsters ---------------------------------------------------------------------------------------
+
+void lizard(Game& g, Monster& m, int k) {
+  if (m.state != LIZARD_AIM && m.state != LIZARD_PULL) pick_target(g, m, k);   // (in its lash it keeps its aim)
+  look(g, m, TONGUE_Y);
+  if (tongue_step(g, m, TONGUE_HALF, PULL_T)) return;
   const Vec3 to = goal_of(g, m);
   const float d = dist2d(to, m.pos);
-  walk_after(g, m, m.speed * slow_of(m), monster_r(m) + PL_R);
-  if ((g.tick + (unsigned)k * 7u) % 36u == 0u && (m.vx != 0.0f || m.vz != 0.0f)) ev_sound(g, SND_IRON_STEP, m.pos);
-  touch_damage(g, m, m.dmg * GOLEM_TOUCH_K, GOLEM_KNOCK, 50);
-  if (m.target < 0 || m.cd > 0 || !m.los || d < FIST_MIN || d > FIST_MAX) return;
-  if (fist_reach(g, m.pos + v3(0, FIST_Y, 0), yaw_to(m, to), FIST_LEN) < d * 0.6f) return;   // a wall right in front
-  fist_aim(g, m, yaw_to(m, to), GOLEM_AIM_T);
-  phase(m, GOLEM_AIM, GOLEM_AIM_T);
-  m.vx = m.vz = 0.0f;
+  // The tongue first (its touch would put it off: they share Monster::cd), otherwise the run and its touch.
+  if (m.target >= 0 && m.cd == 0 && d <= LIZARD_REACH && m.los && aimable(g, m.target) && !tongue_at(g, m, m.target) &&
+      tongue_aim(g, m, d, TONGUE_LEN, TONGUE_HALF, LIZARD_AIM_T)) {
+    m.cd = (int)((float)LIZARD_CD / shoot_scale(g)) + LIZARD_AIM_T + PULL_T + LIZARD_REST_T;
+    return;
+  }
+  spurts(g, m, k, to, m.speed * slow_of(m) * (sun_on(g) ? FLARE_K : 1.0f), monster_r(m) + PL_R);
+  if (m.state == LIZARD_RUN) touch(g, m, m.dmg * TOUCH_K, LIZARD_KNOCK, 48);
+}
+
+void crystal(Game& g, Monster& m, int k) {
+  if (m.state != CRYSTAL_CHARGE) pick_target(g, m, k);
+  look(g, m, BEAM_Y);
+  if (m.state == CRYSTAL_CHARGE) {
+    brace(m);
+    move(g, m, 0.0f, 0.0f, 0.4f, false);
+    face_yaw(m, m.el_yaw, 6.0f);
+    charge_glow(g, m);
+    if (--m.state_t > 0) return;
+    lane_hit(g, m.pos, m.el_yaw, m.el_len, BEAM_HALF, m.dmg, BEAM_KNOCK);
+    beam_flash(g, m.pos, m.el_yaw, m.el_len);
+    ev_sound(g, SND_CRYSTAL_BEAM, m.pos);
+    m.sq_v -= 2.0f;
+    phase(m, CRYSTAL_BEAM, CRYSTAL_DIM_T);
+    m.cd = (int)((float)CRYSTAL_CD / shoot_scale(g));
+    return;
+  }
+  if (m.state == CRYSTAL_BEAM) {
+    move(g, m, 0.0f, 0.0f, 0.3f, false);
+    if (--m.state_t > 0) return;
+  }
+  m.state = CRYSTAL_KEEP;                          // (and state 0: just out of the ground, forced)
+  m.windup = m.state_t = 0;
+  const Vec3 t = goal_of(g, m);
+  const float d = dist2d(t, m.pos);
+  keep_away(g, m, t, d, m.speed * slow_of(m));
+  if (m.target >= 0 && m.cd == 0 && m.los && d <= CRYSTAL_RANGE && aimable(g, m.target) && !beam_busy(g, m, m.target)) {
+    const float yaw = yaw_to(m, g.pl[m.target].pos), len = beam_len(g, m.pos, yaw, BEAM_LEN, BEAM_Y);
+    if (len >= d - PL_R) {
+      const int wind = sun_on(g) ? CRYSTAL_FLARE_T : CRYSTAL_CHARGE_T;
+      m.el_yaw = yaw;
+      m.el_len = len;
+      lane_mark(g, m.pos, yaw, len, BEAM_HALF, wind, BEAM_SHOW_T);
+      ev_sound(g, SND_CRYSTAL_CHARGE, m.pos);
+      phase(m, CRYSTAL_CHARGE, wind);
+      m.vx = m.vz = 0.0f;
+      return;
+    }
+  }
+  touch(g, m, m.dmg * CRYSTAL_TOUCH_K, 3.0f, 60);
+}
+
+void spark(Game& g, Monster& m, int k) {
+  pick_target(g, m, k);
+  m.fly += (SPARK_HOVER + 0.12f * d_sin((float)g.tick * 0.31f + (float)k) - m.fly) * 0.2f;
+  if (m.state != SPARK_FLY || (m.cdx == 0.0f && m.cdz == 0.0f)) {     // (just out of the ground: towards the nearest hero)
+    m.state = SPARK_FLY;
+    m.cdx = d_sin(m.yaw);
+    m.cdz = d_cos(m.yaw);
+    spark_aim(g, m);
+    m.strafe_t = 0;
+  }
+  bool turned = bounce_move(g, m, &m.cdx, &m.cdz, m.speed * slow_of(m));
+  if (!turned && ++m.strafe_t >= RETARGET_T) turned = true;
+  if (turned) {
+    spark_aim(g, m);
+    m.strafe_t = 0;
+    ev_sound(g, SND_SPARK_BOUNCE, m.pos);
+    puff(g, m.pos + v3(0, m.fly, 0), PK_SPARK, PC_ENERGY, v3(0, 0.5f, 0), 0.3f, 10);
+  }
+  m.yaw = yaw_of(m.cdx, m.cdz);
+  if (m.cd > 0) return;
+  // The sting: whoever it touches (not who was thrown up), then it bounces off them.
+  for (int j = 0; j < MAX_PLAYERS; ++j) {
+    const Player& p = g.pl[j];
+    if (!aimable(g, j) || p.pos.y > m.fly + 0.5f || dist2d(p.pos, m.pos) > monster_r(m) + PL_R + 0.1f) continue;
+    if (hurt_player(g, j, m.dmg, m.pos, SPARK_KNOCK)) ev_sound(g, SND_SPARK_ZAP, m.pos);
+    burst(g, v3(m.pos.x, m.fly, m.pos.z), 4, PC_ENERGY, 2.5f);
+    m.cd = SPARK_CD;
+    m.sq_v += 3.0f;
+    const float dx = m.pos.x - p.pos.x, dz = m.pos.z - p.pos.z, l = sqrtf(dx * dx + dz * dz);
+    if (l > 0.05f) {
+      m.cdx = dx / l;
+      m.cdz = dz / l;
+    } else {
+      m.cdx = -m.cdx;
+      m.cdz = -m.cdz;
+    }
+    m.strafe_t = 0;
+    break;
+  }
+}
+
+void iron_golem(Game& g, Monster& m, int k) {
+  if (m.state != GOLEM_AIM && m.state != GOLEM_FIST) pick_target(g, m, k);
+  look(g, m, FIST_Y);
+  if (fist_step(g, m)) return;
+  m.state = GOLEM_WALK;                            // (and state 0: just out of the ground, forced)
+  const Vec3 to = goal_of(g, m);
+  const float d = dist2d(to, m.pos);
+  float dvx = 0.0f, dvz = 0.0f;
+  if (d > monster_r(m) + PL_R + 0.1f) steer(g, m, to, m.speed * slow_of(m), &dvx, &dvz);
+  move(g, m, dvx, dvz, 0.15f, true);
+  steps(g, m, k);
+  if (m.target >= 0 && m.cd == 0 && m.los && d >= FIST_MIN && d <= FIST_MAX && aimable(g, m.target) && !fist_at(g, m, m.target) &&
+      fist_way(g, m, to, d)) {
+    fist_aim(g, m, yaw_to(m, to), GOLEM_AIM_T);
+    m.cd = (int)((float)GOLEM_CD / shoot_scale(g)) + GOLEM_AIM_T + (int)(2.0f * FIST_LEN / FIST_V * 60.0f) + GOLEM_REST_T;
+    return;
+  }
+  touch(g, m, m.dmg * GOLEM_TOUCH_K, GOLEM_KNOCK, 50);
 }
 
 // --- mini-bosses ---------------------------------------------------------------------------------------
 
-// Placeholder: on foot after its target; the long tongue (its lane 6 m marked 1 s: whoever is caught is pulled 1.8 m)
-// and, at a hero near, the tail all round itself (its circle marked 0.8 s). At half health, once, three lizards.
 void sun_monitor(Game& g, Monster& m, int k) {
-  elite_target(g, m, k);
-  look(g, m, 0.6f);
+  const float r = monster_r(m);
+  if (m.el_act == EM_NONE) elite_target(g, m, k);
+  look(g, m, TONGUE_Y + 0.2f);
   if (!(m.calls & 1u) && m.hp < m.hp_max * 0.5f) {
     m.calls |= 1u;
-    if (count_monsters(g) < EL_SWARM_CAP + 3) elite_call(g, m, MO_LUCERTOLA, 3, false);
+    elite_call(g, m, MO_LUCERTOLA, 3, false);
   }
   if (m.el_cd > 0) m.el_cd--;
-  if (m.state_t > 0) m.state_t--;
-  if (m.el_act == EM_LONG_TONGUE) {
-    brace(m);
-    move(g, m, 0.0f, 0.0f, 0.4f, false);
-    ++m.el_t;
-    if (m.el_t < LONG_AIM_T) {
-      m.state = LIZARD_AIM;
-      face_yaw(m, m.el_yaw, 8.0f);
-      return;
-    }
-    if (m.el_t == LONG_AIM_T) {
-      tongue_lash(g, m, m.el_len, LONG_HALF, m.dmg);
-      phase(m, LIZARD_PULL, (int)(LONG_PULL / PULL_V * 60.0f + 0.5f));
-    }
-    if (m.state == LIZARD_PULL) {
-      tongue_pull(g, m);
-      if (m.state_t > 0) return;
-      phase(m, LIZARD_REST, LIZARD_REST_T);
-    }
-    if (m.state_t > 0) return;
-    m.el_act = EM_NONE;
-    m.state = LIZARD_RUN;
-    m.cd = (int)(100.0f / shoot_scale(g));
-    return;
-  }
   if (m.el_act == EM_TAIL_SPIN) {
+    // Crouched with the tail drawn round, the circle filling (TAIL_WIND); the whip all round (TAIL_SWEEP).
     brace(m);
     move(g, m, 0.0f, 0.0f, 0.4f, false);
-    ++m.el_t;
-    m.yaw = d_wrap_pi(m.yaw + (m.el_t < TAIL_WIND ? 2.0f : 14.0f) * DT);
-    if (m.el_t == TAIL_WIND) {
+    const int t = m.windup - m.state_t;
+    if (t == TAIL_WIND) {
+      const Vec3 c = v3(m.pos.x, m.pos.y, m.pos.z);
       for (int j = 0; j < MAX_PLAYERS; ++j) {
         const Player& p = g.pl[j];
-        if (!in_play(g, j) || p.pos.y > m.pos.y + 0.4f || dist2d(p.pos, m.pos) > TAIL_R + PL_R * 0.5f) continue;
-        hurt_player(g, j, m.dmg, m.pos, TAIL_KNOCK);
+        if (!aimable(g, j) || p.pos.y > c.y + GROUND_TOP || dist2d(p.pos, c) > TAIL_R + PL_R * 0.5f) continue;
+        hurt_player(g, j, m.dmg * TAIL_K, c, TAIL_KNOCK);
       }
-      burst(g, m.pos + v3(0, 0.3f, 0), 10, PC_CRATER, 4.0f);
+      for (int s = 0; s < 8; ++s) {
+        const float a = D_TWO_PI * (float)s / 8.0f;
+        puff(g, c + v3(d_cos(a) * TAIL_R * 0.8f, 0.2f, d_sin(a) * TAIL_R * 0.8f), PK_PUFF, PC_CRATER, v3(d_cos(a) * 2.0f, 0.6f, d_sin(a) * 2.0f), 0.8f, 22);
+      }
       add_shake(g, 0.2f);
-      ev_sound(g, SND_LIZARD_RUN, m.pos);
+      ev_sound(g, SND_LIZARD_TONGUE, m.pos);
+      m.sq_v -= 3.0f;
     }
-    if (m.el_t < TAIL_WIND + 24) return;
+    if (--m.state_t > 0) return;
     m.el_act = EM_NONE;
     m.state = LIZARD_RUN;
+    m.windup = m.state_t = 0;
     m.el_cd = (int)((float)TAIL_EVERY / shoot_scale(g));
-    m.cd = 40;
+    if (m.cd < 30) m.cd = 30;
     return;
   }
-  m.state = LIZARD_RUN;
+  if (m.el_act == EM_LONG_TONGUE) {
+    if (tongue_step(g, m, LONG_HALF, LONG_PULL_T) && m.state != LIZARD_RUN) return;
+    m.el_act = EM_NONE;
+    m.cd = (int)((float)MONITOR_CD / shoot_scale(g));
+    m.state = LIZARD_RUN;
+    m.windup = m.state_t = 0;
+    return;
+  }
   const Vec3 to = goal_of(g, m);
   const float d = dist2d(to, m.pos);
-  walk_after(g, m, m.speed * elite_slow(m) * flare_k(g), monster_r(m) + PL_R);
-  if (m.target >= 0 && m.el_cd <= 0 && d <= TAIL_FROM + monster_r(m)) {   // (before its touch: that one sets Monster::cd)
-    m.el_act = EM_TAIL_SPIN;
-    m.el_t = 0;
-    marker_new(g, MK_LOB, v3(m.pos.x, m.pos.y, m.pos.z), TAIL_R, TAIL_WIND);
-    return;
+  spurts(g, m, k, to, m.speed * elite_slow(m) * (sun_on(g) ? FLARE_K : 1.0f), r + PL_R);
+  const bool nook = stuck(m, d);
+  // Its moves first (its touch would put them off: they share Monster::cd), otherwise its touch. The tail: at a hero near
+  // it (any of them), when its time comes, or at once at its target in a nook within its reach.
+  if (m.cd == 0) {
+    bool tail = false;
+    for (int j = 0; j < MAX_PLAYERS && !tail; ++j)
+      tail = aimable(g, j) && dist2d(g.pl[j].pos, m.pos) <= r + TAIL_NEAR && m.el_cd <= 0;
+    if (nook && aimable(g, m.target) && d <= TAIL_R + PL_R * 0.5f - 0.1f) tail = true;
+    if (tail) {
+      m.el_act = EM_TAIL_SPIN;
+      m.el_t = 0;
+      phase(m, LIZARD_TAIL, TAIL_WIND + TAIL_SWEEP);
+      m.vx = m.vz = 0.0f;
+      marker_new(g, MK_LOB, v3(m.pos.x, m.pos.y, m.pos.z), TAIL_R, TAIL_WIND + 2);   // (still on the ground in the frame of the whip)
+      ev_sound(g, SND_LIZARD_RUN, m.pos);
+      return;
+    }
+    // The long tongue: at its target within reach, seen straight (or in a nook it sees).
+    if (m.target >= 0 && m.los && aimable(g, m.target) && (d <= LONG_FROM || nook) && !tongue_at(g, m, m.target) &&
+        tongue_aim(g, m, d, LONG_TONGUE, LONG_HALF, LONG_AIM_T)) {
+      m.el_act = EM_LONG_TONGUE;
+      m.el_t = 0;
+      ev_sound(g, SND_LIZARD_TONGUE, m.pos);
+      return;
+    }
   }
-  touch_damage(g, m, m.dmg * 0.4f, 4.0f, 48);
-  if (m.target < 0 || m.cd > 0) return;
-  if (d > LONG_FROM || !m.los) return;
-  m.el_act = EM_LONG_TONGUE;
-  m.el_t = 0;
-  m.el_yaw = yaw_to(m, to);
-  m.el_len = beam_len(g, m.pos, m.el_yaw, LONG_TONGUE, 0.5f);
-  lane_mark(g, m.pos, m.el_yaw, m.el_len, LONG_HALF, LONG_AIM_T, 4);
-  m.state = LIZARD_AIM;
-  m.windup = m.state_t = LONG_AIM_T;
-  m.vx = m.vz = 0.0f;
+  if (m.state == LIZARD_RUN) touch(g, m, m.dmg * TOUCH_K, 4.0f, 48);
 }
 
-// Placeholder: it keeps its distance like the crystals; three beams in a fan (five in the flare), each along its lane
-// marked 1 s; whoever is in one is hit once. At 2/3 and at 1/3 of its health four sparks around it.
 void prism(Game& g, Monster& m, int k) {
-  elite_target(g, m, k);
-  look(g, m, BEAM_Y);
+  if (m.el_act == EM_NONE) elite_target(g, m, k);
+  look(g, m, BEAM_Y + 0.3f);
   const int third = m.hp < m.hp_max / 3.0f ? 2 : (m.hp < m.hp_max * 2.0f / 3.0f ? 1 : 0);
   if (third > m.calls) {
     if (count_monsters(g) < EL_SWARM_CAP + 4) elite_call(g, m, MO_SCINTILLA, 4 * (third - m.calls), true);
     m.calls = (uint8_t)third;
   }
-  if (m.state_t > 0) m.state_t--;
   if (m.el_act == EM_BEAM_FAN) {
     brace(m);
     move(g, m, 0.0f, 0.0f, 0.4f, false);
-    ++m.el_t;
-    if (m.el_t < FAN_WIND) {
-      m.state = CRYSTAL_CHARGE;
-      return;
-    }
-    if (m.el_t == FAN_WIND) {
-      const int n = (int)m.el_run;                       // the beams of this fan (3 or 5)
-      for (int j = 0; j < MAX_PLAYERS; ++j) {
-        const Player& p = g.pl[j];
-        if (!in_play(g, j) || p.pos.y > m.pos.y + 0.4f) continue;
-        for (int w = 0; w < n; ++w) {
-          const float a = m.el_yaw + FAN_A * (float)(w - n / 2);
-          const float len = beam_len(g, m.pos, a, BEAM_LEN, BEAM_Y);
-          if (!in_lane(m.pos, a, len, BEAM_HALF, p.pos)) continue;
-          const Vec3 d = dir_yaw(a);
-          if (hurt_player(g, j, m.dmg, p.pos - d, 0.0f)) push_player(g, j, d.x * BEAM_KNOCK, d.z * BEAM_KNOCK, 0);
-          break;
-        }
-      }
+    if (m.state == CRYSTAL_CHARGE) {
+      charge_glow(g, m);
+      if (--m.state_t > 0) return;
+      // The fan: each beam along its lane (a hero is hit by one of them at most).
+      const int n = (int)m.el_run;
+      uint8_t hit = 0;
       for (int w = 0; w < n; ++w) {
-        const float a = m.el_yaw + FAN_A * (float)(w - n / 2);
-        beam_sparkles(g, m.pos, a, beam_len(g, m.pos, a, BEAM_LEN, BEAM_Y));
+        const float a = fan_yaw(m, w, n), len = beam_len(g, m.pos, a, BEAM_LEN, BEAM_Y);
+        hit |= lane_hit(g, m.pos, a, len, BEAM_HALF, m.dmg, BEAM_KNOCK, hit);
+        beam_flash(g, m.pos, a, len);
       }
+      ev_sound(g, SND_CRYSTAL_BEAM, m.pos);
       m.sq_v -= 3.0f;
       phase(m, CRYSTAL_BEAM, CRYSTAL_DIM_T);
+      return;
     }
-    if (m.state_t > 0) return;
+    if (--m.state_t > 0) return;
     m.el_act = EM_NONE;
     m.state = CRYSTAL_KEEP;
-    m.cd = (int)(150.0f / shoot_scale(g));
+    m.windup = m.state_t = 0;
+    m.cd = (int)((float)PRISM_CD / shoot_scale(g));
     return;
   }
-  m.state = CRYSTAL_KEEP;
-  const Vec3 to = goal_of(g, m);
-  const float d = dist2d(to, m.pos), spd = m.speed * elite_slow(m);
-  float dvx = 0.0f, dvz = 0.0f;
-  if (d < CRYSTAL_NEAR && m.target >= 0) {
-    const float a = yaw_of(m.pos.x - to.x, m.pos.z - to.z);
-    elite_steer(g, m, m.pos + dir_yaw(a) * 2.0f, spd, &dvx, &dvz);
-  } else if (d > CRYSTAL_FAR || !m.los) {
-    elite_steer(g, m, to, spd, &dvx, &dvz);
+  if (m.el_act == EM_BEAM_SWEEP) {
+    brace(m);
+    move(g, m, 0.0f, 0.0f, 0.4f, false);
+    if (m.state == CRYSTAL_CHARGE) {
+      charge_glow(g, m);
+      face_yaw(m, sweep_yaw(m), 6.0f);
+      if (--m.state_t > 0) return;
+      phase(m, CRYSTAL_SWEEP, SWEEP_T);
+      m.hitmask = 0;
+      ev_sound(g, SND_CRYSTAL_BEAM, m.pos);
+    }
+    if (m.state == CRYSTAL_SWEEP) {
+      // The beam where it points now: whoever it crosses, in the marked sector (their body touching it), is hit once.
+      const float a = sweep_yaw(m), len = beam_len(g, m.pos, a, BEAM_LEN, BEAM_Y);
+      uint8_t out = m.hitmask;
+      for (int j = 0; j < MAX_PLAYERS; ++j) {
+        const float dx = g.pl[j].pos.x - m.pos.x, dz = g.pl[j].pos.z - m.pos.z, dl = sqrtf(dx * dx + dz * dz);
+        if (dl > 0.3f && fabsf(d_wrap_pi(yaw_of(dx, dz) - m.el_yaw)) > SWEEP_HALF + PL_R / dl) out |= (uint8_t)(1u << j);
+      }
+      m.hitmask |= lane_hit(g, m.pos, a, len, BEAM_HALF, m.dmg, BEAM_KNOCK, out);
+      m.yaw = a;
+      if ((m.state_t % 6) == 0) beam_flash(g, m.pos, a, len);
+      if ((m.state_t % 30) == 0) ev_sound(g, SND_CRYSTAL_BEAM, m.pos);
+      if (--m.state_t > 0) return;
+      m.el_act = EM_NONE;
+      m.state = CRYSTAL_KEEP;
+      m.windup = m.state_t = 0;
+      m.hitmask = 0;
+      m.cd = (int)((float)PRISM_CD / shoot_scale(g));
+      return;
+    }
+    m.el_act = EM_NONE;                            // (forced out of its sweep)
+    m.state = CRYSTAL_KEEP;
+    return;
   }
-  move(g, m, dvx, dvz, 0.15f, false);
-  if (m.target >= 0) face_to(m, g.pl[m.target].pos, 3.0f);
-  if (m.target < 0 || m.cd > 0 || !m.los || d > CRYSTAL_RANGE + 1.0f) return;
+  m.state = CRYSTAL_KEEP;                          // (and state 0: just arrived, forced)
+  m.windup = m.state_t = 0;
+  if (m.el_swarm < 0 || m.el_swarm > SWEEP_EVERY) m.el_swarm = 0;   // (its count of attacks: ELITE_SWARM_EVERY when it arrives)
+  const Vec3 t = goal_of(g, m);
+  const float d = dist2d(t, m.pos);
+  keep_away(g, m, t, d, m.speed * elite_slow(m));
+  const bool nook = stuck(m, d);
+  if (m.target < 0 || m.cd > 0 || !m.los || !aimable(g, m.target) || d > PRISM_RANGE) {
+    touch(g, m, m.dmg * CRYSTAL_TOUCH_K, 4.0f, 60);
+    return;
+  }
+  const Vec3 tp = g.pl[m.target].pos;
+  if (beam_len(g, m.pos, yaw_to(m, tp), BEAM_LEN, BEAM_Y) < d - PL_R) return;
+  m.el_yaw = yaw_to(m, tp);
+  m.el_t = 0;
+  m.vx = m.vz = 0.0f;
+  if (m.el_swarm >= SWEEP_EVERY - 1 || nook) {
+    // The turning beam: its sector marked (it glows until the beam has gone across it: the bots keep out of it).
+    m.el_act = EM_BEAM_SWEEP;
+    m.el_swarm = 0;
+    m.strafe = m.strafe >= 0.0f ? -1.0f : 1.0f;    // (the other way round each time)
+    Marker* mk = marker_new(g, MK_SWEEP, v3(m.pos.x, m.pos.y, m.pos.z), BEAM_LEN, SWEEP_WIND + SWEEP_T + 6);
+    if (mk) {
+      mk->yaw = m.el_yaw;
+      mk->len = SWEEP_HALF;
+      mk->fire_at = SWEEP_WIND;
+      mk->dmg = m.dmg;
+    }
+    phase(m, CRYSTAL_CHARGE, SWEEP_WIND);
+    ev_sound(g, SND_CRYSTAL_CHARGE, m.pos);
+    return;
+  }
+  // The fan: three beams (five in the flare), each lane marked.
   const int n = sun_on(g) ? 5 : 3;
   m.el_act = EM_BEAM_FAN;
-  m.el_t = 0;
   m.el_run = (float)n;
-  m.el_yaw = yaw_to(m, to);
+  m.el_swarm++;
   for (int w = 0; w < n; ++w) {
-    const float a = m.el_yaw + FAN_A * (float)(w - n / 2);
+    const float a = fan_yaw(m, w, n);
     lane_mark(g, m.pos, a, beam_len(g, m.pos, a, BEAM_LEN, BEAM_Y), BEAM_HALF, FAN_WIND, BEAM_SHOW_T);
   }
+  phase(m, CRYSTAL_CHARGE, FAN_WIND);
   ev_sound(g, SND_CRYSTAL_CHARGE, m.pos);
-  m.windup = m.state_t = FAN_WIND;
-  m.vx = m.vz = 0.0f;
 }
 
-// Placeholder: slow after its target; two rocket fists one after the other (each along its lane marked); every ten
-// seconds or so it glows and for four seconds leaves pools of molten iron where it stamps. At 2/3 and at 1/3 of its
-// health an iron golem.
 void glowing_golem(Game& g, Monster& m, int k) {
-  elite_target(g, m, k);
-  look(g, m, FIST_Y);
+  const float r = monster_r(m);
+  if (m.el_act == EM_NONE) elite_target(g, m, k);
+  look(g, m, FIST_Y + 0.3f);
   const int third = m.hp < m.hp_max / 3.0f ? 2 : (m.hp < m.hp_max * 2.0f / 3.0f ? 1 : 0);
   if (third > m.calls) {
     if (count_monsters(g) < EL_SWARM_CAP + 2) elite_call(g, m, MO_GOLEM_FERRO, third - m.calls, false);
     m.calls = (uint8_t)third;
   }
   if (m.el_cd > 0) m.el_cd--;
-  if (m.state_t > 0) m.state_t--;
   if (m.el_act == EM_DOUBLE_FIST) {
-    brace(m);
-    move(g, m, 0.0f, 0.0f, 0.4f, false);
-    ++m.el_t;
-    if (m.state == GOLEM_AIM) {
-      face_yaw(m, m.el_yaw, 6.0f);
-      if (m.state_t > 0) return;
-      fist_throw(g, m, m.dmg);
-      m.el_run += 1.0f;                                  // fists thrown
-      if (m.el_run < 2.0f) m.state_t = m.windup = FIST2_GAP;   // the second after a moment
+    if (fist_step(g, m)) {
+      if (m.state == GOLEM_FIST && m.state_t == m.windup - 1) m.el_run += 1.0f;   // (a fist has just gone)
       return;
     }
-    if (m.state == GOLEM_FIST && m.state_t > 0) return;
-    if (m.el_run < 2.0f && m.target >= 0) {              // the second fist, aimed again
-      fist_aim(g, m, yaw_to(m, g.pl[m.target].pos), FIST2_AIM_T);
-      phase(m, GOLEM_AIM, FIST2_AIM_T);
+    // The second fist, aimed again where its target is now (if it can still reach them); then the molten walk.
+    const Vec3 t = m.target >= 0 ? g.pl[m.target].pos : m.last_seen;
+    const float d = dist2d(t, m.pos);
+    if (m.el_run < 2.0f && m.target >= 0 && aimable(g, m.target) && d >= 1.2f && d <= FIST_LEN && fist_way(g, m, t, d)) {
+      fist_aim(g, m, yaw_to(m, t), FIST2_AIM_T);
       return;
     }
-    if (m.state != GOLEM_REST) {
-      phase(m, GOLEM_REST, GOLEM_REST_T);
-      return;
-    }
-    if (m.state_t > 0) return;
-    m.el_act = EM_NONE;
-    m.state = GOLEM_WALK;
-    m.cd = (int)((float)GOLEM_CD / shoot_scale(g));
+    m.el_act = EM_MOLTEN;
+    m.el_t = 0;
+    m.el_run = 0.0f;
+    phase(m, GOLEM_GLOW, MOLTEN_WIND);
+    ev_sound(g, SND_MOLTEN, m.pos);
     return;
   }
   if (m.el_act == EM_MOLTEN) {
     ++m.el_t;
-    if (m.el_t < MOLTEN_WIND) {
+    if (m.state == GOLEM_GLOW) {
       brace(m);
       move(g, m, 0.0f, 0.0f, 0.4f, false);
-      if ((m.el_t % 8) == 0) puff(g, m.pos + v3(0, monster_h(m) * 0.6f, 0), PK_FLAME, PC_MOLTEN, v3(0, 1.0f, 0), 0.7f, 18);
-      return;
+      if ((m.el_t % 6) == 0) puff(g, m.pos + v3(0, monster_h(m) * 0.6f, 0), PK_FLAME, PC_MOLTEN, v3(0, 1.2f, 0), 0.8f, 18);
+      if (--m.state_t > 0) return;
+      m.state = GOLEM_WALK;
+      m.windup = m.state_t = 0;
+      m.el_t = 0;
+      m.el_run = MOLTEN_STEP;                      // (the first pool at once, where it stands)
     }
-    if (m.el_t == MOLTEN_WIND) ev_sound(g, SND_MOLTEN, m.pos);
-    walk_after(g, m, m.speed * elite_slow(m), monster_r(m) + PL_R);
-    touch_damage(g, m, m.dmg * GOLEM_TOUCH_K, GOLEM_KNOCK, 50);
-    if ((m.el_t - MOLTEN_WIND) % MOLTEN_STAMP == 0 && !level_hole_at(&g.L, m.pos.x, m.pos.z)) {
-      pool_new(g, v3(m.pos.x, m.pos.y, m.pos.z), IRON_R, IRON_POOL_T, POOL_IRON);
-      ev_sound(g, SND_IRON_STEP, m.pos);
+    // Red-hot, after its target: a pool of molten iron where it stamps, every MOLTEN_STEP metres.
+    const Vec3 to = goal_of(g, m);
+    float dvx = 0.0f, dvz = 0.0f;
+    if (dist2d(to, m.pos) > r + PL_R + 0.1f) elite_steer(g, m, to, m.speed * elite_slow(m), &dvx, &dvz);
+    m.el_run += move(g, m, dvx, dvz, 0.15f, true);
+    steps(g, m, k);
+    if (m.el_run >= MOLTEN_STEP) {
+      m.el_run = 0.0f;
+      if (pool_new(g, v3(m.pos.x, m.pos.y, m.pos.z), IRON_R, IRON_POOL_T, POOL_IRON)) {
+        ev_sound(g, SND_IRON_STEP, m.pos);
+        puff(g, m.pos + v3(0, 0.2f, 0), PK_FLAME, PC_MOLTEN, v3(0, 0.9f, 0), 0.7f, 16);
+      }
     }
-    if (m.el_t < MOLTEN_WIND + MOLTEN_T) return;
+    if ((m.el_t % 9) == 0) puff(g, m.pos + v3(0, monster_h(m) * 0.7f, 0), PK_FLAME, PC_MOLTEN, v3(0, 1.0f, 0), 0.6f, 16);
+    touch(g, m, m.dmg * GOLEM_TOUCH_K, GOLEM_KNOCK, 50);
+    if (m.el_t < MOLTEN_T) return;
     m.el_act = EM_NONE;
+    m.el_run = 0.0f;
     m.el_cd = (int)((float)MOLTEN_EVERY / shoot_scale(g));
+    m.cd = (int)((float)GLOW_CD / shoot_scale(g));
     return;
   }
-  m.state = GOLEM_WALK;
+  if (fist_step(g, m)) return;                     // (a fist of a hero in a nook)
+  m.state = GOLEM_WALK;                            // (and state 0: just arrived, forced)
   const Vec3 to = goal_of(g, m);
   const float d = dist2d(to, m.pos);
-  walk_after(g, m, m.speed * elite_slow(m), GOLEM_KEEP);   // it keeps the distance of its fists
-  if ((g.tick + (unsigned)k * 7u) % 40u == 0u && (m.vx != 0.0f || m.vz != 0.0f)) ev_sound(g, SND_IRON_STEP, m.pos);
-  touch_damage(g, m, m.dmg * GOLEM_TOUCH_K, GOLEM_KNOCK, 50);
-  if (m.target < 0 || m.cd > 0) return;
-  if (m.el_cd <= 0) {
-    m.el_act = EM_MOLTEN;
-    m.el_t = 0;
-    m.state = GOLEM_WALK;
-    return;
+  float dvx = 0.0f, dvz = 0.0f;
+  if (d > r + PL_R + 0.1f) elite_steer(g, m, to, m.speed * elite_slow(m), &dvx, &dvz);
+  move(g, m, dvx, dvz, 0.15f, true);
+  steps(g, m, k);
+  const bool nook = stuck(m, d);
+  if (m.target >= 0 && m.cd == 0 && aimable(g, m.target)) {
+    // The two fists: at its target within their reach, seen straight; also at once at a hero in a nook it sees.
+    if (m.los && ((d >= FIST_MIN && d <= FIST_MAX) || (nook && d >= 1.2f)) && fist_way(g, m, to, d)) {
+      m.el_act = EM_DOUBLE_FIST;
+      m.el_t = 0;
+      m.el_run = 0.0f;
+      fist_aim(g, m, yaw_to(m, to), GOLEM_AIM_T);
+      return;
+    }
+    // Its molten walk on its own, at a hero too near for its fists, when its time comes.
+    if (m.el_cd <= 0 && d < FIST_MIN + 0.5f) {
+      m.el_act = EM_MOLTEN;
+      m.el_t = 0;
+      m.el_run = 0.0f;
+      phase(m, GOLEM_GLOW, MOLTEN_WIND);
+      ev_sound(g, SND_MOLTEN, m.pos);
+      return;
+    }
   }
-  if (!m.los || d < FIST_MIN || d > FIST_MAX) return;
-  fist_aim(g, m, yaw_to(m, to), GOLEM_AIM_T);
-  m.el_act = EM_DOUBLE_FIST;
-  m.el_t = 0;
-  m.el_run = 0.0f;
-  phase(m, GOLEM_AIM, GOLEM_AIM_T);
-  m.vx = m.vz = 0.0f;
+  touch(g, m, m.dmg * GOLEM_TOUCH_K, GOLEM_KNOCK + 1.0f, 50);
 }
 
 }  // namespace mercurio
