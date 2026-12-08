@@ -926,14 +926,15 @@ Fatto senza console, anche sui file veri del firmware (immagine della MOD 4.0.3)
   battaglia), GPU, rete (14 prove, 94 controlli) e comandi dalla rete passate; stessa partita su gcc,
   clang, PC, ARM32 e ARM64 in 15 scenari, due di Marte (la prima mappa con una tempesta e Fobos e
   Deimos); gioco in rete tra x86 e ARM a 32 e 64 bit in emulazione, partite uguali; AddressSanitizer
-  e UBSan puliti su tutte le prove; CAMPAGNA_080; script di avvio nel RetroArch a 32 bit della console
-  in emulazione, anche con i salvataggi della 0.4, della 0.5.3 e della 0.5.6; revisione indipendente:
-  nessun difetto grave, 2 medi (il getto dello sputasabbia con il vento in coda e il risucchio del
-  Diavolo di Polvere potevano portare in un burrone un eroe fermo) e 5 piccoli (nella ragnatela nessuno
-  sfuggiva al risucchio, il Ragno Gigante durava poco, l'annuncio della tempesta copriva gli altri
-  messaggi grandi, un mostro che scappa non era spinto dal vento, documenti e una parola del
-  registro), più il Diavolo di Polvere che nel vento era più veloce degli eroi e la sabbia che correva
-  in pausa: tutti corretti con le loro prove.
+  e UBSan puliti su tutte le prove; campagna con 1, 2 e 4 giocatori automatici (2, 3 e 4 mappe in
+  30.000 fotogrammi; con 4 il gladiatore battuto apre la Luna); script di avvio nel RetroArch a 32 bit
+  della console in emulazione, anche con i salvataggi della 0.4, della 0.5.3 e della 0.5.6;
+  revisione indipendente: nessun difetto grave, 2 medi (il getto dello sputasabbia con il vento in
+  coda e il risucchio del Diavolo di Polvere potevano portare in un burrone un eroe fermo) e 5 piccoli
+  (nella ragnatela nessuno sfuggiva al risucchio, il Ragno Gigante durava poco, l'annuncio della
+  tempesta copriva gli altri messaggi grandi, un mostro che scappa non era spinto dal vento, documenti
+  e una parola del registro), più il Diavolo di Polvere che nel vento era più veloce degli eroi e la
+  sabbia che correva in pausa: tutti corretti con le loro prove.
 
 Si può sapere solo sulla console (0.8): come si gioca con il vento (controvento, il riparo dietro i
 muri, i burroni sottovento); se la foschia e la sabbia lasciano leggere i segni a terra, le ragnatele
