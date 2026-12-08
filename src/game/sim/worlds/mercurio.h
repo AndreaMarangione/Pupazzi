@@ -90,28 +90,42 @@ const float SPARK_HOVER = 1.1f;
 
 // Boss::act of the winged messenger (worlds/mercurio_messaggero.cpp; its look in view/worlds/mercurio_messaggero.cpp).
 // Besides what every boss has, it uses these fields of Boss:
-//   fly_h      how high it flies (boss_fly: from BOSS_ALOFT up nothing hits it, the view draws its shadow on the ground);
-//   den        the spire it lands at, or is going to (Level::spire);
-//   way        where it flies to; aim: where its dive ends (the landing spot of the spire in front);
-//   check      where a dive starts from;
-//   act_yaw    the direction of the feathers' fan, of the dive; wind: the frames of the windup of the move in progress;
-//   alt        attacks made since it landed; hitmask: the heroes the dive has hit;
-//   lane, run  the dive: how long its lane is, how far it has got (flying: the angle its round started from);
-//   queued     the spire the dive goes to.
+//   fly_h      how high it is (boss_fly: from BOSS_ALOFT up nothing hits it and it bumps into nobody; the view draws its
+//              shadow on the ground): MESSENGER_FLY_H flying, DIVE_H in the dive, 0 landed;
+//   den        the spire it stands at, or the one it took off from (Level::spire; -1 none: not at a spire);
+//   queued     the spire it is landing at (MS_FLY on its way there, MS_LAND), the spire its dive goes to (MS_DIVE);
+//   aim        the landing spot (the middle of its circle), the end of the dive;
+//   way        flying: the point it flies to (round the fight, the hover north of its circle);
+//   check      where the dive starts, where the last glide of a landing starts;
+//   act_yaw    the direction of the feathers' fan, of the dive; wind: the frames of the windup or of the move in progress
+//              (the drawing reads act_t / wind);
+//   lane, run  the dive: how long its lane is, how far it has got;
+//   phase      flying: the swing round the fight (radians);
+//   cd         flying: frames before it heads for a spire (at the start: the wait);
+//   alt        moves made since it landed; stuck_n: dives since it landed (in the last phase the second one ends dazed);
+//   shots      the next pool of its trail of light (MS_DIVE, last phase);
+//   idle_t     the hero it came for last (the turn); aggro: the recent damage of every hero (whoever hurt it the most);
+//   direct     it has called the sun and the flare is not announced yet;
+//   check_t    frames since it landed (the drawing: the claws on the spire); hitmask: the heroes the move has hit.
 enum {
   MS_NONE = -1,
-  MS_FLY = 0,           // flying round the arena, high: nothing hits it (its shadow on the ground)
-  MS_LAND,              // down to the landing spot of a spire
-  MS_PERCH,             // landed at the foot of a spire: it can be hit
-  MS_FEATHERS,          // a fan of feathers (SK_FEATHER), each along its spoke marked (MK_LANE)
+  MS_FLY = 0,           // flying round the fight on the side away from the camera, high: nothing hits it (its shadow on the ground)
+  MS_LAND,              // its circle marked at the foot of a spire (MK_LOB): it hovers north of it, then down onto it
+  MS_PERCH,             // landed at the foot of a spire, its claws on it: it can be hit
+  MS_FEATHERS,          // a fan of five feathers (SK_FEATHER), each along its spoke marked first (MK_LANE)
   MS_DIVE,              // across the arena along a lane marked 1 s, to the spire in front: whoever is in it is struck aside
   MS_RISE,              // up into the air again
-  MS_ACCEL,             // at 2/3 and at 1/3 of its health (after the cards): "IL MESSAGGERO ACCELERA!", the flare of the sun
+  MS_ACCEL,             // at 2/3 and at 1/3 of its health (after the cards): "IL MESSAGGERO ACCELERA!", it calls the sun
+  MS_DAZED,             // (last phase) after its second dive, on the ground dazed: the hits deal 50% more
+  MS_BASK,              // in the sun's flare (and its announcement), landed near the heroes, its wings open to the light: no moves
   MS_COUNT
 };
-// What the drawing needs: how high it flies, the windups (frames), how wide the lane of its dive is.
-const float MESSENGER_FLY_H = 4.5f, DIVE_HALF = 1.0f;
-const int FEATHER_WIND = 48, DIVE_WIND = 60, LAND_T = 40, RISE_T = 30, ACCEL_T = 90;
+// What the drawing needs: how high it flies and dives, how wide the lane of its dive is, the windups and the lengths
+// (frames): the feathers, the dive (its lane marked DIVE_WIND), the landing (its circle LAND_T, the last LAND_DROP of them
+// down onto it), the rise, the cry of the acceleration, dazed.
+const float MESSENGER_FLY_H = 4.5f, DIVE_H = 2.0f, DIVE_HALF = 1.0f;
+const int FEATHER_WIND = 48, DIVE_WIND = 60, LAND_T = 60, LAND_DROP = 18, RISE_T = 30, ACCEL_T = 90, DAZED_T = 120;
 const int SUN_FLARE_T = 8 * 60;                  // the flare it calls at 2/3 and 1/3 (sun_flare)
+const int TRAIL_T = 120 + 40;                    // (last phase) its trail of light burns 2 s, then shrinks away (POOL_FADE)
 
 }  // namespace mercurio
