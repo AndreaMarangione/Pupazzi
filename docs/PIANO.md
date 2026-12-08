@@ -426,8 +426,10 @@ averle giocate.
   non sparano (proposta di V1: se la linea dal petto al bersaglio è chiusa da più di mezzo secondo, si va
   verso il bersaglio come fa già `at_target` quando non lo vede); un cerchio rosso centrato proprio su
   di loro (`d < 1e-3`) non lo guardano e ci restano dentro (proposta di V2: uscire comunque, verso il
-  largo; intanto il drago mette i suoi cerchi 0,3 m fuori centro). Cambia gli scenari dei giocatori
-  automatici del riferimento: da fare con un riferimento nuovo.
+  largo; intanto il drago mette i suoi cerchi 0,3 m fuori centro); su Baltis Vallis, se le pozze d'acido
+  coprono tutta la riva accanto al fiume, per uscirne possono ancora passare per la lava (al più 93
+  fotogrammi di fila sul caldo in 144 partite). Cambia gli scenari dei giocatori automatici del
+  riferimento: da fare con un riferimento nuovo.
 - Spinte dei colpi: l'onda della Luna (`WAVE_KNOCK`, al più 0,56 m) non guarda dove finisce l'eroe e
   può spingerlo in un crepaccio. Su Venere dalla revisione della 0.9 nessuna spinta porta sul terreno che
   brucia (`push_burns`, una volta sola per tutte nel movimento dell'eroe e in `task_nudge_player`):
