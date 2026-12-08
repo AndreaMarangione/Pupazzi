@@ -118,6 +118,11 @@ Il Terminatore 4,2/3,1/3,1 (60/24/25 s; da solo una caduta in una crepa e una zo
 4,1/3,4/3,0 (49/33/32 s; in 2 una caduta), il messaggero su Caloris 2,3/2,4/2,0 minuti; nessuna mappa
 ricominciata da capo. Le fette li rifanno con i mostri e le mappe vere.
 
+Triangoli dei segnaposto: geometria fissa 15.658 (Le Rupi), 17.250 (Il Terminatore), 16.836 (Le Cavità),
+11.958 (Caloris), paesaggio lontano quasi niente (`test_maps` 6b controlla solo il tetto di 27.000: il
+pavimento di 18.000 è della fetta M3); in una scena i mostri 510–690 (la scintilla 116), i mini-boss
+740–900, il messaggero 1.030; Lesto (finito) circa 1.210, il più leggero degli eroi.
+
 ## File di ogni fetta (gli unici che tocca)
 
 - **M1**: `src/game/sim/worlds/mercurio.cpp`, `src/game/view/worlds/mercurio.cpp` (con l'aspetto di
