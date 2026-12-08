@@ -30,6 +30,12 @@ const MonsterLook MONSTER_LOOKS[] = {   // (one row less or more than MO_NTYPES:
   { build_acid_spitter, build_acid_spitter_elite, draw_acid_spitter, 1.15f, 24.0f, 1, 2 },   // MO_SPUTACIDO (acid flower)
   { build_gnat,     0,                    draw_gnat,      0.5f,  20.0f, 0,      0 },   // MO_MOSCERINO
   { build_turtle,   build_turtle_elite,   draw_turtle,    1.45f, 40.0f, 2,      2 },   // MO_TARTARUGA (mountain turtle)
+  // Mercury (0.10): the spark flies (its bar follows it); the sun monitor calls at half health, the prism and the glowing
+  // golem at 2/3 and 1/3.
+  { build_lizard,   build_lizard_elite,   draw_lizard,    0.65f, 24.0f, 1,      1 },   // MO_LUCERTOLA (sun monitor)
+  { build_crystal,  build_crystal_elite,  draw_crystal,   1.25f, 24.0f, 1,      2 },   // MO_CRISTALLO (prism)
+  { build_spark,    0,                    draw_spark,     0.5f,  20.0f, 0,      0 },   // MO_SCINTILLA
+  { build_iron_golem, build_iron_golem_elite, draw_iron_golem, 2.1f, 40.0f, 2,  2 },   // MO_GOLEM_FERRO (glowing golem)
 };
 
 static_assert(sizeof(MONSTER_LOOKS) / sizeof(MONSTER_LOOKS[0]) == MO_NTYPES, "a row for every MO_* id of game/sim/level.h");
@@ -42,6 +48,8 @@ const BossLook BOSS_LOOKS[] = {
                                                                                 // both crumble into the dust; the eclipse darkens all
   { build_dragon,    draw_dragon,    100,         2,           0 },             // BOSS_DRAGO (0.9): it sinks in the lava
                                                                                 // (on the ground it crumbles into it)
+  { build_messenger, draw_messenger, 100,         2,           0 },             // BOSS_MESSAGGERO (0.10): it falls and
+                                                                                // vanishes in a burst of quicksilver
 };
 const int NBOSS_LOOKS = (int)(sizeof(BOSS_LOOKS) / sizeof(BOSS_LOOKS[0]));
 static_assert(sizeof(BOSS_LOOKS) / sizeof(BOSS_LOOKS[0]) == NBOSSES, "a row for every BOSS_* id of game/sim/level.h");
@@ -61,6 +69,9 @@ const ShotLook SHOT_LOOKS[] = {
   { 0,              draw_splinter, 0.0f },  // SK_SPLINTER (0.8, Deimos's ring: built with the meteorite, its shadow in draw_splinter)
   { build_acid_drop, draw_acid_drop, 0.5f }, // SK_ACID     (0.9, Venus: the acid spitters' drop)
   { 0,              draw_magma,   0.6f },   // SK_MAGMA    (0.9, Venus: the bubble of lava; built with the drop)
+  { build_fist,     draw_fist,    0.6f },   // SK_FIST     (0.10, Mercury: the rocket fist of the iron golems)
+  { build_feather,  draw_feather, 0.4f },   // SK_FEATHER  (0.10, Mercury: the messenger's feathers)
+  { 0,              draw_drop,    0.0f },   // SK_DROP     (0.10, Lesto: his drop of quicksilver, built with the heroes')
 };
 static_assert(sizeof(SHOT_LOOKS) / sizeof(SHOT_LOOKS[0]) == NSHOTKINDS, "a row for every SK_* id of game/sim/game_int.h");
 

@@ -886,6 +886,48 @@ bool lane_run(Game& g, Monster& m, float speed, float dmg, float top) {
   return true;
 }
 
+float beam_len(const Game& g, Vec3 from, float yaw, float max, float y) {
+  const Vec3 d = dir_yaw(yaw), a = v3(from.x, from.y + y, from.z);
+  float t;
+  int hx, hz;
+  if (!level_trace(&g.L, a, a + d * max, &t, &hx, &hz)) return max;
+  return max * t;
+}
+
+int beam_blow(Game& g, Vec3 from, float yaw, float len, float half_w, float dmg, float knock) {
+  return lane_blow(g, from, yaw, len, half_w, dmg, knock);
+}
+
+bool bounce_move(Game& g, Monster& m, float* dx, float* dz, float speed) {
+  const ZoneDef& zd = g.L.zones[g.zone];
+  const float r = monster_r(m), step = fmaxf(speed * DT, 0.02f);
+  auto free_at = [&](float x, float z) {
+    return x - r >= zd.wx0 && x + r <= zd.wx1 && z - r >= zd.wz0 && z + r <= zd.wz1 && level_body_ok(&g.L, x, z, 0.0f, r, PL_STEP, BODY_FLY);
+  };
+  bool bounced = false;
+  if (!free_at(m.pos.x + *dx * step, m.pos.z + *dz * step)) {
+    // What stops it: a wall across its way (the side it comes to), or a corner (both): turned like a marble.
+    const bool bx = !free_at(m.pos.x + *dx * step, m.pos.z), bz = !free_at(m.pos.x, m.pos.z + *dz * step);
+    if (bx) *dx = -*dx;
+    if (bz) *dz = -*dz;
+    if (!bx && !bz) {                            // the edge of a corner taken straight on: back the way it came
+      *dx = -*dx;
+      *dz = -*dz;
+    }
+    bounced = true;
+    if (!free_at(m.pos.x + *dx * step, m.pos.z + *dz * step)) {
+      // Still stuck (pushed into a corner, or out of the free ground): towards the middle of the zone.
+      const float cx = 0.5f * (zd.wx0 + zd.wx1) - m.pos.x, cz = 0.5f * (zd.wz0 + zd.wz1) - m.pos.z, cl = sqrtf(cx * cx + cz * cz);
+      if (cl > 1e-3f) {
+        *dx = cx / cl;
+        *dz = cz / cl;
+      }
+    }
+  }
+  move(g, m, *dx * speed, *dz * speed, 1.0f, true);
+  return bounced;
+}
+
 int lane_blow(Game& g, Vec3 from, float yaw, float len, float half_w, float dmg, float knock) {
   const Vec3 d = dir_yaw(yaw);
   int n = 0;

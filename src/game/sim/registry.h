@@ -71,6 +71,13 @@ struct MapStyleDef {
   // Earth, the Moon, Mars; on Venus the domes and the valley often, Maxwell more rarely, the arena never:
   // there the dragon makes it rise, lava_rise).
   int flood_every, flood_len;
+  // (0.10) The sun that burns on the maps of this style that have no "sole:" line (Level::sun_every, sun_len): one flare
+  // every sun_every seconds (+-5), lasting sun_len seconds; 0: none (the Earth, the Moon, Mars, Venus; on Mercury the
+  // cliffs, the terminator and the hollows, not the arena: there the messenger calls it, sun_flare).
+  int sun_every, sun_len;
+  // (0.10) No push carries a hero into a hole ('O', 'V') on the maps of this style (push_falls: Mercury, its cracks); false:
+  // as before (on the Moon a shock wave can push a hero into a crevasse: docs/PIANO.md, with a new reference).
+  bool pit_guard;
 };
 extern const MapStyleDef MAP_STYLES[NSTYLES];
 int style_by_word(const char* s);          // STYLE_* of that word, -1 if there is none
@@ -153,6 +160,9 @@ struct BossDef {
   // has lava, every cell one stands on must be at most this many metres from a shore of it, or the map is refused
   // (level_parse). 0: no such need.
   float shore;
+  // (0.10) It lands on the spires of its arena (the winged messenger): the arena must have at least this many (free
+  // standing groups of wall or rock, Level::spire), or the map is refused (level_parse). 0: no such need.
+  int spires;
 };
 extern const BossDef BOSSES[NBOSSES];
 int boss_by_word(const char* s);           // BOSS_* of that word, BOSS_NONE if there is none

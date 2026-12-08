@@ -36,6 +36,7 @@
 #define LV_MAX_SCENERY 96       // pieces of the distant scenery: ground beyond the border and 24 m tiles (pyramids, hills...)
 #define LV_MAX_DENS 8           // (0.7) dens 'V' of a map (the worm's arena on the Moon)...
 #define LV_MAX_DEN_CELLS 12     // ...each of 1 to this many cells
+#define LV_MAX_SPIRES 8         // (0.10) spires of an arena (Mercury's: where the winged messenger lands)
 
 // Cells of the grid. What they look like depends on the map's style (level_mesh.cpp):
 // for example the wall is sandstone in Piramidi and grey bricks in Muraglia.
@@ -89,6 +90,7 @@ enum { STYLE_PIRAMIDI = 0, STYLE_CHICHENITZA, STYLE_MURAGLIA, STYLE_COLOSSEO,
        STYLE_TRANQUILLITA, STYLE_CRATERI, STYLE_LATO_NASCOSTO, STYLE_TANA,      // 0.7, the Moon
        STYLE_DUNE, STYLE_CANYON, STYLE_POLO, STYLE_OLIMPO,                      // 0.8, Mars
        STYLE_CUPOLE, STYLE_VALLIS, STYLE_MAXWELL, STYLE_MAAT,                   // 0.9, Venus
+       STYLE_RUPI, STYLE_TERMINATORE, STYLE_CAVITA, STYLE_CALORIS,              // 0.10, Mercury
        NSTYLES };
 // Map items: talisman (heals), bomb to pick up, power-up hidden in an 'x' crate (0.5.4: which one
 // is decided when the crate breaks, see PW_* in game_int.h).
@@ -103,11 +105,13 @@ enum { MO_SCORPIONE = 0, MO_ARCIERE, MO_SCARABEO, MO_GUERRIERO,
        MO_PULCE, MO_TALPA, MO_SPUTASASSI, MO_GOLEM,                              // 0.7, the Moon
        MO_RAGNO, MO_SPUTASABBIA, MO_DIAVOLETTO, MO_ROVER,                        // 0.8, Mars
        MO_SALAMANDRA, MO_SPUTACIDO, MO_MOSCERINO, MO_TARTARUGA,                  // 0.9, Venus
+       MO_LUCERTOLA, MO_CRISTALLO, MO_SCINTILLA, MO_GOLEM_FERRO,                 // 0.10, Mercury
        MO_NTYPES };
 enum { BOSS_NONE = -1, BOSS_GLADIATORE = 0,
        BOSS_VERME,                                                               // 0.7, the Moon: the worm of the craters
        BOSS_FOBOS_DEIMOS,                                                        // 0.8, Mars: Phobos and Deimos, one boss with two bodies
        BOSS_DRAGO,                                                               // 0.9, Venus: the lava dragon, it swims in the lava and flies
+       BOSS_MESSAGGERO,                                                          // 0.10, Mercury: the winged messenger, it flies and lands on the spires
        NBOSSES };
 // The step whoever walks climbs without jumping (PL_STEP in the game).
 constexpr float LV_WALK_STEP = 0.36f;
@@ -220,7 +224,26 @@ struct Level {
   // dragon makes it rise). hot_cells: how many cells of lava, acid and crust the map has (0: none).
   int flood_every, flood_len;
   int hot_cells;
+  // (0.10) The sun that burns on the map ("sole: OGNI DURATA" line, or the default of its style): one every sun_every
+  // seconds (+-5, the first one after half of it), the flare lasting sun_len seconds after the 3 seconds of the
+  // announcement; 0: none (the Earth, the Moon, Mars, Venus, the arena of Mercury, where the boss calls it). The cells
+  // 'n', in the shade for ever (the night side of the Terminator): floor for everything else, but the flare never burns
+  // there (bit cx of row cz; night_cells: how many, 0 none).
+  int sun_every, sun_len;
+  int night_cells;
+  uint8_t night[LV_MAX_H][(LV_MAX_W + 7) / 8];
+  // (0.10) The spires of an arena whose boss lands on them (BossDef::spires: the winged messenger of Mercury): the groups
+  // of 1 to 9 cells of wall or rock, at most 3 x 3, standing free in the zone (every cell round them is ground of the
+  // zone), in the order of the grid; their centre on the ground and the radius of the circle round them (half the
+  // diagonal of their box). Only for those arenas (0 elsewhere).
+  int nspires;
+  Vec3 spire[LV_MAX_SPIRES];
+  float spire_r[LV_MAX_SPIRES];
 };
+// (0.10) Is the cell (cx, cz) in the shade for ever (a cell 'n')? Outside the grid no.
+static inline bool level_night(const Level* L, int cx, int cz) {
+  return cx >= 0 && cz >= 0 && cx < L->W && cz < L->H && ((L->night[cz][cx >> 3] >> (cx & 7)) & 1u) != 0u;
+}
 
 // Reads a map from the text. false (with the reason in err) if the text is not valid.
 bool level_parse(Level* L, const char* text, char* err, int errlen);

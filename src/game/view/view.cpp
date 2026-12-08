@@ -47,6 +47,7 @@ View* view_create(void) {
 void view_destroy(View* v) {
   if (!v) return;
   level_meshes_free(&v->lm);
+  for (Mesh& m : v->sun_shade) mesh_free(&m);   // (0.10) the shade of the sun of Mercury
   free(v);
   if (--g_views == 0) models_free();
 }

@@ -209,8 +209,16 @@ void play_menus_update(Game& g) {
       }
       continue;
     }
-    if (g.in[i].nav == NAV_LEFT) p.join_pick = (p.join_pick + NCHARS - 1) % NCHARS;
-    if (g.in[i].nav == NAV_RIGHT) p.join_pick = (p.join_pick + 1) % NCHARS;
+    // Only the heroes that can be played (0.10: Lesto once he is unlocked).
+    const int step = g.in[i].nav == NAV_LEFT ? NCHARS - 1 : (g.in[i].nav == NAV_RIGHT ? 1 : 0);
+    if (step) {
+      int c = p.join_pick;
+      for (int k = 0; k < NCHARS; ++k) {
+        c = (c + step) % NCHARS;
+        if (hero_playable(g, c)) break;
+      }
+      p.join_pick = c;
+    }
     if (confirm(g, i)) {
       const int ch = p.join_pick;
       g.pick[i] = ch;

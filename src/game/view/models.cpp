@@ -26,7 +26,9 @@ const uint32_t PARTICLE_RGB[NPCOL] = { 0xE8463C, 0x3C82E8, 0x3FC04A, 0xF2C230, 0
                                        // (0.8) Mars: red dust, rust, the pink white of the polar ice
                                        0xC8693E, 0x9A4A2A, 0xF4E4EC,
                                        // (0.9) Venus: the lava, the acid, the dark ash of its rock
-                                       0xFF7A1A, 0x8EE03C, 0x4E4440 };
+                                       0xFF7A1A, 0x8EE03C, 0x4E4440,
+                                       // (0.10) Mercury: quicksilver, iron, molten iron, the glow of the crystals, crater dust
+                                       0xD8E0EA, 0x5C6068, 0xFFB050, 0xBFE8FF, 0x9A968E };
 
 uint32_t rgb_mix(uint32_t a, uint32_t b, float t) {
   uint32_t o = 0;
@@ -1493,6 +1495,80 @@ void build_venus(void) {
   M.crust_lava_round = end();
 }
 
+// (0.10) LESTO, the drop of quicksilver of Mercury: the drop of the closed shape of 0.6 (the tip bent back) turned
+// into a hero: silver in bands, darker below, with the light streaks of a mirror; big eyes, a smile, short silver
+// arms, small feet of dark iron; his ring and gem in the player's colour round the waist.
+void build_lesto(CharMesh& m) {
+  const uint32_t edge = 0x3A4250, foot = 0x5C6474, hand = 0xB8C2D0, dark = 0x2A3040;
+  m.sh_x = 0.36f; m.sh_y = 0.52f; m.hip_x = 0.14f; m.hip_y = 0.18f; m.arm_len = 0.32f; m.top = 1.5f;
+  m.rest_r = 0.0f; m.swing_r = 0.9f;
+  begin();
+  {
+    static const float DROP[9][2] = { { 0.12f, 0.0f }, { 0.17f, 0.24f }, { 0.36f, 0.36f }, { 0.58f, 0.37f }, { 0.78f, 0.3f },
+                                      { 0.96f, 0.19f }, { 1.1f, 0.1f }, { 1.22f, 0.045f }, { 1.32f, 0.0f } };
+    static const uint32_t DROP_C[8] = { 0x8C96A6, 0x9EA8B8, 0xB0BAC8, 0xC2CAD6, 0xD2D9E2, 0xE0E6EE, 0xEAEFF5, 0xF2F5FA };
+    lathe(DROP, 9, 12, 0.16f, -0.1f, 0.8f, 0.9f, xf_identity(), 0, DROP_C);
+  }
+  outline(OL, edge);
+  eye(-0.115f, 0.7f, 0.3f, 0.075f, 0.042f);
+  eye(0.115f, 0.7f, 0.3f, 0.075f, 0.042f);
+  ell_rot(v3(-0.12f, 0.8f, 0.29f), v3(0.055f, 0.013f, 0.02f), xf_rot_z(-0.25f), dark, 4, 2);   // eyebrows
+  ell_rot(v3(0.12f, 0.8f, 0.29f), v3(0.055f, 0.013f, 0.02f), xf_rot_z(0.25f), dark, 4, 2);
+  ell(0, 0.56f, 0.315f, 0.065f, 0.024f, 0.02f, dark, 6, 2);              // smile
+  unlit(true);                                                          // the light streaks of a mirror
+  ell_rot(v3(-0.2f, 0.62f, 0.22f), v3(0.025f, 0.16f, 0.012f), xf_mul(xf_rot_y(-0.7f), xf_rot_z(0.15f)), 0xFFFFFF, 4, 3);
+  ell_rot(v3(-0.25f, 0.4f, 0.17f), v3(0.018f, 0.07f, 0.01f), xf_mul(xf_rot_y(-0.9f), xf_rot_z(0.1f)), 0xF4F8FF, 4, 2);
+  unlit(false);
+  skip_outline();
+  m.body = end();
+  for (int s = 0; s < 2; ++s) {
+    begin();
+    ell_rot(v3(0, -0.13f, 0.02f), v3(0.075f, 0.15f, 0.07f), xf_rot_x(0.1f), hand, 6, 4);
+    ball(0, -0.29f, 0.04f, 0.075f, 0xD8E0EA, 6, 4);
+    outline(OL, edge);
+    (s ? m.arm_r : m.arm_l) = end();
+  }
+  m.tip = v3(0, -0.34f, 0.08f);
+  begin();
+  ell(0, -0.11f, 0.04f, 0.11f, 0.075f, 0.145f, foot, 6, 3);
+  outline();
+  m.leg = end();
+  for (int i = 0; i < 4; ++i) {
+    const uint32_t c = PLAYER_RGB[i];
+    begin();
+    torus(xf_translate(v3(0, 0.4f, 0.0f)), 0.375f, 0.04f, 14, 4, c);    // ring round the waist
+    ell(0, 0.4f, 0.385f, 0.055f, 0.055f, 0.035f, rgb_mix(c, 0xFFFFFF, 0.4f), 5, 3);   // gem
+    outline(0.022f);
+    m.accent[i] = end();
+  }
+}
+
+// (0.10) Mercury, last (the meshes before it keep their ids): Lesto, his drop of quicksilver (SK_DROP) and his silver
+// trail (MK_TRAIL), the pool of molten iron (POOL_IRON).
+static_assert(sizeof(Models::pool) / sizeof(Models::pool[0]) == NPOOLS, "a pool mesh for every POOL_* of game_int.h");
+void build_mercury(void) {
+  build_lesto(M.ch[CH_LESTO]);
+  begin();
+  ball(0, 0, 0, 1.0f, 0xC8D0DC, 7, 4);
+  cone(v3(0, 0, -0.55f), v3(0, 0, -1), 0.62f, 1.1f, 0xB0BAC8, 6);
+  outline(0.1f, 0x3A4250);
+  unlit(true);
+  ball(0.3f, 0.35f, 0.45f, 0.32f, 0xFFFFFF, 5, 3);
+  unlit(false);
+  M.drop = end();
+  begin();
+  unlit(true);
+  flat_quad(v3(-0.5f, 0.018f, 0.0f), v3(0.5f, 0.018f, 0.0f), v3(0.5f, 0.018f, 1.0f), v3(-0.5f, 0.018f, 1.0f), 0xD8E0EA);
+  flat_quad(v3(-0.2f, 0.02f, 0.0f), v3(0.2f, 0.02f, 0.0f), v3(0.2f, 0.02f, 1.0f), v3(-0.2f, 0.02f, 1.0f), 0xF6F8FC);
+  M.trail = end();
+  begin();
+  unlit(true);
+  mb_disc(&B, v3(0, 0.026f, 0), 1.0f, 16, 0xD8582A);
+  mb_disc(&B, v3(-0.1f, 0.03f, 0.08f), 0.6f, 12, 0xFF9A3A);
+  mb_disc(&B, v3(0.05f, 0.034f, -0.05f), 0.25f, 8, 0xFFD27A);
+  M.pool[POOL_IRON] = end();
+}
+
 }  // namespace
 
 void models_build(void) {
@@ -1516,7 +1592,8 @@ void models_build(void) {
   build_explorer();
   build_particles();
   build_tasks();
-  build_venus();          // (0.9) last: the meshes before it keep their ids
+  build_venus();          // (0.9) the meshes before it keep their ids
+  build_mercury();        // (0.10) last: the meshes before it keep their ids
 }
 
 void models_free(void) {
@@ -1533,8 +1610,9 @@ void models_free(void) {
                    &M.capsule, &M.capsule_open, &M.capsule_light, &M.explorer,
                    &M.cart, &M.cart_wheel, &M.idol, &M.task_mark, &M.task_ring, &M.cart_ring[0], &M.cart_ring[1], &M.cart_ring[2],
                    &M.crown, &M.mark_half, &M.mark_half_fill, &M.mark_half_hit,
-                   &M.pool[0], &M.pool[1], &M.pool[2], &M.lava_blob, &M.acid_bubble, &M.crust_glow, &M.crust_lava,
-                   &M.crust_lava_round };
+                   &M.lava_blob, &M.acid_bubble, &M.crust_glow, &M.crust_lava,
+                   &M.crust_lava_round, &M.drop, &M.trail };
+  for (Mesh& m : M.pool) mesh_free(&m);
   for (Mesh* m : rest) mesh_free(m);
   for (int s = 0; s < NSWEEP_SPANS; ++s) {
     mesh_free(&M.mark_span[s]);

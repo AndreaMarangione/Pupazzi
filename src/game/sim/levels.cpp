@@ -104,7 +104,11 @@ void levels_map_start(Game& g, bool again) {
   buf[0] = 0;
   for (int ch = 0; ch < NCHARS; ++ch) {
     g.hero_lv[ch] = (uint8_t)level_of_xp(sd->xp[ch]);
-    if (len < (int)sizeof(buf)) len += snprintf(buf + len, sizeof(buf) - (size_t)len, "%s%s %d", ch ? ", " : "", CHARS[ch].name, g.hero_lv[ch]);
+    // (0.10) The heroes to unlock (Lesto) only when they have some experience or are in the game: the line of the four of
+    // the start stays the one of 0.6.
+    bool used = ch < NHEROES_START || sd->xp[ch] > 0;
+    for (int i = 0; i < MAX_PLAYERS && !used; ++i) used = g.pl[i].active && g.pl[i].ch == ch;
+    if (used && len < (int)sizeof(buf)) len += snprintf(buf + len, sizeof(buf) - (size_t)len, "%s%s %d", ch ? ", " : "", CHARS[ch].name, g.hero_lv[ch]);
   }
   plat_log("livelli degli eroi in questa mappa: %s", buf);
 }

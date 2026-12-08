@@ -599,6 +599,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
   L->miniboss = -1;
   bool storm_given = false;                              // (0.8) a "tempesta:" line
   bool flood_given = false;                              // (0.9) a "piena:" line
+  bool sun_given = false;                                // (0.10) a "sole:" line
   const int words = header_world(text);                  // the planet whose words the messages list
   const char* p = text;
   while (*p) {
@@ -758,8 +759,27 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         L->flood_every = every;
         L->flood_len = len;
         flood_given = true;
+      } else if (!strcmp(key, "sole")) {
+        // (0.10) The sun that burns: "sole: OGNI DURATA" (seconds: one flare every OGNI, +-5, lasting DURATA after the 3
+        // seconds of the announcement) or "sole: no". Without the line, those of the style (MapStyleDef::sun_every,
+        // sun_len).
+        lower(val);
+        int every = 0, len = 0;
+        char extra[32] = "";
+        const int nw = sscanf(val, "%d %d %31s", &every, &len, extra);
+        if (!strcmp(val, "no")) {
+          every = len = 0;
+        } else if (nw != 2 || every < 20 || every > 120 || len < 3 || len > 20 || every < len + 13) {
+          fail(err, errlen, "riga %d: sole vuole ogni quanti secondi (da 20 a 120) e quanto dura la vampata (da 3 a 20; ogni almeno 13 piu' "
+               "della durata), oppure no (per esempio: sole: 40 8)", line);
+          return false;
+        }
+        L->sun_every = every;
+        L->sun_len = len;
+        sun_given = true;
       } else {
-        fail(err, errlen, "riga %d: voce sconosciuta \"%s\" (nome, mondo, stile, boss, miniboss, zona N, compito N, tempesta, piena)", line, key);
+        fail(err, errlen, "riga %d: voce sconosciuta \"%s\" (nome, mondo, stile, boss, miniboss, zona N, compito N, tempesta, piena, sole)", line,
+             key);
         return false;
       }
       continue;
@@ -826,6 +846,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         case 'L': t = C_LAVA; break;                   // (0.9) Venus: lava, acid, crust
         case 'A': t = C_ACID; break;
         case 'l': t = C_CRUST; break;
+        case 'n': t = C_FLOOR; break;                  // (0.10) Mercury: floor in the shade for ever (Level::night)
         case 'k': case ':': t = C_PATH; break;         // (0.6) the cart's start and its track: paved ground
         case '+': case 'b': case 'm': case 'B': t = C_FLOOR; break;
         case '1': case '2': case '3': case '4': t = C_PATH; break;     // starts: a patch of ground
@@ -835,6 +856,10 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
       }
       L->cell[cz][cx] = t;
       if (cell_hot(t)) L->hot_cells++;
+      if (ch == 'n') {
+        L->night[cz][cx >> 3] |= (uint8_t)(1u << (cx & 7));
+        L->night_cells++;
+      }
       if (ch >= '1' && ch <= '4') {
         const int i = ch - '1';
         if (have_start[i]) {
@@ -1067,6 +1092,60 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
              "con la riva vicina a ogni casella (l'acido non è una riva)", grid_line[cz], cx + 1, (double)far);
         return false;
       }
+  }
+  // (0.10) A boss that lands on the spires of its arena (BossDef::spires: the winged messenger): the groups of wall or rock
+  // standing free in the last zone (1 to 9 cells, at most 3 x 3, every cell round them ground of the zone), at least as
+  // many as it needs, or the arena is refused (maps/LEGGIMI.txt).
+  if (L->boss != BOSS_NONE && BOSSES[L->boss].spires > 0) {
+    const int bzn = L->nzones - 1;
+    static uint8_t seen[LV_MAX_H][LV_MAX_W];
+    static int16_t q[LV_MAX_W * LV_MAX_H][2];
+    static const int D4[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+    memset(seen, 0, sizeof(seen));
+    L->nspires = 0;
+    for (int cz = 0; cz < H; ++cz)
+      for (int cx = 0; cx < W; ++cx) {
+        const uint8_t c = L->cell[cz][cx];
+        if (seen[cz][cx] || (c != C_WALL && c != C_ROCK)) continue;
+        int qn = 0, qh = 0, x0 = cx, x1 = cx, z0 = cz, z1 = cz;
+        seen[cz][cx] = 1;
+        q[qn][0] = (int16_t)cx;
+        q[qn][1] = (int16_t)cz;
+        qn++;
+        while (qh < qn) {
+          const int x = q[qh][0], z = q[qh][1];
+          qh++;
+          for (int k = 0; k < 4; ++k) {
+            const int nx = x + D4[k][0], nz = z + D4[k][1];
+            if (nx < 0 || nz < 0 || nx >= W || nz >= H || seen[nz][nx] || (L->cell[nz][nx] != C_WALL && L->cell[nz][nx] != C_ROCK)) continue;
+            seen[nz][nx] = 1;
+            q[qn][0] = (int16_t)nx;
+            q[qn][1] = (int16_t)nz;
+            qn++;
+            if (nx < x0) x0 = nx;
+            if (nx > x1) x1 = nx;
+            if (nz < z0) z0 = nz;
+            if (nz > z1) z1 = nz;
+          }
+        }
+        if (qn > 9 || x1 - x0 > 2 || z1 - z0 > 2 || L->nspires >= LV_MAX_SPIRES) continue;
+        bool free_round = true;
+        for (int z = z0 - 1; z <= z1 + 1 && free_round; ++z)
+          for (int x = x0 - 1; x <= x1 + 1 && free_round; ++x) {
+            if (x >= x0 && x <= x1 && z >= z0 && z <= z1) continue;
+            free_round = x >= 0 && z >= 0 && x < W && z < H && L->zone[z][x] == bzn && !level_blocks(L, x, z, 0.0f, LV_WALK_STEP, BODY_WALK | BODY_PIT);
+          }
+        if (!free_round) continue;
+        const Vec3 a = cell_center(L, x0, z0), b = cell_center(L, x1, z1);
+        L->spire[L->nspires] = v3(0.5f * (a.x + b.x), 0.0f, 0.5f * (a.z + b.z));
+        L->spire_r[L->nspires] = 0.5f * sqrtf((float)((x1 - x0 + 1) * (x1 - x0 + 1) + (z1 - z0 + 1) * (z1 - z0 + 1)));
+        L->nspires++;
+      }
+    if (L->nspires < BOSSES[L->boss].spires) {
+      fail(err, errlen, "l'arena ha %d guglie (gruppi di muro o di roccia da 1 a 3 x 3 caselle, con il terreno tutto attorno): il boss ne vuole "
+           "almeno %d", L->nspires, BOSSES[L->boss].spires);
+      return false;
+    }
   }
   for (int k = L->nzones; k < LV_MAX_ZONES; ++k)
     if (zone_given[k]) {
@@ -1323,6 +1402,10 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
   if (!flood_given) {                                    // (0.9) without a "piena:" line, the style's
     L->flood_every = MAP_STYLES[L->style].flood_every;
     L->flood_len = MAP_STYLES[L->style].flood_len;
+  }
+  if (!sun_given) {                                      // (0.10) without a "sole:" line, the style's
+    L->sun_every = MAP_STYLES[L->style].sun_every;
+    L->sun_len = MAP_STYLES[L->style].sun_len;
   }
   for (int gi = 0; gi < L->ngates; ++gi) {
     Gate& gt = L->gates[gi];

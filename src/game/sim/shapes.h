@@ -15,13 +15,16 @@ extern const uint32_t PW_RGB[4];       // power-up colors: light blue (VELOCITA'
 // the ground), basalt (dark grey rock: stones, golems), chitin (the violet of fleas and worm), alien
 // glow (antennas, the crystals of the hidden side). Since 0.8, Mars: its red dust (storms, crevasses,
 // what it raises), rust (the rovers, the probe), the pink white of the polar ice. Since 0.9, Venus: the
-// glowing orange of the lava (bubbles, salamanders), the green of the acid, the dark ash of its rock.
+// glowing orange of the lava (bubbles, salamanders), the green of the acid, the dark ash of its rock. Since 0.10,
+// Mercury: Lesto's quicksilver, iron (the golems, the rocket fists), molten iron, the pale glow of the crystals and the
+// sparks, the grey dust of its craters.
 enum { PC_WHITE = 4, PC_GOLD, PC_GREEN, PC_GREY, PC_WOOD, PC_STRAW, PC_SNOW, PC_FIRE, PC_DARK, PC_LEAF,
        PC_RED, PC_EARTH, PC_SPIT, PC_SCORPION, PC_CLAY, PC_SCARAB,
        PC_WOOL, PC_SAND, PC_STONE, PC_BRONZE, PC_MOON, PC_ENERGY, PC_SULFUR,
        PC_REGOLITH, PC_BASALT, PC_CHITIN, PC_ALIEN,
        PC_MARS_DUST, PC_RUST, PC_POLAR,
-       PC_MAGMA, PC_ACID, PC_ASH, NPCOL };
+       PC_MAGMA, PC_ACID, PC_ASH,
+       PC_QUICKSILVER, PC_IRON, PC_MOLTEN, PC_CRYSTAL, PC_CRATER, NPCOL };
 // (0.9) The orange of the numbers of the burns (the lava, the acid, the pools of Venus) and of the flames on
 // whoever burns.
 const uint32_t BURN_RGB = 0xFFA030;

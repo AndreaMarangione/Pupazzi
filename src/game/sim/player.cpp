@@ -18,6 +18,10 @@ const CharDef CHARS[NCHARS] = {
     95.0f, 5.0f, 8.0f, 1.0f, 13, 30, 96, 8.5f, AIM_FAN, 0.35f, 140.0f, AIM_AREA, 4.0f, 0.0f },
   { N_("ZOLFO"), N_("fiamma di Venere"), N_("lanciafiamme"), N_("fiamma che attraversa i mostri"), N_("eruzione: 5 bolle di lava"), 0xFFC93C,
     120.0f, 4.8f, 100.0f, 4.2f, 3, 25, 78, 4.2f, AIM_FAN, 0.32f, 180.0f, AIM_LOB, 8.0f, 1.6f },
+  // (0.10) Lesto, the quicksilver of Mercury (docs/PIANO.md): the fastest; a burst of 4 straight drops, 8 each, 7.5 m;
+  // the dash, 6 m forward through the monsters (60 each), nothing hits him while it lasts. Never burns in the sun.
+  { N_("LESTO"), N_("goccia d'argento vivo"), N_("veloce"), N_("raffica di 4 gocce d'argento"), N_("scatto che attraversa i mostri"), 0xC9D3E0,
+    90.0f, 5.6f, 5.0f, 1.0f, 22, 30, 96, 7.5f, AIM_LINE, 0.0f, 150.0f, AIM_LINE, 6.0f, 0.6f },
 };
 
 // Name, name in the pause menu, threshold, minimum filter cutoff (Hz), beta (Hz per rad/s).
@@ -58,6 +62,8 @@ void reset_body(Player& p, Vec3 pos) {
   p.pull_x = p.pull_z = 0.0f;
   p.hot = 0;                     // (0.9) nothing burns them
   p.burn_cd = 0;
+  p.dash_hit = 0;                // (0.10) no dash of Lesto in progress
+  p.dash_boss = 0;
 }
 
 // Does the player's circle fit at (x, z) without touching obstacles, in the right zone (and not
@@ -236,7 +242,47 @@ void attack_normal(Game& g, int i, float yaw) {
       p.recoil = 2;
       break;
     }
+    case CH_LESTO:
+      // (0.10) A burst of LESTO_DROPS drops of quicksilver, straight along the aim (player_update fires them).
+      p.burst_left = LESTO_DROPS;
+      p.burst_cd = 0;
+      p.burst_yaw = yaw;
+      p.sq_v -= 0.4f;
+      ev_sound(g, SND_LESTO_SHOT, p.pos);
+      break;
   }
+}
+
+// (0.10) Lesto: where the dash ends, along yaw up to pl_dash_len: the farthest point of the zone it gets to in a straight
+// line (nothing in the way of its body: no wall, rock, hole; the camera's limit) where he can stand without burning (not on
+// the lava, the acid, the crust while the lava is up, a pool). Over what burns the dash passes (nothing touches him then).
+Vec3 dash_target(Game& g, int i, float yaw) {
+  const Player& p = g.pl[i];
+  const Vec3 d = dir_yaw(yaw), from = v3(p.pos.x, 0.0f, p.pos.z);
+  const int zone = level_zone_at(&g.L, p.pos.x, p.pos.z) >= 0 ? level_zone_at(&g.L, p.pos.x, p.pos.z) : g.zone;
+  const float len = pl_dash_len(p);
+  Vec3 best = p.pos;
+  for (float k = 0.25f; k <= len + 1e-3f; k += 0.25f) {
+    const Vec3 c = v3(p.pos.x + d.x * k, 0.0f, p.pos.z + d.z * k);
+    if (level_zone_at(&g.L, c.x, c.z) != zone || !walk_clear(g, from, c, PL_R, false)) break;
+    float nx = c.x, nz = c.z;
+    span_clamp(g, i, &nx, &nz);
+    if (nx != c.x || nz != c.z) break;
+    const float y = level_ground(&g.L, c.x, c.z, p.pos.y, PL_STEP);
+    if (hot_ground(g, c.x, c.z) != HOT_NONE || pools_at(g, v3(c.x, y, c.z), true) != 0) continue;
+    if (!level_body_ok(&g.L, c.x, c.z, y, PL_R, PL_STEP, BODY_WALK | BODY_PIT)) continue;
+    best = v3(c.x, y, c.z);
+  }
+  return best;
+}
+
+// Distance on the ground from q to the stretch a-b.
+float seg_dist(Vec3 a, Vec3 b, Vec3 q) {
+  const float ex = b.x - a.x, ez = b.z - a.z, l2 = ex * ex + ez * ez;
+  float t = l2 > 1e-8f ? ((q.x - a.x) * ex + (q.z - a.z) * ez) / l2 : 0.0f;
+  t = clampf(t, 0.0f, 1.0f);
+  const float dx = a.x + ex * t - q.x, dz = a.z + ez * t - q.z;
+  return sqrtf(dx * dx + dz * dz);
 }
 
 // Mochi: where the special's leap lands (never inside an obstacle, in water or past a gate).
@@ -327,13 +373,69 @@ void special(Game& g, int i, float yaw) {
       ev_sound(g, SND_LAVA, p.pos);
       break;
     }
+    case CH_LESTO:
+      // (0.10) The dash: along the ground to dash_target in DASH_FRAMES frames, through the monsters (update_dash); as in
+      // Mochi's leap (leap_*) nothing hits him meanwhile.
+      p.leap_a = p.pos;
+      p.leap_b = dash_target(g, i, yaw);
+      p.leap_t = 0;
+      p.leap_n = DASH_FRAMES;
+      p.dash_hit = 0;
+      p.dash_boss = 0;
+      p.tramp_t = 0;
+      p.kx = p.kz = 0.0f;
+      for (int k = 0; k < 6; ++k) puff(g, p.pos + v3(0, 0.3f, 0), PK_PUFF, PC_QUICKSILVER, rng_vec(g, 1.5f, 0.4f, 0.0f, 1.5f), 0.8f, 16);
+      ev_sound(g, SND_LESTO_DASH, p.pos);
+      plat_log("giocatore %d: scatto di %.1f m", i + 1, (double)dist2d(p.leap_a, p.leap_b));
+      break;
   }
   card_special_used(g, i);         // SPECIALE GENEROSO
 }
 
-// Mochi in the air: arc up to the chosen point, then the ground slam with the ring of shards.
+// (0.10) Lesto's dash: along the ground from leap_a to leap_b; every monster (and the boss) his body goes through takes
+// DASH_DMG once (it does not charge the special). At the end, with SCIA D'ARGENTO, the silver trail along the way.
+void update_dash(Game& g, int i) {
+  Player& p = g.pl[i];
+  p.leap_t++;
+  const float f = (float)p.leap_t / (float)p.leap_n;
+  const Vec3 prev = p.pos;
+  p.pos.x = lerpf(p.leap_a.x, p.leap_b.x, f);
+  p.pos.z = lerpf(p.leap_a.z, p.leap_b.z, f);
+  p.pos.y = level_ground(&g.L, p.pos.x, p.pos.z, prev.y, PL_STEP);
+  p.grounded = true;
+  p.vy = 0.0f;
+  const Vec3 dir = dist2d(p.leap_a, p.leap_b) > 1e-3f ? normalize(v3(p.leap_b.x - p.leap_a.x, 0.0f, p.leap_b.z - p.leap_a.z)) : dir_yaw(p.yaw);
+  for (int k = 0; k < MAX_MONSTERS; ++k) {
+    Monster& m = g.mo[k];
+    if (!m.alive || m.rise > 0 || m.under || ((p.dash_hit >> k) & 1u)) continue;
+    if (seg_dist(prev, p.pos, m.pos) > monster_r(m) + PL_R) continue;
+    p.dash_hit |= 1ull << k;
+    damage_monster(g, k, pl_dmg(g, p, DASH_DMG), i, dir, 3.0f, false);
+    burst(g, monster_center(m), 6, PC_QUICKSILVER, 3.0f);
+  }
+  if (!p.dash_boss && g.boss.alive && !g.boss.under && seg_dist(prev, p.pos, g.boss.pos) <= boss_r(g) + PL_R) {
+    p.dash_boss = 1;
+    damage_boss(g, pl_dmg(g, p, DASH_DMG), i, false);
+    burst(g, g.boss.pos + v3(0, 1.2f, 0), 8, PC_QUICKSILVER, 3.5f);
+  }
+  if ((p.leap_t & 1) == 0) puff(g, prev + v3(0, 0.4f, 0), PK_PUFF, PC_QUICKSILVER, v3(0, 0.4f, 0), 0.7f, 14);
+  if (p.leap_t < p.leap_n) return;
+  p.pos = p.leap_b;
+  p.leap_n = p.leap_t = 0;
+  p.dash_hit = 0;
+  p.dash_boss = 0;
+  p.land = 6;
+  p.sq_v -= 2.5f;
+  if (has_card(p, CA_SCIA_ARGENTO) && dist2d(p.leap_a, p.leap_b) > 0.5f) trail_new(g, p.leap_a, p.leap_b, TRAIL_FRAMES);
+}
+
+// Mochi in the air: arc up to the chosen point, then the ground slam with the ring of shards. (0.10) Lesto: his dash.
 void update_leap(Game& g, int i) {
   Player& p = g.pl[i];
+  if (p.ch == CH_LESTO) {
+    update_dash(g, i);
+    return;
+  }
   p.leap_t++;
   const float f = (float)p.leap_t / (float)p.leap_n;
   p.pos.x = lerpf(p.leap_a.x, p.leap_b.x, f);
@@ -514,6 +616,29 @@ void pull_players(Game& g, Vec3 c, float r, float speed) {
     p.pull_x += ux * v;
     p.pull_z += uz * v;
   }
+}
+
+bool push_falls(const Game& g, float x0, float z0, float x1, float z1) {
+  return map_style(g.L.style).pit_guard && level_hole_at(&g.L, x1, z1) && !level_hole_at(&g.L, x0, z0);
+}
+
+float pull_player(Game& g, int i, Vec3 c, float speed, float stop) {
+  Player& p = g.pl[i];
+  if (!p.active || !p.alive || !p.grounded || p.leap_n > 0) return 0.0f;
+  const float dx = c.x - p.pos.x, dz = c.z - p.pos.z, d = sqrtf(dx * dx + dz * dz);
+  if (d <= stop + 0.02f) return 0.0f;
+  const float ux = dx / d, uz = dz / d;
+  float v = fminf(speed, (d - stop) / DT);           // never closer than `stop`...
+  // ...nor into a hole on the way (a crack, a ravine, a den): PULL_EDGE short of its edge, as pull_players.
+  for (float s = 0.1f; s <= PULL_EDGE + v * DT; s += 0.1f)
+    if (level_hole_at(&g.L, p.pos.x + ux * s, p.pos.z + uz * s)) {
+      v = fminf(v, fmaxf(0.0f, s - PULL_EDGE) / DT);
+      break;
+    }
+  if (v <= 0.0f) return 0.0f;
+  p.pull_x += ux * v;
+  p.pull_z += uz * v;
+  return v * DT;
 }
 
 void heal_player(Game& g, int i, float amount) {
@@ -865,7 +990,7 @@ void player_update(Game& g, int i, const Pad& raw) {
   // (0.9) Venus: a push (a blow, a wave, a bomb, the wind) never carries a hero onto ground that burns more than the one
   // they are on, nor into a pool (push_burns, lava.cpp): there it stops, spent, and only their own step counts. (On the
   // Earth, the Moon and Mars nothing burns: never.)
-  if (pushed && push_burns(g, p.pos.x, p.pos.z, nx, nz)) {
+  if (pushed && (push_burns(g, p.pos.x, p.pos.z, nx, nz) || push_falls(g, p.pos.x, p.pos.z, nx, nz))) {   // (0.10) nor into a crack
     float sx = p.vx * DT, sz = p.vz * DT;
     const float sv = sqrtf(sx * sx + sz * sz);
     if (sv > 0.22f) { sx *= 0.22f / sv; sz *= 0.22f / sv; }
@@ -954,14 +1079,21 @@ void player_update(Game& g, int i, const Pad& raw) {
   const float attack_yaw = p.aiming ? p.aim_yaw : p.yaw;
   if (fire && !p.locked && p.fire_cd == 0 && p.ammo >= cd.ammo_cost) attack_normal(g, i, attack_yaw);
   if (p.burst_left > 0 && --p.burst_cd <= 0) {
-    // Astro: the three shots of the burst sweep the fan (left, center, right); the four of RAFFICA
-    // LUNGA the same fan.
-    const int n = pl_burst_n(p);
-    const float side = n == 3 ? 0.5f * (float)(p.burst_left - 2) : (float)(p.burst_left - 1) / (float)(n - 1) - 0.5f;
-    fire_shot(g, i, SK_BULLET, p.burst_yaw + cd.aim_w * side, 18.0f, pl_range(p), 12.0f, 0.12f, false);
-    ev_sound(g, SND_BULLET, p.pos);
-    p.burst_left--;
-    p.burst_cd = 4;
+    if (p.ch == CH_LESTO) {
+      // (0.10) Lesto: the drops of the burst one after the other, straight along the aim of the burst.
+      fire_shot(g, i, SK_DROP, p.burst_yaw, 17.0f, pl_range(p), 8.0f, 0.11f, false);
+      p.burst_left--;
+      p.burst_cd = 3;
+    } else {
+      // Astro: the three shots of the burst sweep the fan (left, center, right); the four of RAFFICA
+      // LUNGA the same fan.
+      const int n = pl_burst_n(p);
+      const float side = n == 3 ? 0.5f * (float)(p.burst_left - 2) : (float)(p.burst_left - 1) / (float)(n - 1) - 0.5f;
+      fire_shot(g, i, SK_BULLET, p.burst_yaw + cd.aim_w * side, 18.0f, pl_range(p), 12.0f, 0.12f, false);
+      ev_sound(g, SND_BULLET, p.pos);
+      p.burst_left--;
+      p.burst_cd = 4;
+    }
   }
   if ((pressed & (1u << PAD_L)) && p.charge >= pl_special_cost(p)) special(g, i, attack_yaw);
   if (pressed & (1u << PAD_L2)) {   // bomb: L2

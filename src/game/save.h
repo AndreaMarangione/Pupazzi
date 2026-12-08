@@ -57,7 +57,8 @@
 //   tempo=3600             seconds of play (since 0.5.3)
 //   esperienza.astro=1234  (since 0.6) experience of the hero, from 0 to 999999 (the level comes from
 //                          it: game/sim/levels.cpp); heroes in lowercase, in the order of CH_* in game.h:
-//                          astro, mochi, marzio, zolfo. Only the heroes that have some are written
+//                          astro, mochi, marzio, zolfo, (0.10) lesto. Only the heroes that have some are written
+//                          (a save of 0.9 or before has no lesto: he starts from 0)
 // Planets are written in lowercase, in the order of WORLD_* in level.h: terra, luna, marte, venere,
 // mercurio, giove, saturno, urano, nettuno; the file holds Earth and the planets already reached.
 //
@@ -88,7 +89,7 @@
 #define SAVE_NAME_LEN 13            // name of a game: at most 12 characters (save_name_char)
 #define SAVE_CAM_STEPS 2            // camera distance and pitch: from -2 to 2
 #define SAVE_MARGIN_MAX 4           // TV margin: from 0 to 4
-#define SAVE_HEROES 4               // heroes with their experience, like NCHARS in game.h (0.6)
+#define SAVE_HEROES 5               // heroes with their experience, like NCHARS in game.h (0.6; 0.10 Lesto)
 #define SAVE_XP_MAX 999999u         // experience of a hero: from 0 to this
 
 // Stars of a map: finished, explorer rescued, without restarting the map from the start.

@@ -61,6 +61,13 @@ enum SoundId {
   SND_LAVA_BUBBLE, SND_SIZZLE, SND_LAVA_RISE, SND_SALA_BREATH, SND_SALA_DIVE,                                    // venere
   SND_ACID_SPIT, SND_ACID_SPLASH, SND_GNAT_BUZZ, SND_SULFUR_PUFF, SND_TURTLE_ERUPT, SND_SHELL_ROLL,              // venere
   SND_DRAGON_ROAR, SND_DRAGON_BREATH, SND_DRAGON_EMERGE, SND_DRAGON_WINGS,                                       // venere
+  // 0.10, Mercury (sounds/mercurio.cpp). The sun: its announcement, the flare (it repeats while it lasts). Sun lizard:
+  // the lash of the tongue, the dart of its run; crystal: charging (the lane marked), the beam; sparks: the bounce on
+  // a wall, the zap when one touches; iron golem: the rocket fist launched and coming back, its heavy step; the molten
+  // iron of the glowing golem. The winged messenger: its cry, the dive, the feathers. Lesto: the burst of drops, the dash
+  SND_SUN_RISE, SND_SUN_BURN, SND_LIZARD_TONGUE, SND_LIZARD_RUN, SND_CRYSTAL_CHARGE, SND_CRYSTAL_BEAM,           // mercurio
+  SND_SPARK_BOUNCE, SND_SPARK_ZAP, SND_FIST_LAUNCH, SND_FIST_RETURN, SND_IRON_STEP, SND_MOLTEN,                  // mercurio
+  SND_MESSENGER_CRY, SND_MESSENGER_DIVE, SND_FEATHERS, SND_LESTO_SHOT, SND_LESTO_DASH,                           // mercurio
   NSOUNDS
 };
 // Tunes: title and menus, one for each map of the Earth (map style), the Colosseo boss, the victory.
@@ -74,6 +81,7 @@ enum MusicId {
   MUS_TRANQUILLITA, MUS_CRATERI, MUS_LATO_NASCOSTO, MUS_TANA,   // luna (0.7)
   MUS_DUNE, MUS_CANYON, MUS_POLO, MUS_OLIMPO,                   // marte (0.8)
   MUS_CUPOLE, MUS_VALLIS, MUS_MAXWELL, MUS_MAAT,                // venere (0.9)
+  MUS_RUPI, MUS_TERMINATORE, MUS_CAVITA, MUS_CALORIS,           // mercurio (0.10)
   NMUSIC
 };
 void audio_init(int rate);                       // once at startup (48000)

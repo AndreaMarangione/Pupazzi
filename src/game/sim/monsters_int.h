@@ -115,4 +115,16 @@ Vec3 swim_step(Game& g, Vec3 pos, Vec3 way, float step);         // step metres 
 // it turns where it goes. Returns how far it moved.
 float swim(Game& g, Monster& m, Vec3 to, float spd);
 
+// --- (0.10) Mercury: the beam along a lane, the flyers that bounce off the walls ----------------------------
+// A beam (the crystals'): how far it goes from `from` towards yaw before the first wall (what stops the straight shots,
+// at the height y over the ground), at most max: mark the lane that long first (MK_LANE). beam_blow: the beam itself,
+// for an instant along that lane, as lane_blow (whoever has the feet on the ground in it takes dmg once and is pushed
+// along it; who is in the air, or beyond the wall, no). Returns how many it hit.
+float beam_len(const Game& g, Vec3 from, float yaw, float max, float y);
+int beam_blow(Game& g, Vec3 from, float yaw, float len, float half_w, float dmg, float knock);
+// A flyer that goes straight and bounces off the walls and the edges of the zone like a marble (the sparks): it moves at
+// `speed` m/s along (*dx, *dz) (length 1), turning that where something stops it; always inside the zone, never stuck in
+// a corner (pushed into one, it goes towards the middle of the zone). True if it bounced in this step.
+bool bounce_move(Game& g, Monster& m, float* dx, float* dz, float speed);
+
 }  // namespace mon

@@ -1,0 +1,38 @@
+# Mercurio, arena del boss: il bacino di Caloris. Legenda in LEGGIMI.txt
+# SEGNAPOSTO del contratto (fetta M3, docs/pianeti/mercurio.md): il terreno e' quello del Monte Olimpo di Marte.
+# Il grande cratere di Caloris con le sue quattro guglie (i blocchi di muro 2x2, liberi tutto attorno): il
+# messaggero alato vola alto sopra l'arena e si posa ai piedi di una guglia, poi si tuffa verso quella di fronte.
+# Nell'arena il sole non arriva da solo: lo chiama il messaggero quando accelera.
+nome: Caloris
+mondo: mercurio
+stile: caloris
+boss: messaggero
+---
+               ######
+          ######....######
+        ###m............m###
+      ###..................###
+     ##........o...........b.##
+    ##..........X.............##
+   ##..........................##
+  ##.....##..............##.....##
+ ##......##..............##......##
+ #m..............B...............m#
+ #................................#
+ #.......b................+.......#
+##................................##
+#...x...........PQP............o...#
+#...............PPP................#
+##.......+................b.......##
+ #p...............................#
+ #.....o.##...........##.o........#
+ #.......##...........##..........#
+ ##m............................m##
+  ##............................##
+   ##o...x...............x....o##
+    ##..........,,,,..........##
+     ##.........,12,.........##
+      ###.......,34,.......###
+        ###......,,......###
+          ######....######
+               ######

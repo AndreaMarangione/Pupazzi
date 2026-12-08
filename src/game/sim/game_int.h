@@ -126,6 +126,11 @@ enum ShotKind {
   // whoever is in it when they land is hurt, and there they leave a pool (pool_new) of acid for ACID_POOL_T
   // frames or of lava for MAGMA_POOL_T, as wide as the circle.
   SK_ACID, SK_MAGMA,
+  // (0.10) Mercury: the rocket fist of the iron golems (fist_new: it flies along its lane, marked first, and back along
+  // the same one to where it started; it hits whoever it finds once on the way out and once on the way back, pushing
+  // them out of the lane); a feather of the winged messenger (a straight shot of the boss along its spoke, marked first,
+  // like the splinters of Deimos); Lesto's drop of quicksilver (his straight shot).
+  SK_FIST, SK_FEATHER, SK_DROP,
   NSHOTKINDS
 };
 struct Shot;
@@ -221,6 +226,10 @@ struct Player {
   uint8_t hot;
   int burn_cd;
   float burn_got;
+  // (0.10) Lesto's dash (the special, in leap_a .. leap_b over leap_n frames, as Mochi's leap: nothing hits him while it
+  // lasts): the monsters it has already gone through (bit k) and whether it has gone through the boss.
+  uint64_t dash_hit;
+  uint8_t dash_boss;
 };
 
 struct Monster {
@@ -378,7 +387,10 @@ struct Particle {
 // (0.9) MK_POOL: a pool on the ground (Venus), a circle of radius r at pos for `life` frames, of lava, of
 // acid or a little cloud of sulfur (Marker::pool, POOL_*): it burns the heroes as the ground of the same
 // kind (lava.cpp); the cloud of sulfur also whoever is in the air. Made with pool_new.
-enum { MK_LOB = 0, MK_ROOT, MK_RING, MK_BLAST, MK_SWEEP, MK_LANE, MK_WAVE, MK_WEB, MK_POOL };
+// (0.10) MK_TRAIL: Lesto's silver trail (the card SCIA D'ARGENTO: his dash leaves it), from pos towards yaw, len long and
+// r wide on each side, for `life` frames: the monsters on the ground on it go slower (trail_step, combat.cpp). The heroes
+// do not care.
+enum { MK_LOB = 0, MK_ROOT, MK_RING, MK_BLAST, MK_SWEEP, MK_LANE, MK_WAVE, MK_WEB, MK_POOL, MK_TRAIL };
 struct Marker {
   bool alive;
   uint8_t kind;
@@ -444,6 +456,7 @@ enum CardId {
   CA_SETTE_SCHEGGE, CA_GRANDE_BALZO, CA_ANELLO_DOPPIO,       // Mochi
   CA_GELO_PROFONDO, CA_GRANDE_TEMPESTA, CA_QUARTA_PALLA,     // Marzio
   CA_SERBATOIO, CA_SETTE_BOLLE, CA_FIAMMA_LUNGA,             // Zolfo
+  CA_GOCCE_RIMBALZO, CA_SCATTO_LUNGO, CA_SCIA_ARGENTO,       // (0.10) Lesto
   NCARDS
 };
 const int CA_LEVEL_FIRST = CA_RAFFICA;
@@ -519,6 +532,12 @@ struct GameSession {
   // bot.cpp
   Bot bot[MAX_PLAYERS];
   int bot_lag;                  // tests: the marks on the ground are seen this many frames late (bot_set_lag)
+  // (0.10) The paths of the bots towards the shade of the sun that is coming (one field for all of them: towards the
+  // nearest cell in the shade of the zone), built when a sun is announced (the frame of its announcement, the zone).
+  uint16_t sun_field[FLOW_W * FLOW_H];
+  bool sun_field_ok;
+  unsigned sun_field_at;
+  int sun_field_zone;
   // flow.cpp: blocked cells (1 blocked, 2 free but next to an obstacle, 0 free) and grid size
   uint8_t flow_blk[FLOW_W * FLOW_H];
   int flow_w, flow_h;
@@ -709,6 +728,16 @@ struct Game {
   uint32_t msg_wait_rgb;
   char msg_wait[160], msg2_wait[224];
 
+  // --- 0.10: Mercury, the sun that burns (sun.cpp) ----------------------------------------------------
+  // On the maps with it (Level::sun_every > 0) and when the boss calls it (sun_flare; elsewhere all of this stays zero):
+  // the phase (SUN_*), frames since it began, frames before the next announcement of the map's calendar (it counts down
+  // in every phase), how many frames the flare lasts this time, where the light goes (a yaw: one of the 8 directions on
+  // the ground) and, worked out when it is announced, the cells in the shade (bit cx of row cz: up to SUN_SHADE cells
+  // behind whatever stands at least 1 m high, as the lee of a storm, and the cells 'n' of the map).
+  int sun, sun_t, sun_next, sun_len;
+  float sun_yaw;
+  uint8_t sun_shade[LV_MAX_H][(LV_MAX_W + 7) / 8];
+
   GameSession session;          // keep it last: game_init clears everything before it
 };
 
@@ -754,6 +783,14 @@ static inline int pl_shards_n(const Player& p) { return has_card(p, CA_SETTE_SCH
 static inline int pl_ring_n(const Player& p) { return has_card(p, CA_ANELLO_DOPPIO) ? 18 : 12; }     // Mochi: shards of the leap
 static inline int pl_frost_n(const Player& p) { return has_card(p, CA_QUARTA_PALLA) ? 4 : 3; }       // Marzio: ice balls of a shot
 static inline int pl_lava_n(const Player& p) { return has_card(p, CA_SETTE_BOLLE) ? 7 : 5; }         // Zolfo: bubbles of the eruption
+// (0.10) Lesto: how far his dash goes (SCATTO LUNGO: +50%), the drops that bounce once on walls, rocks and trees
+// (GOCCE A RIMBALZO), the silver trail of the dash (SCIA D'ARGENTO).
+static inline float pl_dash_len(const Player& p) { return has_card(p, CA_SCATTO_LUNGO) ? CHARS[CH_LESTO].sp_range * 1.5f : CHARS[CH_LESTO].sp_range; }
+const int LESTO_DROPS = 4;                                  // drops of a burst
+const float DASH_DMG = 60.0f;                               // to every monster (and to the boss) the dash goes through
+const int DASH_FRAMES = 14;                                 // how long the dash lasts (whatever its length)
+const int TRAIL_FRAMES = 180;                               // how long the silver trail stays (3 s)
+const float TRAIL_SLOW = 0.5f;                              // ...and the speed it leaves to the monsters on it
 const float FROST_SLOW = 0.6f, FROST_SLOW_DEEP = 0.4f;    // Marzio's ice: speed left to the monster (GELO PROFONDO: -60%)
 const float BLAST_SHOT_K = 0.4f, BLAST_SHOT_R = 1.2f;     // COLPI ESPLOSIVI: share of the shot's damage, within this many metres
 // Width of the special's aim: for Mochi the radius of the blast where the leap lands (GRANDE BALZO: +40%).
@@ -901,6 +938,11 @@ void push_player(Game& g, int i, float vx, float vz, int frames);
 // every step of the pull): through their normal movement, so never into a wall (Player::pull_x, pull_z);
 // never past c, and never into a ravine on the way (it stops half a metre short of its edge).
 void pull_players(Game& g, Vec3 c, float r, float speed);
+// (0.10) The same for hero i alone, wherever they are (on the ground): pulled towards c at `speed` m/s in this step, never
+// closer to c than `stop` metres (the body of whoever pulls), never into a wall (their movement), a hole on the way
+// (half a metre short of its edge), onto ground that burns or into a pool (push_burns, their movement). The tongue of
+// Mercury's lizards: call it at every step of the pull. Returns how far it pulls them in this step (0: nothing).
+float pull_player(Game& g, int i, Vec3 c, float speed, float stop);
 // --- combat.cpp ---
 Shot* shot_new(Game& g, int kind, int owner, Vec3 pos, Vec3 vel);
 void shots_update(Game& g);
@@ -935,9 +977,12 @@ bool web_at(const Game& g, Vec3 p);
 // of sulfur also in the air, up to SULFUR_TOP over it, once it has puffed up (SULFUR_GROW frames: whoever has just
 // struck a gnat down next to them has the time to step out of it). A pool burns as far as it is drawn: in its
 // last POOL_FADE frames (SULFUR_FADE for the cloud) it shrinks away, and so does the circle that burns.
-enum { POOL_LAVA = 0, POOL_ACID, POOL_SULFUR, NPOOLS };
+// (0.10) POOL_IRON: the molten iron that the glowing golem of Mercury leaves where it stamps: it burns as the lava, with
+// its own colour.
+enum { POOL_LAVA = 0, POOL_ACID, POOL_SULFUR, POOL_IRON, NPOOLS };
 const int MAX_POOLS = 12;
 const int ACID_POOL_T = 300, MAGMA_POOL_T = 180;   // the pools of SK_ACID (5 s) and of SK_MAGMA (3 s)
+const int IRON_POOL_T = 180;                       // (0.10) a pool of molten iron (3 s)
 const float SULFUR_TOP = 3.0f;
 const int SULFUR_GROW = 20;
 const int POOL_FADE = 40, SULFUR_FADE = 30;
@@ -948,6 +993,15 @@ inline float pool_fade(const Marker& m) {
 }
 Marker* pool_new(Game& g, Vec3 c, float r, int frames, int kind);
 int pools_at(const Game& g, Vec3 p, bool grounded);
+// (0.10) The rocket fist (SK_FIST) of owner (-1 monsters, -2 boss) from `from` (at its height) towards yaw: out along its
+// lane, `len` metres (or to the first wall), at `speed` m/s, then back along the same lane to where it started. Whoever
+// it finds (feet below it, not over it: it can be jumped) takes dmg once on the way out and once on the way back, and is
+// pushed out of the lane on the side they were on. Mark the lane on the ground first (MK_LANE, as long as the fist goes:
+// fist_reach). NULL if there is no room for another shot.
+Shot* fist_new(Game& g, int owner, Vec3 from, float yaw, float len, float speed, float dmg);
+float fist_reach(const Game& g, Vec3 from, float yaw, float len);   // how far it goes before the first wall
+// (0.10) Lesto's silver trail (MK_TRAIL) from a to b, `frames` long: the monsters on it go slower.
+Marker* trail_new(Game& g, Vec3 a, Vec3 b, int frames);
 // The cracks (MK_ROOT) of every planet whose stones spring up now hit, with the damage they carry
 // (until the 0.7 review it was the gladiator's step that did it, with his damage). Every step of play,
 // right before the boss's.
@@ -1048,9 +1102,10 @@ static inline bool storm_hides(const Game& g, Vec3 a, Vec3 b) { return storm_on(
 // What burns a hero (Player::hot): the lava (LAVA_DPS a second), the acid (ACID_DPS, and half speed), the
 // crust while the lava is up (as the lava), the pools of lava and of acid (as their ground), the cloud of
 // sulfur (SULFUR_DPS, also in the air). One burn every HOT_EVERY frames while it lasts (the first one as
-// soon as the feet touch it). Zolfo burns in none of them.
-enum { HOT_NONE = 0, HOT_LAVA, HOT_ACID, HOT_CRUST, HOT_POOL_LAVA, HOT_POOL_ACID, HOT_SULFUR, NHOT };
-const float LAVA_DPS = 20.0f, ACID_DPS = 8.0f, SULFUR_DPS = 10.0f;
+// soon as the feet touch it). Zolfo burns in none of them. (0.10) Mercury: a pool of molten iron (as the lava;
+// Zolfo neither), the flare of the sun out of the shade (SUN_DPS, also in the air; Zolfo yes, Lesto never: sun.cpp).
+enum { HOT_NONE = 0, HOT_LAVA, HOT_ACID, HOT_CRUST, HOT_POOL_LAVA, HOT_POOL_ACID, HOT_SULFUR, HOT_POOL_IRON, HOT_SUN, NHOT };
+const float LAVA_DPS = 20.0f, ACID_DPS = 8.0f, SULFUR_DPS = 10.0f, SUN_DPS = 6.0f;
 const int HOT_EVERY = 15;
 extern const float HOT_DPS[NHOT];                // damage a second of each HOT_*
 extern const char* const HOT_NAME[NHOT];         // ...and its name in the log ("lava", "acido"...)
@@ -1082,6 +1137,40 @@ int hot_ground(const Game& g, float x, float z);
 // bodies that shove (player.cpp, task_nudge_player), as no push throws anybody down a pit; whoever is already on it
 // can be pushed off it. Always false where nothing burns (the Earth, the Moon, Mars).
 bool push_burns(const Game& g, float x0, float z0, float x1, float z1);
+// (0.10) Would that push carry the hero into a hole (a crack, a ravine, a den) they are not over, on a map whose style
+// guards them (MapStyleDef::pit_guard: Mercury)? Elsewhere always false (player.cpp; as push_burns: the blows, the waves,
+// the bodies that shove stop there).
+bool push_falls(const Game& g, float x0, float z0, float x1, float z1);
+// --- sun.cpp (0.10, Mercury): the sun that burns ---
+// On the maps with the sun (Level::sun_every > 0) one flare every sun_every seconds (+-5: one number of the game's
+// generator, in a statement of its own, when it is announced, and one more for where the light comes from; the first
+// one of a map after half of it; with another big message on the screen, after that): SUN_WARN for SUN_WARN_FRAMES (the
+// big message, the arrows, the sky turning white, the shadows on the ground), then SUN_FLARE for sun_len seconds:
+// whoever is out of the shade burns (SUN_DPS, also in the air, through the burns of Venus: hot_step), Lesto never, the
+// monsters never. The shade: the cells up to SUN_SHADE cells behind whatever stands at least 1 m high, away from the
+// sun (the lee of the storms of Mars, with the light in place of the wind), and the cells 'n' of the map, worked out
+// when it is announced. Its announcement keeps its place as the lava's (Game::msg_hold): no other big message covers it.
+enum { SUN_NONE = 0, SUN_WARN, SUN_FLARE };
+const int SUN_WARN_FRAMES = 180, SUN_SHADE = 3;
+void sun_reset(Game& g);                         // no sun at all (map preview, LAN game from scratch)
+void sun_start(Game& g);                         // a map starts or a zone is replayed: no sun, the next one after half the period
+void sun_update(Game& g);                        // every step of play
+static inline bool sun_on(const Game& g) { return g.sun == SUN_FLARE; }      // the flare: out of the shade one burns
+Vec3 sun_dir(const Game& g);                     // where the light goes (on the ground, length 1)
+// Announced or flaring: is (x, z) in the shade? (Outside a sun: false.)
+bool sun_shade_at(const Game& g, float x, float z);
+// In the flare: does the sun burn hero p now? Out of the shade, also in the air; never Lesto (pl_sunproof).
+bool sun_burns(const Game& g, const Player& p);
+// The boss calls a flare now (even where the map says no), lasting `frames` frames: announced as the others (it waits for
+// the big message on the screen). If one is announced or flaring already, that one lasts at least as asked from now
+// (never lost); false only with frames <= 0.
+bool sun_flare(Game& g, int frames);
+// Lesto, the quicksilver of Mercury, never burns in the sun (in the lava, the acid, the pools he does).
+static inline bool pl_sunproof(const Player& p) { return p.ch == CH_LESTO; }
+// The cells within `depth` cells behind whatever stands at least 1 m high (walls, rocks, trees, blocks, closed gates,
+// standing targets and crates), for something that goes towards yaw (the wind of a storm, the light of the sun), as bits
+// (cx of row cz); how many (storm.cpp: the lee of the storms of Mars, and the shade of the sun).
+int lee_cells(const Level* L, float yaw, int depth, uint8_t out[LV_MAX_H][(LV_MAX_W + 7) / 8]);
 
 // --- flow.cpp ---
 // Distance field on a grid of half-metre cells: the monsters follow it to reach the players

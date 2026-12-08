@@ -252,7 +252,9 @@ void push_aim(const Game& g, int i) {
 // (0.9) A hero who burns (Player::hot): little flames that flicker up from the feet to the chest, orange on the lava
 // and on the crust, green on the acid, yellow in the cloud of sulfur (the time of the game).
 void push_burning(const Game& g, const Player& p, int i) {
-  const int col = (p.hot == HOT_ACID || p.hot == HOT_POOL_ACID) ? PC_ACID : (p.hot == HOT_SULFUR ? PC_SULFUR : PC_FIRE);
+  const int col = (p.hot == HOT_ACID || p.hot == HOT_POOL_ACID) ? PC_ACID
+                  : (p.hot == HOT_SULFUR || p.hot == HOT_SUN) ? PC_SULFUR      // (0.10) Mercury: the sun, the molten iron
+                  : (p.hot == HOT_POOL_IRON ? PC_MOLTEN : PC_FIRE);
   const float tk = (float)g.tick;
   for (int k = 0; k < 3; ++k) {
     const float u = fmodf(tk * 0.05f + 0.33f * (float)k + 0.21f * (float)i, 1.0f), a = 2.1f * (float)k + tk * 0.03f;
@@ -354,6 +356,18 @@ void push_player(const View& v, const Game& g, int i) {
         const float k = 1.4f + 0.3f * (float)(p.recoil - 4);
         push(&M.glow[p.ch == CH_MOCHI ? PC_MOON : PC_SNOW], scaled(at(tip[0], 0.0f), k, k, k));
       }
+      break;
+    case CH_LESTO:   // (0.10) a gleam of quicksilver at the hand for every drop just fired; the streak of the dash
+      for (int k = 0; k < MAX_SHOTS; ++k) {
+        const Shot& s = g.sh[k];
+        if (s.alive && s.owner == i && s.kind == SK_DROP && s.life <= 2) push(&M.glow[PC_QUICKSILVER], scaled(at(tip[0], 0.0f), 1.2f, 1.2f, 1.2f));
+      }
+      if (p.leap_n > 0)
+        for (int j = 1; j <= 4; ++j) {
+          const Vec3 q = p.pos + (p.leap_a - p.pos) * (0.2f * (float)j) + v3(0, 0.45f, 0);
+          const float k = 1.4f - 0.22f * (float)j;
+          push(&M.glow[PC_QUICKSILVER], scaled(at(q, 0.0f), k, k * 0.8f, k));
+        }
       break;
     default:
       if (p.flame_t > 0)
@@ -662,6 +676,7 @@ void draw_flame(const Game& g, const Shot& s) {
   push(&M.glow[col], scaled(at(s.pos, (float)s.life * 0.4f), k, k, k));
 }
 void draw_lava(const Game& g, const Shot& s) { push(&M.lava, xf_mul(at(s.pos, s.yaw), xf_rot_x((float)s.life * 0.25f))); }
+void draw_drop(const Game& g, const Shot& s) { push(&M.drop, xf_mul(at(s.pos, s.yaw), xf_scale(s.r, s.r, s.r * 1.3f))); }   // (0.10) Lesto
 void draw_rocket(const Game& g, const Shot& s) {
   const Xform root = xf_mul(at(s.pos, s.yaw), xf_rot_z((float)s.life * 0.3f));
   push(&M.rocket, root);
@@ -797,6 +812,12 @@ void push_markers(const Game& g) {
         const int left = m.life - m.t;
         const float k = clampf((float)(m.t + 1) / 8.0f, 0.0f, 1.0f) * clampf((float)left / 60.0f, 0.0f, 1.0f);
         if (k > 0.02f) push(&M.mark_web, xf_mul(at(m.pos.x, m.pos.y, m.pos.z, (float)i * 0.7f), xf_scale(m.r * k, 1.0f, m.r * k)));
+        break;
+      }
+      case MK_TRAIL: {
+        // (0.10) Lesto's silver trail (SCIA D'ARGENTO): it shrinks away in its last second.
+        const float k = clampf((float)(m.life - m.t) / 60.0f, 0.0f, 1.0f);
+        if (k > 0.02f && m.len > 0.05f) push(&M.trail, xf_mul(at(m.pos.x, m.pos.y, m.pos.z, m.yaw), xf_scale(2.0f * m.r * k, 1.0f, m.len)));
         break;
       }
       case MK_BLAST: {
@@ -984,7 +1005,7 @@ void push_sand(const View& v, const Game& g, float k) {
 
 // A hero still to unlock (0.6), k-th of M.closed: its dark shape, breathing, and the question mark
 // that floats in front of it, bobbing and swaying.
-static_assert(NCLOSED >= NHEROES - NCHARS, "a shape for every hero still to unlock");
+static_assert(NCLOSED >= NHEROES - NHEROES_START, "a shape for every hero still to unlock");
 void draw_closed(int k, Vec3 pos, float yaw, float t) {
   const float sq = 0.035f * d_sin(t * 1.5f);
   const Xform root = at(pos, yaw);
@@ -1006,8 +1027,8 @@ void push_menu_chars(const Game& g) {
     if (!show) continue;
     const Vec3 base = menu_spot(g, i);
     if (ch < 0 || ch >= NCHARS || !hero_playable(g, ch)) {
-      // Closed: its shape (the heroes already in CHARS have none: the first one).
-      const int k = ch >= NCHARS && ch < NHEROES ? ch - NCHARS : 0;
+      // Closed: its shape (M.closed[k] is hero NHEROES_START + k: Lesto's too, 0.10, until he is unlocked).
+      const int k = ch >= NHEROES_START && ch < NHEROES ? ch - NHEROES_START : 0;
       const float t = (float)g.ui_tick * 0.08f + (float)i * 1.7f;
       draw_closed(k < NCLOSED ? k : 0, base, D_PI + 0.2f * d_sin(t * 0.3f), t);
       push(shadow(g, 0), xf_translate(base));
@@ -1473,9 +1494,22 @@ void center_msg(const Game& g, Hud* h) {
 
 // (0.8) A storm announced or blowing (Mars): two arrows on the edge of the screen where the wind comes from,
 // pointing where it blows (they blink while it is announced).
+void edge_pair(const Game& g, Hud* h, const Camera& cam, float yaw, uint32_t rgb);
 void wind_arrows(const Game& g, Hud* h, const Camera& cam) {
   if (g.storm == STORM_NONE || (g.storm == STORM_WARN && blink(g, 8))) return;
-  const Vec3 c = g_view, d = dir_yaw(g.storm_yaw);
+  edge_pair(g, h, cam, g.storm_yaw, 0xFFB060);
+}
+
+// (0.10) The sun announced or burning (Mercury): the same two arrows where its light comes from, pointing where it goes
+// (towards the shade: it falls on the far side of the walls).
+void sun_arrows(const Game& g, Hud* h, const Camera& cam) {
+  if (g.sun == SUN_NONE || (g.sun == SUN_WARN && blink(g, 8))) return;
+  edge_pair(g, h, cam, g.sun_yaw, 0xFFF0A0);
+}
+
+// Two arrows on the edge of the screen on the side something comes from, pointing where it goes (towards yaw).
+void edge_pair(const Game& g, Hud* h, const Camera& cam, float yaw, uint32_t rgb) {
+  const Vec3 c = g_view, d = dir_yaw(yaw);
   float ax0, ay0, ax1, ay1;
   if (!to_px(cam, c, &ax0, &ay0) || !to_px(cam, c + d * 2.0f, &ax1, &ay1)) return;
   float dx = ax1 - ax0, dy = ay1 - ay0;
@@ -1495,7 +1529,7 @@ void wind_arrows(const Game& g, Hud* h, const Camera& cam) {
   for (int s = -1; s <= 1; s += 2) {
     const float ax = CX - dx * (t - 4.0f + sway) - dy * 16.0f * (float)s, ay = CY - dy * (t - 4.0f + sway) + dx * 16.0f * (float)s;
     hud_icon(h, HI_ARW0 + k, ax - 10.0f + 1.0f, ay - 10.0f + 1.0f, A(ui::SCRIM, 0.9f));
-    hud_icon(h, HI_ARW0 + k, ax - 10.0f, ay - 10.0f, O(0xFFB060));
+    hud_icon(h, HI_ARW0 + k, ax - 10.0f, ay - 10.0f, O(rgb));
   }
 }
 
@@ -1580,6 +1614,7 @@ void build_play_hud(const Game& g, Hud* h, const Camera& cam) {
     task_arrows(g, h, cam);
     mate_arrows(g, h, cam);
     wind_arrows(g, h, cam);      // (0.8) a storm
+    sun_arrows(g, h, cam);       // (0.10) the sun
     net_wait_badge(g, h);
   }
   if (g.cards_open) cards_hud(g, h);      // card choice instead of the pause and the windows for joining
@@ -1651,6 +1686,72 @@ bool to_screen(const Camera& c, Vec3 p, int* sx, int* sy) {
   return true;
 }
 
+// (0.10) Mercury: the shade of the sun on the ground (Game::sun_shade), as View::sun_shade: three layers by how far
+// behind its wall a cell is (lee_cells 1, 2, 3 cells deep), on the cells one walks on, with a softer edge where the shade
+// ends; built again when the sun comes from another side or another map is loaded (View::sun_key).
+namespace {
+
+uint32_t sun_shade_key(const View& v, const Game& g) {
+  if (!g.level_ok || g.sun == SUN_NONE || !level_style_info(g.L.style).air.shade) return 0;
+  uint32_t bits;
+  memcpy(&bits, &g.sun_yaw, sizeof(bits));
+  return ((v.lm_serial * 2654435761u) ^ (bits * 40503u)) | 1u;
+}
+
+bool shade_bit(const uint8_t b[LV_MAX_H][(LV_MAX_W + 7) / 8], const Level& L, int cx, int cz) {
+  return cx >= 0 && cz >= 0 && cx < L.W && cz < L.H && ((b[cz][cx >> 3] >> (cx & 7)) & 1u) != 0u;
+}
+
+uint8_t g_lee[4][LV_MAX_H][(LV_MAX_W + 7) / 8];   // (scratch of sun_shade_build: the cells 0, 1, 2, 3 behind a wall)
+
+void sun_shade_build(View& v, const Game& g) {
+  const uint32_t key = sun_shade_key(v, g);
+  if (key == v.sun_key) return;
+  for (Mesh& m : v.sun_shade) mesh_free(&m);
+  v.sun_key = key;
+  if (!key) return;
+  const StyleAir& air = level_style_info(g.L.style).air;
+  const Level& L = g.L;
+  memset(g_lee[0], 0, sizeof(g_lee[0]));
+  for (int d = 1; d <= 3; ++d) lee_cells(&L, g.sun_yaw, d, g_lee[d]);
+  const float EDGE = 0.16f;
+  for (int d = 1; d <= 3; ++d) {
+    begin();
+    unlit(true);
+    for (int cz = 0; cz < L.H; ++cz)
+      for (int cx = 0; cx < L.W; ++cx) {
+        if (!shade_bit(g_lee[d], L, cx, cz) || shade_bit(g_lee[d - 1], L, cx, cz)) continue;
+        const int c = L.cell[cz][cx];
+        if (c != C_FLOOR && c != C_PATH && c != C_BUSH && c != C_GRASS && c != C_PLATFORM && c != C_GATE && c != C_CRUST) continue;
+        const float x0 = (float)cx, z0 = (float)cz, x1 = x0 + 1.0f, z1 = z0 + 1.0f;
+        const float y = level_ground(&L, x0 + 0.5f, z0 + 0.5f, 9.0f, 0.0f);
+        flat_quad(v3(x0, y + 0.014f, z0), v3(x1, y + 0.014f, z0), v3(x1, y + 0.014f, z1), v3(x0, y + 0.014f, z1), air.shade);
+        const float ye = y + 0.01f;
+        if (!shade_bit(g_lee[d], L, cx - 1, cz)) flat_quad(v3(x0 - EDGE, ye, z0), v3(x0, ye, z0), v3(x0, ye, z1), v3(x0 - EDGE, ye, z1), air.shade_soft);
+        if (!shade_bit(g_lee[d], L, cx + 1, cz)) flat_quad(v3(x1, ye, z0), v3(x1 + EDGE, ye, z0), v3(x1 + EDGE, ye, z1), v3(x1, ye, z1), air.shade_soft);
+        if (!shade_bit(g_lee[d], L, cx, cz - 1)) flat_quad(v3(x0, ye, z0 - EDGE), v3(x1, ye, z0 - EDGE), v3(x1, ye, z0), v3(x0, ye, z0), air.shade_soft);
+        if (!shade_bit(g_lee[d], L, cx, cz + 1)) flat_quad(v3(x0, ye, z1), v3(x1, ye, z1), v3(x1, ye, z1 + EDGE), v3(x0, ye, z1 + EDGE), air.shade_soft);
+      }
+    v.sun_shade[d - 1] = end();
+  }
+}
+
+// How many layers of the shade show now: while the sun is announced it grows from the walls, in the flare all of it.
+int sun_shade_layers(const Game& g) {
+  if (g.sun == SUN_FLARE) return 3;
+  if (g.sun != SUN_WARN) return 0;
+  return 1 + (int)(2.999f * clampf((float)g.sun_t / (float)SUN_WARN_FRAMES, 0.0f, 1.0f));
+}
+
+// How far the sun has risen (0 none, 1 in the flare): the sky whitens and the light comes from it.
+float sun_look(const Game& g) {
+  if (g.sun == SUN_FLARE) return 1.0f;
+  if (g.sun != SUN_WARN) return 0.0f;
+  return clampf((float)g.sun_t / (float)SUN_WARN_FRAMES, 0.0f, 1.0f);
+}
+
+}  // namespace
+
 void view_build_frame(View& v, const Game& g, FrameDesc* fd, int w, int h, Hud* hud) {
   // A map just loaded (or none any more): its geometry.
   if (v.lm_serial != g.session.level_serial) {
@@ -1672,9 +1773,12 @@ void view_build_frame(View& v, const Game& g, FrameDesc* fd, int w, int h, Hud* 
   const uint32_t veil = g.screen == SC_PLAY ? air.veil : 0;
   fd->haze_top = fd->haze_bot = 0;
   fd->haze_from = 0;
+  if (g.level_ok) sun_shade_build(v, g);   // (0.10) Mercury: the shade of the sun, when it comes from another side
   if (g.level_ok) {
     push_world(v, g);
     push_hot(v, g);           // (0.9) Venus: what moves on the ground that burns
+    if (g.screen == SC_PLAY && v.sun_key)    // (0.10) Mercury: the shade of the sun, above the ground, below the marks
+      for (int d = 0; d < sun_shade_layers(g); ++d) push(&v.sun_shade[d], xf_identity());
     if (g.screen == SC_PLAY) {
       for (int i = 0; i < MAX_PLAYERS; ++i) push_player(v, g, i);
       for (int k = 0; k < MAX_MONSTERS; ++k) push_monster(v, g, k);
@@ -1731,6 +1835,13 @@ void view_build_frame(View& v, const Game& g, FrameDesc* fd, int w, int h, Hud* 
   if (gloom > 0.0f) {                       // (0.8) a dark red-violet sky in the eclipse
     fd->sky_top = mix_rgb(fd->sky_top, GLOOM_SKY_TOP, gloom);
     fd->sky_bot = mix_rgb(fd->sky_bot, GLOOM_SKY_BOT, gloom);
+  }
+  const float sun = g.level_ok && g.screen == SC_PLAY && air.sun_sky ? sun_look(g) : 0.0f;
+  if (sun > 0.0f) {                         // (0.10) Mercury: the black sky whitens, the hard light comes from the sun
+    fd->sky_top = mix_rgb(fd->sky_top, air.sun_sky, 0.35f * sun);
+    fd->sky_bot = mix_rgb(fd->sky_bot, air.sun_sky, 0.8f * sun);
+    const Vec3 d = dir_yaw(g.sun_yaw);
+    fd->light = normalize(fd->light + (v3(-d.x * 0.62f, 0.78f, -d.z * 0.62f) - fd->light) * sun);
   }
   fd->hud = hud;
   if (!hud) return;

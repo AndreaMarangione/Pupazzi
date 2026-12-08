@@ -113,6 +113,7 @@ void restart_zone(Game& g) {
   }
   storm_start(g);     // (0.8) no storm in progress: the next one after half the period (only on the maps with storms)
   lava_start(g);      // (0.9) the lava down: the next one after half the period (only on the maps where it rises)
+  sun_start(g);       // (0.10) no sun: the next one after half the period (only on the maps with the sun)
   plat_log("si riparte dalla zona %d della mappa %d (vite %d)", g.zone + 1, g.map_idx + 1, lives);
   ev_camera(g, CAM_CUT);
 }
@@ -480,6 +481,7 @@ void begin_map(Game& g, bool again) {
   g.paused = false;
   storm_start(g);     // (0.8) the sand storms of the map (only where it has them: one number of the generator)
   lava_start(g);      // (0.9) the lava that rises on the map (only where it does: one number of the generator)
+  sun_start(g);       // (0.10) the sun that burns on the map (only where it does: one number of the generator)
   map_start_msg(g, again);
   ev_camera(g, CAM_CUT_PLAY);
   cards_offer(g);     // before the first wave; the map's message is shown after the cards
@@ -522,6 +524,7 @@ void play_update(Game& g, const Pad pads[MAX_PLAYERS]) {
   g.tick++;
   storm_update(g);    // (0.8) the sand storms (only on the maps that have them)
   lava_update(g);     // (0.9) the lava that rises (only on the maps where it does, or when the boss wants it)
+  sun_update(g);      // (0.10) the sun that burns (only on the maps where it does, or when the boss calls it)
   for (int i = 0; i < MAX_PLAYERS; ++i) player_update(g, i, pads[i]);
   monsters_update(g);
   cracks_update(g);   // (0.7 review) the cracks of every planet, where the gladiator's step had them
@@ -767,6 +770,7 @@ bool load_map_preview(Game& g, int idx) {
   tasks_reset(g);
   storm_reset(g);     // (0.8) the menus' preview: no storm
   lava_reset(g);      // (0.9) ...and no lava rising
+  sun_reset(g);       // (0.10) ...and no sun
   return true;
 }
 
@@ -1133,6 +1137,26 @@ uint64_t game_state_hash(Game& g) {
       mix(&g.mk[i].r, sizeof(float));
     }
   if (g.boss.alive && g.boss.fly_h != 0.0f) mix(&g.boss.fly_h, sizeof(float));
+
+  // --- 0.10: Mercury. Only what is not zero: on the Earth, the Moon, Mars and Venus (no sun, no pool of molten iron,
+  // nobody dashing, no silver trail) the hash is the one of 0.9. ---
+  if (g.sun != 0 || g.sun_t != 0 || g.sun_next != 0 || g.sun_len != 0) {
+    const int si[4] = { g.sun, g.sun_t, g.sun_next, g.sun_len };
+    mix(si, sizeof(si));
+    mix(&g.sun_yaw, sizeof(float));
+    if (g.sun != SUN_NONE) mix(g.sun_shade, sizeof(g.sun_shade));
+  }
+  for (int i = 0; i < MAX_PLAYERS; ++i)
+    if (g.pl[i].dash_hit != 0 || g.pl[i].dash_boss != 0) {
+      const uint32_t di[3] = { (uint32_t)i, (uint32_t)g.pl[i].dash_hit, (uint32_t)(g.pl[i].dash_hit >> 32) | ((uint32_t)g.pl[i].dash_boss << 31) };
+      mix(di, sizeof(di));
+    }
+  for (int i = 0; i < MAX_MARKERS; ++i)
+    if (g.mk[i].alive && g.mk[i].kind == MK_TRAIL) {
+      const int ti[3] = { i, g.mk[i].t, g.mk[i].life };
+      mix(ti, sizeof(ti));
+      mix(&g.mk[i].pos, sizeof(Vec3));
+    }
 
   // The explorer of the capsule.
   const uint8_t pf = g.explorer_free;

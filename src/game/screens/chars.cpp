@@ -5,22 +5,32 @@
 #include <stdio.h>
 #include <string.h>
 
-// The heroes still to come, in the order of their planets (Mercurio, Giove, Saturno, Urano, Nettuno):
-// only what the menu shows. When a planet arrives its hero moves from here (the first of the table)
-// into CHARS, and hero_playable decides when it can be played.
+// The heroes still to come, in the order of their planets (Giove, Saturno, Urano, Nettuno): only what
+// the menu shows. When a planet arrives its hero moves from here (the first of the table) into CHARS,
+// and hero_playable decides when it can be played. (0.10) Lesto, of Mercury, is in CHARS: until the boss
+// of Mercury is beaten the menu shows him closed as before, with the same name and the same line.
 const HeroSoon HEROES_SOON[NHEROES - NCHARS] = {
-  { N_("LESTO"), N_("goccia d'argento vivo") },
   { N_("NEMBO"), N_("nuvola di tempesta") },
   { N_("ANELLO"), N_("folletto degli anelli di ghiaccio") },
   { N_("ROTOLO"), N_("palla di ghiaccio che rotola") },
   { N_("MAREA"), N_("creatura marina col tridente") },
 };
 
-// The unlock rule, the only place that says which heroes can be played: today the four of CHARS;
-// the others when their planet is in the game and its boss has been beaten.
+// The unlock rule, the only place that says which heroes can be played: the four of the start always;
+// the others (in CHARS since their planet is in the game: Lesto, 0.10) once the boss of their planet has
+// been beaten (hero h comes from planet h). The game knows it from the progress being played (in a LAN
+// game the host's, which travels with START): beating the boss of planet h opens planet h + 1, finishes
+// its map (its first star: the last planet has no next one to open) and a later round of planet h means
+// the same (the stars of a new round start from zero).
 bool hero_playable(const Game& g, int hero) {
   (void)g;
-  return hero >= 0 && hero < NCHARS;
+  if (hero < 0 || hero >= NCHARS) return false;
+  if (hero < NHEROES_START) return true;
+  const SaveData* sd = save_data();
+  if ((hero + 1 < NWORLDS && sd->maps_open[hero + 1] > 0) || (hero < NWORLDS && sd->giro[hero] > 1)) return true;
+  for (int i = 0; i < maps_count(); ++i)
+    if (maps_is_boss(i) && maps_world(i) == hero && (save_stars(maps_id(i)) & SAVE_STAR_DONE)) return true;
+  return false;
 }
 
 // What may enter a game: hero itself if it can be played, otherwise the first playable one from

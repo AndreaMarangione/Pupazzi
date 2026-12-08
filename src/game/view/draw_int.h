@@ -170,6 +170,7 @@ void draw_shard(const Game& g, const Shot& s);
 void draw_frost(const Game& g, const Shot& s);
 void draw_flame(const Game& g, const Shot& s);
 void draw_lava(const Game& g, const Shot& s);
+void draw_drop(const Game& g, const Shot& s);   // (0.10) Lesto's drop of quicksilver (SK_DROP)
 
 // --- Terra (worlds/terra.cpp) ------------------------------------------------------------------
 void build_scorpion(void);
@@ -246,5 +247,25 @@ void draw_acid_drop(const Game& g, const Shot& s);
 void draw_magma(const Game& g, const Shot& s);
 void build_dragon(void);
 void draw_dragon(const Game& g, const Boss& b, uint8_t flash, uint8_t dim);
+
+// --- Mercurio (0.10): worlds/mercurio.cpp (monsters and the rocket fist SK_FIST, slice M1),
+// worlds/mercurio_messaggero.cpp (the winged messenger and its feathers SK_FEATHER, slice M2) -----------------------
+void build_lizard(void);
+void build_lizard_elite(void);
+void draw_lizard(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_crystal(void);
+void build_crystal_elite(void);
+void draw_crystal(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_spark(void);
+void draw_spark(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_iron_golem(void);
+void build_iron_golem_elite(void);
+void draw_iron_golem(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_fist(void);
+void draw_fist(const Game& g, const Shot& s);
+void build_messenger(void);
+void draw_messenger(const Game& g, const Boss& b, uint8_t flash, uint8_t dim);
+void build_feather(void);
+void draw_feather(const Game& g, const Shot& s);
 
 }  // namespace look

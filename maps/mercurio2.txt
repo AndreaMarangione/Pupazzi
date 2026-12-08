@@ -1,0 +1,82 @@
+# Mercurio, mappa 2: Il Terminatore. Legenda dei caratteri in LEGGIMI.txt
+# SEGNAPOSTO del contratto (fetta M3, docs/pianeti/mercurio.md): il terreno e' quello di Valles Marineris su Marte.
+# La linea tra il giorno e la notte: a est di ogni zona l'ombra perenne (n), dove il sole non brucia mai. Zona 2:
+# resistere 60 secondi. Zona 3: la piana del Prisma.
+# Il sole arriva ogni 30 secondi (piu' o meno 5) e brucia per 8.
+nome: Il Terminatore
+mondo: mercurio
+stile: terminatore
+sole: 30 8
+zona 1: lucertole 3, cristalli 2 | lucertole 4, scintille 4
+zona 2: scintille 5, lucertole 3 | cristalli 2, lucertole 4 | lucertole 4, scintille 5, cristalli 1
+zona 3: lucertole 4, cristalli 2, scintille 5 | lucertole 5, cristalli 3 | lucertole 5, scintille 6, cristalli 2
+compito 2: resisti 60
+miniboss: cristallo
+---
+#################################
+#m....t.........m.....nnnnnnnnnm#
+#.....................nnnnntnnnn#
+#..PPP.........t......nnnnnnnnnn#
+#..PQP................OOOOnnnnnn#
+#..PPP...............OOOOOOnnnnn#
+#....................OOOOOnnnnnn#
+#........o...........OOnnnnnnnnn#
+####..................bnnnnnnnnn#
+####.........OO.......nnnnnnnonn#
+####........OOOOO.....nnnnnnnnnn#
+#...........OOOOOO....nnnnnnnnnm#
+#m...........OOOO.....nntnnnnnnn#
+#...................t.nnnnnnnnnn#
+#........x............nnnnnnn####
+#..o..................nnnPPPP####
+#.....................nnnPPQP####
+#.........o...........nnnPPPPnnn#
+#.....................nnnnnnnnnn#
+#.....c.........o...+.nnnnonnnnn#
+#.....c...............nnnnnnnnnn#
+#..........m..........n,,,,nnnnn#
+#######################GGGG######
+#m..........m.........nnnnnnnnnn#
+#.....................nnnnnnnnnn#
+#........t............nnnnnnnnnm#
+#..............cc.....nnnnnnnnnn#
+#..o..................nnnnnnxnnn#
+#.....................nnnnnnnnnn#
+#OOO...OOOOOOOOOOO...OOOOOOOOOOO#
+#OOO...OOOOOOOOOOO...OOOOOOOOOOO#
+#.........OOOO........nnnnnnnnnn#
+#...ob................nnnnonnnnn#
+#.PPPo........###.....nnnnnPPPPm#
+#mPQP.........###.....nnnnnPPQPn#
+#.PPP.................nnnnnPPPPn#
+#o........o.........o.nnnnnnnonn#
+#.....................nnnnnnnnnn#
+#OOOOOOOOOOOO...OOOOOOOOOOnnnOOO#
+#OOOOOOOOOOOO...OOOOOOOOOOnnnOOO#
+#.....................nncnnnnnnn#
+#..........o..........nnnnnnntnn#
+#..x..................nnnnnnnnnn#
+#...,,,,........m.....nnnnnnnnnm#
+####GGGG#########################
+#...,,,,....m.........nnnnnnnnnm#
+#...,,,...............nnPPPPPPPn#
+#....,,,..............nnPPPQPPPn#
+#...o,,,....t.........nnnnnnnnnp#
+###...,,,.............onnnnnnnnn#
+###...,,,.......o.....nnnnnncnnn#
+#m.....,,,............nnnnnncnnm#
+#...b..,,,............nnnnonnnnn#
+#....o.,,,..OOOO......nnnnnnnnnn#
+#OOOOOO,,,OOOOOOOOOOOOnnnOOOOOOO#
+#OOOOOO,,,OOOOOOOOOOOOnnnOOOOOOO#
+#.......,,,...........nnnnOOOOnn#
+#........,,,..c.......nnnnnnnnnn#
+#.........,,,.......t.nnnnnnn####
+#..........,,,........nnnnnn#####
+#m..........,,,.......nnnnnPPPPP#
+#....x.......,,,......nnnnnPPQPP#
+#.............,,,,.o..nnonnnnnnn#
+#.....o........,12,...nnnnnnnnnn#
+#..........+...,34,...nnnnnnnnnn#
+#m....................nnnnnnnnnm#
+#################################

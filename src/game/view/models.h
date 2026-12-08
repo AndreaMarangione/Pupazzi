@@ -30,7 +30,7 @@ static inline Xform xf_axes(Vec3 x, Vec3 y, Vec3 z) {
 // stands on the floor, CAPSULE_FLOOR high, moved by CAPSULE_EXPLORER_Z towards the back.
 const float CAPSULE_FLOOR = 0.22f, CAPSULE_EXPLORER_Z = -0.02f;
 const float CAPSULE_LIGHT_Y = 1.3f;    // small light on top of the antenna (blinks)
-enum { NCLOSED = 5 };          // heroes still to unlock (0.6): Lesto, Nembo, Anello, Rotolo, Marea
+enum { NCLOSED = 5 };          // heroes still to unlock (0.6): Lesto (until the boss of Mercury is beaten), Nembo, Anello, Rotolo, Marea
 struct Models {
   CharMesh ch[NCHARS];
   // Heroes still to unlock, as CHI GIOCA? shows them: a dark shape each (origin at the feet, facing
@@ -85,7 +85,11 @@ struct Models {
   // a bubble of acid (radius 1), the glowing cracks of a cell of crust (1 x 1, centred at the origin) and a quarter
   // of a cell of crust turned to lava (from the origin to the corner +X +Z), square or with the outer corner round.
   Mesh mark_span[3], mark_span_fill[3], mark_span_hit[3];
-  Mesh pool[3], lava_blob, acid_bubble, crust_glow, crust_lava, crust_lava_round;
+  Mesh pool[4], lava_blob, acid_bubble, crust_glow, crust_lava, crust_lava_round;   // pool: one per POOL_* (models.cpp checks it)
+  // (0.10) Mercury (build_mercury, after Venus): Lesto's drop of quicksilver (SK_DROP, facing +Z, radius 1: it is
+  // scaled), a piece of his silver trail (MK_TRAIL: 1 long along +Z, 1 wide, flat, unlit: it is scaled) and the shade
+  // of the sun on the ground is the view's (View::sun_shade); the pool of molten iron is pool[POOL_IRON].
+  Mesh drop, trail;
 };
 // (0.9) The half spans (radians) of the narrow sectors with meshes of their own (Models::mark_span): the breaths
 // of the monsters and of the boss of Venus (game/sim/worlds/venere.h). sweep_span: the index of a half span in

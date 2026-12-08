@@ -38,16 +38,16 @@ int storm_wait(Game& g, bool first) {
   return secs * 60;
 }
 
-// The wind's direction as one of the 8 steps of the grid (the yaw is a multiple of 45 degrees).
-void wind_step(const Game& g, int* dx, int* dz) {
+// A direction on the ground as one of the 8 steps of the grid (the yaw is a multiple of 45 degrees).
+void yaw_step(float yaw, int* dx, int* dz) {
   static const int STEP[8][2] = { { 0, 1 }, { 1, 1 }, { 1, 0 }, { 1, -1 }, { 0, -1 }, { -1, -1 }, { -1, 0 }, { -1, 1 } };
-  int k = (int)floorf(g.storm_yaw / (D_PI * 0.25f) + 0.5f);
+  int k = (int)floorf(yaw / (D_PI * 0.25f) + 0.5f);
   k = ((k % 8) + 8) % 8;
   *dx = STEP[k][0];
   *dz = STEP[k][1];
 }
 
-// Does the cell stop the wind? Whatever stands at least 1 m high (a block 'c' is 1 m).
+// Does the cell stop the wind (and, 0.10, the light of the sun)? Whatever stands at least 1 m high (a block 'c' is 1 m).
 bool windbreak(const Level* L, int cx, int cz) {
   if (cx < 0 || cz < 0 || cx >= L->W || cz >= L->H) return false;
   return level_solid_top(L, cx, cz) >= CRATE_H - 0.01f;
@@ -55,19 +55,9 @@ bool windbreak(const Level* L, int cx, int cz) {
 
 // The cells in the lee of a windbreak, for the wind that starts now.
 void lee_build(Game& g) {
-  memset(g.storm_lee, 0, sizeof(g.storm_lee));
   int dx, dz;
-  wind_step(g, &dx, &dz);
-  int n = 0;
-  for (int cz = 0; cz < g.L.H; ++cz)
-    for (int cx = 0; cx < g.L.W; ++cx) {
-      if (windbreak(&g.L, cx, cz)) continue;
-      bool lee = false;
-      for (int s = 1; s <= STORM_LEE && !lee; ++s) lee = windbreak(&g.L, cx - dx * s, cz - dz * s);
-      if (!lee) continue;
-      g.storm_lee[cz][cx >> 3] |= (uint8_t)(1u << (cx & 7));
-      n++;
-    }
+  yaw_step(g.storm_yaw, &dx, &dz);
+  const int n = lee_cells(&g.L, g.storm_yaw, STORM_LEE, g.storm_lee);
   plat_log("tempesta: il vento soffia verso %d,%d per %d secondi, %d caselle al riparo (fotogramma %u)", dx, dz, g.L.storm_len, n, g.tick);
 }
 
@@ -83,6 +73,23 @@ void announce(Game& g) {
 }
 
 }  // namespace
+
+int lee_cells(const Level* L, float yaw, int depth, uint8_t out[LV_MAX_H][(LV_MAX_W + 7) / 8]) {
+  memset(out, 0, sizeof(uint8_t) * LV_MAX_H * ((LV_MAX_W + 7) / 8));
+  int dx, dz;
+  yaw_step(yaw, &dx, &dz);
+  int n = 0;
+  for (int cz = 0; cz < L->H; ++cz)
+    for (int cx = 0; cx < L->W; ++cx) {
+      if (windbreak(L, cx, cz)) continue;
+      bool lee = false;
+      for (int s = 1; s <= depth && !lee; ++s) lee = windbreak(L, cx - dx * s, cz - dz * s);
+      if (!lee) continue;
+      out[cz][cx >> 3] |= (uint8_t)(1u << (cx & 7));
+      n++;
+    }
+  return n;
+}
 
 void storm_reset(Game& g) {
   g.storm = STORM_NONE;

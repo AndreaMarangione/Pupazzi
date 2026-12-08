@@ -470,7 +470,67 @@ void land_pool_shot(Game& g, Shot& s, bool acid) {
 void update_acid(Game& g, Shot& s, int) { land_pool_shot(g, s, true); }
 void update_magma(Game& g, Shot& s, int) { land_pool_shot(g, s, false); }
 
+// (0.10) The rocket fist of the iron golems of Mercury (fist_new): out along its lane Shot::left metres (to its end or to
+// the first wall), then back along it to where it started (Shot::dest); Shot::bounce 0 on the way out, 1 on the way back,
+// Shot::hit the heroes it has hit on this leg. Whoever it finds (not over it: it can be jumped) takes the hit and is
+// pushed out of the lane on the side they were on: once on the way out, once on the way back.
+void update_fist(Game& g, Shot& s, int) {
+  const float speed = length(s.vel);
+  const Vec3 d = speed > 1e-4f ? s.vel * (1.0f / speed) : v3(0.0f, 0.0f, 1.0f);
+  const float step = fminf(speed * DT, s.left);
+  s.pos = s.pos + d * step;
+  s.left -= step;
+  s.yaw = yaw_of(d.x, d.z);
+  for (int j = 0; j < MAX_PLAYERS; ++j) {
+    const Player& p = g.pl[j];
+    if (!p.active || !p.alive || ((s.hit >> j) & 1u)) continue;
+    if (p.pos.y > s.pos.y - 0.15f || p.pos.y + PL_H < s.pos.y) continue;     // jumped over it
+    if (dist2d(s.pos, p.pos) > PL_R + s.r) continue;
+    s.hit |= 1ull << j;
+    const float side = (p.pos.x - s.dest.x) * d.z - (p.pos.z - s.dest.z) * d.x;
+    const Vec3 n = side >= 0.0f ? v3(d.z, 0.0f, -d.x) : v3(-d.z, 0.0f, d.x);
+    if (hurt_player(g, j, s.dmg, p.pos - n - d * 0.3f, 7.0f)) burst(g, s.pos, 6, PC_IRON, 3.0f);
+    add_shake(g, 0.08f);
+  }
+  if ((s.life & 1) == 0) puff(g, s.pos - d * 0.3f, (s.life & 2) ? PK_FLAME : PK_PUFF, (s.life & 2) ? PC_FIRE : PC_GREY, v3(0, 0.3f, 0), 0.4f, 12);
+  if (s.left > 1e-4f) return;
+  if (s.bounce == 0) {                   // the end of its lane: back along the same one
+    s.bounce = 1;
+    s.vel = s.vel * -1.0f;
+    s.left = dist2d(s.pos, s.dest);
+    s.hit = 0;
+    burst(g, s.pos, 4, PC_IRON, 2.0f);
+    return;
+  }
+  s.alive = false;                       // back where it started from
+  burst(g, s.pos, 3, PC_IRON, 1.5f);
+  ev_sound(g, SND_FIST_RETURN, s.pos);
+}
+
 }  // namespace
+
+float fist_reach(const Game& g, Vec3 from, float yaw, float len) {
+  const Vec3 d = dir_yaw(yaw);
+  float t;
+  int hx, hz;
+  if (!level_trace(&g.L, from, from + d * len, &t, &hx, &hz)) return len;
+  return fmaxf(0.0f, len * t - 0.3f);
+}
+
+Shot* fist_new(Game& g, int owner, Vec3 from, float yaw, float len, float speed, float dmg) {
+  const float reach = fist_reach(g, from, yaw, len);
+  Shot* s = shot_new(g, SK_FIST, owner, from, dir_yaw(yaw) * speed);
+  if (!s) return 0;
+  s->left = reach;
+  s->dest = from;
+  s->dmg = dmg;
+  s->r = 0.35f;
+  s->yaw = yaw;
+  s->bounce = 0;
+  s->hit = 0;
+  ev_sound(g, SND_FIST_LAUNCH, from);
+  return s;
+}
 
 // The kinds of shot, in the order of ShotKind: push on the monster hit, colour of the sparks, how
 // it moves.
@@ -488,6 +548,9 @@ const ShotDef SHOTS[NSHOTKINDS] = {
   { 0.0f,  PC_STONE,  update_straight },    // SK_SPLINTER (0.8, Mars: the ring of Deimos)
   { 0.0f,  PC_ACID,   update_acid },        // SK_ACID (0.9, Venus: the acid spitters' drop)
   { 0.0f,  PC_MAGMA,  update_magma },       // SK_MAGMA (0.9, Venus: the bubble of lava of the monsters and of the dragon)
+  { 0.0f,  PC_IRON,   update_fist },        // SK_FIST (0.10, Mercury: the rocket fist of the iron golems)
+  { 0.0f,  PC_STONE,  update_straight },    // SK_FEATHER (0.10, Mercury: a feather of the winged messenger)
+  { 0.5f,  PC_QUICKSILVER, update_straight },   // SK_DROP (0.10: Lesto's drop of quicksilver)
 };
 
 // --- effects --------------------------------------------------------------------
@@ -677,6 +740,15 @@ Marker* pool_new(Game& g, Vec3 c, float r, int frames, int kind) {
   return m;
 }
 
+Marker* trail_new(Game& g, Vec3 a, Vec3 b, int frames) {
+  const float len = dist2d(a, b);
+  Marker* m = marker_new(g, MK_TRAIL, v3(a.x, level_ground(&g.L, a.x, a.z, a.y, PL_STEP), a.z), 0.6f, frames > 1 ? frames : 1);
+  if (!m) return 0;
+  m->yaw = yaw_of(b.x - a.x, b.z - a.z);
+  m->len = len;
+  return m;
+}
+
 int pools_at(const Game& g, Vec3 p, bool grounded) {
   int bits = 0;
   for (int i = 0; i < MAX_MARKERS; ++i) {
@@ -706,6 +778,22 @@ void wave_step(Game& g, Marker& m) {
     if (fabsf(dist2d(p.pos, m.pos) - front) > PL_R + WAVE_BAND) continue;
     m.hitmask |= (uint8_t)(1u << j);
     hurt_player(g, j, m.dmg, m.pos, WAVE_KNOCK);
+  }
+}
+
+// (0.10) Lesto's silver trail: the monsters on the ground on it (their centre within its width of the stretch) go slower
+// while they are on it and a little after (a slowdown as the ice's, never weaker than one they already have).
+void trail_step(Game& g, const Marker& m) {
+  const Vec3 d = dir_yaw(m.yaw);
+  for (int k = 0; k < MAX_MONSTERS; ++k) {
+    Monster& o = g.mo[k];
+    if (!o.alive || o.rise > 0 || o.under || MONS[o.type].flying) continue;
+    const float vx = o.pos.x - m.pos.x, vz = o.pos.z - m.pos.z, along = vx * d.x + vz * d.z, across = vx * d.z - vz * d.x;
+    if (along < -m.r || along > m.len + m.r || fabsf(across) > m.r + monster_r(o)) continue;
+    if (o.slow_t <= 0 || o.slow_k >= TRAIL_SLOW) {
+      o.slow_k = TRAIL_SLOW;
+      if (o.slow_t < 20) o.slow_t = 20;
+    }
   }
 }
 
@@ -768,6 +856,7 @@ void effects_update(Game& g) {
   for (int i = 0; i < MAX_MARKERS; ++i) {
     Marker& m = g.mk[i];
     if (m.alive && m.kind == MK_WAVE && g.screen == SC_PLAY) wave_step(g, m);     // (0.7) shock waves
+    if (m.alive && m.kind == MK_TRAIL && g.screen == SC_PLAY) trail_step(g, m);   // (0.10) Lesto's silver trail
     if (m.alive && ++m.t >= m.life) m.alive = false;
   }
   if (g.msg_t > 0) g.msg_t--;

@@ -274,7 +274,26 @@ def zolfo_3(d, P):
     ellipse(d, P, 0.585, 0.69, 0.045, 0.062, -8.0)
 
 
-FACE_LAYERS = [astro_1, astro_2, astro_3, mochi_1, mochi_2, mochi_3, marzio_1, marzio_2, marzio_3, zolfo_1, zolfo_2, zolfo_3]
+# Lesto, drop of quicksilver from Mercury (0.10): the drop with its tip bent back, a light streak, the eyes.
+def lesto_1(d, P):
+    circle(d, P, 0.5, 0.66, 0.31)
+    d.polygon([P(0.2, 0.6), P(0.3, 0.38), P(0.45, 0.22), P(0.6, 0.1), P(0.74, 0.04), P(0.7, 0.16), P(0.68, 0.3),
+               P(0.75, 0.45), P(0.8, 0.6)], fill=255)
+
+
+def lesto_2(d, P):
+    ellipse(d, P, 0.33, 0.6, 0.045, 0.13, 20.0)
+    circle(d, P, 0.4, 0.4, 0.035)
+
+
+def lesto_3(d, P):
+    ellipse(d, P, 0.41, 0.66, 0.045, 0.065)
+    ellipse(d, P, 0.59, 0.66, 0.045, 0.065)
+    d.arc([P(0.4, 0.7), P(0.6, 0.86)], start=35, end=145, fill=255, width=int(round(0.04 * P.scale)))
+
+
+FACE_LAYERS = [astro_1, astro_2, astro_3, mochi_1, mochi_2, mochi_3, marzio_1, marzio_2, marzio_3, zolfo_1, zolfo_2, zolfo_3,
+               lesto_1, lesto_2, lesto_3]
 
 # 5-pointed star (as in the mockups: box 24).
 STAR = [(12, 2.6), (14.9, 8.6), (21.5, 9.5), (16.7, 14.1), (17.9, 20.6), (12, 17.4), (6.1, 20.6), (7.3, 14.1), (2.5, 9.5), (9.1, 8.6)]

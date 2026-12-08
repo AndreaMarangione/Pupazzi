@@ -52,6 +52,10 @@ const CardDef CARDS[NCARDS] = {
   { N_("SERBATOIO GRANDE"), N_("la barra della fiamma è più grande del 50%, subito piena"), N_("barra della fiamma +50%, subito piena"), false },
   { N_("SETTE BOLLE"), N_("l'eruzione lancia 7 bolle di lava invece di 5"), N_("l'eruzione lancia 7 bolle"), false },
   { N_("FIAMMA LUNGA"), N_("la fiamma arriva il 30% più lontano"), NULL, false },
+  // (0.10) Lesto's (levels 3, 6 and 9).
+  { N_("GOCCE A RIMBALZO"), N_("le gocce rimbalzano una volta su muri, massi e alberi"), N_("le gocce rimbalzano una volta sui muri"), false },
+  { N_("SCATTO LUNGO"), N_("lo scatto va il 50% più lontano"), NULL, false },
+  { N_("SCIA D'ARGENTO"), N_("lo scatto lascia una scia d'argento che rallenta i mostri"), N_("lo scatto lascia una scia che rallenta"), false },
 };
 
 namespace {
@@ -260,6 +264,7 @@ void card_shot_mods(Game& g, int i, Shot* s) {
   if (s->kind != SK_FLAME) {
     if (has_card(p, CA_PERFORANTE)) s->pierce = 1;
     if (has_card(p, CA_RIMBALZO)) s->bounce = 1;
+    if (s->kind == SK_DROP && has_card(p, CA_GOCCE_RIMBALZO)) s->bounce++;   // (0.10) Lesto's drops: one bounce more
   }
   s->fx = card_shot_fx(g, i, s->kind);
 }

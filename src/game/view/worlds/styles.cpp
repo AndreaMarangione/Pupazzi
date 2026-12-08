@@ -9,6 +9,7 @@ extern const Style LOOK_PIRAMIDI, LOOK_CHICHENITZA, LOOK_MURAGLIA, LOOK_COLOSSEO
 extern const Style LOOK_TRANQUILLITA, LOOK_CRATERI, LOOK_LATO_NASCOSTO, LOOK_TANA;  // worlds/luna_styles.cpp (0.7)
 extern const Style LOOK_DUNE, LOOK_CANYON, LOOK_POLO, LOOK_OLIMPO;                  // worlds/marte_styles.cpp (0.8)
 extern const Style LOOK_CUPOLE, LOOK_VALLIS, LOOK_MAXWELL, LOOK_MAAT;               // worlds/venere_styles.cpp (0.9)
+extern const Style LOOK_RUPI, LOOK_TERMINATORE, LOOK_CAVITA, LOOK_CALORIS;          // worlds/mercurio_styles.cpp (0.10)
 
 namespace {
 
@@ -29,6 +30,10 @@ const Style* const STYLES[] = {
   &LOOK_VALLIS,        // STYLE_VALLIS
   &LOOK_MAXWELL,       // STYLE_MAXWELL
   &LOOK_MAAT,          // STYLE_MAAT
+  &LOOK_RUPI,          // STYLE_RUPI
+  &LOOK_TERMINATORE,   // STYLE_TERMINATORE
+  &LOOK_CAVITA,        // STYLE_CAVITA
+  &LOOK_CALORIS,       // STYLE_CALORIS
 };
 static_assert(sizeof(STYLES) / sizeof(STYLES[0]) == NSTYLES, "a row for every STYLE_* id of game/sim/level.h");
 

@@ -1380,7 +1380,7 @@ namespace mapstyle {
 // The air of Venus (StyleAir): the sky, the veil, the lava, its glow, the acid, the crust and its cracks; the dark
 // shadows on the basalt.
 #define VENERE_AIR(SKY_TOP, SKY_BOT, VEIL, LAVA_C, GLOW_C, ACID_C, CRUST_C, CRACK_C) \
-  { SKY_TOP, SKY_BOT, VEIL, LAVA_C, GLOW_C, ACID_C, CRUST_C, CRACK_C, true }
+  { SKY_TOP, SKY_BOT, VEIL, LAVA_C, GLOW_C, ACID_C, CRUST_C, CRACK_C, true, 0, 0, 0, 0 }
 
 const Style LOOK_CUPOLE = {
   { MUS_CUPOLE, 2.8f, N_("CAMINI %d/%d"), N_("PALLONE"),

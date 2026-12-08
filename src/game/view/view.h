@@ -28,6 +28,11 @@ struct View {
   // Geometry of the map on show and the load it comes from (GameSession::level_serial).
   LevelMeshes lm;
   uint32_t lm_serial;
+  // (0.10) Mercury: the shade of the sun on the ground (Game::sun_shade), in three layers by how far behind its wall
+  // a cell is (1, 2, 3 cells: the shade grows while the sun rises), built again when the sun comes from another side
+  // (sun_key: the load, the zone and the direction; 0 none).
+  Mesh sun_shade[3];
+  uint32_t sun_key;
 };
 
 // The first view also builds the models (shared, built once), the last one frees them.

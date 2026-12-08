@@ -459,7 +459,10 @@ void setup_keys(void) {
     int prio = 1;
     uint32_t c = base[kind];
     switch (kind) {
-      case TK_FLOOR: prio = 2; c = lighten(c, (float)(tone - 1) * S.floor_var); break;
+      case TK_FLOOR:   // (0.10) tone 3: the perpetual shade 'n' of Mercury, darker and bluer (style_night)
+        prio = 2;
+        c = tone == 3 ? style_night(B.L->style) : lighten(c, (float)(tone - 1) * S.floor_var);
+        break;
       case TK_OUT: prio = 1; c = lighten(c, (float)(tone - 1) * S.out_var); break;
       case TK_PIT: y = PIT_WATER_Y; prio = 7; rr = 0.18f; c = tone ? 0x1E4234 : 0x24493A; break;   // cenote water, down at the bottom
       case TK_PAVE: prio = 3; c = lighten(c, (float)(tone - 1) * 0.04f); break;
@@ -553,6 +556,7 @@ void compute_keys(void) {
           for (int dz = -1; dz <= 1; ++dz)
             for (int dx = -1; dx <= 1; ++dx) rim |= cell_ext(i + dx, j + dz) == C_PIT;
           if (rim) { kind = TK_PAVE; tone = fbm(wx, wz, 43, 2.0f) < 0.5f ? 1 : 2; }
+          else if (level_night(B.L, i - B.MW, j - B.MN)) tone = 3;   // (0.10) the perpetual shade 'n' (Mercury)
           break;
         }
         case C_PATH: case C_GATE: kind = TK_PATH; tone = fbm(wx, wz, 31, 5.0f) < 0.5f ? 0 : 1; break;
@@ -1552,6 +1556,10 @@ uint32_t style_lava_glow(int style) { const uint32_t c = style_of(style).info.ai
 uint32_t style_acid(int style) { const uint32_t c = style_of(style).info.air.acid; return c ? c : 0x6CC834; }
 uint32_t style_crust(int style) { const uint32_t c = style_of(style).info.air.crust; return c ? c : 0x3A2E2A; }
 uint32_t style_crack(int style) { const uint32_t c = style_of(style).info.air.crack; return c ? c : 0x1A1210; }
+uint32_t style_night(int style) {
+  const Style& S = style_of(style);
+  return S.info.air.night ? S.info.air.night : mix(lighten(S.floor, -0.35f), 0x1A2A4A, 0.35f);
+}
 int crust_turn(int cx, int cz) { return (int)(hash2(cx, cz, 91) & 3u); }
 
 void level_meshes_free(LevelMeshes* m) {

@@ -31,10 +31,14 @@ void level_meshes_free(LevelMeshes* m);
 // its glow, of the acid and of the crust with its cracks (0: the common ones, level_mesh.cpp and game_draw.cpp);
 // dark_shadows: the shadows are dark basalt, not in the tone of the ground (on the dark basalt of Venus the warm
 // "sand" tone came out lighter than the ground, and the green one of the grass came out green).
+// (0.10) Mercury: the colour of the shade of the sun on the ground (shade, and its softer edge shade_soft: 0, the sun is
+// not drawn), of the cells in perpetual shade 'n' (night: 0, a darker and bluer floor) and of the sky in the flare of the
+// sun (sun_sky: the black sky whitens towards it and the hard light comes from the sun; 0: as on the other planets).
 struct StyleAir {
   uint32_t sky_top, sky_bot, veil;
   uint32_t lava, lava_glow, acid, crust, crack;
   bool dark_shadows;
+  uint32_t shade, shade_soft, night, sun_sky;
 };
 // (0.7) What the rest of the view reads from a map style (the styles: level_look.h, worlds/*_styles.cpp).
 struct StyleInfo {
@@ -55,4 +59,5 @@ uint32_t style_lava_glow(int style);
 uint32_t style_acid(int style);
 uint32_t style_crust(int style);
 uint32_t style_crack(int style);
+uint32_t style_night(int style);   // (0.10) the colour of the cells in perpetual shade 'n' (a darker, bluer floor where 0)
 const StyleInfo& level_style_info(int style);   // out of range: the first style
