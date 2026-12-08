@@ -781,11 +781,7 @@ TEST_CASE("5) cristallo: tiene 7-10 m dall'eroe e dietro un muro gira finche' l'
     put(0, c);
     if (step_hits().dmg[0] > 0.0f) hit = f;
     if (seen < 0 && !level_blocked(&g.L, player_chest(g.pl[0]), monster_center(g.mo[k]))) seen = f;
-    if (getenv("DBG") && f % 60 == 0)
-      printf("DBG f%d k%d pos %.1f %.1f (c %.1f %.1f) st %d tgt %d los %d cd %d zone %d/%d\n", f, k, (double)g.mo[k].pos.x, (double)g.mo[k].pos.z, (double)c.x,
-             (double)c.z, g.mo[k].state, g.mo[k].target, g.mo[k].los, g.mo[k].cd, level_zone_at(&g.L, g.mo[k].pos.x, g.mo[k].pos.z), g.zone);
   }
-  if (getenv("DBG")) printf("DBG k %d zone x %d..%d z %d..%d\n", k, g.L.zones[g.zone].x0, g.L.zones[g.zone].x1, g.L.zones[g.zone].z0, g.L.zones[g.zone].z1);
   snprintf(buf, sizeof(buf), "dietro un muro: l'eroe lo vede dopo %.1f s, colpito dopo %.1f s", (double)seen / 60.0, (double)hit / 60.0);
   EXPECT(k >= 0 && seen >= 0 && seen < 600 && hit >= seen, buf);
 
@@ -1276,7 +1272,7 @@ TEST_CASE("11) mini-boss a piedi: dovunque stia fermo un eroe nell'ultima zona d
     // (the spawn point farthest from the hero) and hits.
     int cells_n = 0, missed = 0, slowest = 0, bx = -1, bz = -1;
     long frames = 0;
-    // (CELLA=x,z: only that cell, 1-based as printed, with the mini-boss every half second)
+    // (CELLA=x,z: only that cell, 1-based as printed, with the mini-boss every half second; TRACCIA_CELLE: the cells missed)
     int only_x = -1, only_z = -1;
     if (getenv("CELLA")) sscanf(getenv("CELLA"), "%d,%d", &only_x, &only_z);
     for (int cz = 0; cz < g.L.H; ++cz)
@@ -1309,7 +1305,7 @@ TEST_CASE("11) mini-boss a piedi: dovunque stia fermo un eroe nell'ultima zona d
         frames += f;
         if (!hit) {
           if (!missed) { bx = cx; bz = cz; }
-          if (getenv("DBG")) printf("    mancata: colonna %d, riga %d\n", cx + 1, cz + 1);
+          if (getenv("TRACCIA_CELLE")) printf("    mancata: colonna %d, riga %d\n", cx + 1, cz + 1);
           missed++;
         }
         if (f > slowest) slowest = f;
@@ -1535,15 +1531,16 @@ static void pose_sheets(void) {
     m->strafe = 1.0f;
   }
   closeup("posa_prisma", c + v3(0.0f, 0.0f, -1.0f), 10.0f);
-  // Sparks: flying, one just stung.
+  // Sparks: flying (their streak grown), one just stung (it has just bounced off the hero: its streak short).
   quiet();
   for (int j = 0; j < 4; ++j)
-    if ((m = pose_at(MO_SCINTILLA, false, c + v3(-1.5f + 1.0f * (float)j, 0.0f, -1.0f), face + 0.5f * (float)(j - 1)))) {
+    if ((m = pose_at(MO_SCINTILLA, false, c + v3(-1.5f + 1.0f * (float)j, 0.0f, -1.0f), face + 1.3f - 0.9f * (float)j))) {
       m->state = SPARK_FLY;
       m->cdx = d_sin(m->yaw);
       m->cdz = d_cos(m->yaw);
       m->fly = SPARK_HOVER + 0.1f * (float)j;
       m->cd = j == 3 ? 30 : 0;
+      m->strafe_t = j == 3 ? 0 : 30;
     }
   closeup("posa_scintille", c + v3(0.0f, 0.4f, -1.0f), 4.5f);
   // Iron golems: walking, the arm drawn back, the fist flying; the glowing golem walking, glowing, molten.
@@ -1610,11 +1607,14 @@ static void pose_sheets(void) {
         for (int s = 0; s < MAX_SHOTS; ++s)
           if (g.sh[s].alive && g.sh[s].kind == SK_FIST) SHOTS[SK_FIST].update(g, g.sh[s], s);
     }
+    static const float SPARK_AT[3][2] = { { -2.2f, -0.5f }, { 0.2f, -0.8f }, { 2.3f, -0.4f } };   // (clear of the heroes' bars)
     for (int j = 0; j < 3; ++j)
-      if ((m = pose_at(MO_SCINTILLA, false, c + v3(-1.0f + 1.2f * (float)j, 0.0f, 0.8f), 0.7f * (float)j))) {
+      if ((m = pose_at(MO_SCINTILLA, false, c + v3(SPARK_AT[j][0], 0.0f, SPARK_AT[j][1]), 0.7f * (float)j))) {
         m->state = SPARK_FLY;
         m->cdx = d_sin(m->yaw);
         m->cdz = d_cos(m->yaw);
+        m->strafe_t = 4 * j;                             // (its streak: just bounced, growing, grown)
+        m->cd = 0;                                       // (not just after a sting)
       }
     shot(sun ? "leggibili_gioco_vampata" : "leggibili_gioco");
     closeup(sun ? "leggibili_vicino_vampata" : "leggibili_vicino", c, 7.0f);

@@ -33,7 +33,7 @@ const MonsterLook MONSTER_LOOKS[] = {   // (one row less or more than MO_NTYPES:
   // Mercury (0.10): the spark flies (its bar follows it); the sun monitor calls at half health, the prism and the glowing
   // golem at 2/3 and 1/3.
   { build_lizard,   build_lizard_elite,   draw_lizard,    0.65f, 24.0f, 1,      1 },   // MO_LUCERTOLA (sun monitor)
-  { build_crystal,  build_crystal_elite,  draw_crystal,   1.25f, 24.0f, 1,      2 },   // MO_CRISTALLO (prism)
+  { build_crystal,  build_crystal_elite,  draw_crystal,   1.3f,  24.0f, 1,      2 },   // MO_CRISTALLO (prism)
   { build_spark,    0,                    draw_spark,     0.5f,  20.0f, 0,      0 },   // MO_SCINTILLA
   { build_iron_golem, build_iron_golem_elite, draw_iron_golem, 2.1f, 40.0f, 2,  2 },   // MO_GOLEM_FERRO (glowing golem)
 };

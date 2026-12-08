@@ -312,9 +312,11 @@ const MonDef MONS[MO_NTYPES] = {
   // Mercury (0.10, docs/PIANO.md; worlds/mercurio.cpp). The sun does not burn them (nor does it burn any monster). The
   // lizard's damage is that of its tongue (its touch a share of it), the crystal's that of its beam, the sparks' their
   // touch (they fly: low walls and cracks pass under them), the iron golem's its rocket fist (whoever touches it takes
-  // half). The mini-bosses have the health of the others for now (700-1700): M1 measures them with the durations of the
-  // fights. The glowing golem is as wide as the ancient golem, the armoured rover and the mountain turtle: the maps of
-  // Mercury are checked for it (level_parse).
+  // half). The health of the mini-bosses (sun monitor 880, prism 800, glowing golem 1200, alone in round 1) was
+  // measured with the automatic players (tests/test_mercurio_mostri.cpp, 15) on the three maps as they were in M1, 1, 2
+  // and 4 of them, also with Lesto: fights of 10-37 s and maps of 2.0-4.2 minutes, as on Venus (12-36 s, 1.8-3.2
+  // minutes) and on Mars (12-38 s, 1.7-3.7 minutes). The glowing golem is as wide as the ancient golem, the armoured
+  // rover and the mountain turtle: the maps of Mercury are checked for it (level_parse).
   { "lucertola del sole", "lucertola", "lucertole", { 0, 0 }, WORLD_MERCURIO,
     55.0f, 4.6f, 12.0f, 0.42f, 0.6f, false,
     6, 5, PC_CRATER, 0.0f, 1.0f,
