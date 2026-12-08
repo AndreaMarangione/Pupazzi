@@ -26,9 +26,10 @@
 //  - at 2/3 and at 1/3 of its health, as soon as the move in progress is over: the card choice (as with the other
 //    bosses), then the cry (MS_ACCEL: "IL MESSAGGERO ACCELERA!", the hits take a quarter) and it calls the sun (sun_flare:
 //    the flare in the arena for 8 s; called while one is on, that one lasts longer, never lost). While the sun is
-//    announced and flares it makes no move: it lands near the heroes on ground out of the shade (its circle never on the
-//    shade: who is in the shade stays there) where they can hit it from the shade, and basks in the light with its wings
-//    open (MS_BASK); then it is faster (it flies and dives faster, rests less);
+//    announced and flares it makes no move: once the sun is announced it lands near the heroes on ground out of the shade
+//    (its circle never on the shade: who is in the shade stays there) where they can hit it from the shade, and basks in
+//    the light with its wings open (MS_BASK, BASK_T: as long as a landing), then it flies till the sun is over; then it
+//    is faster (it flies and dives faster, rests less);
 //  - in the last phase its dive leaves a trail of light along its lane that burns for 2 s (pools of molten iron, POOL_IRON,
 //    never laid under a hero: the lane was marked, whoever left it is not burnt), and after its second dive (three moves
 //    in a landing: the feathers and two dives) it lies on the ground dazed 2 s (MS_DAZED: the hits deal 50% more).
@@ -52,22 +53,22 @@ const int START_WAIT = 90;                            // in the air at the start
 // is not announced yet: it lands only when the shade is known), at most how long to the point over its spot.
 const float FLY_V[3] = { 9.0f, 10.0f, 11.5f };
 const float CLIMB_V = 5.0f;
-const int CRUISE_T[3] = { 170, 140, 110 };
+const int CRUISE_T[3] = { 110, 95, 80 };
 const int APPROACH_MAX = 180, SUN_WAIT_MAX = 420;
 // Round the fight: on the arc ARC_R north of the middle of the heroes, swinging ARC_A radians to each side at ARC_SWING
 // radians a second, ARC_EDGE inside the arena at least; always NORTH_CLEAR north of every hero within BAND_X of it across
 // (its wings: what it could hide on the screen), but no farther north than NORTH_IN past the north edge of the arena.
-const float ARC_R = 7.0f, ARC_A = 1.15f, ARC_SWING = 0.9f, ARC_EDGE = 2.0f;
-const float NORTH_CLEAR = 3.0f, BAND_X = 3.8f, NORTH_IN = 1.0f;
+const float ARC_R = 6.0f, ARC_A = 1.15f, ARC_SWING = 0.9f, ARC_EDGE = 2.0f;
+const float NORTH_CLEAR = 2.2f, BAND_X = 3.8f, NORTH_IN = 1.0f, SOUTH_FAR = 9.0f, DETOUR_K = 1.5f;
 // Its spots at the foot of a spire: FOOT_GAP between the circle round the spire and its body, no hole within its body, a
 // hero and HOLE_CLEAR (its body shoves whoever comes down into it: never into a hole). Its circle (LAND_R) is hovered
 // LAND_NORTH north of; the blow there.
 const float FOOT_GAP = 0.6f, HOLE_CLEAR = 0.6f;
-const float LAND_R = 2.3f, LAND_NORTH = 3.4f, LAND_DMG = 12.0f, LAND_TOP = 0.4f;
+const float LAND_R = 2.3f, LAND_NORTH = 2.6f, LAND_DMG = 12.0f, LAND_TOP = 0.4f;
 const int SPOT_YAWS = 16;
 // Landed: the pause before the first move (PERCH_REST) and after every move (MOVE_REST), how many moves.
-const int PERCH_REST[3] = { 40, 32, 26 };
-const int MOVE_REST[3] = { 34, 28, 22 };
+const int PERCH_REST[3] = { 55, 45, 36 };
+const int MOVE_REST[3] = { 45, 38, 30 };
 const int MOVES[3] = { 2, 2, 3 };
 // The feathers: five on spokes FEATHER_STEP radians apart, from FEATHER_OUT past its body at FEATHER_Y; they fly to the
 // first wall (at most FEATHER_RANGE); the spokes marked FEATHER_HALF on each side (a feather hits within its radius and a
@@ -88,10 +89,15 @@ const float TRAIL_R = 1.0f, TRAIL_FROM = 1.0f, TRAIL_STEP = 1.7f;
 const float ACCEL_K = 0.25f, DAZED_K = 1.5f;
 // Whom it lands for: whoever hurt it the most lately (at least AGGRO_MIN, the one of the last time AGGRO_AGAIN more),
 // otherwise the heroes in turn. The damage fades by AGGRO_FADE a frame.
-const float AGGRO_MIN = 40.0f, AGGRO_AGAIN = 60.0f, AGGRO_FADE = 0.993f;
+const float AGGRO_MIN = 40.0f, AGGRO_AGAIN = 40.0f, AGGRO_FADE = 0.996f;
 // While the sun is on it lands near the heroes (ideally BASK_NEAR from the one it comes for, with a clear line from them),
 // at the foot of a spire if it can, otherwise wherever it has room out of the shade.
 const float BASK_NEAR = 4.0f, BASK_FREE = 1.5f;
+// A spot from where it does not see the hero it lands for counts as this much farther from them.
+const float SIGHT_COST = 6.0f;
+// Boss::queued while it flies: round the fight (CRUISING), or on its way to land at a spot that is not at a spire (FREE_SPOT;
+// otherwise the spire's index).
+const int CRUISING = -1, FREE_SPOT = -2;
 
 int stage_of(const Game& g) { return g.boss.stage < 0 ? 0 : (g.boss.stage > 2 ? 2 : g.boss.stage); }
 int stage_by_hp(const Boss& b) { return b.hp < b.hp_max / 3.0f ? 2 : (b.hp < b.hp_max * 2.0f / 3.0f ? 1 : 0); }
@@ -283,17 +289,22 @@ void choose_landing(Game& g, int* spire, Vec3* spot) {
       for (int a = 0; a < 16; ++a) consider(focus + dir_yaw(D_TWO_PI * ((float)a + 0.5f * (float)ring) / 16.0f) * (3.5f + 1.0f * (float)ring), -1);
     if (bs < 1e29f) return;
   }
+  // Out of the sun: all round every spire but the one it has just left, the spot nearest to the hero from where it sees them
+  // (its feathers reach them), a little farther if need be.
+  const Vec3 eye = j >= 0 ? player_chest(g.pl[j]) : focus + v3(0, 0.85f, 0);
   float bd = 1e30f;
   for (int pass = 0; pass < 2 && bd > 1e29f; ++pass)
     for (int k = 0; k < g.L.nspires; ++k) {
       if (pass == 0 && k == b.den && g.L.nspires > 1) continue;
-      Vec3 p;
-      if (!foot_near(g, k, focus, false, &p)) continue;
-      const float d = dist2d(p, focus);
-      if (d < bd) {
-        bd = d;
-        *spot = p;
-        *spire = k;
+      for (int a = 0; a < SPOT_YAWS; ++a) {
+        const Vec3 p = foot_at(g, k, D_TWO_PI * (float)a / (float)SPOT_YAWS);
+        if (!spot_ok(g, p, false)) continue;
+        const float d = dist2d(p, focus) + (level_blocked(&g.L, p + v3(0, 1.2f, 0), eye) ? SIGHT_COST : 0.0f);
+        if (d < bd) {
+          bd = d;
+          *spot = flat(p);
+          *spire = k;
+        }
       }
     }
   if (bd < 1e29f) return;
@@ -346,9 +357,60 @@ Vec3 hover_point(const Game& g) {
   return keep_clear(g, v3(s.x, 0.0f, s.z - LAND_NORTH));
 }
 
-// A step of its flight towards `to` at speed v, facing where it goes.
+// Where it flies now to get to `to`: straight there, unless it would pass between the camera and a hero, that is unless a
+// hero it is not yet NORTH_CLEAR north of (and not far south of either) is within BAND_X of it across, or will be on its
+// way north. Then: if it is already north of all those within BAND_X of it, straight north until it is clear; south of one
+// of them (or level), first sideways, at its height, out of the band of those heroes (all those whose bands join round it),
+// by the nearer edge that is in the arena (so never across in front of them: taking off from a spire south of the heroes,
+// say); beside them, north along the edge of their band. Where the heroes' bands fill the arena from side to side it goes
+// straight there, fast. *fast: whether it is going round heroes (it flies faster then: the less it is near them, the
+// better).
+Vec3 detour(const Game& g, Vec3 to, bool* fast) {
+  const Boss& b = g.boss;
+  const ZoneDef& z = g.L.zones[g.zone];
+  *fast = false;
+  bool way[MAX_PLAYERS], any = false, over = false, under = false;
+  for (int j = 0; j < MAX_PLAYERS; ++j) {
+    const Player& p = g.pl[j];
+    way[j] = false;
+    if (!p.active || !p.alive || b.pos.z <= p.pos.z - NORTH_CLEAR || b.pos.z >= p.pos.z + SOUTH_FAR) continue;
+    const bool band = fabsf(b.pos.x - p.pos.x) < BAND_X;
+    if (!band && to.z >= p.pos.z - NORTH_CLEAR + 0.5f) continue;   // (beside them, and it does not go north of them)
+    if (band && b.pos.z < p.pos.z - 0.5f) over = true;             // (north of them already)
+    if (band && b.pos.z >= p.pos.z - 0.5f) under = true;           // (south of them, or level: north would cross them)
+    way[j] = any = true;
+  }
+  if (!any) return to;
+  *fast = true;
+  if (over && !under) return v3(b.pos.x, 0.0f, fminf(to.z, b.pos.z - 2.0f));   // north is the quickest way out
+  float lo = b.pos.x, hi = b.pos.x;
+  bool in = false, grew = true;
+  for (int pass = 0; pass < MAX_PLAYERS && grew; ++pass) {   // (the bands that join round where it is)
+    grew = false;
+    for (int j = 0; j < MAX_PLAYERS; ++j) {
+      if (!way[j]) continue;
+      const float a = g.pl[j].pos.x - BAND_X, c = g.pl[j].pos.x + BAND_X;
+      if (c < lo || a > hi || (a >= lo && c <= hi && in)) continue;
+      lo = fminf(lo, a);
+      hi = fmaxf(hi, c);
+      in = grew = true;
+    }
+  }
+  if (!in) return v3(b.pos.x, 0.0f, fminf(to.z, b.pos.z - 2.0f));   // beside them: north first
+  const float l = lo - 0.4f, r = hi + 0.4f;
+  const bool l_ok = l > z.wx0 + ARC_EDGE, r_ok = r < z.wx1 - ARC_EDGE;
+  if (!l_ok && !r_ok) return to;                              // (no way round: across, fast)
+  const float dl = b.pos.x - l, dr = r - b.pos.x;               // (the nearer edge; level: the one on the side of `to`)
+  const float x = l_ok && (!r_ok || dl < dr - 0.5f || (dl <= dr + 0.5f && to.x <= b.pos.x)) ? l : r;
+  return v3(x, 0.0f, b.pos.z);                                // inside: sideways first
+}
+
+// A step of its flight towards `to` at speed v (round heroes it would hide on its way, faster: detour), facing where it goes.
 void fly_to(Game& g, Vec3 to, float v) {
   Boss& b = g.boss;
+  bool fast;
+  to = detour(g, to, &fast);
+  if (fast) v *= DETOUR_K;
   const float dx = to.x - b.pos.x, dz = to.z - b.pos.z, d = sqrtf(dx * dx + dz * dz);
   if (d < 1e-4f) return;
   const float step = fminf(d, v * DT);
@@ -361,7 +423,7 @@ void begin_fly(Game& g) {
   Boss& b = g.boss;
   act_begin(g, MS_FLY);
   b.cd = CRUISE_T[stage_of(g)];
-  b.queued = -1;
+  b.queued = CRUISING;
   b.end_t = 0;
   const Vec3 c = fly_centre(g);                       // the swing from the side where it is
   const float s = clampf(d_atan2(b.pos.x - c.x, c.z - b.pos.z) / ARC_A, -1.0f, 1.0f);
@@ -377,7 +439,7 @@ void begin_land(Game& g) {
   b.check = flat(b.pos);
   marker_new(g, MK_LOB, b.aim, LAND_R, LAND_T + 2);   // (still on the ground in the frame it lands)
   ev_sound(g, SND_MESSENGER_CRY, b.pos);
-  plat_log("messaggero: scende alla guglia %d, il cerchio a %.1f %.1f (vita %.0f su %.0f, fotogramma %u)", b.queued + 1, (double)b.aim.x,
+  plat_log("messaggero: scende alla guglia %d, il cerchio a %.1f %.1f (vita %.0f su %.0f, fotogramma %u)", b.queued >= 0 ? b.queued + 1 : 0, (double)b.aim.x,
            (double)b.aim.z, (double)b.hp, (double)b.hp_max, g.tick);
 }
 
@@ -402,21 +464,28 @@ float knock_for(float dist) {
   return hi;
 }
 
-// The blow on hero j, pushing them towards `dir` (on the ground) `dist` metres: along dir, or turned as little as it takes
-// to keep off walls, rocks and holes all the way, in the arena (the way the push really goes); no push if no way is free.
-// Returns whether the blow landed.
-bool blow(Game& g, int j, float dmg, Vec3 dir, float dist) {
+// The blow on hero j, pushing them `dist` metres towards `dir` (on the ground): along dir, or turned as little as it takes
+// to keep off walls, rocks and holes all the way, in the arena (the way the push really goes), a turned push longer so that
+// it carries them as far along dir; with `back`, pushing them `back` metres the other way will do too (the dive: out of its
+// lane on either side) before a push turned much; no push if no way is free. Returns whether the blow landed.
+bool blow(Game& g, int j, float dmg, Vec3 dir, float dist, float back = 0.0f) {
   const Player& p = g.pl[j];
   static const float TURN[9] = { 0.0f, 0.4f, -0.4f, 0.8f, -0.8f, 1.2f, -1.2f, 1.6f, -1.6f };
-  const float yaw = yaw_of(dir.x, dir.z), knock = knock_for(dist), len = push_len(knock);
-  for (const float t : TURN) {
-    const Vec3 d = dir_yaw(yaw + t);
-    bool ok = true;
-    for (float s = 0.25f; s <= len + 0.3f && ok; s += 0.25f) {
-      const Vec3 q = flat(p.pos) + d * s;
-      ok = level_zone_at(&g.L, q.x, q.z) == g.zone && level_body_ok(&g.L, q.x, q.z, p.pos.y, PL_R, PL_STEP, BODY_WALK | BODY_PIT);
+  const float yaw0 = yaw_of(dir.x, dir.z);
+  for (int pass = 0; pass < 3; ++pass) {             // (0: along dir, turned a little; 1: the other way; 2: turned more)
+    if (pass == 1 && back <= 0.0f) continue;
+    for (const float t : TURN) {
+      if ((pass < 2) != (fabsf(t) < 1.0f)) continue;
+      const float want = (pass == 1 ? back : dist) / fmaxf(0.5f, d_cos(t));
+      const float knock = knock_for(want), len = push_len(knock);
+      const Vec3 d = dir_yaw(yaw0 + t + (pass == 1 ? D_PI : 0.0f));
+      bool ok = true;
+      for (float s = 0.25f; s <= len + 0.3f && ok; s += 0.25f) {
+        const Vec3 q = flat(p.pos) + d * s;
+        ok = level_zone_at(&g.L, q.x, q.z) == g.zone && level_body_ok(&g.L, q.x, q.z, p.pos.y, PL_R, PL_STEP, BODY_WALK | BODY_PIT);
+      }
+      if (ok) return hurt_player(g, j, dmg, flat(p.pos) - d, knock);
     }
-    if (ok) return hurt_player(g, j, dmg, flat(p.pos) - d, knock);
   }
   return hurt_player(g, j, dmg, flat(p.pos), 0.0f);
 }
@@ -427,8 +496,8 @@ void land(Game& g) {
   Boss& b = g.boss;
   b.pos = b.aim;
   boss_fly(g, 0.0f);
-  b.den = b.queued;
-  b.queued = -1;
+  b.den = b.queued >= 0 ? b.queued : -1;
+  b.queued = CRUISING;
   const Vec3 away = b.den >= 0 && dist2d(b.aim, g.L.spire[b.den]) > 0.05f ? flat(b.aim - g.L.spire[b.den]) * (1.0f / dist2d(b.aim, g.L.spire[b.den]))
                                                                           : dir_yaw(b.face + D_PI);
   for (int j = 0; j < MAX_PLAYERS; ++j) {
@@ -450,8 +519,8 @@ void land(Game& g) {
   b.check_t = 0;
   b.repath++;                                        // (landings so far: the order of its moves in turn)
   if (has_target(g)) b.face = yaw_of(g.pl[b.target].pos.x - b.pos.x, g.pl[b.target].pos.z - b.pos.z);
-  act_begin(g, sun_time(g) ? MS_BASK : MS_PERCH);
-  b.wind = PERCH_REST[stage_of(g)];
+  act_begin(g, sun_time(g) && !b.crash ? MS_BASK : MS_PERCH);
+  b.wind = b.act == MS_BASK ? BASK_T : PERCH_REST[stage_of(g)];
   plat_log("messaggero: si posa %s%d (vita %.0f su %.0f, fotogramma %u)", b.den >= 0 ? "alla guglia " : "lontano dalle guglie ", b.den + 1,
            (double)b.hp, (double)b.hp_max, g.tick);
 }
@@ -548,7 +617,7 @@ bool begin_dive(Game& g) {
   Vec3 to = b.pos;
   for (int k = 0; k < g.L.nspires; ++k) {
     if (k == b.den) continue;
-    Vec3 p;
+    Vec3 p = b.pos;
     if (!foot_near(g, k, b.pos, false, &p)) continue;
     const float len = dist2d(p, b.pos);
     if (len < DIVE_MIN || !lane_ok(g, flat(b.pos), p)) continue;
@@ -593,7 +662,8 @@ void dive_hits(Game& g) {
     if (fabsf(across) > DIVE_HALF + PL_R || along < b.run - MESSENGER_R || along > b.run + MESSENGER_R) continue;
     b.hitmask |= (uint8_t)(1u << j);
     const Vec3 n = across >= 0.0f ? v3(d.z, 0.0f, -d.x) : v3(-d.z, 0.0f, d.x);
-    blow(g, j, DIVE_DMG * diff_dmg(g), n, DIVE_HALF + PL_R + SIDE_OUT - fabsf(across) + (along > b.lane - MESSENGER_R ? 0.4f : 0.0f));
+    const float out = DIVE_HALF + PL_R + SIDE_OUT + (along > b.lane - MESSENGER_R ? 0.4f : 0.0f);
+    blow(g, j, DIVE_DMG * diff_dmg(g), n, out - fabsf(across), out + fabsf(across));
     add_shake(g, 0.12f);
   }
 }
@@ -621,7 +691,7 @@ void dive_end(Game& g) {
   b.pos = b.aim;
   boss_fly(g, 0.0f);
   b.den = b.queued;
-  b.queued = -1;
+  b.queued = CRUISING;
   b.stuck_n++;
   b.check_t = 0;
   for (int k = 0; k < 10; ++k) {
@@ -655,9 +725,9 @@ void begin_accel(Game& g, int stage) {
   plat_log("messaggero: fase %d, accelera e chiama il sole (fotogramma %u)", stage + 1, g.tick);
 }
 
-// Landed, after a pause: the card choice and the cry if it is the time; in the sun nothing (it basks); its moves in turn
-// (the feathers, the dive; in the last phase a second dive, then dazed); with its moves done, up again. True if it began
-// something.
+// Landed, after a pause: the card choice and the cry if it is the time; in the sun no move (it basks once in a sun, then
+// up till the sun is over); its moves in turn (the feathers, the dive; in the last phase a second dive, then dazed); with
+// its moves done, up again. True if it began something.
 bool next_move(Game& g) {
   Boss& b = g.boss;
   const int st = stage_of(g);
@@ -671,11 +741,14 @@ bool next_move(Game& g) {
     return true;
   }
   if (sun_time(g)) {
-    if (b.act != MS_BASK) {
+    if (b.act != MS_BASK && !b.crash) {
       act_begin(g, MS_BASK);
-      b.wind = MOVE_REST[st];
+      b.wind = BASK_T;
+      return true;
     }
-    return false;
+    b.crash = true;                                  // (basked: up till the sun is over)
+    begin_rise(g);
+    return true;
   }
   if (b.alt >= MOVES[st]) {
     if (st == 2 && b.stuck_n < 2) {                  // (no free lane for its second dive: dazed all the same)
@@ -727,7 +800,7 @@ bool messenger_force_act(Game& g, int act) {
       Vec3 p;
       boss_fly(g, MESSENGER_FLY_H);
       choose_landing(g, &k, &p);
-      b.queued = k;
+      b.queued = k >= 0 ? k : FREE_SPOT;
       b.aim = p;
       b.pos = hover_point(g);
       begin_land(g);
@@ -736,16 +809,19 @@ bool messenger_force_act(Game& g, int act) {
     default:
       break;
   }
-  // The moves made landed: at the foot of the spire nearest to its target, at once.
-  int k;
-  Vec3 p;
-  choose_landing(g, &k, &p);
-  b.queued = k;
-  b.aim = p;
-  b.pos = p;
-  boss_fly(g, 0.0f);
-  b.den = k;
-  b.queued = -1;
+  // The moves made landed: where it is if it is landed, otherwise at once at the foot of the spire nearest to its target
+  // (any spire).
+  if (b.fly_h > 0.0f || b.act == MS_NONE || b.act == MS_FLY || b.act == MS_LAND || b.act == MS_RISE) {
+    int k;
+    Vec3 p;
+    b.den = -1;
+    choose_landing(g, &k, &p);
+    b.aim = p;
+    b.pos = p;
+    boss_fly(g, 0.0f);
+    b.den = k;
+  }
+  b.queued = CRUISING;
   b.alt = 0;
   b.stuck_n = 0;
   b.check_t = 100;
@@ -754,7 +830,7 @@ bool messenger_force_act(Game& g, int act) {
     case MS_PERCH:
     case MS_BASK:
       act_begin(g, act);
-      b.wind = PERCH_REST[stage_of(g)];
+      b.wind = act == MS_BASK ? BASK_T : PERCH_REST[stage_of(g)];
       return true;
     case MS_FEATHERS:
       begin_feathers(g);
@@ -787,6 +863,7 @@ void messenger_start(Game& g) {
   b.queued = -1;
   b.last[0] = b.last[1] = MS_NONE;
   b.den = -1;
+  b.crash = false;
   b.cd = START_WAIT;
   boss_fly(g, MESSENGER_FLY_H);
   Vec3 c = v3(0, 0, 0);
@@ -810,6 +887,7 @@ void messenger_update(Game& g) {
   b.sq = clampf(b.sq, -0.25f, 0.25f);
   for (int j = 0; j < MAX_PLAYERS; ++j) b.aggro[j] *= AGGRO_FADE;
   if (b.direct && g.sun != SUN_NONE) b.direct = false;   // the sun it called is announced: the shade is known
+  if (!sun_time(g)) b.crash = false;                      // (the sun is over: it may bask in the next one)
   if (b.hp <= 0.0f) {
     b.alive = false;
     b.hp = 0.0f;
@@ -845,16 +923,18 @@ void messenger_update(Game& g) {
   switch (b.act) {
     case MS_FLY: {
       boss_fly(g, fminf(MESSENGER_FLY_H, b.fly_h + CLIMB_V * DT));
-      if (b.queued < 0) {                            // round the fight
+      if (b.queued == CRUISING) {                    // round the fight
         b.phase = d_wrap_pi(b.phase + ARC_SWING * DT);
         b.way = cruise_point(g);
         fly_to(g, b.way, FLY_V[st]);
-        const bool wait_sun = b.direct && b.act_t < SUN_WAIT_MAX;   // (the shade not known yet: it lands when it is)
+        // (The sun called, the shade not known yet: it lands when it is; basked in this sun already: it flies till the sun
+        // is over.)
+        const bool wait_sun = (b.direct && b.act_t < SUN_WAIT_MAX) || (b.crash && sun_time(g) && b.act_t < SUN_WAIT_MAX + 2 * SUN_FLARE_T);
         if (--b.cd <= 0 && !wait_sun) {
           int k;
           Vec3 p;
           choose_landing(g, &k, &p);
-          b.queued = k;
+          b.queued = k >= 0 ? k : FREE_SPOT;
           b.aim = p;
           b.end_t = b.act_t;
         }
@@ -890,6 +970,11 @@ void messenger_update(Game& g) {
     case MS_PERCH:
     case MS_BASK:
       if (has_target(g)) face_toward(g, g.pl[b.target].pos, 3.0f);
+      if (b.act == MS_BASK && !sun_time(g)) {        // (the sun is over: its moves)
+        act_begin(g, MS_PERCH);
+        b.wind = MOVE_REST[st];
+        break;
+      }
       if (b.act_t < b.wind) break;
       if (!next_move(g)) b.act_t = b.wind;           // (the cards, or the sun: it looks again at the next step)
       break;
@@ -922,18 +1007,19 @@ void messenger_update(Game& g) {
       if (b.run >= b.lane) dive_end(g);
       break;
     }
-    case MS_RISE: {
+    case MS_RISE: {                                  // up, and already away (round the heroes it would hide)
       const float f = clampf((float)b.act_t / (float)b.wind, 0.0f, 1.0f);
       boss_fly(g, MESSENGER_FLY_H * f * f * (3.0f - 2.0f * f));
+      if (b.fly_h > 1.0f) fly_to(g, cruise_point(g), FLY_V[st] * 0.7f);
       if (b.act_t >= b.wind) begin_fly(g);
       break;
     }
     case MS_ACCEL:
       if (has_target(g)) face_toward(g, g.pl[b.target].pos, 1.5f);
       if (b.act_t < b.wind) break;
-      if (g.sun != SUN_NONE && !shade_within(g, b.pos, MESSENGER_R + PL_R)) {   // (a second call while the sun is on: it stays)
+      if (g.sun != SUN_NONE && !b.crash && !shade_within(g, b.pos, MESSENGER_R + PL_R)) {   // (a second call while the sun is on)
         act_begin(g, MS_BASK);
-        b.wind = MOVE_REST[st];
+        b.wind = BASK_T;
       } else {
         begin_rise(g);
       }

@@ -105,7 +105,8 @@ const float SPARK_HOVER = 1.1f;
 //   alt        moves made since it landed; stuck_n: dives since it landed (in the last phase the second one ends dazed);
 //   shots      the next pool of its trail of light (MS_DIVE, last phase);
 //   idle_t     the hero it came for last (the turn); aggro: the recent damage of every hero (whoever hurt it the most);
-//   direct     it has called the sun and the flare is not announced yet;
+//   direct     it has called the sun and the flare is not announced yet; crash: it has basked in this sun already (it flies
+//              till the sun is over);
 //   check_t    frames since it landed (the drawing: the claws on the spire); hitmask: the heroes the move has hit.
 enum {
   MS_NONE = -1,
@@ -117,14 +118,14 @@ enum {
   MS_RISE,              // up into the air again
   MS_ACCEL,             // at 2/3 and at 1/3 of its health (after the cards): "IL MESSAGGERO ACCELERA!", it calls the sun
   MS_DAZED,             // (last phase) after its second dive, on the ground dazed: the hits deal 50% more
-  MS_BASK,              // in the sun's flare (and its announcement), landed near the heroes, its wings open to the light: no moves
+  MS_BASK,              // in the sun (announced or flaring), landed near the heroes, its wings open to the light: no moves, BASK_T
   MS_COUNT
 };
 // What the drawing needs: how high it flies and dives, how wide the lane of its dive is, the windups and the lengths
 // (frames): the feathers, the dive (its lane marked DIVE_WIND), the landing (its circle LAND_T, the last LAND_DROP of them
-// down onto it), the rise, the cry of the acceleration, dazed.
+// down onto it), the rise, the cry of the acceleration, dazed, basking in the sun (once in a sun).
 const float MESSENGER_FLY_H = 4.5f, DIVE_H = 2.0f, DIVE_HALF = 1.0f;
-const int FEATHER_WIND = 48, DIVE_WIND = 60, LAND_T = 60, LAND_DROP = 18, RISE_T = 30, ACCEL_T = 90, DAZED_T = 120;
+const int FEATHER_WIND = 48, DIVE_WIND = 60, LAND_T = 60, LAND_DROP = 18, RISE_T = 30, ACCEL_T = 90, DAZED_T = 120, BASK_T = 270;
 const int SUN_FLARE_T = 8 * 60;                  // the flare it calls at 2/3 and 1/3 (sun_flare)
 const int TRAIL_T = 120 + 40;                    // (last phase) its trail of light burns 2 s, then shrinks away (POOL_FADE)
 
