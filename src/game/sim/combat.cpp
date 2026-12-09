@@ -473,7 +473,9 @@ void update_magma(Game& g, Shot& s, int) { land_pool_shot(g, s, false); }
 // (0.10) The rocket fist of the iron golems of Mercury (fist_new): out along its lane Shot::left metres (to its end or to
 // the first wall), then back along it to where it started (Shot::dest); Shot::bounce 0 on the way out, 1 on the way back,
 // Shot::hit the heroes it has hit on this leg. Whoever it finds (not over it: it can be jumped) takes the hit and is
-// pushed out of the lane on the side they were on: once on the way out, once on the way back.
+// pushed out of the lane on the side they were on: once on the way out, once on the way back. Not whoever was thrown up
+// and cannot get out of its way (Player::tramp_t: in the air without control, or back on the ground for a moment), as the
+// blows along the lanes of the monsters of Mercury and the flames of Venus: the fist goes on (it may find them later).
 void update_fist(Game& g, Shot& s, int) {
   const float speed = length(s.vel);
   const Vec3 d = speed > 1e-4f ? s.vel * (1.0f / speed) : v3(0.0f, 0.0f, 1.0f);
@@ -483,7 +485,7 @@ void update_fist(Game& g, Shot& s, int) {
   s.yaw = yaw_of(d.x, d.z);
   for (int j = 0; j < MAX_PLAYERS; ++j) {
     const Player& p = g.pl[j];
-    if (!p.active || !p.alive || ((s.hit >> j) & 1u)) continue;
+    if (!p.active || !p.alive || ((s.hit >> j) & 1u) || p.tramp_t != 0) continue;
     if (p.pos.y > s.pos.y - 0.15f || p.pos.y + PL_H < s.pos.y) continue;     // jumped over it
     if (dist2d(s.pos, p.pos) > PL_R + s.r) continue;
     s.hit |= 1ull << j;

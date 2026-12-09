@@ -3010,6 +3010,29 @@ TEST_CASE("14k) (0.10, le richieste delle fette) l'ombra sotto gli eroi e i most
   EXPECT(nx >= 0 && day && night[0] >= 2 && night[1] == 0 && usual[1] >= 2 && night[2] == 0 && usual[2] >= 1, buf);
 }
 
+TEST_CASE("14l) (0.10, le richieste delle fette) il pugno a razzo non colpisce chi e' stato lanciato in aria e non puo' ancora scansarsi (Player::tramp_t), "
+          "come i colpi lungo le corsie di Mercurio e le fiamme di Venere; chi sta nella sua corsia si'") {
+  open_game(save_dir("mercurio"));
+  game_init(g);
+  fresh(mercurio_map(0), 2, "00");
+  const Vec3 b0 = bare_middle(8, 4);
+  hold(0, b0 + v3(2.0f, 0.0f, 0.0f));
+  hold(1, b0 + v3(4.0f, 0.0f, 0.0f));
+  const float hp0 = g.pl[0].hp, hp1 = g.pl[1].hp;
+  fist_new(g, -1, b0 + v3(0.0f, mercurio::FIST_Y, 0.0f), D_HALF_PI, 6.0f, mercurio::FIST_V, 10.0f);
+  int fist = 0;
+  for (int f = 0; f < 90; ++f) {
+    g.pl[0].tramp_t = -10;                          // (just back on the ground from a throw: no control yet)
+    hold(1, b0 + v3(4.0f, 0.0f, 0.0f));
+    step();
+    for (int i = 0; i < MAX_SHOTS; ++i) fist += g.sh[i].alive && g.sh[i].kind == SK_FIST;
+  }
+  g.pl[0].tramp_t = 0;
+  snprintf(buf, sizeof(buf), "il pugno lungo la sua corsia (%d fotogrammi in volo): chi era stato lanciato in aria perde %.0f, chi stava nella corsia %.0f",
+           fist, (double)(hp0 - g.pl[0].hp), (double)(hp1 - g.pl[1].hp));
+  EXPECT(fist > 10 && g.pl[0].hp == hp0 && hp1 - g.pl[1].hp >= 19.0f, buf);
+}
+
 int main(int argc, char** argv) {
   game_set_events(g, view_events(&v));
   plat_log_open("/dev/null");
