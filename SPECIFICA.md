@@ -12,11 +12,13 @@ Ciò che è indicato come *prototipo* è il comportamento della versione 0.2.0, 
 console l'11/10/2026; *0.3*, *0.4* indicano come quella versione realizza una voce (valori da
 provare sulla console e da confermare).
 
-Ultimo aggiornamento: 8/12/2026 (0.9 fatta: Venere con lava, acido e crosta che bruciano, la lava che
-sale, quattro mostri con i loro mini-boss e il drago di lava; 0.8 il 7/12: Marte con le tempeste di
-sabbia, i burroni, quattro mostri con i loro mini-boss e Fobos e Deimos; 0.7 lo stesso giorno: la Luna;
-0.6 il 6/12: compiti nelle zone, mini-boss, livelli degli eroi e carte di livello, bonus dai mostri,
-menu dei nove pianeti, eroi da sbloccare; piano fino alla 1.0 approvato il 5/12, ordine dei lavori in
+Ultimo aggiornamento: 9/12/2026 (0.10 fatta: Mercurio con il sole che brucia fuori dall'ombra, il lato
+della notte, le crepe, quattro mostri con i loro mini-boss, il Messaggero alato e Lesto, il primo eroe
+da sbloccare; 0.9 l'8/12: Venere con lava, acido e crosta che bruciano, la lava che sale, quattro mostri
+con i loro mini-boss e il drago di lava; 0.8 il 7/12: Marte con le tempeste di sabbia, i burroni,
+quattro mostri con i loro mini-boss e Fobos e Deimos; 0.7 lo stesso giorno: la Luna; 0.6 il 6/12:
+compiti nelle zone, mini-boss, livelli degli eroi e carte di livello, bonus dai mostri, menu dei nove
+pianeti, eroi da sbloccare; piano fino alla 1.0 approvato il 5/12, ordine dei lavori in
 `docs/PIANO.md`).
 
 ## 1. Il gioco in breve
@@ -994,7 +996,7 @@ Il gioco completo si consegna a tappe; ognuna si prova sulla console prima della
 | 0.7 | **Luna**: gravità bassa, crepacci; pulci lunari, talpe dei crateri, sputasassi, golem di regolite e i loro mini-boss; il verme dei crateri; tre mappe con i compiti e l'arena — fatta il 7/12, da provare |
 | 0.8 | **Marte**: tempeste di sabbia che spingono e nascondono, burroni; ragno delle dune, verme sputasabbia, diavoletti di polvere, rover impazzito e i loro mini-boss; Fobos e Deimos; tre mappe con i compiti e l'arena — fatta il 7/12, da provare |
 | 0.9 | **Venere**: lava, acido e crosta che bruciano, la lava che sale; salamandra di lava, sputacido, moscerini di zolfo, tartaruga vulcano e i loro mini-boss; il drago di lava; tre mappe con i compiti e l'arena — fatta l'8/12, da provare |
-| 0.10 | Mercurio (eroe: Lesto) |
+| 0.10 | **Mercurio** (eroe: **Lesto**): il sole che brucia fuori dall'ombra, il lato della notte, le crepe; lucertola del sole, cristallo, scintille, golem di ferro e i loro mini-boss; il Messaggero alato, che battuto fa unire Lesto alla squadra; tre mappe con i compiti e l'arena — fatta il 9/12, da provare |
 | 0.11 | Giove (eroe: Nembo) |
 | 0.12 | Saturno (eroe: Anello) |
 | 0.13 | Urano (eroe: Rotolo) |
@@ -1121,4 +1123,7 @@ versione in corso. Ordine dei lavori e stato: `docs/PIANO.md`.
   averle giocate.
 - **8/12/2026**: 0.9 (Venere) fatta; nessuna decisione nuova sul gioco ("continua"). Mostri,
   mini-boss, drago di lava, la lava che sale e mappe di Venere restano proposte da correggere dopo
+  averle giocate.
+- **9/12/2026**: 0.10 (Mercurio) fatta; nessuna decisione nuova sul gioco ("continua"). Il sole,
+  mostri, mini-boss, Messaggero alato, Lesto e mappe di Mercurio restano proposte da correggere dopo
   averle giocate.
