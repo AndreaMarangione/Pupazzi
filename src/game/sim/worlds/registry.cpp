@@ -445,11 +445,13 @@ const BossDef BOSSES[NBOSSES] = {
     mercurio::messenger_start, mercurio::messenger_update, mercurio::messenger_force_act, mercurio::messenger_hurt, mercurio::messenger_on_lane,
     0.0f, 4, 150, 0.0f },
   // The Great Red Spot (0.11, worlds/giove_macchia.cpp): a living hurricane in the middle of its arena, over the void, that
-  // turns slowly; its vortex pulls the heroes gently; the hits pass only while its eye is open (Boss::shut: grey numbers when
-  // it is shut); its arms of storm, its lightning on marked circles, its blocks of ice; at 2/3 and 1/3 the cards, "LA
-  // MACCHIA ROSSA SI GONFIA!" and a gust in the arena (gust_call). Beaten, 150 frames before "MAPPA COMPLETATA!" ("Nembo si
-  // unisce a voi!", as the messenger's). Its arena: the void all round B within 3.5 m, the ring of islands within 6 m of it.
-  { "macchia", "GRANDE MACCHIA ROSSA", WORLD_GIOVE, 2.6f, 5.0f, 5000.0f,
+  // turns and drifts slowly round the middle; its vortex pulls the heroes gently; the hits pass only while its eye is open
+  // (Boss::shut: grey numbers when it is shut; 4 s every 8-10 s, so less health than the messenger: the bots beat it in about
+  // as long, tests/test_giove_boss); its arms of storm, its lightning on marked circles, its blocks of ice; at 2/3 and 1/3 the
+  // cards, "LA MACCHIA ROSSA SI GONFIA!" and a gust in the arena (gust_call). Beaten, 150 frames before "MAPPA COMPLETATA!"
+  // ("Nembo si unisce a voi!", as the messenger's). Its arena: the void all round B within 3.5 m, the ring of islands within 6 m
+  // of it.
+  { "macchia", "GRANDE MACCHIA ROSSA", WORLD_GIOVE, 2.6f, 5.0f, 4000.0f,
     giove::spot_start, giove::spot_update, giove::spot_force_act, giove::spot_hurt, giove::spot_on_lane,
     0.0f, 0, 150, 3.5f },
 };

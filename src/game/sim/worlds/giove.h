@@ -136,31 +136,41 @@ const int WIDE_BLOW_T = 60, SURFACE_T = 60, WHALE_SINK_T = 30, WHALE_RISE_T = 24
 
 // Boss::act of the Great Red Spot (worlds/giove_macchia.cpp; its look in view/worlds/giove_macchia.cpp). Besides what every
 // boss has, it uses these fields of Boss:
-//   shut       its eye is shut: the hits are lost in the wind (damage_boss, grey numbers); open EYE_OPEN_T frames every
-//              EYE_SHUT_T (the last phase: longer and more rarely);
-//   check_t    frames before the eye opens or shuts again; phase: how far it has turned (radians: the drawing spins it);
-//   act_yaw    where the first arm points; wind: the frames of the windup of the move in progress (the drawing reads act_t / wind);
-//   shots      the arms of the move in progress (MA_ARMS: 2, in the last phase 3; negative when they turn the other way),
-//              or the blocks of ice thrown; aim: the middle of the arena (where it turns round);
-//   alt        moves made so far (which comes next); stuck_n: the steps of the arms made.
+//   shut       its eye is shut: the hits are lost in the wind (damage_boss, grey numbers). Open EYE_OPEN_T frames, then shut
+//              EYE_SHUT_MIN..EYE_SHUT_MAX (one number of the game's generator each time): it opens every 8-10 s, for 4 s; in the
+//              last phase EYE_OPEN_LAST and EYE_SHUT_LAST_MIN..EYE_SHUT_LAST_MAX: every 11-13 s, for 5.5 s (more rarely, longer);
+//   check_t    frames before the eye opens or shuts again; idle_t: how many frames it stays open (or shut) this time (the
+//              drawing: the lid that opens at the start and comes down at the end, the lid that trembles before it opens);
+//   phase      how far it has turned on itself (radians: the drawing spins its bands, its spiral arms and its frayed edge);
+//   aim        the middle of the void, round which it drifts slowly along the ring: sway how far it has gone round (radians),
+//              lane how far from the middle (worked out from its arena when it starts: its body never over the ground);
+//   face       where its eye looks (the hero it is after); check: where the arms of the move in progress turn round;
+//   act_yaw    where its first arm points; wind: the frames of the windup of the move or of the step in progress (the drawing
+//              reads act_t / wind); shots: its arms in the move in progress (MA_ARMS: 2, in the last phase 3), the blocks of ice
+//              still to throw (MA_DEBRIS) or the volleys of lightning still to come (MA_BOLTS);
+//   alt        moves made so far (which comes next); stuck_n: the steps of the arms made; cd: frames it has waited for a hero
+//              up in the air (thrown, carried by an updraft) before its next move; direct: it has called a gust that has not
+//              been announced yet (no move until that gust is over).
 enum {
   MA_NONE = -1,
-  MA_SPIN = 0,          // turning in the middle of the arena over the void, its vortex pulling the heroes gently
-  MA_ARMS,              // the arms of storm (2, in the last phase 3): their sectors marked (MK_SWEEP), then they sweep round it, a
-                        // step at a time
-  MA_BOLTS,             // the lightning: circles marked under the heroes (MK_LOB), then the bolts
-  MA_DEBRIS,            // blocks of ice lobbed on circles marked (SK_ICE)
+  MA_SPIN = 0,          // turning over the void, drifting along the ring, its vortex pulling the heroes gently: between its moves
+  MA_ARMS,              // the arms of storm (2, in the last phase 3): their sectors marked (MK_SWEEP), then they sweep and push along
+                        // the turn; ARM_STEPS times, each step a sector further round, marked again before it strikes
+  MA_BOLTS,             // the lightning: circles marked under the heroes (MK_LOB with its damage), then the bolts from the sky
+  MA_DEBRIS,            // blocks of ice lobbed one after the other on circles marked under the heroes (SK_ICE)
   MA_SWELL,             // at 2/3 and at 1/3 of its health (after the cards): "LA MACCHIA ROSSA SI GONFIA!" and the gust
   MA_COUNT
 };
 // What the drawing needs: its size, how it turns, the eye, the windups and the lengths (frames), the reach of its moves.
 const float SPOT_R = 2.6f, SPOT_PULL_R = 15.0f, SPOT_PULL_V = 0.7f, SPOT_PULL_V_LAST = 1.2f;
-const int EYE_OPEN_T = 240, EYE_SHUT_T = 540, EYE_OPEN_LAST = 330, EYE_SHUT_LAST = 660;
-const float ARM_R = 9.5f, ARM_HALF = 0.42f;      // (the half span of the dragon's breath of Venus: in SWEEP_SPANS)
+const int EYE_OPEN_T = 240, EYE_SHUT_MIN = 240, EYE_SHUT_MAX = 360;
+const int EYE_OPEN_LAST = 330, EYE_SHUT_LAST_MIN = 330, EYE_SHUT_LAST_MAX = 450;
+const int EYE_LID_T = 12;                          // frames the lid takes to open (and, at the end, to come down)
+const float ARM_R = 8.5f, ARM_HALF = 0.42f;      // (the half span of the dragon's breath of Venus: in SWEEP_SPANS)
 const int ARM_WIND = 60, ARM_STEPS = 3;
 const float BOLT_R = 1.6f;
 const int BOLT_WIND = 60;
-const float DEBRIS_R = 1.3f, DEBRIS_T = 1.1f;
+const float DEBRIS_R = 1.4f, DEBRIS_T = 1.1f;
 const int SWELL_T = 90, SWELL_GUST = 4 * 60;
 
 }  // namespace giove

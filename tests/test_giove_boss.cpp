@@ -1,21 +1,33 @@
 // Tests of the boss of Jupiter, the Great Red Spot (0.11, slice G2: see docs/pianeti/giove.md and the head of
-// game/sim/worlds/giove_macchia.cpp). PLACEHOLDER tests of the contract, which G2 extends with its Spot: the arena is a ring of
-// islands round the void, with the Spot over the void in the middle and no gusts of its own; its eye opens and shuts in turn,
-// and the hits pass only while it is open (shut: lost in the wind, grey numbers); its moves are marked before they come
-// (the arms of storm, the lightning, the blocks of ice): whoever stays is hit, whoever leaves is not, and nobody is pushed
-// into the void; its vortex pulls gently, never into the void; at 2/3 and 1/3 "LA MACCHIA ROSSA SI GONFIA!" and the gust
-// it calls in the arena; never stuck; beaten by 4 automatic players, its message read before "MAPPA COMPLETATA!", the same
-// fight twice; its big messages fit the band in the middle in every language.
-// The game without a frontend (like test_boss), a save in a temporary directory.
-//   make build/native/test_giove_boss && ./build/native/test_giove_boss [--lotte]
-// --lotte: also whole fights with 4, 2 and 1 automatic players: how long they take.
+// game/sim/worlds/giove_macchia.cpp): the arena, a ring of islands round the void with the Spot over it in the middle and no
+// gusts of its own; it turns and drifts slowly round the middle of the void, its body never over the ground; its eye opens for
+// 4 s every 8-10 s (in the last phase more rarely, but longer), with its sound, and the hits pass only while it is open (shut:
+// lost in the wind, grey numbers); every blow is marked before it comes (the arms of storm, the lightning, the blocks of ice):
+// whoever stays is hit, whoever leaves is not, nobody is pushed into the void, the arms push along the turn; no blow without
+// its mark under the hero half a second before; its vortex pulls gently, never into the void, not in the lee of a gust, more in
+// the last phase; at 2/3 and 1/3 the cards, "LA MACCHIA ROSSA SI GONFIA!" and the gust in the arena (a second call lengthens
+// the one in progress), no move until it is over, then faster; it begins no move while a hero is up in the air (never stuck: at
+// most AIR_WAIT_MAX, then only at the heroes on the ground); never stuck; beaten by 1, 2 and 4 bots, with Nembo too, in about
+// as long as the messenger; a hero who stands still loses all lives; its message read before "MAPPA COMPLETATA!" and the calm
+// after it; it never covers the heroes nor the red circles in the picture; the same fight twice; at most 1,800 triangles.
+// The game without a frontend (like test_boss), a save in a temporary directory, hand-made arenas there (PUPAZZI_MAPS). The
+// tests use the arena as it is, never fixed coordinates.
+//   make build/native/test_giove_boss && ./build/native/test_giove_boss [--immagini DIR] [--lotte [N]] [--ritardo F]
+//                                                                      [--solo HEROES] [--traccia N]
+// --immagini: also the screens of the moves (PPM 640x480, software renderer) in DIR.
+// --lotte: also whole fights with 4, 2 and 1 bots (N per group): how long, falls, hits taken, moves.
+//   --ritardo F: the bots see the marks on the ground F frames late (like a person). --solo HEROES (for example 05): only that
+//   fight, without the tests. --traccia N: one line every N frames.
 #include "game/sim/game_int.h"
 #include "game/sim/worlds/giove.h"
 #include "game/sim/monsters_int.h"
 #include "game/view/view.h"
+#include "game/view/models.h"
+#include "game/view/draw_int.h"
 #include "game/sim/maps.h"
 #include "platform/plat.h"
 #include "game/save.h"
+#include "engine/swr.h"
 #include "engine/hud.h"
 #include "engine/lang.h"
 #include "engine/font_hud.h"
@@ -30,12 +42,19 @@
 using namespace giove;
 
 static Game& g = *game_create();   // the game under test
-static View& v = *view_create();   // its view (the events of the sounds and of the camera)
+static View& v = *view_create();   // its view (the events of the sounds and of the camera, the images)
 
 static Pad g_pads[MAX_PLAYERS];
 static char g_base[64] = "/tmp/pupazzi_test_giove_boss_XXXXXX";
-static char buf[1200];
+static char buf[2000];
 static int g_snd[NSOUNDS];
+static const char* g_shots;        // --immagini
+static int g_trace;                // --traccia N
+static const char* g_only;         // --solo HEROES
+
+// The Spot's numbers that the tests check (game/sim/worlds/giove_macchia.cpp).
+const float ARM_HIT = 20.0f, BOLT_HIT = 18.0f, DEBRIS_HIT = 16.0f, ARM_TOP = 0.6f, AIM_OFF = 0.3f, DRIFT_GAP = 0.25f;
+const int AIR_WAIT_MAX = 150;
 
 static void count_sound_at(void*, int id, Vec3) { if (id > 0 && id < NSOUNDS) g_snd[id]++; }
 static void count_sound_ui(void*, int id) { if (id > 0 && id < NSOUNDS) g_snd[id]++; }
@@ -57,6 +76,11 @@ static const char* save_dir(const char* name) {
   snprintf(p, 160, "%s/%s", g_base, name);
   mkdir(p, 0755);
   return p;
+}
+
+static void open_game(const char* dir) {
+  save_open(dir);
+  if (!save_slot_load(0)) save_slot_new(0);
 }
 
 // No monsters, shots or markers: the heroes and the Spot remain.
@@ -92,21 +116,31 @@ static void put(int i, Vec3 at) {
   Player& p = g.pl[i];
   p.pos = v3(at.x, 0.0f, at.z);
   p.vx = p.vz = p.kx = p.kz = p.vy = 0.0f;
+  p.tvx = p.tvz = 0.0f;
   p.tramp_t = 0;
   p.grounded = true;
   p.invuln = 0;
 }
 
-// A spot of the ring at distance r from the Spot towards yaw where a hero stands on free ground (the nearest such yaw from the
-// one asked, turning both ways).
+static void pad_to(int i, float dx, float dz) {
+  const float l = sqrtf(dx * dx + dz * dz);
+  g_pads[i].lx = l > 1e-4f ? dx / l : 0.0f;
+  g_pads[i].ly = l > 1e-4f ? dz / l : 0.0f;
+}
+
+// Room for a hero at p: open ground of the arena's zone (no hole within its body).
+static bool room(Vec3 p, float r = PL_R + 0.1f) {
+  return level_zone_at(&g.L, p.x, p.z) == g.zone && level_body_ok(&g.L, p.x, p.z, 0.0f, r, PL_STEP, BODY_WALK | BODY_PIT);
+}
+
+// A spot of the ring at distance r from the Spot towards yaw where a hero stands on free ground, away from the edge of the void
+// (the nearest such yaw from the one asked, turning both ways).
 static Vec3 on_ring(float r, float yaw) {
   const Vec3 b = g.boss.pos;
   for (int k = 0; k < 72; ++k) {
     const float a = yaw + (float)((k + 1) / 2) * (D_TWO_PI / 72.0f) * ((k & 1) ? 1.0f : -1.0f);
     const Vec3 p = b + dir_yaw(a) * r;
-    if (level_body_ok(&g.L, p.x, p.z, 0.0f, PL_R + 0.3f, PL_STEP, BODY_WALK | BODY_PIT) && !level_pit_near(&g.L, p.x, p.z, PL_R + 0.6f) &&
-        level_zone_at(&g.L, p.x, p.z) == g.zone)
-      return p;
+    if (room(p, PL_R + 0.3f) && !level_pit_near(&g.L, p.x, p.z, PL_R + 0.6f)) return p;
   }
   return b + dir_yaw(yaw) * r;
 }
@@ -115,35 +149,392 @@ static Vec3 on_ring(float r, float yaw) {
 static void park_others(int keep, Vec3 p) {
   const float yaw = yaw_of(g.boss.pos.x - p.x, g.boss.pos.z - p.z);
   for (int i = 0; i < MAX_PLAYERS; ++i)
-    if (g.pl[i].active && i != keep) put(i, on_ring(9.0f, yaw + 0.3f * (float)i));
+    if (g.pl[i].active && i != keep) put(i, on_ring(8.0f, yaw + 0.5f * (float)(i - 1)));
 }
 
 static bool over_hole(int i) { return level_hole_at(&g.L, g.pl[i].pos.x, g.pl[i].pos.z) || !g.pl[i].alive; }
 
-// The falls into the void, from the log (plat_set_sink).
-static int g_falls;
-static void fall_sink(const char* line) {
-  if (strstr(line, "caduto nel vuoto")) g_falls++;
+// How far from c the nearest cell that is not the void is.
+static float void_clear(Vec3 c) {
+  float best = 1e9f;
+  for (int cz = 0; cz < g.L.H; ++cz)
+    for (int cx = 0; cx < g.L.W; ++cx) {
+      if (g.L.cell[cz][cx] == C_PIT) continue;
+      const Vec3 m = cell_center(&g.L, cx, cz);
+      const float dx = fmaxf(0.0f, fabsf(c.x - m.x) - 0.5f), dz = fmaxf(0.0f, fabsf(c.z - m.z) - 0.5f);
+      best = fminf(best, sqrtf(dx * dx + dz * dz));
+    }
+  return best;
 }
 
-TEST_CASE("1) l'arena: un anello di isole attorno al vuoto, la macchia sopra il vuoto in mezzo, niente raffiche sue; l'occhio chiuso perde i colpi") {
+static const Marker* newest(int kind) {
+  const Marker* best = 0;
+  for (int i = 0; i < MAX_MARKERS; ++i)
+    if (g.mk[i].alive && g.mk[i].kind == kind && (!best || g.mk[i].t < best->t)) best = &g.mk[i];
+  return best;
+}
+
+// Is the point p (a hero before the step) inside the mark m (a circle, a sector, a lane), give or take tol?
+static bool in_mark(const Marker& m, Vec3 p, float tol) {
+  const float d = dist2d(p, m.pos);
+  if (m.kind == MK_LOB || m.kind == MK_POOL) return d <= m.r + tol;
+  if (m.kind == MK_SWEEP) {
+    if (d > m.r + tol) return false;
+    return d < 0.5f || fabsf(d_wrap_pi(yaw_of(p.x - m.pos.x, p.z - m.pos.z) - m.yaw)) <= marker_sweep_half(m) + tol / d;
+  }
+  if (m.kind != MK_LANE) return false;
+  const Vec3 u = dir_yaw(m.yaw);
+  const float vx = p.x - m.pos.x, vz = p.z - m.pos.z, along = vx * u.x + vz * u.z, across = vx * u.z - vz * u.x;
+  return along >= -tol && along <= m.len + tol && fabsf(across) <= m.r + tol;
+}
+
+// Hits taken by every hero in a frame (the health is then put back): the damage, and whether it was a blow (hurt_player:
+// Player::hurt fresh).
+struct Hits { float dmg[MAX_PLAYERS]; bool blow[MAX_PLAYERS]; };
+static Hits step_hits(void) {
+  Hits h;
+  float hp[MAX_PLAYERS];
+  for (int i = 0; i < MAX_PLAYERS; ++i) hp[i] = g.pl[i].hp;
+  step();
+  for (int i = 0; i < MAX_PLAYERS; ++i) {
+    h.dmg[i] = g.pl[i].active ? hp[i] - g.pl[i].hp : 0.0f;
+    h.blow[i] = g.pl[i].active && g.pl[i].hurt == 10 && h.dmg[i] > 0.0f;
+  }
+  keep_alive();
+  return h;
+}
+
+// The falls into the void, from the log (plat_set_sink); the last line with g_log_want in it.
+static int g_falls;
+static const char* g_log_want = "";
+static char g_log_hit[240];
+static int g_log_n;
+static void log_sink(const char* line) {
+  if (strstr(line, "caduto nel vuoto")) g_falls++;
+  if (g_log_want[0] && strstr(line, g_log_want)) {
+    snprintf(g_log_hit, sizeof(g_log_hit), "%s", line);
+    g_log_n++;
+  }
+}
+
+// Card choice open: everyone takes the card under the cursor, until the game starts again.
+static bool choose_cards(void) {
+  for (int k = 0; k < 2000 && g.cards_open; ++k) {
+    for (int i = 0; i < MAX_PLAYERS; ++i) g_pads[i].btn = (k & 1) ? (uint16_t)(1u << PAD_A) : (uint16_t)0;
+    step();
+  }
+  memset(g_pads, 0, sizeof(g_pads));
+  return !g.cards_open;
+}
+
+// --- the camera --------------------------------------------------------------------------------------------------------------
+
+// Where p falls on the HUD's 320x240 grid seen by the camera c (false: behind it).
+static bool proj(const Camera& c, Vec3 p, float* sx, float* sy) {
+  const float* m = c.vp.m;
+  const float x = m[0] * p.x + m[4] * p.y + m[8] * p.z + m[12];
+  const float y = m[1] * p.x + m[5] * p.y + m[9] * p.z + m[13];
+  const float w = m[3] * p.x + m[7] * p.y + m[11] * p.z + m[15];
+  if (w < 0.1f) return false;
+  *sx = (x / w * 0.5f + 0.5f) * 320.0f;
+  *sy = (0.5f - y / w * 0.5f) * 240.0f;
+  return true;
+}
+
+// The outline on the screen of the Spot as view/worlds/giove_macchia.cpp draws it (its drawn shape, a little larger: the
+// frayed edge, the spiral arms on it, the eye wall and the eye, swollen while it roars): the convex hull of rings of points.
+struct Hull { int n; float x[64], y[64]; };
+static float cross2(float ax, float ay, float bx, float by, float cx, float cy) { return (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); }
+static Hull spot_hull(const Camera& c) {
+  const Boss& b = g.boss;
+  static const float RING[4][2] = { { 3.3f, 0.4f }, { 2.6f, 0.85f }, { 1.4f, 1.85f }, { 0.0f, 2.1f } };   // (radius, height)
+  const float sw = b.roar > 0 ? 1.16f : 1.03f;                // (roaring it swells; breathing a little all the time)
+  float px[64], py[64];
+  int m = 0;
+  for (int r = 0; r < 4; ++r)
+    for (int k = 0; k < (r == 3 ? 1 : 16); ++k) {
+      const float a = D_TWO_PI * (float)k / 16.0f;
+      const Vec3 p = v3(b.pos.x + d_sin(a) * RING[r][0] * sw, RING[r][1] * sw, b.pos.z + d_cos(a) * RING[r][0] * sw);
+      if (proj(c, p, &px[m], &py[m])) m++;
+    }
+  for (int i = 1; i < m; ++i)                                  // (sorted by x, then y)
+    for (int j = i; j > 0 && (px[j] < px[j - 1] || (px[j] == px[j - 1] && py[j] < py[j - 1])); --j) {
+      const float tx = px[j], ty = py[j];
+      px[j] = px[j - 1];
+      py[j] = py[j - 1];
+      px[j - 1] = tx;
+      py[j - 1] = ty;
+    }
+  Hull h;
+  h.n = 0;
+  float hx[128], hy[128];
+  int k = 0;
+  for (int i = 0; i < m; ++i) {                                // (Andrew's monotone chain)
+    while (k >= 2 && cross2(hx[k - 2], hy[k - 2], hx[k - 1], hy[k - 1], px[i], py[i]) <= 0.0f) k--;
+    hx[k] = px[i];
+    hy[k++] = py[i];
+  }
+  for (int i = m - 2, t = k + 1; i >= 0; --i) {
+    while (k >= t && cross2(hx[k - 2], hy[k - 2], hx[k - 1], hy[k - 1], px[i], py[i]) <= 0.0f) k--;
+    hx[k] = px[i];
+    hy[k++] = py[i];
+  }
+  for (int i = 0; i + 1 < k && h.n < 64; ++i) {
+    h.x[h.n] = hx[i];
+    h.y[h.n++] = hy[i];
+  }
+  return h;
+}
+static bool inside(const Camera& c, const Hull& h, Vec3 q) {
+  float sx, sy;
+  if (h.n < 3 || !proj(c, q, &sx, &sy)) return false;
+  for (int i = 0; i < h.n; ++i) {
+    const int j = (i + 1) % h.n;
+    if (cross2(h.x[i], h.y[i], h.x[j], h.y[j], sx, sy) < 0.0f) return false;
+  }
+  return true;
+}
+
+// Does the Spot cover something now, in the camera of the view: a hero (their chest or their head) or a red circle (a third of
+// its points on the ground of the islands)? Counted in *heroes, *circles; *looked: the circles looked at.
+static void cover_check(int* heroes, int* circles, int* looked) {
+  FrameDesc fd{};
+  view_build_frame(v, g, &fd, 640, 480, 0);
+  const Camera& c = fd.cam;
+  const Hull h = spot_hull(c);
+  for (int i = 0; i < MAX_PLAYERS; ++i)
+    if (g.pl[i].active && g.pl[i].alive && (inside(c, h, player_chest(g.pl[i])) || inside(c, h, player_chest(g.pl[i]) + v3(0, 0.6f, 0)))) (*heroes)++;
+  for (int k = 0; k < MAX_MARKERS; ++k) {
+    const Marker& m = g.mk[k];
+    if (!m.alive || m.kind != MK_LOB) continue;
+    int on = 0, in = 0;
+    for (int a = 0; a < 16; ++a) {
+      const Vec3 q = m.pos + v3(d_sin(D_TWO_PI * (float)a / 16.0f) * m.r, 0.03f, d_cos(D_TWO_PI * (float)a / 16.0f) * m.r);
+      if (level_hole_at(&g.L, q.x, q.z)) continue;
+      on++;
+      in += inside(c, h, q);
+    }
+    if (on == 0) continue;
+    (*looked)++;
+    if (in * 3 >= on) (*circles)++;
+  }
+}
+
+// --- fights: whole games with the bots -----------------------------------------------------------------------------------
+
+static char g_hist[24][200];       // (--traccia: the last frames of hero 1, printed when they fall)
+
+struct Fight {
+  bool won;
+  int frames, beaten, deaths, falls, wipes, restarts, hits, swells, gusts, eyes, arms, bolts, debris, longest_shut;
+  int hit_by[MA_COUNT + 1];
+  int looks, heroes_hidden, circles_looked, circles_hidden;     // (with the camera)
+  float boss_hp;
+};
+
+static Fight fight(int n, const char* chars, int max_frames, int pre, bool look = false) {
+  Fight r;
+  memset(&r, 0, sizeof(r));
+  game_init(g);
+  for (int k = 0; k < pre; ++k) {
+    Pad pads[MAX_PLAYERS];
+    memset(pads, 0, sizeof(pads));
+    game_update(g, pads);
+  }
+  game_quick_start(g, boss_map(), n, chars);
+  g_falls = 0;
+  plat_set_sink(log_sink);
+  int prev = MA_NONE, prev_t = 0, prev_gust = GUST_NONE, shut_run = 0;
+  bool was_shut = true;
+  float hp[MAX_PLAYERS];
+  for (int i = 0; i < MAX_PLAYERS; ++i) hp[i] = g.pl[i].hp;
+  for (int f = 0; f < max_frames; ++f) {
+    Pad pads[MAX_PLAYERS];
+    memset(pads, 0, sizeof(pads));
+    game_bot_pads(g, pads, n);
+    game_update(g, pads);
+    r.frames = f + 1;
+    const Boss& b = g.boss;
+    if (!b.alive && b.dead_t > 0 && r.beaten == 0) r.beaten = f + 1;
+    if (b.alive && (b.act != prev || b.act_t < prev_t)) {
+      r.swells += b.act == MA_SWELL;
+      r.arms += b.act == MA_ARMS && prev != MA_ARMS;
+      r.bolts += b.act == MA_BOLTS && prev != MA_BOLTS;
+      r.debris += b.act == MA_DEBRIS && prev != MA_DEBRIS;
+    }
+    prev = b.alive ? b.act : MA_NONE;
+    prev_t = b.act_t;
+    if (b.alive) {
+      if (was_shut && !b.shut) r.eyes++;
+      shut_run = b.shut ? shut_run + 1 : 0;
+      r.longest_shut = shut_run > r.longest_shut ? shut_run : r.longest_shut;
+      was_shut = b.shut != 0;
+    }
+    if (g.gust == GUST_BLOW && prev_gust != GUST_BLOW) r.gusts++;
+    prev_gust = g.gust;
+    for (int i = 0; i < MAX_PLAYERS; ++i) {
+      if (g.pl[i].active && g.pl[i].alive && g.pl[i].hp < hp[i] - 0.5f && g.pl[i].hurt == 10) {
+        r.hits++;
+        r.hit_by[b.act >= 0 && b.act < MA_COUNT ? b.act : MA_COUNT]++;
+        if (g_trace > 0)
+          printf("    f%5d colpito G%d a %5.1f %5.1f (%.1f m dalla macchia): %.0f, macchia az %d/%d, raffica %d\n", f, i + 1, (double)g.pl[i].pos.x,
+                 (double)g.pl[i].pos.z, (double)dist2d(g.pl[i].pos, b.pos), (double)(hp[i] - g.pl[i].hp), b.act, b.act_t, g.gust);
+      }
+      if (g_trace > 0 && g.pl[i].active && !g.pl[i].alive && hp[i] > 0.0f) {
+        printf("    f%5d a terra G%d a %5.1f %5.1f (vuoto %d, riparo %d), macchia az %d/%d, raffica %d/%d\n", f, i + 1, (double)g.pl[i].pos.x, (double)g.pl[i].pos.z,
+               (int)level_hole_at(&g.L, g.pl[i].pos.x, g.pl[i].pos.z), (int)gust_lee_at(g, g.pl[i].pos.x, g.pl[i].pos.z), b.act, b.act_t, g.gust, g.gust_t);
+        if (i == 0)
+          for (int k = 0; k < 24; ++k) printf("      %s\n", g_hist[(f + 1 + k) % 24]);
+      }
+      hp[i] = g.pl[i].alive ? g.pl[i].hp : 0.0f;
+    }
+    if (g_trace > 0) {
+      const Player& p = g.pl[0];
+      snprintf(g_hist[f % 24], sizeof(g_hist[0]), "f%d G1 %.2f %.2f y %.2f gr %d leap %d/%d tramp %d v %.2f %.2f k %.2f %.2f pull %.2f %.2f hole %d", f,
+               (double)p.pos.x, (double)p.pos.z, (double)p.pos.y, (int)p.grounded, p.leap_t, p.leap_n, p.tramp_t, (double)p.vx, (double)p.vz, (double)p.kx,
+               (double)p.kz, (double)p.pull_x, (double)p.pull_z, (int)level_hole_at(&g.L, p.pos.x, p.pos.z));
+    }
+    if (look && b.alive && f % 5 == 0) {
+      r.looks++;
+      cover_check(&r.heroes_hidden, &r.circles_hidden, &r.circles_looked);
+    }
+    if (g_trace > 0 && f % g_trace == 0 && b.alive) {
+      printf("    f%5d macchia %5.1f %5.1f vita %4.0f az %d/%3d fase %d occhio %s bers %d raffica %d |", f, (double)b.pos.x, (double)b.pos.z,
+             (double)b.hp, b.act, b.act_t, b.stage + 1, b.shut ? "chiuso" : "APERTO", b.target, g.gust);
+      for (int i = 0; i < n; ++i) {
+        const Player& p = g.pl[i];
+        printf(" G%d %5.1f %5.1f v %3.0f%s", i + 1, (double)p.pos.x, (double)p.pos.z, (double)p.hp, p.alive ? "" : "x");
+      }
+      printf("\n");
+    }
+    if (g.screen == SC_PLAY && g.phase == PH_MAP_DONE && maps_is_boss(g.map_idx)) {
+      r.won = true;
+      break;
+    }
+    if (g.screen != SC_PLAY) break;
+  }
+  plat_set_sink(0);
+  r.deaths = g.deaths;
+  r.falls = g_falls;
+  r.wipes = g.wipes;
+  r.restarts = g.restarts;
+  r.boss_hp = g.boss.alive ? g.boss.hp : 0.0f;
+  return r;
+}
+
+static void print_fight(int n, const char* chars, int k, const Fight& r) {
+  const int len = r.won ? r.beaten : r.frames;
+  printf("  %d giocatori (%s), prova %d: %s in %d fotogrammi (%.1f minuti; MAPPA COMPLETATA! %d dopo), cadute %d (nel vuoto %d), zone rifatte %d, "
+         "mappe da capo %d, colpi presi %d (braccia %d, fulmini %d, ghiaccio %d, altro %d); occhio aperto %d volte (chiuso al piu' %d di fila), "
+         "braccia %d, fulmini %d, ghiaccio %d, si gonfia %d, raffiche %d%s\n",
+         n, chars, k + 1, r.won ? "battuta" : "NON battuta", len, (double)len / 3600.0, r.frames - len, r.deaths, r.falls, r.wipes, r.restarts, r.hits,
+         r.hit_by[MA_ARMS], r.hit_by[MA_BOLTS], r.hit_by[MA_DEBRIS], r.hits - r.hit_by[MA_ARMS] - r.hit_by[MA_BOLTS] - r.hit_by[MA_DEBRIS], r.eyes,
+         r.longest_shut, r.arms, r.bolts, r.debris, r.swells, r.gusts, r.won ? "" : " (limite)");
+  fflush(stdout);
+}
+
+static void fights(int per, int lag) {
+  printf("lotte con i giocatori automatici (ritardo %d fotogrammi sui segni a terra)\n", lag);
+  struct Group { int n; const char* chars; int limit; };
+  static const Group G[] = { { 4, "0123", 20000 }, { 4, "0125", 20000 }, { 2, "01", 30000 }, { 2, "23", 30000 }, { 2, "05", 30000 },
+                             { 1, "0", 40000 }, { 1, "1", 40000 }, { 1, "2", 40000 }, { 1, "3", 40000 }, { 1, "4", 40000 }, { 1, "5", 40000 } };
+  bot_set_lag(g, lag);
+  game_set_cards_enabled(g, true);
+  for (const Group& gr : G) {
+    if (g_only && strcmp(g_only, gr.chars)) continue;
+    for (int k = 0; k < per; ++k) {
+      open_game(save_dir("lotte"));
+      print_fight(gr.n, gr.chars, k, fight(gr.n, gr.chars, gr.limit, 17 * k));
+    }
+  }
+  bot_set_lag(g, 0);
+  game_set_cards_enabled(g, false);
+}
+
+// --- hand-made arenas (PUPAZZI_MAPS: they replace giove_boss) ------------------------------------------------------------------
+
+// The tightest arena the rule allows (the void just 3.5 m round B, ground at once beyond it): its body never over the ground.
+static const char* const MAP_STRETTA =
+  "nome: Prova stretta\nmondo: giove\nstile: macchia\nboss: macchia\n---\n"
+  "#########################\n"
+  "#.......................#\n"
+  "#.......................#\n"
+  "#..o.................o..#\n"
+  "#.......................#\n"
+  "#.......................#\n"
+  "#..........OOO..........#\n"
+  "#.........OOOOO.........#\n"
+  "#........OOOOOOO........#\n"
+  "#........OOOBOOO........#\n"
+  "#........OOOOOOO........#\n"
+  "#.........OOOOO.........#\n"
+  "#..........OOO..........#\n"
+  "#.......................#\n"
+  "#.......................#\n"
+  "#..o.................o..#\n"
+  "#.......................#\n"
+  "#..........12...........#\n"
+  "#..........34...........#\n"
+  "#########################\n";
+
+static void use_custom(const char* text) {
+  char path[160];
+  snprintf(path, sizeof(path), "%s/giove_boss.txt", save_dir("mappe"));
+  FILE* f = fopen(path, "wb");
+  if (f) {
+    fputs(text, f);
+    fclose(f);
+  }
+  setenv("PUPAZZI_MAPS", save_dir("mappe"), 1);
+  maps_init();
+}
+
+static void no_custom(void) {
+  char path[160];
+  snprintf(path, sizeof(path), "%s/giove_boss.txt", save_dir("mappe"));
+  unlink(path);
+  unsetenv("PUPAZZI_MAPS");
+  maps_init();
+}
+
+// --- tests -----------------------------------------------------------------------------------------------------------------
+
+TEST_CASE("1) l'arena: un anello di isole attorno al vuoto, la macchia sopra il vuoto in mezzo, niente raffiche sue; gira attorno al mezzo, il "
+          "corpo sempre sopra il vuoto; l'occhio chiuso perde i colpi") {
   EXPECT(arena(1, "0"), "l'arena della Grande Macchia Rossa con un eroe");
+  const Boss& b = g.boss;
   int bx, bz;
-  const bool cell = level_cell(&g.L, g.boss.pos.x, g.boss.pos.z, &bx, &bz) && g.L.cell[bz][bx] == C_PIT;
+  const bool cell = level_cell(&g.L, b.aim.x, b.aim.z, &bx, &bz) && g.L.cell[bz][bx] == C_PIT;
   int ring = 0;
   for (int k = 0; k < 8; ++k) {
     bool ground = false;
     for (float r = BOSSES[BOSS_MACCHIA].ring; r <= LV_RING_NEAR && !ground; r += 0.25f) {
-      const Vec3 p = g.boss.pos + dir_yaw((float)k * D_PI * 0.25f) * r;
+      const Vec3 p = b.aim + dir_yaw((float)k * D_PI * 0.25f) * r;
       int cx, cz;
       ground = level_cell(&g.L, p.x, p.z, &cx, &cz) && !level_blocks(&g.L, cx, cz, 0.0f, PL_STEP, BODY_WALK | BODY_PIT);
     }
     ring += ground;
   }
   snprintf(buf, sizeof(buf), "la macchia a %.1f %.1f sopra il vuoto %s; l'anello di terra entro %.0f m in %d direzioni su 8; raffiche ogni %d s (prossima %d)",
-           (double)g.boss.pos.x, (double)g.boss.pos.z, cell ? "si'" : "NO", (double)LV_RING_NEAR, ring, g.L.gust_every, g.gust_next);
+           (double)b.aim.x, (double)b.aim.z, cell ? "si'" : "NO", (double)LV_RING_NEAR, ring, g.L.gust_every, g.gust_next);
   EXPECT(cell && ring == 8 && g.L.gust_every == 0 && g.gust_next == 0 && g.gust == GUST_NONE, buf);
+  // A whole round of its drift (30 s): it moves round the middle, its body always over the void.
+  float least = 1e9f, far = 0.0f, turned = 0.0f, prev = yaw_of(b.pos.x - b.aim.x, b.pos.z - b.aim.z);
+  for (int t = 0; t < 1800; ++t) {
+    step();
+    keep_alive();
+    quiet();
+    least = fminf(least, void_clear(b.pos));
+    far = fmaxf(far, dist2d(b.pos, b.aim));
+    const float a = yaw_of(b.pos.x - b.aim.x, b.pos.z - b.aim.z);
+    turned += fabsf(d_wrap_pi(a - prev));
+    prev = a;
+  }
+  snprintf(buf, sizeof(buf), "in 30 s gira attorno al mezzo del vuoto a %.2f m (%.0f gradi), il suo corpo (%.1f m) sempre ad almeno %.2f m dal terreno (%.2f)",
+           (double)far, (double)(turned * 57.3f), (double)SPOT_R, (double)(least - SPOT_R), (double)(PL_R + DRIFT_GAP));
+  EXPECT(far > 0.5f && turned > 5.0f && least >= SPOT_R + PL_R + DRIFT_GAP - 0.01f, buf);
   // The eye shut at the start: a hit is lost, its grey number; open, the same hit counts.
+  arena(1, "0");
   const float hp0 = g.boss.hp;
   memset(g.ft, 0, sizeof(g.ft));
   damage_boss(g, 100.0f, 0, true);
@@ -153,52 +544,94 @@ TEST_CASE("1) l'arena: un anello di isole attorno al vuoto, la macchia sopra il 
   g.boss.shut = 0;
   damage_boss(g, 100.0f, 0, true);
   const float open_took = hp0 - g.boss.hp;
-  snprintf(buf, sizeof(buf), "l'occhio chiuso all'inizio (%d): un colpo di 100 toglie %.0f (numeri grigi %d); aperto ne toglie %.0f", g.boss.shut, (double)shut_took,
-           grey, (double)open_took);
+  snprintf(buf, sizeof(buf), "l'occhio chiuso all'inizio (%d): un colpo di 100 toglie %.0f (numeri grigi %d); aperto ne toglie %.0f", g.boss.shut,
+           (double)shut_took, grey, (double)open_took);
   EXPECT(shut_took == 0.0f && grey == 1 && open_took == 100.0f, buf);
 }
 
-TEST_CASE("2) l'occhio si apre e si chiude a turno (si sente quando si apre); nell'ultima fase piu' di rado ma piu' a lungo") {
-  EXPECT(arena(1, "0"), "l'arena con un eroe");
-  int opens = 0, open = 0, shut = 0, longest_open = 0, run = 0;
-  bool was = g.boss.shut != 0;
-  for (int t = 0; t < 4000; ++t) {
-    step();
-    keep_alive();
-    quiet();
-    if (g.boss.shut) {
-      shut++;
-      run = 0;
-    } else {
-      open++;
-      run++;
-      longest_open = run > longest_open ? run : longest_open;
+TEST_CASE("2) l'occhio: si apre per 4 s ogni 8-10 s e si sente; nell'ultima fase piu' di rado ma piu' a lungo; i colpi veri passano solo con l'occhio "
+          "aperto") {
+  int opens = 0, shut_lo = 1 << 30, shut_hi = 0, open_lo = 1 << 30, open_hi = 0;
+  for (int stage = 0; stage < 2; ++stage) {
+    arena(1, "0");
+    if (stage == 1) {
+      g.boss.stage = 2;
+      g.boss.hp = g.boss.hp_max * 0.2f;
     }
-    if (was && !g.boss.shut) opens++;
-    was = g.boss.shut != 0;
+    int run = 0, runs = 0, eyes = 0;
+    bool was = g.boss.shut != 0;
+    shut_lo = open_lo = 1 << 30;
+    shut_hi = open_hi = 0;
+    memset(g_snd, 0, sizeof(g_snd));
+    for (int t = 0; t < 9000; ++t) {
+      step();
+      keep_alive();
+      quiet();
+      g.boss.act = MA_SPIN;                          // (no move: only the eye)
+      g.boss.act_t = 0;
+      const bool now = g.boss.shut != 0;
+      if (now != was) {
+        if (runs > 0) {                                // (the first run is the start's)
+          if (was) { shut_lo = run < shut_lo ? run : shut_lo; shut_hi = run > shut_hi ? run : shut_hi; }
+          else { open_lo = run < open_lo ? run : open_lo; open_hi = run > open_hi ? run : open_hi; }
+        }
+        if (!now) eyes++;
+        runs++;
+        run = 0;
+      }
+      run++;
+      was = now;
+    }
+    if (stage == 0) opens = eyes;
+    const int olo = stage ? EYE_OPEN_LAST : EYE_OPEN_T, slo = stage ? EYE_SHUT_LAST_MIN : EYE_SHUT_MIN, shi = stage ? EYE_SHUT_LAST_MAX : EYE_SHUT_MAX;
+    snprintf(buf, sizeof(buf), "%s: in 150 s aperto %d volte (suoni dell'occhio %d), aperto da %d a %d fotogrammi (%d), chiuso da %d a %d (%d-%d)",
+             stage ? "ultima fase" : "prima fase", eyes, g_snd[SND_SPOT_EYE], open_lo, open_hi, olo, shut_lo, shut_hi, slo, shi);
+    EXPECT(eyes >= (stage ? 7 : 9) && g_snd[SND_SPOT_EYE] == eyes && open_lo == olo && open_hi == olo && shut_lo >= slo && shut_hi <= shi && shut_hi > shut_lo, buf);
   }
-  snprintf(buf, sizeof(buf), "in 4000 fotogrammi: aperto %d volte, %d fotogrammi aperto (al piu' %d di fila, %d) e %d chiuso; suoni dell'occhio %d", opens,
-           open, longest_open, EYE_OPEN_T, shut, g_snd[SND_SPOT_EYE]);
-  EXPECT(opens >= 4 && longest_open == EYE_OPEN_T && shut > open && g_snd[SND_SPOT_EYE] >= opens, buf);
-  // The last phase.
+  snprintf(buf, sizeof(buf), "si apre ogni %.1f-%.1f s per %.1f s; nell'ultima fase ogni %.1f-%.1f s per %.1f s: piu' di rado ma piu' a lungo",
+           (double)(EYE_OPEN_T + EYE_SHUT_MIN) / 60.0, (double)(EYE_OPEN_T + EYE_SHUT_MAX) / 60.0, (double)EYE_OPEN_T / 60.0,
+           (double)(EYE_OPEN_LAST + EYE_SHUT_LAST_MIN) / 60.0, (double)(EYE_OPEN_LAST + EYE_SHUT_LAST_MAX) / 60.0, (double)EYE_OPEN_LAST / 60.0);
+  EXPECT(EYE_OPEN_T == 240 && EYE_OPEN_T + EYE_SHUT_MIN >= 480 && EYE_OPEN_T + EYE_SHUT_MAX <= 600 && EYE_OPEN_LAST > EYE_OPEN_T &&
+             EYE_OPEN_LAST + EYE_SHUT_LAST_MIN > EYE_OPEN_T + EYE_SHUT_MAX,
+         buf);
+  // Astro shooting at it from the ring for 40 s: the health goes down only while the eye is open.
   arena(1, "0");
-  g.boss.stage = 2;
-  g.boss.hp = g.boss.hp_max * 0.2f;
-  run = longest_open = 0;
-  for (int t = 0; t < 4000; ++t) {
-    step();
+  Boss& b = g.boss;
+  const Vec3 at = on_ring(6.0f, 0.0f);
+  float lost_shut = 0.0f, lost_open = 0.0f;
+  int grey = 0, white = 0;
+  for (int t = 0; t < 2400; ++t) {
+    put(0, at);
     keep_alive();
-    quiet();
-    run = g.boss.shut ? 0 : run + 1;
-    longest_open = run > longest_open ? run : longest_open;
+    g.pl[0].invuln = 10;
+    for (int k = 0; k < MAX_MARKERS; ++k) g.mk[k].alive = false;
+    const float yaw = yaw_of(b.pos.x - at.x, b.pos.z - at.z);
+    const float ax = d_sin(yaw), az = d_cos(yaw) * AIM_FORESHORTEN, al = sqrtf(ax * ax + az * az);
+    g_pads[0].rx = ax / al;
+    g_pads[0].ry = az / al;
+    g_pads[0].btn = (uint16_t)(1u << PAD_R);
+    g.pl[0].ammo = pl_ammo_max(g.pl[0]);
+    const float hp = b.hp;
+    memset(g.ft, 0, sizeof(g.ft));
+    step();
+    const bool shut = b.shut != 0;                       // (the shots hit after the eye opened or shut in this step)
+    for (int i = 0; i < MAX_FLOATS; ++i) {
+      grey += g.ft[i].alive && g.ft[i].rgb == 0x9A9A9A;
+      white += g.ft[i].alive && (g.ft[i].rgb == 0xFFFFFF || g.ft[i].rgb == 0xFFE14D) && g.ft[i].key == 90;
+    }
+    if (shut) lost_shut += hp - b.hp;
+    else lost_open += hp - b.hp;
   }
-  snprintf(buf, sizeof(buf), "nell'ultima fase aperto al piu' %d fotogrammi di fila (%d)", longest_open, EYE_OPEN_LAST);
-  EXPECT(longest_open == EYE_OPEN_LAST, buf);
+  memset(g_pads, 0, sizeof(g_pads));
+  snprintf(buf, sizeof(buf), "Astro spara alla macchia per 40 s: con l'occhio chiuso le toglie %.0f (numeri grigi %d), aperto %.0f (numeri %d); occhio aperto %d "
+           "volte in 150 s", (double)lost_shut, grey, (double)lost_open, white, opens);
+  EXPECT(lost_shut == 0.0f && grey > 0 && lost_open > 50.0f && white > 0, buf);
 }
 
-// Move `act` of the Spot with hero 0 at distance r from it: the hits it takes (how 0 standing still, 1 stepping aside while
-// the marks fill); first: no hit before its mark was there for `wind` frames; marks: how many marks of that kind; never over a
-// hole.
+// Move `act` of the Spot with hero 0 at distance r from it (how 0: standing still; 1: stepping out of the mark while it fills,
+// across the line from the Spot for a circle, against the turn for the arms; 2: outwards, beyond the arms; 3: jumping when the
+// arms strike): the hits taken, whether every one came after its mark was full, how many marks at most, whether the hero went
+// over a hole.
 struct Moved { float hit; bool first, over; int marks; };
 static Moved move_scene(int act, int kind, int wind, float r, int how) {
   Moved m = { 0.0f, true, false, 0 };
@@ -206,128 +639,458 @@ static Moved move_scene(int act, int kind, int wind, float r, int how) {
   keep_alive();
   g.boss.shut = 0;
   g.boss.check_t = 100000;
-  const Vec3 at = on_ring(r, 0.4f);
+  const Vec3 at = on_ring(r, 0.6f);
   put(0, at);
   park_others(0, at);
   g.boss.target = 0;
+  g.boss.aggro[0] = 1000.0f;
+  g.boss_seq = 0;                                      // (the first block of ice at hero 0)
   if (!spot_force_act(g, act)) return m;
-  for (int i = 0; i < MAX_MARKERS; ++i) m.marks += g.mk[i].alive && g.mk[i].kind == kind;
-  // Out of it: across the line from the Spot to the hero (out of a circle under them); from the arms, that turn, outwards beyond
-  // their reach.
   const float yaw = yaw_of(at.x - g.boss.pos.x, at.z - g.boss.pos.z);
-  const Vec3 side = act == MA_ARMS ? dir_yaw(yaw) : dir_yaw(yaw + D_HALF_PI);
-  int seen = -1;
-  for (int t = 0; t < 240; ++t) {
-    const bool marked = [&]() { for (int i = 0; i < MAX_MARKERS; ++i) if (g.mk[i].alive && g.mk[i].kind == kind) return true; return false; }();
-    if (marked && seen < 0) seen = t;
-    if (how == 1 && t < wind - 10) {
-      g_pads[0].lx = side.x;
-      g_pads[0].ly = side.z;
-    } else {
-      g_pads[0].lx = g_pads[0].ly = 0.0f;
+  const Vec3 side = act == MA_ARMS ? dir_yaw(yaw - D_HALF_PI) : dir_yaw(yaw + D_HALF_PI), out = dir_yaw(yaw);
+  int seen = -1, left = -1;
+  for (int t = 0; t < 300; ++t) {
+    bool marked = false;
+    int marks = 0;
+    for (int i = 0; i < MAX_MARKERS; ++i) {
+      marks += g.mk[i].alive && g.mk[i].kind == kind;
+      marked |= g.mk[i].alive && g.mk[i].kind == kind && in_mark(g.mk[i], g.pl[0].pos, PL_R);
     }
+    m.marks = marks > m.marks ? marks : m.marks;
+    if (marked && seen < 0) seen = t;
+    if (seen >= 0 && left < 0) left = t;
+    memset(&g_pads[0], 0, sizeof(Pad));
+    if (how == 1 && left >= 0 && t < left + 70) pad_to(0, side.x, side.z);
+    if (how == 2 && t < wind - 6) pad_to(0, out.x, out.z);
+    // (the jump: up when the arms are 16 frames from striking, R2 held in the air)
+    if (how == 3 && g.pl[0].grounded && g.boss.act == MA_ARMS && g.boss.act_t == g.boss.wind - 16) g_pads[0].btn = 1u << PAD_R2;
+    if (how == 3 && !g.pl[0].grounded) g_pads[0].btn = 1u << PAD_R2;
     const float hp = g.pl[0].hp;
     step();
     if (g.pl[0].hp < hp - 0.01f) {
       m.hit += hp - g.pl[0].hp;
-      if (seen < 0 || t - seen < wind - 1) m.first = false;
+      if (seen < 0 || t - seen < wind - 2) m.first = false;
     }
     m.over |= over_hole(0);
     keep_alive();
-    if (act == MA_ARMS && g.boss.act != MA_ARMS) break;
+    g.boss.check_t = 100000;
+    if (g.boss.act == MA_SPIN && t > wind + 70) break;
+    if (act == MA_ARMS && how != 0 && g.boss.act != MA_ARMS) break;
+    if (act == MA_ARMS && how == 0 && g.boss.stuck_n >= 1) break;   // (standing still: the first step)
   }
-  g_pads[0].lx = g_pads[0].ly = 0.0f;
+  memset(g_pads, 0, sizeof(g_pads));
   return m;
 }
 
-TEST_CASE("3) le braccia di tempesta, i fulmini e i detriti: segnati prima; chi resta e' colpito, chi esce (dalle braccia, che girano, verso fuori) "
-          "no, nessuno nel vuoto") {
-  struct Case { const char* what; int act, kind, wind; float r; };
-  static const Case CASES[3] = {
-    { "le braccia", MA_ARMS, MK_SWEEP, ARM_WIND, 6.5f },
-    { "i fulmini", MA_BOLTS, MK_LOB, BOLT_WIND, 7.5f },
-    { "i detriti", MA_DEBRIS, MK_LOB, (int)(DEBRIS_T * 60.0f), 7.5f },
+TEST_CASE("3) le braccia di tempesta, i fulmini e i blocchi di ghiaccio: segnati prima; chi resta e' colpito, chi esce no (dalle braccia, che girano, "
+          "contro il giro o verso fuori, o saltando; dal ghiaccio anche saltando), nessuno nel vuoto") {
+  struct Case { const char* what; int act, kind, wind; float r, hit; };
+  const Case CASES[3] = {
+    { "le braccia", MA_ARMS, MK_SWEEP, ARM_WIND, 6.5f, ARM_HIT },
+    { "i fulmini", MA_BOLTS, MK_LOB, BOLT_WIND, 7.0f, BOLT_HIT },
+    { "il ghiaccio", MA_DEBRIS, MK_LOB, (int)(DEBRIS_T * 60.0f), 7.0f, DEBRIS_HIT },
   };
   for (const Case& c : CASES) {
     const Moved stay = move_scene(c.act, c.kind, c.wind, c.r, 0);
-    snprintf(buf, sizeof(buf), "%s: %d segni, chi resta prende %.0f, segnato prima %s, nel vuoto %s", c.what, stay.marks, (double)stay.hit,
-             stay.first ? "si'" : "NO", stay.over ? "SI'" : "no");
-    EXPECT(stay.marks > 0 && stay.hit > 0.0f && stay.first && !stay.over, buf);
+    snprintf(buf, sizeof(buf), "%s: %d segni, chi resta prende %.0f (%.0f), solo dopo il segno pieno %s, nel vuoto %s", c.what, stay.marks, (double)stay.hit,
+             (double)(c.hit * diff_dmg(g)), stay.first ? "si'" : "NO", stay.over ? "SI'" : "no");
+    EXPECT(stay.marks > 0 && stay.hit >= c.hit * diff_dmg(g) - 0.01f && stay.first && !stay.over, buf);
     const Moved left = move_scene(c.act, c.kind, c.wind, c.r, 1);
-    snprintf(buf, sizeof(buf), "%s: chi esce prende %.0f, nel vuoto %s", c.what, (double)left.hit, left.over ? "SI'" : "no");
+    snprintf(buf, sizeof(buf), "%s: chi esce di lato%s prende %.0f, nel vuoto %s", c.what, c.act == MA_ARMS ? " (contro il giro)" : "", (double)left.hit,
+             left.over ? "SI'" : "no");
     EXPECT(left.hit == 0.0f && !left.over, buf);
   }
+  const Moved out = move_scene(MA_ARMS, MK_SWEEP, ARM_WIND, 7.6f, 2);
+  const Moved jump = move_scene(MA_ARMS, MK_SWEEP, ARM_WIND, 6.5f, 3);
+  snprintf(buf, sizeof(buf), "dalle braccia chi va verso fuori, oltre %.1f m, prende %.0f; chi salta quando colpiscono (i piedi sopra %.1f m) %.0f", (double)ARM_R,
+           (double)out.hit, (double)ARM_TOP, (double)jump.hit);
+  EXPECT(out.hit == 0.0f && jump.hit == 0.0f && !out.over && !jump.over, buf);
 }
 
-TEST_CASE("4) il vortice tira piano verso la macchia, mai nel vuoto; controvento si esce") {
-  EXPECT(arena(1, "0"), "l'arena con un eroe");
-  const Vec3 at = on_ring(5.6f, 2.0f);
-  put(0, at);
+TEST_CASE("4) le braccia spingono lungo il giro, mai nel vuoto: eroi fermi sull'orlo del vuoto in ogni punto dell'anello") {
+  arena(4, "0123");
+  // The spots of the ring by the edge of the void (within 1 m of it) with room for a hero, every 15 degrees round the Spot.
+  static Vec3 spots[64];
+  int ns = 0;
+  for (int k = 0; k < 24 && ns < 64; ++k) {
+    const Vec3 d = dir_yaw(D_TWO_PI * (float)k / 24.0f);
+    for (float r = 3.0f; r < 9.0f; r += 0.1f) {
+      const Vec3 p = g.boss.aim + d * r;
+      if (!room(p, PL_R + 0.02f)) continue;
+      spots[ns++] = p;
+      break;
+    }
+  }
+  int hits = 0, falls = 0, along = 0, outward = 0, inward = 0;
+  g_falls = 0;
+  plat_set_sink(log_sink);
+  for (int s = 0; s < ns; s += 4) {
+    for (int i = 0; i < 4; ++i) put(i, spots[(s + i * 6) % ns]);
+    keep_alive();
+    g.boss.target = 0;
+    spot_force_act(g, MA_ARMS);
+    Vec3 before[MAX_PLAYERS];
+    for (int f = 0; f < 300 && g.boss.act == MA_ARMS; ++f) {
+      for (int i = 0; i < 4; ++i) before[i] = g.pl[i].pos;
+      const Vec3 c = g.boss.check;
+      const Hits h = step_hits();
+      for (int i = 0; i < 4; ++i) {
+        falls += over_hole(i);
+        if (!h.blow[i]) continue;
+        hits++;
+        for (int k = 0; k < 12; ++k) step_hits();     // (where the push carries them)
+        const Vec3 d = g.pl[i].pos - before[i];
+        const float l = sqrtf(d.x * d.x + d.z * d.z);
+        if (l < 0.3f) continue;
+        const float a = yaw_of(before[i].x - c.x, before[i].z - c.z);
+        const Vec3 t = dir_yaw(a + D_HALF_PI), o = dir_yaw(a);
+        const float tk = (d.x * t.x + d.z * t.z) / l, ok = (d.x * o.x + d.z * o.z) / l;
+        if (tk > 0.5f) along++;
+        else if (ok > 0.5f) outward++;
+        if (ok < -0.3f) inward++;
+        falls += over_hole(i);
+      }
+    }
+  }
+  plat_set_sink(0);
+  snprintf(buf, sizeof(buf), "%d posti sull'orlo del vuoto, %d colpi delle braccia: spinti lungo il giro %d, verso fuori %d, verso il vuoto %d; nel vuoto %d (dal "
+           "registro %d)", ns, hits, along, outward, inward, falls, g_falls);
+  EXPECT(ns >= 16 && hits >= 8 && along > outward && inward == 0 && falls == 0 && g_falls == 0, buf);
+}
+
+TEST_CASE("5) nessun colpo della macchia senza il suo segno sotto l'eroe da almeno mezzo secondo (due eroi fermi, due che vagano, tre fasi)") {
+  arena(4, "5555");                                  // (Nembo: the gusts at 2/3 and 1/3 do not push him into the void)
+  put(0, on_ring(5.5f, 0.3f));
+  put(1, on_ring(7.0f, 2.6f));
+  static Marker before[MAX_MARKERS];
+  Vec3 at[MAX_PLAYERS];
+  uint32_t lcg = 12345u;
+  int hits = 0, bad = 0, by_kind[2] = { 0, 0 }, frames = 15000, falls = 0;
+  char why[200] = "";
+  for (int f = 0; f < frames; ++f) {
+    if (f == frames / 3) g.boss.hp = fminf(g.boss.hp, g.boss.hp_max * 0.6f);
+    if (f == 2 * frames / 3) g.boss.hp = fminf(g.boss.hp, g.boss.hp_max * 0.3f);
+    keep_alive();
+    for (int i = 0; i < MAX_PLAYERS; ++i) g.pl[i].invuln = 0;
+    for (int i = 2; i < 4; ++i) {                      // two heroes wander and jump now and then, never into the void
+      if (f % 50 == 0) {
+        lcg = lcg * 1664525u + 1013904223u;
+        const float yaw = (float)(lcg >> 8) * (D_TWO_PI / 16777216.0f);
+        g_pads[i].lx = d_sin(yaw);
+        g_pads[i].ly = d_cos(yaw);
+        g_pads[i].btn = (lcg & 3u) == 0u ? (uint16_t)(1u << PAD_R2) : (uint16_t)0;
+      } else if (f % 50 == 20) {
+        g_pads[i].btn = 0;
+      }
+      // (By the edge of the void: no jumps, and they stop until the next turn. Turning back and forth there, with the camera's span
+      // holding them back from the others, they crept into the void on their own; outwards, along a channel, they walked in.)
+      const Player& p = g.pl[i];
+      if (level_pit_near(&g.L, p.pos.x, p.pos.z, 2.2f)) g_pads[i].btn = 0;
+      for (float s = 0.3f; s <= 1.21f; s += 0.3f)
+        if (level_pit_near(&g.L, p.pos.x + g_pads[i].lx * s, p.pos.z + g_pads[i].ly * s, PL_R + 0.1f)) g_pads[i].lx = g_pads[i].ly = 0.0f;
+    }
+    memcpy(before, g.mk, sizeof(before));
+    for (int i = 0; i < MAX_PLAYERS; ++i) at[i] = g.pl[i].pos;
+    float hp[MAX_PLAYERS];
+    for (int i = 0; i < MAX_PLAYERS; ++i) hp[i] = g.pl[i].hp;
+    step();
+    if (g.cards_open) choose_cards();
+    if (!g.boss.alive) break;
+    for (int i = 0; i < MAX_PLAYERS; ++i) {
+      if (over_hole(i) && !falls)
+        snprintf(why, sizeof(why), " (nel vuoto G%d al fotogramma %d da %.1f %.1f a %.1f %.1f y %.1f, vivo %d buca %d vita %.0f, macchia: azione %d al %d)",
+                 i + 1, f, (double)at[i].x, (double)at[i].z, (double)g.pl[i].pos.x, (double)g.pl[i].pos.z, (double)g.pl[i].pos.y, (int)g.pl[i].alive,
+                 (int)level_hole_at(&g.L, g.pl[i].pos.x, g.pl[i].pos.z), (double)g.pl[i].hp, g.boss.act, g.boss.act_t);
+      falls += over_hole(i);
+      if (g.pl[i].hp >= hp[i] - 0.5f || g.pl[i].hurt != 10) continue;
+      hits++;
+      bool marked = false;
+      for (int k = 0; k < MAX_MARKERS && !marked; ++k) {
+        const Marker& m = before[k];
+        if (!m.alive || m.t < 30 || !in_mark(m, at[i], PL_R + 0.3f)) continue;
+        if (m.kind == MK_LOB || m.kind == MK_SWEEP) {
+          marked = true;
+          by_kind[m.kind == MK_SWEEP ? 1 : 0]++;
+        }
+      }
+      if (!marked) {
+        bad++;
+        snprintf(why, sizeof(why), " (G%d al fotogramma %d, macchia: azione %d al %d)", i + 1, f, g.boss.act, g.boss.act_t);
+      }
+    }
+    if (falls) break;
+  }
+  memset(g_pads, 0, sizeof(g_pads));
+  snprintf(buf, sizeof(buf), "%d colpi in %d fotogrammi: nei cerchi %d, nelle braccia %d, senza segno da mezzo secondo %d%s; nel vuoto %d", hits, frames, by_kind[0],
+           by_kind[1], bad, why, falls);
+  EXPECT(hits >= 30 && by_kind[0] > 0 && by_kind[1] > 0 && bad == 0 && falls == 0, buf);
+}
+
+TEST_CASE("6) il cerchio sotto un eroe fermo e' 0,3 m fuori centro, dalla parte opposta al largo (anche sull'orlo del vuoto: mai sopra il vuoto); "
+          "sotto chi si muove, dietro di lui") {
+  arena(2, "01");
+  int still = 0, off_ok = 0, over = 0, moving = 0, behind = 0;
+  for (int k = 0; k < 16; ++k) {
+    const float yaw = D_TWO_PI * (float)k / 16.0f;
+    Vec3 at = v3(0, 0, 0);
+    for (float r = 3.0f; r < 9.0f; r += 0.1f) {          // (by the edge of the void)
+      const Vec3 p = g.boss.aim + dir_yaw(yaw) * r;
+      if (room(p, PL_R + 0.02f)) { at = p; break; }
+    }
+    put(0, at);
+    park_others(0, at);
+    quiet();
+    spot_force_act(g, MA_BOLTS);
+    const Marker* m = newest(MK_LOB);
+    if (!m) continue;
+    still++;
+    off_ok += fabsf(dist2d(m->pos, at) - AIM_OFF) < 0.01f;
+    over += level_hole_at(&g.L, m->pos.x, m->pos.z);
+    // Walking along the ring: the circle behind them.
+    quiet();
+    put(0, on_ring(6.5f, yaw));
+    const Vec3 t = dir_yaw(yaw + D_HALF_PI);
+    for (int f = 0; f < 12; ++f) {
+      pad_to(0, t.x, t.z);
+      step();
+      keep_alive();
+    }
+    quiet();
+    spot_force_act(g, MA_BOLTS);
+    const Marker* w = newest(MK_LOB);
+    memset(g_pads, 0, sizeof(g_pads));
+    if (!w) continue;
+    moving++;
+    const Vec3 d = g.pl[0].pos - w->pos;
+    behind += dist2d(w->pos, g.pl[0].pos) > 0.2f && (d.x * g.pl[0].vx + d.z * g.pl[0].vz) > 0.0f;
+  }
+  snprintf(buf, sizeof(buf), "fermi sull'orlo del vuoto: %d cerchi, a 0,3 m dal centro %d, sopra il vuoto %d; mentre camminano: %d cerchi, dietro di loro %d", still,
+           off_ok, over, moving, behind);
+  EXPECT(still == 16 && off_ok == still && over == 0 && moving == 16 && behind == moving, buf);
+}
+
+TEST_CASE("7) il vortice tira piano verso la macchia, mai nel vuoto, di piu' nell'ultima fase; controvento si esce; al riparo di una raffica non tira") {
+  float pulled[2] = { 0.0f, 0.0f };
   bool over = false;
-  float least = 1e9f;
-  for (int t = 0; t < 900; ++t) {
+  float least_edge = 1e9f;
+  for (int stage = 0; stage < 2; ++stage) {
+    EXPECT(arena(1, "0"), "l'arena con un eroe");
+    if (stage) {
+      g.boss.stage = 2;
+      g.boss.hp = g.boss.hp_max * 0.2f;
+    }
+    for (int k = 0; k < 8; ++k) {                      // eight spots round the ring, standing still 10 s each
+      const Vec3 at = on_ring(6.5f, D_TWO_PI * (float)k / 8.0f);
+      put(0, at);
+      for (int t = 0; t < 600; ++t) {
+        step();
+        keep_alive();
+        quiet();
+        g.boss.act = MA_SPIN;
+        g.boss.act_t = 0;
+        over |= over_hole(0);
+        for (float a = 0.0f; a < D_TWO_PI; a += 0.4f)
+          for (float s = 0.0f; s < 1.0f; s += 0.05f)
+            if (level_hole_at(&g.L, g.pl[0].pos.x + d_sin(a) * s, g.pl[0].pos.z + d_cos(a) * s)) least_edge = fminf(least_edge, s);
+        if (t == 30) pulled[stage] += dist2d(at, g.boss.pos) - dist2d(g.pl[0].pos, g.boss.pos);   // (in the first half second)
+      }
+    }
+  }
+  // Walking out, away from it: the hero gets away.
+  const Vec3 out = normalize(v3(g.pl[0].pos.x - g.boss.pos.x, 0.0f, g.pl[0].pos.z - g.boss.pos.z));
+  const float d0 = dist2d(g.pl[0].pos, g.boss.pos);
+  for (int t = 0; t < 40; ++t) {
+    pad_to(0, out.x, out.z);
+    step();
+    keep_alive();
+  }
+  memset(g_pads, 0, sizeof(g_pads));
+  const float d1 = dist2d(g.pl[0].pos, g.boss.pos);
+  snprintf(buf, sizeof(buf), "fermi 10 s in otto punti dell'anello: nel primo mezzo secondo tirati in tutto di %.1f m (%.1f), nell'ultima fase di %.1f m (%.1f); "
+           "mai nel vuoto %s (al piu' vicino a %.2f m dall'orlo); camminando via in 2/3 di secondo da %.1f a %.1f m", (double)pulled[0],
+           (double)(4.0f * SPOT_PULL_V), (double)pulled[1], (double)(4.0f * SPOT_PULL_V_LAST), over ? "NO" : "si'", (double)least_edge, (double)d0, (double)d1);
+  EXPECT(pulled[0] > 4.0f * SPOT_PULL_V * 0.9f && pulled[1] > 4.0f * SPOT_PULL_V_LAST * 0.9f && !over && least_edge > 0.2f && d1 > d0 + 1.5f, buf);
+  // A gust: in its lee nothing pulls; out of it the vortex pulls (and the wind pushes).
+  arena(1, "0");
+  gust_call(g, 600);
+  for (int t = 0; t < 400 && g.gust == GUST_NONE; ++t) {
+    step();
+    keep_alive();
+    quiet();
+  }
+  Vec3 lee = v3(0, 0, 0);
+  bool found = false;
+  for (int cz = 0; cz < g.L.H && !found; ++cz)
+    for (int cx = 0; cx < g.L.W && !found; ++cx) {
+      const Vec3 c = cell_center(&g.L, cx, cz);
+      const float d = dist2d(c, g.boss.pos);
+      if (d < 4.0f || d > SPOT_PULL_R - 1.0f || !room(c, PL_R + 0.1f) || !gust_lee_at(g, c.x, c.z)) continue;
+      lee = c;
+      found = true;
+    }
+  put(0, lee);
+  float pull = 0.0f;
+  for (int t = 0; t < 60; ++t) {
     step();
     keep_alive();
     quiet();
     g.boss.act = MA_SPIN;
     g.boss.act_t = 0;
-    over |= over_hole(0);
-    least = fminf(least, dist2d(g.pl[0].pos, g.boss.pos));
+    pull += g.pl[0].pull_x != 0.0f || g.pl[0].pull_z != 0.0f;
   }
-  const float pulled = dist2d(at, g.boss.pos) - dist2d(g.pl[0].pos, g.boss.pos);
-  // Walking out, away from it: the hero gets away.
-  const Vec3 out = normalize(v3(g.pl[0].pos.x - g.boss.pos.x, 0.0f, g.pl[0].pos.z - g.boss.pos.z));
-  const float d0 = dist2d(g.pl[0].pos, g.boss.pos);
-  g_pads[0].lx = out.x;
-  g_pads[0].ly = out.z;
-  for (int t = 0; t < 40; ++t) {
-    step();
-    keep_alive();
-  }
-  g_pads[0].lx = g_pads[0].ly = 0.0f;
-  const float d1 = dist2d(g.pl[0].pos, g.boss.pos);
-  snprintf(buf, sizeof(buf), "fermo a %.1f m per 15 s: tirato di %.2f m, al piu' vicino a %.1f m, mai nel vuoto %s; camminando via in 2/3 di secondo da %.1f a %.1f m",
-           (double)dist2d(at, g.boss.pos), (double)pulled, (double)least, over ? "NO" : "si'", (double)d0, (double)d1);
-  EXPECT(pulled > 0.1f && !over && d1 > d0 + 1.0f, buf);
+  snprintf(buf, sizeof(buf), "nella raffica, al riparo (trovato %s) a %.1f m dalla macchia: tirato in %.0f fotogrammi su 60, spostato di %.2f m", found ? "si'" : "NO",
+           (double)dist2d(lee, g.boss.pos), (double)pull, (double)dist2d(lee, g.pl[0].pos));
+  EXPECT(found && pull == 0.0f && dist2d(lee, g.pl[0].pos) < 0.05f, buf);
 }
 
-TEST_CASE("5) a 2/3 e a 1/3: LA MACCHIA ROSSA SI GONFIA! e la raffica che chiama nell'arena, poi piu' veloce") {
-  EXPECT(arena(1, "0"), "l'arena con un eroe");
-  keep_alive();
-  g.boss.hp = g.boss.hp_max * 0.6f;
-  g.boss.act = MA_SPIN;
-  g.boss.wind = 1;
-  bool swell = false, msg = false, warn = false, blow = false;
-  for (int t = 0; t < 900 && !blow; ++t) {
+// Steps until the Spot is in a move of its own again (not the pause, the swell or the wait): at most `limit`; with cards, every
+// choice taken. Returns the frames.
+static int until_move(int limit) {
+  int f = 0;
+  for (; f < limit; ++f) {
+    step();
+    keep_alive();
+    if (g.cards_open) choose_cards();
+    const int a = g.boss.act;
+    if (a == MA_ARMS || a == MA_BOLTS || a == MA_DEBRIS) break;
+  }
+  return f;
+}
+
+TEST_CASE("8) a 2/3 e a 1/3: prima le carte, poi LA MACCHIA ROSSA SI GONFIA! e la raffica nell'arena, nessuna mossa finche' soffia, poi piu' veloce; "
+          "due terzi in una volta: due scelte e una raffica; la seconda chiamata allunga la raffica in corso") {
+  // (Two Nembos: the gusts do not push them into the void while they stand there.)
+  game_set_cards_enabled(g, false);
+  arena(2, "55");
+  game_set_cards_enabled(g, true);
+  Boss& b = g.boss;
+  bool ok[2] = { false, false };
+  char seen[2][400] = { "", "" };
+  for (int k = 0; k < 2; ++k) {
+    put(0, on_ring(6.0f, 0.0f));
+    put(1, on_ring(6.0f, D_PI));
+    keep_alive();
+    quiet();
+    b.hp = b.hp_max * (k == 0 ? 0.6f : 0.3f);
+    b.act = MA_SPIN;
+    b.act_t = b.wind;
+    const int cards0 = __builtin_popcountll(g.pl[0].cards);
+    bool cards = false, swell = false, msg = false, warn = false, blow = false, moved = false;
+    int blow_t = 0, after = -1;
+    for (int t = 0; t < 1500; ++t) {
+      step();
+      keep_alive();
+      quiet();
+      for (int i = 0; i < 2; ++i) put(i, g.pl[i].pos);
+      if (g.cards_open) {
+        cards = true;
+        choose_cards();
+      }
+      swell |= b.act == MA_SWELL;
+      msg |= strstr(g.msg, "LA MACCHIA ROSSA SI GONFIA!") != 0;
+      warn |= g.gust == GUST_WARN && !strcmp(g.msg, "ARRIVA UNA RAFFICA!");
+      if (g.gust == GUST_BLOW) blow_t++;
+      blow |= g.gust == GUST_BLOW;
+      if (swell && (g.gust != GUST_NONE || b.direct) && (b.act == MA_ARMS || b.act == MA_BOLTS || b.act == MA_DEBRIS)) moved = true;
+      if (blow && g.gust == GUST_NONE && after < 0) {
+        after = until_move(400);
+        break;
+      }
+    }
+    ok[k] = cards && __builtin_popcountll(g.pl[0].cards) == cards0 + 1 && swell && msg && warn && blow && !moved && blow_t >= SWELL_GUST - 2 &&
+            b.stage == k + 1 && after >= 0 && after < 200;
+    snprintf(seen[k], sizeof(seen[k]), "sotto %s: carte %s, si gonfia %s, il messaggio %s, la raffica annunciata %s e poi soffia %s per %d fotogrammi, mosse "
+             "intanto %s, fase %d, la mossa dopo %d fotogrammi dalla fine della raffica",
+             k ? "1/3" : "2/3", cards ? "si'" : "NO", swell ? "si'" : "NO", msg ? "si'" : "NO", warn ? "si'" : "NO", blow ? "si'" : "NO", blow_t,
+             moved ? "SI'" : "no", b.stage + 1, after);
+    EXPECT(ok[k], seen[k]);
+  }
+  // Two thirds at once: two choices, one swell, one gust.
+  game_set_cards_enabled(g, false);
+  arena(2, "55");
+  game_set_cards_enabled(g, true);
+  b.hp = b.hp_max * 0.3f;
+  b.act = MA_SPIN;
+  b.act_t = b.wind;
+  const unsigned seq0 = g.cards_seq;
+  int swells = 0, gusts = 0, prev_gust = GUST_NONE, prev_act = b.act;
+  for (int t = 0; t < 1500; ++t) {
     step();
     keep_alive();
     quiet();
-    swell |= g.boss.act == MA_SWELL;
-    msg |= strstr(g.msg, tr("LA MACCHIA ROSSA SI GONFIA!")) != 0;
-    warn |= g.gust == GUST_WARN && !strcmp(g.msg, tr("ARRIVA UNA RAFFICA!"));
-    blow |= g.gust == GUST_BLOW;
+    if (g.cards_open) choose_cards();
+    swells += b.act == MA_SWELL && prev_act != MA_SWELL;
+    prev_act = b.act;
+    gusts += g.gust == GUST_WARN && prev_gust != GUST_WARN;
+    prev_gust = g.gust;
   }
-  snprintf(buf, sizeof(buf), "sotto i 2/3: si gonfia %s, il messaggio %s, la raffica annunciata %s e poi soffia %s (nell'arena che non ne ha), fase %d",
-           swell ? "si'" : "NO", msg ? "si'" : "NO", warn ? "si'" : "NO", blow ? "si'" : "NO", g.boss.stage);
-  EXPECT(swell && msg && warn && blow && g.boss.stage == 1, buf);
-  g.boss.hp = g.boss.hp_max * 0.3f;
-  bool second = false;
-  for (int t = 0; t < 900 && !second; ++t) {
-    step();
-    keep_alive();
-    quiet();
-    second = g.boss.stage == 2 && g.boss.act == MA_SWELL;
+  const int choices = (int)(g.cards_seq - seq0);
+  snprintf(buf, sizeof(buf), "due terzi in una volta: %d scelte, si gonfia %d volta, %d raffica, fase %d (cadute %d)", choices, swells, gusts, b.stage + 1, g.deaths);
+  EXPECT(choices == 2 && swells == 1 && gusts == 1 && b.stage == 2 && g.deaths == 0, buf);
+  game_set_cards_enabled(g, false);
+  // The second third lost while the gust of the first one is announced, or blowing: the same gust (never lost, never a second
+  // announcement), blowing at least SWELL_GUST frames from the second call on.
+  for (int when = 0; when < 2; ++when) {
+    arena(2, "55");
+    b.hp = b.hp_max * 0.6f;
+    b.act = MA_SPIN;
+    b.act_t = b.wind;
+    int announced = 0, blown = 0, swells2 = 0, prev2 = GUST_NONE, prev_a = b.act, second_at = -1, last_blow = -1;
+    bool hit_second = false;
+    for (int t = 0; t < 2000; ++t) {
+      step();
+      keep_alive();
+      quiet();
+      if (!hit_second && g.gust == (when ? GUST_BLOW : GUST_WARN) && g.gust_t > 20) {
+        b.hp = b.hp_max * 0.3f;
+        b.act = MA_SPIN;
+        b.act_t = b.wind;
+        hit_second = true;
+      }
+      if (b.act == MA_SWELL && prev_a != MA_SWELL && ++swells2 == 2) second_at = t;
+      prev_a = b.act;
+      announced += g.gust == GUST_WARN && prev2 != GUST_WARN;
+      blown += g.gust == GUST_BLOW;
+      if (g.gust == GUST_BLOW) last_blow = t;
+      prev2 = g.gust;
+    }
+    snprintf(buf, sizeof(buf), "la seconda volta %s della prima raffica: si gonfia %d volte, %d annuncio, il vento soffia %d fotogrammi, fino a %d fotogrammi dopo la "
+             "seconda chiamata (almeno %d)", when ? "mentre soffia" : "durante l'annuncio", swells2, announced, blown, last_blow - second_at, SWELL_GUST);
+    EXPECT(hit_second && swells2 == 2 && announced == 1 && second_at > 0 && last_blow - second_at >= SWELL_GUST - 1 && (when == 0 || blown > SWELL_GUST + 20),
+           buf);
   }
-  EXPECT(second, "sotto 1/3 si gonfia di nuovo: l'ultima fase");
 }
 
-TEST_CASE("6) mai bloccato: 20000 fotogrammi con due eroi automatici, sempre sopra il vuoto in mezzo, una mossa dopo l'altra") {
+TEST_CASE("9) piu' veloce a ogni fase: gira piu' svelta, riposa meno, piu' blocchi e piu' fulmini; nell'ultima fase tre braccia") {
+  int arms[3] = { 0, 0, 0 }, blocks[3] = { 0, 0, 0 }, volleys[3] = { 0, 0, 0 };
+  for (int st = 0; st < 3; ++st) {
+    arena(2, "01");
+    put(0, on_ring(6.0f, 0.0f));
+    put(1, on_ring(6.5f, 2.0f));
+    g.boss.stage = st;
+    g.boss.hp = g.boss.hp_max * (st == 0 ? 1.0f : (st == 1 ? 0.6f : 0.3f));
+    g.boss_thirds = st;
+    spot_force_act(g, MA_ARMS);
+    arms[st] = g.boss.shots;
+    quiet();
+    spot_force_act(g, MA_DEBRIS);
+    blocks[st] = g.boss.shots;
+    quiet();
+    spot_force_act(g, MA_BOLTS);
+    volleys[st] = g.boss.shots;
+  }
+  snprintf(buf, sizeof(buf), "braccia %d, %d, %d; blocchi di ghiaccio %d, %d, %d; volte dei fulmini %d, %d, %d", arms[0], arms[1], arms[2], blocks[0], blocks[1],
+           blocks[2], volleys[0], volleys[1], volleys[2]);
+  EXPECT(arms[0] == 2 && arms[1] == 2 && arms[2] == 3 && blocks[2] > blocks[1] && blocks[1] > blocks[0] && volleys[2] >= volleys[1] && volleys[1] > volleys[0], buf);
+}
+
+TEST_CASE("10) mai bloccata: 20000 fotogrammi con due eroi automatici, sempre sopra il vuoto, una mossa dopo l'altra; non comincia una mossa mentre un "
+          "eroe e' in aria, al piu' 2,5 s e poi solo verso chi e' a terra") {
   EXPECT(arena(2, "01"), "l'arena con due eroi");
   bot_reset(g);
-  const Vec3 home = g.boss.pos;
-  int moves[MA_COUNT] = { 0 }, same = 0, longest = 0, prev = -1;
+  int moves[MA_COUNT] = { 0 }, same = 0, longest = 0, prev = -1, off = 0;
   g_falls = 0;
-  plat_set_sink(fall_sink);
+  plat_set_sink(log_sink);
   for (int t = 0; t < 20000 && g.boss.alive; ++t) {
     game_bot_pads(g, g_pads, 2);
     step();
@@ -337,59 +1100,299 @@ TEST_CASE("6) mai bloccato: 20000 fotogrammi con due eroi automatici, sempre sop
     same = g.boss.act == prev ? same + 1 : 0;
     longest = same > longest ? same : longest;
     prev = g.boss.act;
+    off += dist2d(g.boss.pos, g.boss.aim) > g.boss.lane + 0.01f || void_clear(g.boss.pos) < SPOT_R + PL_R;
   }
   memset(g_pads, 0, sizeof(g_pads));
   plat_set_sink(0);
-  snprintf(buf, sizeof(buf), "braccia %d, fulmini %d, detriti %d, gonfiate %d; la stessa mossa al piu' %d fotogrammi di fila; spostata di %.2f m; cadute nel "
-           "vuoto %d", moves[MA_ARMS], moves[MA_BOLTS], moves[MA_DEBRIS], moves[MA_SWELL], longest, (double)dist2d(home, g.boss.pos), g_falls);
-  EXPECT(moves[MA_ARMS] >= 5 && moves[MA_BOLTS] >= 5 && moves[MA_DEBRIS] >= 5 && longest < 900 && dist2d(home, g.boss.pos) < 0.01f, buf);
-}
-
-// A whole fight with n automatic players (characters chars): frames until the Spot is beaten (-1: not within limit), and the
-// hash of the game at the end.
-static int fight(int n, const char* chars, int limit, uint64_t* hash) {
-  arena(n, chars);
-  g.spawn_wait = 0;                                        // (no waves in the arena: the map is won when the Spot falls)
-  bot_reset(g);
-  int t = 0;
-  for (; t < limit && g.boss.alive; ++t) {
-    game_bot_pads(g, g_pads, n);
+  snprintf(buf, sizeof(buf), "braccia %d, fulmini %d, ghiaccio %d, gonfiate %d; la stessa mossa al piu' %d fotogrammi di fila; fuori dal suo giro sopra il vuoto %d; "
+           "cadute nel vuoto %d", moves[MA_ARMS], moves[MA_BOLTS], moves[MA_DEBRIS], moves[MA_SWELL], longest, off, g_falls);
+  EXPECT(moves[MA_ARMS] >= 5 && moves[MA_BOLTS] >= 5 && moves[MA_DEBRIS] >= 5 && moves[MA_SWELL] == 1 && longest < 900 && off == 0 && g_falls == 0, buf);
+  // Hero 1 kept up in the air (as if thrown): no move for AIR_WAIT_MAX frames, then only at hero 0, never the arms, and never a
+  // mark under hero 1.
+  arena(2, "01");
+  put(0, on_ring(6.0f, 0.0f));
+  put(1, on_ring(6.5f, D_PI));
+  Boss& b = g.boss;
+  b.act = MA_SPIN;
+  b.act_t = b.wind = 1;
+  int waited = 0, began = -1, arms_air = 0, under_1 = 0;
+  for (int t = 0; t < 1200; ++t) {
+    g.pl[1].tramp_t = 1;                                 // (it never lands)
+    g.pl[1].grounded = false;
+    g.pl[1].pos.y = 1.0f;
+    g.pl[1].vy = 0.0f;
+    keep_alive();
     step();
-    if (g.screen != SC_PLAY) break;
+    if (began < 0 && (b.act == MA_ARMS || b.act == MA_BOLTS || b.act == MA_DEBRIS)) began = t;
+    if (began < 0 && b.act == MA_SPIN && b.act_t >= b.wind) waited++;
+    arms_air += b.act == MA_ARMS;
+    for (int k = 0; k < MAX_MARKERS; ++k) under_1 += g.mk[k].alive && g.mk[k].t == 0 && dist2d(g.mk[k].pos, g.pl[1].pos) < g.mk[k].r + PL_R && g.mk[k].kind == MK_LOB;
   }
-  memset(g_pads, 0, sizeof(g_pads));
-  if (hash) *hash = game_state_hash(g);
-  return g.boss.alive ? -1 : t;
+  g.pl[1].tramp_t = 0;
+  snprintf(buf, sizeof(buf), "con un eroe sempre in aria aspetta %d fotogrammi (al piu' %d), poi comincia al fotogramma %d; braccia intanto %d, segni sotto chi e' in "
+           "aria %d", waited, AIR_WAIT_MAX, began, arms_air, under_1);
+  EXPECT(waited >= AIR_WAIT_MAX - 2 && waited <= AIR_WAIT_MAX + 2 && began > 0 && arms_air == 0 && under_1 == 0, buf);
 }
 
-TEST_CASE("7) battuta da quattro giocatori automatici; il suo messaggio si legge prima di MAPPA COMPLETATA!; la stessa lotta due volte") {
-  uint64_t h1 = 0, h2 = 0;
-  // A new game every time: the map won in the first fight leaves experience (and Nembo) in the save.
-  save_slot_new(0);
-  const int t1 = fight(4, "0123", 54000, &h1);
-  snprintf(buf, sizeof(buf), "quattro eroi automatici la battono in %.1f minuti", (double)t1 / 3600.0);
-  EXPECT(t1 > 0, buf);
-  // Its message, and what it brings, stay on the screen until "MAPPA COMPLETATA!" (BossDef::done_wait).
-  int shown = 0, done_at = -1;
-  bool nembo = false;
-  for (int k = 0; k < 400 && done_at < 0; ++k) {
-    if (strstr(g.msg, tr("MACCHIA ROSSA SCONFITTA!"))) {
-      shown++;
-      nembo |= !strcmp(g.msg2, tr("Nembo si unisce a voi!"));
+TEST_CASE("11) nell'arena piu' stretta che la regola permette (il vuoto solo per 3,5 m) il suo corpo non sta mai sopra il terreno; un'arena senza "
+          "l'anello attorno e' rifiutata") {
+  use_custom(MAP_STRETTA);
+  const bool in = arena(2, "01") && !strcmp(g.L.name, "Prova stretta");
+  float least = 1e9f;
+  int touched = 0;
+  for (int t = 0; t < 3000; ++t) {
+    for (int i = 0; i < 2; ++i) {                      // (on the edge of the void, going round)
+      const float yaw = (float)t * 0.01f + D_PI * (float)i;
+      for (float r = 2.5f; r < 6.0f; r += 0.05f) {
+        const Vec3 p = g.boss.aim + dir_yaw(yaw) * r;
+        if (room(p, PL_R - 0.05f)) {
+          if (t % 30 == 0) put(i, p);
+          break;
+        }
+      }
     }
-    if (g.phase == PH_MAP_DONE) done_at = k;
     step();
+    keep_alive();
+    least = fminf(least, void_clear(g.boss.pos));
+    for (int i = 0; i < 2; ++i) touched += dist2d(g.pl[i].pos, g.boss.pos) < SPOT_R + PL_R - 0.01f;
   }
-  snprintf(buf, sizeof(buf), "\"MACCHIA ROSSA SCONFITTA!\" sullo schermo %d fotogrammi prima di MAPPA COMPLETATA! (dopo %d; attesa %d), con \"Nembo si "
-           "unisce a voi!\" %s", shown, done_at, BOSSES[BOSS_MACCHIA].done_wait, nembo ? "si'" : "NO");
-  EXPECT(shown >= BOSSES[BOSS_MACCHIA].done_wait - 10 && done_at >= BOSSES[BOSS_MACCHIA].done_wait - 10 && nembo, buf);
-  save_slot_new(0);
-  const int t2 = fight(4, "0123", 54000, &h2);
-  snprintf(buf, sizeof(buf), "la stessa lotta due volte: %d e %d fotogrammi, impronta %s", t1, t2, h1 == h2 ? "uguale" : "DIVERSA");
-  EXPECT(t1 == t2 && h1 == h2, buf);
+  no_custom();
+  snprintf(buf, sizeof(buf), "l'arena stretta %s: gira a %.2f m dal mezzo, il corpo ad almeno %.2f m dal terreno, eroi dentro il suo corpo %d", in ? "presa" : "NON presa",
+           (double)g.boss.lane, (double)(least - SPOT_R), touched);
+  EXPECT(in && least >= SPOT_R + 0.01f && touched == 0, buf);
+  static Level lv;
+  char err[300] = "";
+  static const char* const NO_RING =
+    "nome: Prova senza anello\nmondo: giove\nstile: macchia\nboss: macchia\n---\n"
+    "###############\n#.............#\n#.....OOO.....#\n#....OOOOO....#\n#....OOBOO....#\n#....OOOOO....#\n#.....OOO.....#\n#.............#\n#.............#\n"
+    "#.............#\n#......12.....#\n#......34.....#\n###############\n";
+  const bool ok = level_parse(&lv, NO_RING, err, sizeof(err));
+  snprintf(buf, sizeof(buf), "un'arena con il vuoto troppo stretto attorno a B rifiutata (%s: \"%s\")", ok ? "NO" : "si'", err);
+  EXPECT(!ok && strstr(err, "vuoto"), buf);
 }
 
-TEST_CASE("8) i messaggi grandi della macchia stanno nei 600 pixel della fascia in mezzo, in ogni lingua") {
+TEST_CASE("12) i giocatori automatici la battono: in 4, in 2 e da soli, anche con Nembo, in un tempo vicino a quello del messaggero") {
+  struct Group { int n; const char* chars; int limit; };
+  static const Group G[] = { { 4, "0123", 6 * 3600 }, { 4, "0125", 6 * 3600 }, { 2, "01", 7 * 3600 }, { 2, "05", 7 * 3600 }, { 1, "0", 8 * 3600 },
+                             { 1, "5", 8 * 3600 } };
+  game_set_cards_enabled(g, true);
+  for (const Group& gr : G) {
+    open_game(save_dir("lotte"));
+    const Fight r = fight(gr.n, gr.chars, gr.limit, 0);
+    snprintf(buf, sizeof(buf), "%d giocatori automatici (%s): %s in %d fotogrammi (%.1f minuti, tra 1,4 e 2,8; il messaggero 1,7-2,6; MAPPA COMPLETATA! %d "
+             "dopo), colpi presi %d, cadute %d (nel vuoto %d); occhio aperto %d volte, braccia %d, fulmini %d, ghiaccio %d, si gonfia %d, raffiche %d", gr.n,
+             gr.chars, r.won ? "battuta" : "NON battuta", r.beaten, (double)r.beaten / 3600.0, r.frames - r.beaten, r.hits, r.deaths, r.falls, r.eyes, r.arms,
+             r.bolts, r.debris, r.swells, r.gusts);
+    EXPECT(r.won && r.restarts == 0 && r.falls == 0 && r.beaten >= 3600 * 14 / 10 && r.beaten <= 3600 * 28 / 10 &&
+               r.frames - r.beaten == BOSSES[BOSS_MACCHIA].done_wait && r.swells == 2 && r.gusts >= 2 && r.arms > 0 && r.bolts > 0 && r.debris > 0,
+           buf);
+  }
+  game_set_cards_enabled(g, false);
+  open_game(save_dir("prove"));
+}
+
+TEST_CASE("13) un eroe che sta fermo perde tutte le vite") {
+  arena(1, "0");
+  put(0, on_ring(6.0f, 0.0f));
+  int f = 0;
+  for (; f < 8 * 3600 && g.restarts == 0; ++f) step();
+  snprintf(buf, sizeof(buf), "da solo, fermo senza sparare: vite finite e mappa da capo dopo %.1f minuti (cadute %d)", (double)f / 3600.0, g.deaths);
+  EXPECT(g.restarts == 1 && f < 6 * 3600, buf);
+}
+
+TEST_CASE("14) la stessa lotta due volte, fotogramma per fotogramma") {
+  uint64_t h[2] = { 0, 0 };
+  game_set_cards_enabled(g, true);
+  for (int run = 0; run < 2; ++run) {
+    open_game(save_dir(run ? "det2" : "det1"));
+    game_init(g);
+    game_quick_start(g, boss_map(), 3, "025");
+    uint64_t x = 1469598103934665603ull;
+    for (int f = 0; f < 8000; ++f) {
+      Pad pads[MAX_PLAYERS];
+      memset(pads, 0, sizeof(pads));
+      game_bot_pads(g, pads, 3);
+      game_update(g, pads);
+      x = (x ^ game_state_hash(g)) * 1099511628211ull;
+    }
+    h[run] = x;
+  }
+  game_set_cards_enabled(g, false);
+  open_game(save_dir("prove"));
+  snprintf(buf, sizeof(buf), "8000 fotogrammi con 3 giocatori automatici (Nembo compreso) e le carte: impronte %016llx e %016llx", (unsigned long long)h[0],
+           (unsigned long long)h[1]);
+  EXPECT(h[0] == h[1], buf);
+}
+
+// The Spot beaten in this step (its health to zero), then the steps until "MAPPA COMPLETATA!" (at most `limit`): the big message
+// and its small line right after the defeat, in how many steps its message was on the screen before the end of the map, the
+// steps after the defeat with a gust, the damage the heroes took and how far they moved after the step of the defeat.
+struct Beaten { int done_at, msg_frames, gust_frames, dead_t; float hurt, moved; char big[160], small[224], last[160]; };
+static Beaten beat_now(int limit) {
+  Beaten r;
+  memset(&r, 0, sizeof(r));
+  r.done_at = -1;
+  g.spawn_wait = 0;                                // (quiet stops the end of the map too: no monster comes all the same)
+  g.boss.hp = 0.0f;
+  step();                                          // (it falls in this step)
+  snprintf(r.big, sizeof(r.big), "%s", g.msg);
+  snprintf(r.small, sizeof(r.small), "%s", g.msg2);
+  Vec3 at[MAX_PLAYERS];
+  for (int i = 0; i < MAX_PLAYERS; ++i) at[i] = g.pl[i].pos;
+  for (int f = 0; f < limit && g.screen == SC_PLAY; ++f) {
+    if (g.phase == PH_MAP_DONE) {
+      r.done_at = f;
+      r.dead_t = g.boss.dead_t;
+      snprintf(r.last, sizeof(r.last), "%s", g.msg);
+      break;
+    }
+    r.msg_frames += g.msg_t > 0 && !strcmp(g.msg, "MACCHIA ROSSA SCONFITTA!");
+    float hp[MAX_PLAYERS];
+    for (int i = 0; i < MAX_PLAYERS; ++i) hp[i] = g.pl[i].hp;
+    step();
+    r.gust_frames += g.gust != GUST_NONE;
+    for (int i = 0; i < MAX_PLAYERS; ++i) {
+      r.hurt += g.pl[i].active ? fmaxf(0.0f, hp[i] - g.pl[i].hp) : 0.0f;
+      r.moved = fmaxf(r.moved, g.pl[i].active ? dist2d(at[i], g.pl[i].pos) : 0.0f);
+    }
+  }
+  return r;
+}
+
+TEST_CASE("15) sconfitta, il suo messaggio si legge prima di MAPPA COMPLETATA!: la prima volta \"Nembo si unisce a voi!\", poi \"l'uragano si calma\"; "
+          "l'uragano si calma: niente vortice, raffiche o colpi dopo, anche se cade nell'annuncio o nella raffica o con i segni a terra") {
+  open_game(save_dir("sconfitta"));
+  const int wait = BOSSES[BOSS_MACCHIA].done_wait;
+  Beaten r[2];
+  for (int k = 0; k < 2; ++k) {
+    arena(2, "01");
+    put(0, on_ring(5.0f, 0.0f));
+    put(1, on_ring(5.0f, D_PI));
+    r[k] = beat_now(600);
+  }
+  snprintf(buf, sizeof(buf), "la prima volta \"%s\" / \"%s\", sullo schermo %d fotogrammi prima di \"%s\" (dopo %d); la seconda \"%s\", %d fotogrammi; eroi spostati "
+           "dopo %.2f m", r[0].big, r[0].small, r[0].msg_frames, r[0].last, r[0].done_at, r[1].small, r[1].msg_frames, (double)fmaxf(r[0].moved, r[1].moved));
+  EXPECT(!strcmp(r[0].big, "MACCHIA ROSSA SCONFITTA!") && !strcmp(r[0].small, "Nembo si unisce a voi!") && !strcmp(r[1].small, "l'uragano si calma") &&
+             r[0].msg_frames == wait && r[1].msg_frames == wait && r[0].done_at == wait && !strcmp(r[0].last, "MAPPA COMPLETATA!") && r[0].moved < 0.01f &&
+             r[1].moved < 0.01f,
+         buf);
+  // Beaten during the announcement of its gust, during the gust, with its marks on the ground and its blocks in flight: from the
+  // step after its defeat, no wind and no blow.
+  static const char* const WHEN[4] = { "nell'annuncio della raffica", "nella raffica", "con le braccia e i fulmini segnati", "con il ghiaccio in volo" };
+  for (int k = 0; k < 4; ++k) {
+    arena(2, "01");
+    put(0, on_ring(5.0f, 0.0f));
+    put(1, on_ring(6.0f, 0.4f));
+    keep_alive();
+    if (k < 2) {
+      gust_call(g, SWELL_GUST);
+      for (int t = 0; t < 600 && g.gust != (k == 0 ? GUST_WARN : GUST_BLOW); ++t) step();
+    } else if (k == 2) {
+      spot_force_act(g, MA_BOLTS);
+      step(30);
+      spot_force_act(g, MA_ARMS);
+      step(20);
+    } else {
+      g.boss.target = 0;
+      spot_force_act(g, MA_DEBRIS);
+      step(30);
+    }
+    const Beaten b = beat_now(400);
+    snprintf(buf, sizeof(buf), "sconfitta %s: MAPPA COMPLETATA! dopo %d, raffica dopo la sconfitta %d fotogrammi, danni %.0f, eroi spostati %.2f m", WHEN[k], b.done_at,
+             b.gust_frames, (double)b.hurt, (double)b.moved);
+    EXPECT(b.done_at == wait && b.gust_frames == 0 && b.hurt == 0.0f && b.moved < 0.01f, buf);
+  }
+  // Alone, and down in the wait: the map is won all the same (no zone to play again).
+  arena(1, "0");
+  put(0, on_ring(5.0f, 0.0f));
+  g.spawn_wait = 0;
+  g.boss.hp = 0.0f;
+  step();
+  g.pl[0].invuln = 0;
+  hurt_player(g, 0, 100000.0f, g.pl[0].pos + v3(1.0f, 0.0f, 0.0f), 0.0f);
+  const bool down = !g.pl[0].alive;
+  int f = 0;
+  for (; f < 600 && g.phase != PH_MAP_DONE && g.phase != PH_WIPE; ++f) step();
+  open_game(save_dir("prove"));
+  snprintf(buf, sizeof(buf), "da solo, a terra mentre aspetta: %s dopo %d fotogrammi (zone rifatte %d)", g.phase == PH_MAP_DONE ? "MAPPA COMPLETATA!" : "NO", f, g.wipes);
+  EXPECT(down && g.phase == PH_MAP_DONE && g.wipes == 0 && g.map_wipes == 0, buf);
+}
+
+TEST_CASE("16) non copre gli eroi ne' i cerchi rossi: nelle lotte con i giocatori automatici, sulla TV e sullo schermo della console") {
+  game_set_cards_enabled(g, true);
+  static const char* const WHO[2] = { "01", "0123" };
+  for (int k = 0; k < 4; ++k) {
+    view_set_hdmi(v, (k & 1) == 0);
+    open_game(save_dir("lotte"));
+    const Fight s = fight(k < 2 ? 2 : 4, WHO[k / 2], 2 * 3600, 0, true);
+    snprintf(buf, sizeof(buf), "%s, %s: guardata %d volte, eroi coperti %d; cerchi rossi guardati %d, coperti per un terzo %d", (k & 1) ? "schermo della console" : "TV",
+             WHO[k / 2], s.looks, s.heroes_hidden, s.circles_looked, s.circles_hidden);
+    EXPECT(s.looks > 300 && s.heroes_hidden == 0 && s.circles_looked > 50 && s.circles_hidden == 0, buf);
+  }
+  view_set_hdmi(v, true);
+  game_set_cards_enabled(g, false);
+  open_game(save_dir("prove"));
+}
+
+// The triangles the Spot draws in this frame (the moving things with it and without it; the flat ones, as the marks, the glows
+// and its shadow, not counted).
+static int spot_tris(void) {
+  static const Mesh* without[4096];
+  FrameDesc fd{};
+  g.boss.alive = false;
+  view_build_frame(v, g, &fd, 640, 480, 0);
+  int n = 0;
+  for (int i = 0; i < fd.nitems && n < 4096; ++i) without[n++] = fd.items[i].mesh;
+  g.boss.alive = true;
+  view_build_frame(v, g, &fd, 640, 480, 0);
+  int tris = 0;
+  for (int i = 0; i < fd.nitems; ++i) {
+    const DrawItem& it = fd.items[i];
+    if ((it.flags & ITEM_STATIC) || !it.mesh) continue;
+    bool common = false, flat = true;
+    for (int k = 0; k < n && !common; ++k) common = without[k] == it.mesh;
+    for (int k = 1; k < it.mesh->nv && flat; ++k) flat = fabsf(it.mesh->v[k].y - it.mesh->v[0].y) < 0.005f;
+    if (!common && !flat) tris += it.mesh->nt;
+  }
+  return tris;
+}
+
+TEST_CASE("17) quanti triangoli: la macchia al piu' 1.800 in ogni posa (occhio aperto e chiuso, ogni mossa, gonfia, sconfitta)") {
+  arena(2, "01");
+  Boss& b = g.boss;
+  int most = 0, least = 1 << 30, seen[MA_COUNT] = { 0 }, top[MA_COUNT] = { 0 }, eye[2] = { 0, 0 };
+  view_camera(v, g, CAM_CUT_PLAY);
+  for (int f = 0; f < 9000; ++f) {
+    keep_alive();
+    for (int i = 0; i < 2; ++i) g.pl[i].invuln = 100;
+    if (f == 3000) b.hp = b.hp_max * 0.6f;
+    if (f == 6000) b.hp = b.hp_max * 0.3f;
+    step();
+    if (g.cards_open) choose_cards();
+    if (f % 6) continue;
+    view_camera(v, g, CAM_CUT_PLAY);
+    const int t = spot_tris();
+    if (b.act >= 0 && b.act < MA_COUNT) {
+      seen[b.act]++;
+      top[b.act] = t > top[b.act] ? t : top[b.act];
+    }
+    eye[b.shut ? 0 : 1] = t > eye[b.shut ? 0 : 1] ? t : eye[b.shut ? 0 : 1];
+    most = t > most ? t : most;
+    least = t < least ? t : least;
+  }
+  b.hp = 0.0f;
+  int dead = 0;
+  for (int f = 0; f < 90; ++f) {
+    step();
+    if (f % 10 == 0) dead = spot_tris() > dead ? spot_tris() : dead;
+  }
+  snprintf(buf, sizeof(buf), "la macchia: da %d a %d triangoli (occhio chiuso %d, aperto %d; le pose viste e i loro massimi: gira %d/%d, braccia %d/%d, fulmini "
+           "%d/%d, ghiaccio %d/%d, si gonfia %d/%d); sconfitta %d", least, most, eye[0], eye[1], seen[MA_SPIN], top[MA_SPIN], seen[MA_ARMS], top[MA_ARMS],
+           seen[MA_BOLTS], top[MA_BOLTS], seen[MA_DEBRIS], top[MA_DEBRIS], seen[MA_SWELL], top[MA_SWELL], dead);
+  EXPECT(least >= 900 && most <= 1800 && dead <= 1800 && seen[MA_ARMS] > 0 && seen[MA_BOLTS] > 0 && seen[MA_DEBRIS] > 0 && seen[MA_SWELL] > 0, buf);
+}
+
+TEST_CASE("18) i messaggi grandi della macchia stanno nei 600 pixel della fascia in mezzo, in ogni lingua") {
   static const char* const BIG[2] = { "MACCHIA ROSSA SCONFITTA!", "LA MACCHIA ROSSA SI GONFIA!" };
   static const char* const SMALL[3] = { "l'uragano si calma", "Nembo si unisce a voi!", "arriva una raffica: al riparo!" };
   char bad[200] = "";
@@ -406,42 +1409,188 @@ TEST_CASE("8) i messaggi grandi della macchia stanno nei 600 pixel della fascia 
   EXPECT(!bad[0], buf);
 }
 
+// --- screens ------------------------------------------------------------------------------------------------------------------
+
+// The game screen as a player sees it (640x480, software renderer), in g_shots/NAME.ppm.
+static void write_ppm(const char* name, const uint32_t* fb) {
+  char path[512];
+  snprintf(path, sizeof(path), "%s/%s.ppm", g_shots, name);
+  FILE* f = fopen(path, "wb");
+  if (!f) return;
+  fprintf(f, "P6\n640 480\n255\n");
+  for (int i = 0; i < 640 * 480; ++i) {
+    const unsigned char px[3] = { (unsigned char)(fb[i] >> 16), (unsigned char)(fb[i] >> 8), (unsigned char)fb[i] };
+    fwrite(px, 1, 3, f);
+  }
+  fclose(f);
+}
+
+static void shot(const char* name) {
+  if (!g_shots) return;
+  static Hud hud;
+  FrameDesc fd{};
+  g.msg_t = 0;
+  view_build_frame(v, g, &fd, 640, 480, &hud);
+  RenderStats st;
+  write_ppm(name, swr_render(&fd, &st));
+}
+
+// The Spot from close by (a camera about 9 m from it, from the south and above), in g_shots/NAME.ppm: to look at it.
+static void portrait(const char* name, float yaw_off = 0.0f, float up = 6.0f) {
+  if (!g_shots) return;
+  FrameDesc fd{};
+  g.msg_t = 0;
+  view_build_frame(v, g, &fd, 640, 480, 0);
+  const Boss& b = g.boss;
+  const Vec3 c = v3(b.pos.x, 0.8f, b.pos.z), eye = c + dir_yaw(yaw_off) * 7.0f + v3(0, up, 0);
+  camera_setup(&fd.cam, eye, c, 0.75f, 640.0f / 480.0f, 0.3f, 200.0f);
+  RenderStats st;
+  write_ppm(name, swr_render(&fd, &st));
+}
+
+// Three heroes on the ring round it, invulnerable; the Spot in the stage st.
+static void scene(int st = 0) {
+  arena(3, "015");
+  put(0, on_ring(6.0f, 0.3f));
+  put(1, on_ring(6.5f, 2.4f));
+  put(2, on_ring(6.5f, -2.2f));
+  for (int i = 0; i < 3; ++i) g.pl[i].invuln = 100000;
+  g.boss.stage = st;
+  g.boss.hp = g.boss.hp_max * (st == 0 ? 1.0f : (st == 1 ? 0.6f : 0.3f));
+  g.boss_thirds = st;
+  g.boss.target = 0;
+  for (int i = 0; i < 3; ++i) g.pl[i].yaw = yaw_of(g.boss.pos.x - g.pl[i].pos.x, g.boss.pos.z - g.pl[i].pos.z);
+  for (int k = 0; k < 20; ++k) step();
+  view_camera(v, g, CAM_CUT);
+}
+
+static void pictures(void) {
+  printf("schermate in %s\n", g_shots);
+  scene();
+  g.boss.shut = 1;
+  g.boss.check_t = g.boss.idle_t = 400;
+  step(2);
+  shot("01_occhio_chiuso");
+  portrait("p01_occhio_chiuso");
+  g.boss.check_t = 20;                              // (about to open: the lid trembles)
+  step(6);
+  portrait("p02_sta_per_aprirsi");
+  step(30);
+  shot("02_occhio_aperto");
+  portrait("p03_occhio_aperto");
+  portrait("p04_occhio_aperto_di_lato", 1.3f, 3.5f);
+  view_set_hdmi(v, false);
+  view_camera(v, g, CAM_CUT);
+  shot("03_schermo_console");
+  view_set_hdmi(v, true);
+  view_camera(v, g, CAM_CUT);
+  // The arms: marked, then they strike; the last phase with three.
+  scene();
+  boss_force_act(g, MA_ARMS);
+  step(ARM_WIND - 15);
+  shot("04_braccia_segnate");
+  step(16);
+  shot("05_braccia_colpiscono");
+  portrait("p05_braccia");
+  scene(2);
+  boss_force_act(g, MA_ARMS);
+  step(30);
+  shot("06_tre_braccia");
+  // The lightning; the ice.
+  scene();
+  boss_force_act(g, MA_BOLTS);
+  step(BOLT_WIND - 20);
+  shot("07_fulmini_segnati");
+  step(21);
+  shot("08_fulmini");
+  scene();
+  boss_force_act(g, MA_DEBRIS);
+  step(40);
+  shot("09_ghiaccio");
+  if (g_shots) {
+    for (int k = 0; k < MAX_SHOTS; ++k)
+      if (g.sh[k].alive && g.sh[k].kind == SK_ICE) {
+        FrameDesc fd{};
+        g.msg_t = 0;
+        view_build_frame(v, g, &fd, 640, 480, 0);
+        const Vec3 c = g.sh[k].pos, eye = c + v3(1.6f, 1.2f, 2.0f);
+        camera_setup(&fd.cam, eye, c, 0.75f, 640.0f / 480.0f, 0.2f, 100.0f);
+        RenderStats st;
+        write_ppm("p06_blocco_di_ghiaccio", swr_render(&fd, &st));
+        break;
+      }
+  }
+  // It swells, and the gust in the arena.
+  scene();
+  g.boss.hp = g.boss.hp_max * 0.6f;
+  g.boss.act = MA_SPIN;
+  g.boss.act_t = g.boss.wind;
+  step(20);
+  shot("10_si_gonfia");
+  portrait("p07_si_gonfia");
+  for (int k = 0; k < 600 && g.gust != GUST_BLOW; ++k) step();
+  step(60);
+  shot("11_raffica");
+  // Beaten: it calms down.
+  scene();
+  g.boss.shut = 0;
+  g.boss.check_t = 200;
+  g.boss.hp = 0.0f;
+  step(10);
+  shot("12_sconfitta");
+  step(50);
+  shot("13_si_calma");
+  portrait("p08_si_calma");
+}
+
 int main(int argc, char** argv) {
   GameEvents ev = view_events(&v);
   ev.sound_at = count_sound_at;
   ev.sound_ui = count_sound_ui;
   game_set_events(g, ev);
   plat_log_open("/dev/null");
-  bool fights = false;
-  for (int i = 1; i < argc; ++i)
-    if (!strcmp(argv[i], "--lotte")) fights = true;
+  int per = 0, lag = 0;
+  for (int i = 1; i < argc; ++i) {
+    if (!strcmp(argv[i], "--immagini") && i + 1 < argc) g_shots = argv[++i];
+    else if (!strcmp(argv[i], "--lotte")) per = (i + 1 < argc && argv[i + 1][0] != '-') ? atoi(argv[++i]) : 1;
+    else if (!strcmp(argv[i], "--ritardo") && i + 1 < argc) lag = atoi(argv[++i]);
+    else if (!strcmp(argv[i], "--traccia") && i + 1 < argc) g_trace = atoi(argv[++i]);
+    else if (!strcmp(argv[i], "--solo") && i + 1 < argc) g_only = argv[++i];
+  }
+  if (g_shots) {
+    mkdir(g_shots, 0755);
+    swr_init(640, 480);
+  }
   if (!mkdtemp(g_base)) {
     printf("mkdtemp non riuscita\n");
     return 1;
   }
-  save_open(save_dir("prove"));
-  if (!save_slot_load(0)) save_slot_new(0);
+  open_game(save_dir("prove"));
   game_set_cards_enabled(g, false);
   game_init(g);
   if (boss_map() < 0) {
     printf("manca l'arena della Grande Macchia Rossa\n");
     return 1;
   }
+  // (doctest must not see the options of the program)
   int dargc = 0;
   char* dargv[16];
-  for (int i = 0; i < argc && dargc < 16; ++i)
-    if (strcmp(argv[i], "--lotte")) dargv[dargc++] = argv[i];
-  const int failed = run_tests(dargc, dargv);
-  if (fights) {
-    static const char* const WHO[3] = { "0123", "01", "0" };
-    for (int k = 0; k < 3; ++k) {
-      const int n = (int)strlen(WHO[k]);
-      const int t = fight(n, WHO[k], 72000, 0);
-      printf("  %d eroi: %s\n", n, t > 0 ? "" : "non la battono in 20 minuti");
-      if (t > 0) printf("    battuta in %.1f minuti\n", (double)t / 3600.0);
+  for (int i = 0; i < argc && dargc < 16; ++i) {
+    if (!strcmp(argv[i], "--immagini") || !strcmp(argv[i], "--traccia") || !strcmp(argv[i], "--ritardo") || !strcmp(argv[i], "--solo")) {
+      ++i;
+      continue;
     }
+    if (!strcmp(argv[i], "--lotte")) {
+      if (i + 1 < argc && argv[i + 1][0] != '-') ++i;
+      continue;
+    }
+    dargv[dargc++] = argv[i];
   }
+  const int failed = g_only ? 0 : run_tests(dargc, dargv);
+  if (g_shots) pictures();
+  if (per > 0) fights(per, lag);
   game_shutdown(g);
+  if (g_shots) swr_shutdown();
   char cmd[160];
   snprintf(cmd, sizeof(cmd), "rm -rf %s", g_base);
   if (system(cmd) != 0) printf("  (non riesco a cancellare %s)\n", g_base);
