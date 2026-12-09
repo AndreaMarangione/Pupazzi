@@ -1696,16 +1696,23 @@ bool to_screen(const Camera& c, Vec3 p, int* sx, int* sy) {
   return true;
 }
 
-// (0.10) Mercury: the shade of the sun on the ground (Game::sun_shade), as View::sun_shade: three layers by how far
-// behind its wall a cell is (lee_cells 1, 2, 3 cells deep), on the cells one walks on, with a softer edge where the shade
-// ends; built again when the sun comes from another side or another map is loaded (View::sun_key).
+// (0.10) Mercury: the shade of the sun on the ground, as View::sun_shade: what the game protects (Game::sun_shade), on every
+// cell of it one stands on (also the rubble of a crate broken and of a coil knocked down before the sun came: ground in the
+// shade), in three layers by how far behind its wall a cell is now (lee_cells 1, 2, 3 cells deep; 1 for a cell whose wall
+// went down after the announcement: it shades till the flare is over), with a softer edge where the shade ends, inside the
+// cell it protects (towards the cells in the sun; against a wall none); the cells 'n' out of the lee of a wall are the
+// floor of the night (level_mesh.cpp). Built again when the shade of the game changes or another map is loaded
+// (View::sun_key).
 namespace {
 
 uint32_t sun_shade_key(const View& v, const Game& g) {
   if (!g.level_ok || g.sun == SUN_NONE || !level_style_info(g.L.style).air.shade) return 0;
   uint32_t bits;
   memcpy(&bits, &g.sun_yaw, sizeof(bits));
-  return ((v.lm_serial * 2654435761u) ^ (bits * 40503u)) | 1u;
+  uint32_t h = ((v.lm_serial * 2654435761u) ^ (bits * 40503u)) * 16777619u;
+  const uint8_t* s = &g.sun_shade[0][0];
+  for (size_t i = 0; i < sizeof(g.sun_shade); ++i) h = (h ^ s[i]) * 16777619u;
+  return h | 1u;
 }
 
 bool shade_bit(const uint8_t b[LV_MAX_H][(LV_MAX_W + 7) / 8], const Level& L, int cx, int cz) {
@@ -1713,6 +1720,19 @@ bool shade_bit(const uint8_t b[LV_MAX_H][(LV_MAX_W + 7) / 8], const Level& L, in
 }
 
 uint8_t g_lee[4][LV_MAX_H][(LV_MAX_W + 7) / 8];   // (scratch of sun_shade_build: the cells 0, 1, 2, 3 behind a wall)
+
+// The layer (1, 2, 3) the shade of cell (cx, cz) is drawn in; 0: not drawn (in the sun, a cell 'n' out of the lee of a wall,
+// a cell nobody stands on).
+int shade_layer(const Game& g, int cx, int cz) {
+  const Level& L = g.L;
+  if (!shade_bit(g.sun_shade, L, cx, cz)) return 0;
+  const int c = L.cell[cz][cx];
+  const bool ground = c == C_FLOOR || c == C_PATH || c == C_BUSH || c == C_GRASS || c == C_PLATFORM || c == C_CRUST || c == C_TRAMP ||
+                      (c == C_GATE && level_stand_top(&L, cx, cz) <= 0.01f) ||                       // (not on a closed gate)
+                      ((c == C_BREAK || c == C_TARGET) && level_walk_top(&L, cx, cz) <= 0.01f);   // (rubble)
+  if (!ground || (level_night(&L, cx, cz) && !shade_bit(g_lee[3], L, cx, cz))) return 0;
+  return shade_bit(g_lee[1], L, cx, cz) ? 1 : (shade_bit(g_lee[2], L, cx, cz) ? 2 : (shade_bit(g_lee[3], L, cx, cz) ? 3 : 1));
+}
 
 void sun_shade_build(View& v, const Game& g) {
   const uint32_t key = sun_shade_key(v, g);
@@ -1725,24 +1745,34 @@ void sun_shade_build(View& v, const Game& g) {
   memset(g_lee[0], 0, sizeof(g_lee[0]));
   for (int d = 1; d <= 3; ++d) lee_cells(&L, g.sun_yaw, d, g_lee[d]);
   const float EDGE = 0.16f;
+  static const int SIDE[4][2] = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
   for (int d = 1; d <= 3; ++d) {
     begin();
     unlit(true);
     for (int cz = 0; cz < L.H; ++cz)
       for (int cx = 0; cx < L.W; ++cx) {
-        if (!shade_bit(g_lee[d], L, cx, cz) || shade_bit(g_lee[d - 1], L, cx, cz)) continue;
-        const int c = L.cell[cz][cx];
-        if (c != C_FLOOR && c != C_PATH && c != C_BUSH && c != C_GRASS && c != C_PLATFORM && c != C_GATE && c != C_CRUST) continue;
+        if (shade_layer(g, cx, cz) != d) continue;
         const Vec3 ctr = cell_center(&L, cx, cz);
         const float x0 = ctr.x - 0.5f, z0 = ctr.z - 0.5f, x1 = x0 + 1.0f, z1 = z0 + 1.0f;
-        const float y = level_stand_top(&L, cx, cz);
-        if (c == C_GATE && y > 0.01f) continue;      // (a closed gate: no shade on its top)
-        flat_quad(v3(x0, y + 0.014f, z0), v3(x1, y + 0.014f, z0), v3(x1, y + 0.014f, z1), v3(x0, y + 0.014f, z1), air.shade);
-        const float ye = y + 0.01f;
-        if (!shade_bit(g_lee[d], L, cx - 1, cz)) flat_quad(v3(x0 - EDGE, ye, z0), v3(x0, ye, z0), v3(x0, ye, z1), v3(x0 - EDGE, ye, z1), air.shade_soft);
-        if (!shade_bit(g_lee[d], L, cx + 1, cz)) flat_quad(v3(x1, ye, z0), v3(x1 + EDGE, ye, z0), v3(x1 + EDGE, ye, z1), v3(x1, ye, z1), air.shade_soft);
-        if (!shade_bit(g_lee[d], L, cx, cz - 1)) flat_quad(v3(x0, ye, z0 - EDGE), v3(x1, ye, z0 - EDGE), v3(x1, ye, z0), v3(x0, ye, z0), air.shade_soft);
-        if (!shade_bit(g_lee[d], L, cx, cz + 1)) flat_quad(v3(x0, ye, z1), v3(x1, ye, z1), v3(x1, ye, z1 + EDGE), v3(x0, ye, z1 + EDGE), air.shade_soft);
+        const float y = level_stand_top(&L, cx, cz), yc = y + 0.014f, ye = y + 0.01f;
+        // Each side: towards a cell in the sun (not a wall) the softer edge inside this cell; towards a deeper layer the
+        // softer edge on it (it protects too: while the shade grows, then under its own shade).
+        bool soft[4];
+        for (int s = 0; s < 4; ++s) {
+          const int nx = cx + SIDE[s][0], nz = cz + SIDE[s][1];
+          soft[s] = !shade_bit(g.sun_shade, L, nx, nz) && level_solid_top(&L, nx, nz) < CRATE_H - 0.01f;
+          if (soft[s] || shade_layer(g, nx, nz) <= d) continue;
+          if (s == 0) flat_quad(v3(x0 - EDGE, ye, z0), v3(x0, ye, z0), v3(x0, ye, z1), v3(x0 - EDGE, ye, z1), air.shade_soft);
+          if (s == 1) flat_quad(v3(x1, ye, z0), v3(x1 + EDGE, ye, z0), v3(x1 + EDGE, ye, z1), v3(x1, ye, z1), air.shade_soft);
+          if (s == 2) flat_quad(v3(x0, ye, z0 - EDGE), v3(x1, ye, z0 - EDGE), v3(x1, ye, z0), v3(x0, ye, z0), air.shade_soft);
+          if (s == 3) flat_quad(v3(x0, ye, z1), v3(x1, ye, z1), v3(x1, ye, z1 + EDGE), v3(x0, ye, z1 + EDGE), air.shade_soft);
+        }
+        const float a0 = soft[0] ? x0 + EDGE : x0, a1 = soft[1] ? x1 - EDGE : x1, b0 = soft[2] ? z0 + EDGE : z0, b1 = soft[3] ? z1 - EDGE : z1;
+        flat_quad(v3(a0, yc, b0), v3(a1, yc, b0), v3(a1, yc, b1), v3(a0, yc, b1), air.shade);
+        if (soft[0]) flat_quad(v3(x0, ye, z0), v3(a0, ye, z0), v3(a0, ye, z1), v3(x0, ye, z1), air.shade_soft);
+        if (soft[1]) flat_quad(v3(a1, ye, z0), v3(x1, ye, z0), v3(x1, ye, z1), v3(a1, ye, z1), air.shade_soft);
+        if (soft[2]) flat_quad(v3(a0, ye, z0), v3(a1, ye, z0), v3(a1, ye, b0), v3(a0, ye, b0), air.shade_soft);
+        if (soft[3]) flat_quad(v3(a0, ye, b1), v3(a1, ye, b1), v3(a1, ye, z1), v3(a0, ye, z1), air.shade_soft);
       }
     v.sun_shade[d - 1] = end();
   }

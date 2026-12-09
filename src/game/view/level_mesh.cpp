@@ -551,12 +551,13 @@ void compute_keys(void) {
         }
         case C_PIT: kind = TK_PIT; tone = 0; break;
         case C_FLOOR: case C_BUSH: {
-          // rim of light limestone around the cenote
+          // rim of light limestone around the cenote; (0.10) the perpetual shade 'n' (Mercury) first: the night is drawn as
+          // the night also by a crack (it was the light rim there: 95 of the 564 cells 'n' of the Terminator)
           bool rim = false;
           for (int dz = -1; dz <= 1; ++dz)
             for (int dx = -1; dx <= 1; ++dx) rim |= cell_ext(i + dx, j + dz) == C_PIT;
-          if (rim) { kind = TK_PAVE; tone = fbm(wx, wz, 43, 2.0f) < 0.5f ? 1 : 2; }
-          else if (level_night(B.L, i - B.MW, j - B.MN)) tone = 3;   // (0.10) the perpetual shade 'n' (Mercury)
+          if (level_night(B.L, i - B.MW, j - B.MN)) tone = 3;
+          else if (rim) { kind = TK_PAVE; tone = fbm(wx, wz, 43, 2.0f) < 0.5f ? 1 : 2; }
           break;
         }
         case C_PATH: case C_GATE: kind = TK_PATH; tone = fbm(wx, wz, 31, 5.0f) < 0.5f ? 0 : 1; break;

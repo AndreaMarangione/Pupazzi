@@ -2740,7 +2740,7 @@ TEST_CASE("14j) (0.10) Mercurio: il sole (calendario, annuncio, vampata, ombra n
     const Mesh& m = v.sun_shade[d];
     for (int t = 0; t < m.nt; ++t) {
       const MeshTri& tri = m.t[t];
-      if (((uint32_t)tri.r << 16 | (uint32_t)tri.g << 8 | (uint32_t)tri.bl) != core) continue;   // (the softer edges: outside)
+      if (((uint32_t)tri.r << 16 | (uint32_t)tri.g << 8 | (uint32_t)tri.bl) != core) continue;   // (the softer edges: 14o)
       const Vec3 q = (m.v[tri.a] + m.v[tri.b] + m.v[tri.c]) * (1.0f / 3.0f);
       quads++;
       astray += !sun_shade_at(g, q.x, q.z);
@@ -3176,6 +3176,94 @@ TEST_CASE("14n) (0.10, la revisione) i giocatori automatici vanno all'ombra di a
            "percorso di prima brucia %.1f e si sposta di %.1f m, con quello rifatto da capo %.1f e %.1f m", g.L.name, shaded_before ? "si'" : "NO",
            shaded_after ? "ancora all'ombra" : "al sole", (double)burnt[0], (double)moved[0], (double)burnt[1], (double)moved[1]);
   EXPECT(d >= 0 && shaded_before && !shaded_after && burnt[0] <= burnt[1] + 0.01f && burnt[0] < 6.0f && moved[0] > 0.5f, buf);
+}
+
+// (0.10, the review) The shade of the sun drawn now (View::sun_shade): every triangle of it, the softer edge too, by the cell
+// of its middle; how many lie out of the shade of the game (astray) and how many cells of the shade where one stands have
+// none (missing; the cells 'n' out of the lee of a wall are the floor of the night).
+static void shade_drawn(int* astray, int* missing) {
+  static uint8_t drawn[LV_MAX_H][LV_MAX_W];
+  memset(drawn, 0, sizeof(drawn));
+  for (int d = 0; d < 3; ++d) {
+    const Mesh& m = v.sun_shade[d];
+    for (int t = 0; t < m.nt; ++t) {
+      const Vec3 q = (m.v[m.t[t].a] + m.v[m.t[t].b] + m.v[m.t[t].c]) * (1.0f / 3.0f);
+      int cx, cz;
+      if (!level_cell(&g.L, q.x, q.z, &cx, &cz) || !sun_shade_at(g, q.x, q.z)) (*astray)++;
+      else drawn[cz][cx] = 1;
+    }
+  }
+  uint8_t lee[LV_MAX_H][(LV_MAX_W + 7) / 8];
+  lee_cells(&g.L, g.sun_yaw, SUN_SHADE, lee);
+  for (int cz = 0; cz < g.L.H; ++cz)
+    for (int cx = 0; cx < g.L.W; ++cx) {
+      const Vec3 q = cell_center(&g.L, cx, cz);
+      if (!sun_shade_at(g, q.x, q.z) || level_blocks(&g.L, cx, cz, 0.0f, PL_STEP, BODY_WALK | BODY_PIT)) continue;
+      if (level_night(&g.L, cx, cz) && !((lee[cz][cx >> 3] >> (cx & 7)) & 1u)) continue;
+      *missing += !drawn[cz][cx];
+    }
+}
+
+TEST_CASE("14o) (0.10, la revisione) quello che si vede e' quello che protegge: l'ombra del sole disegnata su ogni casella all'ombra dove si sta (anche "
+          "sulle casse rotte e sulle bobine abbattute), e mai fuori, nemmeno il suo bordo morbido; la notte del Terminatore disegnata come notte anche "
+          "accanto alle crepe") {
+  open_game(save_dir("mercurio"));
+  game_init(g);
+  static Hud hud;
+  int maps = 0, astray = 0, missing = 0, rubble = 0;
+  for (int k = 0; k < 4; ++k) {
+    fresh(mercurio_map(k), 1, "0");
+    for (int i = 0; i < g.L.ndyn; ++i)                    // every crate broken and every coil down (late in a zone)
+      if (g.L.dyn[i].type == C_BREAK || g.L.dyn[i].type == C_TARGET) {
+        g.L.dyn[i].hp = 0.0f;
+        rubble++;
+      }
+    view_camera(v, g, CAM_CUT);
+    for (int dir = 0; dir < 8; ++dir) {
+      sun_now(dir);
+      g.sun = SUN_FLARE;
+      g.sun_t = 0;
+      FrameDesc fd{};
+      view_build_frame(v, g, &fd, 640, 480, &hud);
+      shade_drawn(&astray, &missing);
+    }
+    sun_reset(g);
+    maps++;
+  }
+  // The night of the Terminator: the ground under the middle of every cell 'n' (the triangle of the floor that has it) in
+  // the colour of the night, by the cracks too.
+  fresh(mercurio_map(1), 1, "0");
+  FrameDesc nfd{};
+  view_build_frame(v, g, &nfd, 640, 480, &hud);
+  const uint32_t night = style_night(g.L.style);
+  int nights = 0, by_crack = 0, wrong = 0;
+  for (int cz = 0; cz < g.L.H; ++cz)
+    for (int cx = 0; cx < g.L.W; ++cx) {
+      if (!level_night(&g.L, cx, cz)) continue;
+      nights++;
+      bool crack = false;
+      for (int dz = -1; dz <= 1; ++dz)
+        for (int dx = -1; dx <= 1; ++dx) crack |= cx + dx >= 0 && cz + dz >= 0 && cx + dx < g.L.W && cz + dz < g.L.H && g.L.cell[cz + dz][cx + dx] == C_PIT;
+      by_crack += crack;
+      const Vec3 p = cell_center(&g.L, cx, cz);
+      uint32_t col = 0xFFFFFFFFu;
+      for (int i = 0; i < v.lm.nchunks && col == 0xFFFFFFFFu; ++i) {
+        const Mesh& m = v.lm.chunk[i];
+        for (int t = 0; t < m.nt && col == 0xFFFFFFFFu; ++t) {
+          const MeshTri& tri = m.t[t];
+          const Vec3 a = m.v[tri.a], b = m.v[tri.b], c = m.v[tri.c];
+          if (fabsf(a.y) > 0.005f || fabsf(b.y) > 0.005f || fabsf(c.y) > 0.005f) continue;   // (the floor: not what lies on it)
+          const float d0 = (b.x - a.x) * (p.z - a.z) - (b.z - a.z) * (p.x - a.x), d1 = (c.x - b.x) * (p.z - b.z) - (c.z - b.z) * (p.x - b.x);
+          const float d2 = (a.x - c.x) * (p.z - c.z) - (a.z - c.z) * (p.x - c.x);
+          if ((d0 >= 0.0f && d1 >= 0.0f && d2 >= 0.0f) || (d0 <= 0.0f && d1 <= 0.0f && d2 <= 0.0f)) col = (uint32_t)tri.r << 16 | (uint32_t)tri.g << 8 | tri.bl;
+        }
+      }
+      wrong += col != night;
+    }
+  snprintf(buf, sizeof(buf), "le %d mappe di Mercurio, %d tra casse e bobine a terra, il sole da 8 parti: triangoli dell'ombra fuori dall'ombra della partita %d, "
+           "caselle all'ombra dove si sta senza ombra disegnata %d; %s: %d caselle n (%d accanto a una crepa), %d con il terreno di un altro colore",
+           maps, rubble, astray, missing, g.L.name, nights, by_crack, wrong);
+  EXPECT(maps == 4 && rubble > 10 && astray == 0 && missing == 0 && nights > 500 && by_crack > 50 && wrong == 0, buf);
 }
 
 int main(int argc, char** argv) {
