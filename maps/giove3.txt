@@ -9,53 +9,53 @@ zona 3: balene 1, meduse 5 | arieti 3, anguille 3 | balene 2, meduse 6, arieti 2
 compito 2: scorta
 miniboss: balena
 corrente: 8 5
-corrente: 26 5
 corrente: 16 4
-corrente: 7 27
+corrente: 25 4
+corrente: 7 28
 corrente: 19 29
 corrente: 10 47
 corrente: 23 47
 corrente: 16 47
 ---
 #################################
-#m..........m.......m..........p#
+#...........m.......m..........p#
 #...o.......................o...#
-#.........o..........o..........#
+#..m......o..........o..........#
 #...............................#
 #.........OOOOOOOOOOOO..........#
-#....o..OOOOOOOOOOOOOOOO...o....#
+#..+.o..OOOOOOOOOOOOOOOO...o....#
+#......OOOOOOOOOOOOOOOOOO.......#
 #.....OOOOOOOOOOOOOOOOOOOO......#
-#OO,,,OOOOOOOOOOOOOOOOOOOO......#
-#OO,,,OOOOOOOOOOOOOOOOOOOOO,,,OO#
-#OO,,,OOOOOOOOOOOOOOOOOOOOO,,,OO#
-#.....OOOOOOOOOOOOOOOOOOOOO,,,OO#
-#.o.....OOOOOOOOOOOOOOOO........#
-#.....^...OOOOOOOOOOOO....^...o.#
-#..............^^...............#
-#m.................b............#
+#.....OOOOOOOOOOOOOOOOOOOO......#
+#......OOOOOOOOOOOOOOOOOO.......#
+#.......OOOOOOOOOOOOOOOO........#
+#.o.......OOOOOOOOOOOO..........#
+#.....^.....o.................o.#
+#..............^^.....^.........#
+#m..............................#
 #.....o...................o....m#
-#...............................#
+#..................b............#
 #...x......o.........o......+...#
-#...............o...............#
-#..o....m....x...............o..#
+#...o...........o...........o...#
+#.......m....x..................#
 #...............................#
 ######################GGGG#######
 #...............................#
 #........+....m..............o..#
 #....o......o..................m#
-#..................:::::::......#
+#..................:::::::.b....#
 #.o......................:......#
 #....m...OOO........o....:....o.#
 #....OOOOOOOOOOO......,,,:,,,...#
-#...OOOOOOOOOOOOO.....,,,:,,,..b#
+#...OOOOOOOOOOOOO.....,,,:,,,OOO#
 #OOOOOOOOOOOOOOOOOOOOO,,,:,,,OOO#
 #OOOOOOOOOOOOOOOOOOOOO,,,:,,,OOO#
 #OOOOOOOOOOOOOOOOOOOOO,,,:,,,OOO#
-#OOOOOOOOOOOOOOOOO....,,,:,,,...#
-#OOOOOOOOOOOOOOOO.m.o.,,,:,,,...#
+#OOOOOOOOOOOOOOOOO....,,,:,,,OOO#
+#OOOOOOOOOOOOOOOO.m.o.,,,:,,,OOO#
 #....OOOOOOOOOOOo........:....o.#
-#...^....OOO.............:......#
-#.o..............^.......:....x.#
+#........OOO.............:......#
+#.o.^............^.......:....x.#
 #...........o............:......#
 #........................:...o..#
 #m..................o....:......#
@@ -67,13 +67,13 @@ corrente: 16 47
 #...............................#
 #..........OOOOOOOOOO.........o.#
 #.o.....OOOOOOOOOOOOOOOO........#
-#......OOOOOOOOOOOOOOOOOOOO,,,OO#
-#OO,,,OOOOOOOOOOOOOOOOOOOOO,,,OO#
-#OO,,,OOOOOOOOOOOOOOOOOOOOO,,,OO#
-#OO,,,OOOOOOOOOOOOOOOOOOO.......#
-#.......OOOOOOOOOOOOOOOO......b.#
-#.......^..OOOOOOOOOO..^........#
-#....o.....................o....#
+#......OOOOOOOOOOOOOOOOOOOO,,,,,#
+#,,,,,OOOOOOOOOOOOOOOOOOOOO,,,,,#
+#,,,,,OOOOOOOOOOOOOOOOOOOOO,,,,,#
+#,,,,,OOOOOOOOOOOOOOOOOOO.......#
+#.......OOOOOOOOOOOOOOOO........#
+#..........OOOOOOOOOO...........#
+#....o..^..............^...o..b.#
 #..............^^...............#
 #m.........o........o..........m#
 #...............o...............#

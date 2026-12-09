@@ -8,46 +8,46 @@ zona 2: anguille 3, meduse 4 | arieti 3, anguille 3 | anguille 4, meduse 5, arie
 zona 3: anguille 3, meduse 4 | anguille 4, arieti 3 | anguille 4, meduse 6, arieti 2
 compito 2: resisti 60
 miniboss: anguilla
-corrente: 3 7
-corrente: 23 15
+corrente: 9 7
+corrente: 22 16
 corrente: 5 38
 corrente: 29 38
 corrente: 16 49
 ---
 #################################
-#OOO............m...............#
-#OOO........o......o.........p..#
-#OO....o.................o......#
+#...............m...............#
+#...........o......o.........p..#
+#......o.................o......#
 #..............OO...............#
 #............OOOOOO.............#
 #m.......o..OOOOOOOO..o......o.m#
-#..o.......OOOOOOOOOO...........#
-#..........OOOOOOOOOO...........#
-#OOO,,,OOOOOOOOOOOOOOOOOOO,,,OOO#
-#OOO,,,OOOOOOOOOOOOOOOOOOO,,,OOO#
-#OOO,,,OOOOOOOOOOOOOOOOOOO,,,OOO#
-#..........OOOOOOOOOO...........#
-#.^.....o..OOOOOOOOOO..o........#
-#..........^OOOOOOOO..........m.#
-#.m........^.OOOOOO........o....#
+#..o........OOOOOOOO............#
+#...........OOOOOOOO............#
+#,,,,,,OOOOOOOOOOOOOOOOOOO,,,,,,#
+#,,,,,,OOOOOOOOOOOOOOOOOOO,,,,,,#
+#,,,,,,OOOOOOOOOOOOOOOOOOO,,,,,,#
+#...........OOOOOOOO............#
+#.......^...OOOOOOOO...o........#
+#....o....^.OOOOOOOO..........m.#
+#.m.......^..OOOOOO........o....#
 #...o..........OO...............#
 #..........o........o...........#
-#.+..........x.....x....m.......#
+#.+................x....m.......#
 #..............o................#
-#.....o..........b.......o......#
+#.....o......x...b.......o......#
 #...............................#
 ######GGGG#######################
 #............OOOOOOOOOOOm.....OO#
 #............OOOOOOOOOO........O#
-#.....o.,,,OOOOOOOOOOOO...o..x.O#
+#.....o.,,,OOOOOOOOOOOO...o....O#
 #.x.......OOOOOOOOOOOOO........O#
-#..o......OOOOOOOOOOOOO.....m..O#
+#..o......OOOOOOOOOOOOO...x.m..O#
 #......,,,,O........O,,,,....o.O#
 #...m..,,,,.....o....,,,,.....OO#
 #OO....,,,,..o.....o.,,,,O..OOOO#
 #OOOOOOOO..............OOOOOOOOO#
 #OOOOOOO........m.......OOOOOOOO#
-#OOOOOOO...............bOOOOOOOO#
+#OOOOOOO...........b....OOOOOOOO#
 #O.....OO..o....+....o.OOOOOOOOO#
 #.......O..............OO.....OO#
 #..o...,,,,.....o....,,,,.o....O#
@@ -55,7 +55,7 @@ corrente: 16 49
 #......,,,,OOO,,,,OOO,,,,.......#
 #.m.....OOOO..,,,,..OOO.......m.#
 #.......OO....,,,,....OO.....o.O#
-#O...o.OOO^..........^OOO.....OO#
+#O...o.OOO.^........^.OOO.....OO#
 #OOOOOOOOO..o.......o.OOOOOOOOOO#
 #OOOOOOOOO............OOOOOOOOOO#
 ##############GGGG###############
@@ -65,13 +65,13 @@ corrente: 16 49
 #O.....,,,............,,,OOOOOOO#
 #......,,,OOOO..o.OOOO,,,......O#
 #..o...,,,OOOOOOOOOOOO,,,..o...O#
-#........OOOOOOOOOOOOOO......b..#
-#m.......OOOOOOOOOOOOOO........m#
 #........OOOOOOOOOOOOOO.........#
-#..x.o..OOOOOOOOOOOOOOOO.....o.O#
+#m.x.....OOOOOOOOOOOOOO....b...m#
+#........OOOOOOOOOOOOOO.........#
+#....o..OOOOOOOOOOOOOOOO.....o.O#
 #O...,,,OOOOOOOOOOOOOOOO,,,....O#
-#OOOO,,,OOO....^^....OOO,,,.OOOO#
-#OOOO,,,O...o......o...O,,,OOOOO#
+#OOOO,,,OOO..........OOO,,,.OOOO#
+#OOOO,,,O...o..^^..o...O,,,OOOOO#
 #OOOO,,,................,,,OOOOO#
 #OOOOO...o............o...OOOOOO#
 #OOOOO....................OOOOOO#

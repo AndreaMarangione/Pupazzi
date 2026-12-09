@@ -42,7 +42,8 @@
 //   8) (0.9) maps/LEGGIMI.txt names every map of the campaign and every style, in their order.
 // Random numbers from a hash function of the test: never the game's generator.
 //   make build/native/test_maps && ./build/native/test_maps [FRAMES_PER_ZONE [SEED]]
-//   ./build/native/test_maps --durate     (0.10) no tests: the maps of Mercury played by 1, 2 and 4 automatic players
+//   ./build/native/test_maps --durate     (0.10) no tests: the maps of a planet played by 1, 2 and 4 automatic players (0.11: of
+//                                         Jupiter; PIANETA=mercurio, venere... another planet)
 #include "game/sim/game_int.h"
 #include "game/sim/maps.h"
 #include "game/view/level_mesh.h"
@@ -2918,15 +2919,17 @@ TEST_CASE("4) mappe di prova: acqua contro il muro tra due zone, cenote, casse, 
   no_custom();
 }
 
-// --- (0.10) --durate: the maps of Mercury played by the automatic players ----------------------------------------
+// --- (0.10) --durate: the maps of a planet played by the automatic players ----------------------------------------
 // A whole map played by n automatic players from its start (a new game: heroes of level 1; the cards on, as in the
 // game), until it is completed or `limit` frames: how long, lives lost (and how many of them in a crack), zones
 // replayed, maps restarted from the start, how long its mini-boss lasted from its arrival to its defeat (-1: it never
-// came), how many flares of the sun and in how many frames a hero burnt in the sun (summed over the heroes).
-struct MapRun { bool won; int frames, deaths, falls, wipes, restarts, mb_frames, flares, sun_burn; };
+// came), how many flares of the sun and in how many frames a hero burnt in the sun (summed over the heroes); (0.11) how
+// many gusts blew, how many updrafts took a hero, the frame each zone began.
+struct MapRun { bool won; int frames, deaths, falls, wipes, restarts, mb_frames, flares, sun_burn, gusts, flights, zone_at[LV_MAX_ZONES]; };
 static MapRun map_run(int idx, int n, const char* chars, int limit) {
-  MapRun r = { false, 0, 0, 0, 0, 0, -1, 0, 0 };
-  int mb_from = -1, sun = SUN_NONE, zone = -1;
+  MapRun r = { false, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, { 0 } };
+  int mb_from = -1, sun = SUN_NONE, zone = -1, gust = GUST_NONE;
+  bool flying[MAX_PLAYERS] = { false };
   save_slot_new(0);
   game_init(g);
   memset(g_pads, 0, sizeof(g_pads));
@@ -2952,9 +2955,14 @@ static MapRun map_run(int idx, int n, const char* chars, int limit) {
       }
       alive[i] = p.alive;
       r.sun_burn += p.alive && p.hot == HOT_SUN;
+      r.flights += p.draft != 0 && !flying[i];
+      flying[i] = p.draft != 0;
     }
     r.flares += g.sun == SUN_FLARE && sun != SUN_FLARE;
     sun = g.sun;
+    r.gusts += g.gust == GUST_BLOW && gust != GUST_BLOW;
+    gust = g.gust;
+    if (g.zone >= 0 && g.zone < LV_MAX_ZONES && r.zone_at[g.zone] == 0 && g.zone > 0) r.zone_at[g.zone] = f;
     const bool mb = miniboss_find(g) >= 0;
     if (getenv("TRACCIA_MOSTRI") && f % 600 == 0) {
       printf("    f%6d zona %d ondata %d:", f, g.zone + 1, g.wave);
@@ -2993,24 +3001,26 @@ static MapRun map_run(int idx, int n, const char* chars, int limit) {
   return r;
 }
 
-// The three maps and the arena of Mercury with 1, 2 and 4 automatic players (heroes EROI1, EROI2, EROI4; MAPPA=N only
-// map N; with PUPAZZI_MAPS the custom maps of that folder).
+// The three maps and the arena of a planet (PIANETA, its word in the map files; (0.11) Jupiter if not given) with 1, 2 and 4
+// automatic players (heroes EROI1, EROI2, EROI4; MAPPA=N only map N; with PUPAZZI_MAPS the custom maps of that folder).
 static void durations(void) {
   static const char* CH[3] = { "0", "01", "0123" };
   static const int N[3] = { 1, 2, 4 };
   if (getenv("EROI1")) CH[0] = getenv("EROI1");
   if (getenv("EROI2")) CH[1] = getenv("EROI2");
   if (getenv("EROI4")) CH[2] = getenv("EROI4");
+  const int world = getenv("PIANETA") ? world_by_word(getenv("PIANETA")) : WORLD_GIOVE;
   game_set_cards_enabled(g, true);
   game_init(g);                 // (it reads the maps)
   for (int i = 0; i < maps_count(); ++i) {
-    if (maps_world(i) != WORLD_MERCURIO || (getenv("MAPPA") && atoi(getenv("MAPPA")) != i + 1)) continue;
+    if (maps_world(i) != world || (getenv("MAPPA") && atoi(getenv("MAPPA")) != i + 1)) continue;
     for (int p = 0; p < 3; ++p) {
       if (getenv("GIOCATORI") && atoi(getenv("GIOCATORI")) != N[p]) continue;
       const MapRun r = map_run(i, N[p], CH[p], 40000);
-      printf("  mappa %2d (%s), %d giocatori (%s): %s in %5d fotogrammi (%.1f minuti), cadute %d (nelle crepe %d), zone rifatte %d, mappe "
-             "da capo %d, mini-boss %.0f s, vampate %d, al sole %d fotogrammi\n", i + 1, g.L.name, N[p], CH[p], r.won ? "finita" : "NON finita",
-             r.frames, (double)r.frames / 3600.0, r.deaths, r.falls, r.wipes, r.restarts, (double)r.mb_frames / 60.0, r.flares, r.sun_burn);
+      printf("  mappa %2d (%s), %d giocatori (%s): %s in %5d fotogrammi (%.1f minuti), cadute %d (nei buchi %d), zone rifatte %d, mappe "
+             "da capo %d, mini-boss %.0f s, vampate %d, al sole %d fotogrammi, raffiche %d, voli %d, zone dal fotogramma %d, %d\n", i + 1,
+             g.L.name, N[p], CH[p], r.won ? "finita" : "NON finita", r.frames, (double)r.frames / 3600.0, r.deaths, r.falls, r.wipes, r.restarts,
+             (double)r.mb_frames / 60.0, r.flares, r.sun_burn, r.gusts, r.flights, r.zone_at[1], r.zone_at[2]);
       fflush(stdout);
     }
   }
