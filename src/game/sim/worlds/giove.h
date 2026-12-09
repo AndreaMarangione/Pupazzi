@@ -122,12 +122,12 @@ const int CHAIN_T = 54;
 const float JELLY_HOVER = 1.2f;
 const int JELLY_LOCK = 20;
 // The whale floats WHALE_HOVER above the ground (within reach of the straight shots, as the jellyfish); its blow at a target
-// WHALE_NEAR to WHALE_FAR away: a sector WHALE_BLOW_R long, 2 * WHALE_BLOW_HALF wide (the half span of the salamander's breath of
+// WHALE_NEAR to WHALE_FAR away: a sector WHALE_BLOW_R long, 2 * WHALE_BLOW_HALF wide (the half span of the dragon's breath of
 // Venus: the common drawing of the narrow sectors fits it, SWEEP_SPANS in models.cpp), marked WHALE_BLOW_T frames while it swells,
 // pushing back WHALE_BACK metres. The storm whale's wide blow (the half span of the fire salamander's breath, also in SWEEP_SPANS),
 // marked WIDE_BLOW_T; its dive: WHALE_SINK_T frames sinking where it floats, then under the clouds while its circle (SURFACE_R)
 // under a hero is marked SURFACE_T frames; up, WHALE_RISE_T frames.
-const float WHALE_HOVER = 1.3f, WHALE_NEAR = 3.0f, WHALE_FAR = 7.5f, WHALE_BLOW_R = 8.0f, WHALE_BLOW_HALF = 0.55f, WHALE_BACK = 2.0f;
+const float WHALE_HOVER = 1.3f, WHALE_NEAR = 3.0f, WHALE_FAR = 7.5f, WHALE_BLOW_R = 8.0f, WHALE_BLOW_HALF = 0.42f, WHALE_BACK = 2.0f;
 const int WHALE_BLOW_T = 60;
 const float WIDE_BLOW_R = 6.0f, WIDE_BLOW_HALF = 0.85f, SURFACE_R = 2.0f;
 const int WIDE_BLOW_T = 60, SURFACE_T = 60, WHALE_SINK_T = 30, WHALE_RISE_T = 24;

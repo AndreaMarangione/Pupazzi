@@ -56,10 +56,10 @@
 //    off for its run-up; the thunder ram's el_swarm the charges begun of its two, strafe_t (walking) the frames near its target
 //    without being able to touch it (stuck: a nook);
 //  - eels: (cdx, cdz) under the clouds the edge they swim to (the cell of the void), on foot the clouds they head for (strafe_t
-//    1: they do; 2: out of the clouds to shoot, for EEL_OUT_T); el_t under the clouds the frames waiting at the edge, out to
-//    shoot the frames out; el_yaw, el_len the lane of the bolt; el_cd, on foot, the frames before they may dive again; way the
-//    next cell of their swim (mon::swim); the eel king's el_t the frames under the clouds or out of them, (el_run, el_len) the
-//    edge where it came up last (0, 0: none yet), chain[], nchain its lightning;
+//    1: they do; 2: out of the clouds to shoot, for EEL_OUT_T); el_t under the clouds the frames waiting at the edge (negative,
+//    counting up: just in, EEL_UNDER_MIN), out to shoot the frames out; el_yaw, el_len the lane of the bolt; el_cd, on foot,
+//    the frames before they may dive again; way the next cell of their swim (mon::swim); the eel king's el_t the frames under
+//    the clouds or out of them, (el_run, el_len) the edge where it came up last (0, 0: none yet), chain[], nchain its lightning;
 //  - jellyfish: strafe the way they sway round their target; hitmask the hero of their last sting;
 //  - whales: el_yaw the fan of the blow; cdx, cdz the way of their float round an obstacle (float_steer); the storm whale's
 //    el_swarm its moves made (the blow and the dive in turn), el_t the frames since its last move began, way the middle of the
@@ -237,12 +237,13 @@ bool stuck(Monster& m, float d) {
 }
 
 // The point nearest to `at` (itself if it fits) where a body of radius r fits for `body` (BODY_FLY: a flyer) in the current
-// zone, half a metre at a time out to 3 m, 12 directions each time; `at` if there is none.
+// zone, half a metre at a time out to 6 m (a storm whale born in a corner by a rock), 16 directions each time; `at` if there is
+// none.
 Vec3 fit_near(const Game& g, Vec3 at, float r, int body) {
   if (level_body_ok(&g.L, at.x, at.z, 0.0f, r, PL_STEP, body) && level_zone_at(&g.L, at.x, at.z) == g.zone) return at;
-  for (float d = 0.5f; d <= 3.0f + 1e-3f; d += 0.5f)
-    for (int a = 0; a < 12; ++a) {
-      const float ang = D_TWO_PI * (float)a / 12.0f;
+  for (float d = 0.5f; d <= 6.0f + 1e-3f; d += 0.5f)
+    for (int a = 0; a < 16; ++a) {
+      const float ang = D_TWO_PI * (float)a / 16.0f;
       const Vec3 c = v3(at.x + d_cos(ang) * d, 0.0f, at.z + d_sin(ang) * d);
       if (level_body_ok(&g.L, c.x, c.z, 0.0f, r, PL_STEP, body) && level_zone_at(&g.L, c.x, c.z) == g.zone) return c;
     }
@@ -311,6 +312,10 @@ void surface(Game& g, Monster& m, Vec3 land, Vec3 toward) {
   ev_sound(g, SND_EEL_RISE, m.pos);
 }
 
+// Into the clouds, an eel swims EEL_UNDER_MIN frames at least before it comes up again (to the edge nearest its target, not back
+// where it went in).
+const int EEL_UNDER_MIN = 45;
+
 // Into the clouds at the cell of the void `water` (its centre: a swimmer is always over the void).
 void dive_into(Game& g, Monster& m, Vec3 water) {
   const float yaw = yaw_to(m, water);
@@ -322,6 +327,7 @@ void dive_into(Game& g, Monster& m, Vec3 water) {
   m.repath = 0;
   m.cdx = water.x;
   m.cdz = water.z;
+  m.el_t = -EEL_UNDER_MIN;
   phase(m, EEL_SWIM, EEL_DIVE_T);
   for (int k = 0; k < 6; ++k) puff(g, m.pos + v3(0, 0.1f, 0), PK_PUFF, PC_CLOUD, rng_vec(g, 1.0f, 0.6f, 0.6f, 1.0f), 0.8f, 20);
 }
@@ -356,6 +362,10 @@ const float SIDE_KNOCK = 16.5f;
 // The thunder ram: its charges with THUNDER_K of its damage (two of them, then the wave: with the whole of it two heroes went
 // down together), its stomp's wave with STOMP_K; THUNDER_CD between two moves, THUNDER_REST_T still after the stomp.
 const float THUNDER_K = 0.75f, STOMP_K = 0.8f;
+// How far out of its body a charge finds a hero (charge_run: their bodies within 0.15 m): its lane is marked as wide.
+const float LANE_MORE = 0.15f;
+// Waiting for its next charge (Monster::cd) it stands from RAM_HOLD metres of its target on, facing it.
+const float RAM_HOLD = 6.0f;
 const int THUNDER_CD = 200, THUNDER_REST_T = 40;
 // The wave of the stomp runs out to the edge of its circle less the band where a wave hits (WAVE_BAND, combat.cpp): whoever
 // touches the circle is reached, nobody beyond it.
@@ -370,9 +380,17 @@ bool charge_at(Game& g, Monster& m, int j, int wind) {
   bool wall = false;
   const float len = charge_len(g, m, yaw, RAM_LANE, &wall);
   if (len < 2.0f || len < fminf(d - r - PL_R, RAM_LANE - 0.5f)) return false;
-  if (marked_at(g, t) || !clear_of_blows(g, m.pos, yaw, len + r, r + 0.1f)) return false;
+  if (marked_at(g, t) || !clear_of_blows(g, m.pos, yaw, len + r + LANE_MORE, r + LANE_MORE)) return false;
   m.yaw = yaw;
   charge_begin(g, m, yaw, len, RAM_SPEED, wind, wall);
+  // Its mark as wide and as long as where the charge hits (charge_run: whoever comes within LANE_MORE of its body; the common
+  // lane is marked 0.1 m out of it).
+  for (int i = 0; i < MAX_MARKERS; ++i) {
+    Marker& mk = g.mk[i];
+    if (!mk.alive || mk.kind != MK_LANE || mk.t != 0 || mk.yaw != yaw || mk.pos.x != m.pos.x || mk.pos.z != m.pos.z) continue;
+    mk.r = r + LANE_MORE;
+    mk.len = len + r + LANE_MORE;
+  }
   ev_sound(g, SND_RAM_PAW, m.pos);
   m.vx = m.vz = 0.0f;
   m.sq_v += 2.0f;
@@ -706,21 +724,28 @@ void ram(Game& g, Monster& m, int k) {
   m.windup = m.state_t = 0;
   const Vec3 to = goal_of(g, m);
   const float d = dist2d(to, m.pos), spd = m.speed * slow_of(m);
+  const bool clear = m.target >= 0 && aimable(g, m.target) && d <= RAM_FAR && walk_clear(g, m.pos, to, monster_r(m) * 0.9f, false);
   // Its charge: 4 to 9 m from its target, seen straight (its body passes).
-  if (m.target >= 0 && m.cd == 0 && d >= RAM_NEAR && d <= RAM_FAR && walk_clear(g, m.pos, to, monster_r(m) * 0.9f, false) &&
-      charge_at(g, m, m.target, RAM_PAW_T)) {
+  if (clear && m.cd == 0 && d >= RAM_NEAR && charge_at(g, m, m.target, RAM_PAW_T)) {
     phase(m, RAM_PAW, RAM_PAW_T);
     m.strafe_t = 0;
     return;
   }
   float dvx = 0.0f, dvz = 0.0f;
-  // Too near for a charge that is ready: a few steps back, away from its target, to take its run-up (not into a wall or the
-  // void: the walkers' body stops it; not for ever).
-  if (m.target >= 0 && m.cd == 0 && d < RAM_NEAR && d > 1e-3f && m.strafe_t < RAM_BACK_T && aimable(g, m.target)) {
+  // Too near for a charge: a few steps back, away from its target, to take its run-up (not into a wall or the void: the walkers'
+  // body stops it; RAM_BACK_T frames at most, and again once it has had its distance).
+  if (d >= RAM_NEAR + 0.5f) m.strafe_t = 0;
+  if (m.target >= 0 && d < RAM_NEAR && d > 1e-3f && m.strafe_t < RAM_BACK_T && aimable(g, m.target)) {
     m.strafe_t++;
     dvx = (m.pos.x - to.x) / d * spd * RAM_BACK_K;
     dvz = (m.pos.z - to.z) / d * spd * RAM_BACK_K;
     move(g, m, dvx, dvz, 0.25f, false);
+    face_to(m, to, 6.0f);
+    return;
+  }
+  // Waiting for its next charge within reach of it, seen straight: it stands there, facing its target.
+  if (clear && m.cd > 0 && d >= RAM_NEAR && d <= RAM_HOLD) {
+    move(g, m, 0.0f, 0.0f, 0.25f, true);
     face_to(m, to, 6.0f);
     return;
   }
@@ -739,16 +764,18 @@ void eel(Game& g, Monster& m, int k) {
     if (m.state_t > 0) m.state_t--;
     const Vec3 to = goal_of(g, m);
     Vec3 water = v3(m.cdx, 0.0f, m.cdz), land;
-    if (((g.tick + (unsigned)k) % EEL_SHORE_EVERY) == 0u || !lava_under(g, water)) {
+    if (((g.tick + (unsigned)k) % EEL_SHORE_EVERY) == 0u || !lava_under(g, water) || m.el_t == -EEL_UNDER_MIN) {
       if (!shore_pick(g, m.pos, to, r, to, 0.0f, &water, &land)) return;      // (a lake with no island beside: it waits)
       m.cdx = water.x;
       m.cdz = water.z;
     }
+    if (m.el_t < 0) m.el_t++;                      // (just in: under a moment before it comes up again)
     swim(g, m, water, spd * EEL_SWIM_K);
     if (dist2d(m.pos, water) > 0.3f || !swim_land(g, water, to, r, &land)) {
-      m.el_t = 0;
+      if (m.el_t > 0) m.el_t = 0;
       return;
     }
+    if (m.el_t < 0) return;
     // At the edge. Up when its bolt is ready, its target within reach and seen from the edge, and no other blow coming at them.
     const bool reach = m.target >= 0 && dist2d(land, to) <= EEL_REACH;
     if (reach && m.cd == 0 && aimable(g, m.target) && sees(g, land, EEL_BOLT_Y, m.target) && !bolt_busy(g, m, m.target)) {
@@ -836,7 +863,7 @@ void eel(Game& g, Monster& m, int k) {
     dvz = ez / el * spd;
   } else {
     if (m.target >= 0 && m.cd == 0 && d <= EEL_REACH && aim_bolt(g, m)) return;
-    if (d > 4.0f) steer(g, m, to, spd, &dvx, &dvz);
+    if (d > 4.0f || !sees(g, m.pos, EEL_BOLT_Y, m.target)) steer(g, m, to, spd, &dvx, &dvz);   // (near: still, unless behind a rock)
   }
   move(g, m, dvx, dvz, 0.2f, true);
   if (slipped_in(g, m)) return;
@@ -944,6 +971,8 @@ void thunder_ram(Game& g, Monster& m, int k) {
     int end = CHARGE_DONE;
     if (charge_step(g, m, m.dmg * THUNDER_K, &end)) return;
     elite_part(g, m);                              // (it may be somewhere else of its grid now)
+    for (int i = 0; i < MAX_MARKERS; ++i)          // (its lane is over: gone, not over whoever the next one aims at)
+      if (g.mk[i].alive && g.mk[i].kind == MK_LANE && g.mk[i].yaw == m.el_yaw) g.mk[i].alive = false;
     // The second charge, at its target where it is now; at the end of it (or if it cannot), the stomp.
     if (m.el_swarm < 2 && m.target >= 0 && charge_at(g, m, m.target, THUNDER_WIND)) {
       m.el_swarm = 2;
@@ -1082,7 +1111,7 @@ void eel_king(Game& g, Monster& m, int k) {
     ev_sound(g, SND_EEL_RISE, m.pos);
     return;
   }
-  if (d > KING_NEAR) elite_steer(g, m, to, spd, &dvx, &dvz);
+  if (d > KING_NEAR || !sees(g, m.pos, EEL_BOLT_Y, m.target)) elite_steer(g, m, to, spd, &dvx, &dvz);   // (near: still, unless behind a rock)
   move(g, m, dvx, dvz, 0.2f, true);
   if (m.target >= 0) face_to(m, to, 4.0f);
   touch(g, m, m.dmg * KING_TOUCH_K, 5.0f, 60);
