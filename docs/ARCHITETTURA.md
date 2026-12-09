@@ -260,10 +260,16 @@ Meccaniche comuni nate con Mercurio (0.10):
   cielo nero che si sbianca e la luce dal sole (`StyleAir::shade`, `shade_soft`, `night`, `sun_sky`), le
   frecce al bordo; i giocatori automatici all'ombra (`GameSession::sun_field`);
 - il raggio lungo una corsia (`mon::beam_len`, `beam_blow`), chi vola e rimbalza (`mon::bounce_move`), la
-  lingua che tira (`pull_player`), il pugno a razzo (`SK_FIST`), le piume (`SK_FEATHER`), la pozza di ferro
-  fuso (`POOL_IRON`), la scia che rallenta (`MK_TRAIL`);
-- le spinte mai in una buca sugli stili di Mercurio (`MapStyleDef::pit_guard`, `push_falls`);
-- le guglie dell'arena (`Level::spire`, `BossDef::spires`: `level_parse` le trova e le conta);
+  lingua che tira (`pull_player`), il pugno a razzo (`SK_FIST`, mai su chi è stato lanciato in aria), le piume
+  (`SK_FEATHER`), la pozza di ferro fuso (`POOL_IRON`), la scia di luce del messaggero (`POOL_LIGHT`), la scia
+  che rallenta (`MK_TRAIL`);
+- le spinte mai in una buca sugli stili di Mercurio (`MapStyleDef::pit_guard`, `push_falls`; anche il corpo
+  del boss, `boss_shove`);
+- le guglie dell'arena (`Level::spire`, `BossDef::spires`: `level_parse` le trova e le conta, con due caselle
+  d'arena attorno);
+- il boss sconfitto che aspetta prima di "MAPPA COMPLETATA!" (`BossDef::done_wait`, `boss_waits`: la mappa è
+  già vinta, il suo messaggio si legge, il sole tramonta); la telecamera che tiene nel riquadro il corpo del
+  boss in volo (`BossLook::air_north`); l'ombra fredda sulle caselle `n` (`Models::shadow_night`, `shadow_at`);
 - il quinto eroe, Lesto (`CH_LESTO`, `NHEROES_START` gli eroi di sempre; `hero_playable` lo apre battendo il
   messaggero).
 

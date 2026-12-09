@@ -434,11 +434,22 @@ averle giocate.
   può spingerlo in un crepaccio. Su Venere dalla revisione della 0.9 nessuna spinta porta sul terreno che
   brucia (`push_burns`, una volta sola per tutte nel movimento dell'eroe e in `task_nudge_player`):
   fare lo stesso con i buchi (crepacci, burroni, cenote) cambia la Luna, da sistemare con un riferimento
+  nuovo. Su Mercurio dalla 0.10 nessuna spinta porta in una crepa (`push_falls`, `MapStyleDef::pit_guard`).
+- Spinte del corpo dei boss (`boss_push`, `player.cpp`: il corpo sposta fuori di sé chi ci finisce dentro):
+  non hanno la protezione delle altre spinte, né dai buchi né dal terreno che brucia (il drago di Venere può
+  spingere un eroe nella lava). Dalla 0.10 su Mercurio sì (`boss_shove`, con `pit_guard` dello stile: verso
+  una crepa la spinta si ferma); alla 1.0 per tutti i pianeti (anche con `push_burns`), con un riferimento
   nuovo.
 - Messaggi (tutti i pianeti, dalla 0.5): quando cade il boss "... SCONFITTO!" viene coperto nello stesso
   fotogramma da "MAPPA COMPLETATA!" (in `game.cpp` il controllo di fine mappa viene dopo l'aggiornamento
-  del boss); lo stesso può succedere ai mini-boss. Da sistemare con un riferimento nuovo (cambiano le
-  immagini degli scenari con una mappa intera).
+  del boss). Risolto sul messaggero di Mercurio (0.10): `BossDef::done_wait` fotogrammi (150) tra la
+  sconfitta e "MAPPA COMPLETATA!", con la mappa già vinta e il sole che tramonta; per i boss degli altri
+  pianeti `done_wait` è 0 (come prima). Alla 1.0 esteso a tutti (un `done_wait` per ogni boss, quanto basta
+  per leggere il messaggio e vedere la caduta di `BossLook::dead_frames`) con un riferimento nuovo (cambiano
+  le immagini degli scenari con una mappa intera). I mini-boss aspettano già (`MB_DONE_FRAMES`).
+- Telecamera e boss in volo: la telecamera tiene nel riquadro l'ombra del boss, non il corpo in alto. Dalla
+  0.10 per il messaggero il riquadro arriva a nord dell'ombra mentre vola (`BossLook::air_north`); il drago
+  di Venere vola anche lui (nell'ultima fase): alla 1.0 anche per lui, con un riferimento nuovo.
 - GitHub Actions: `actions/checkout@v4`, `setup-python@v5`, `upload-artifact@v4` usano Node.js 20,
   deprecato (oggi GitHub li fa girare con Node 24 e lo segnala): passare alle versioni nuove.
 

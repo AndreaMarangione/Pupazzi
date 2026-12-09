@@ -20,11 +20,11 @@ i giocatori automatici che finiscono tutte le mappe, nessuna spinta su quello ch
 | boss | `BOSS_MESSAGGERO` | `messaggero`: MESSAGGERO ALATO, vita 4800; vuole 4 guglie nell'arena (`BossDef::spires`) |
 | stili | `STYLE_RUPI`, `STYLE_TERMINATORE`, `STYLE_CAVITA`, `STYLE_CALORIS` | `rupi`, `terminatore`, `cavita`, `caloris` (di serie: rupi per le mappe, caloris per l'arena) |
 | caselle | `n` (`C_FLOOR` con il bit di `Level::night`) | ombra perenne: terreno dove il sole non brucia mai (`level_night`, `Level::night_cells`), disegnato più scuro e azzurro (`style_night`) |
-| guglie | `Level::spire`, `spire_r`, `nspires` | i gruppi di muro `#` liberi tutto attorno nell'ultima zona (da 1 a 3×3 caselle): `level.cpp` li trova e rifiuta l'arena che ne ha meno di `BossDef::spires` |
+| guglie | `Level::spire`, `spire_r`, `nspires` | i gruppi di muro `#` nell'ultima zona (da 1 a 3×3 caselle) con due caselle d'arena tutto attorno (la prima di terreno libero, la seconda senza muri): `level.cpp` li trova e rifiuta l'arena che ne ha meno di `BossDef::spires` |
 | colpi | `SK_FIST`, `SK_FEATHER`, `SK_DROP` | pugno a razzo (va lungo la sua corsia segnata e torna indietro sulla stessa: `fist_new`, `fist_reach`; colpisce una volta all'andata e una al ritorno, spinta di lato); piuma (dritta lungo il suo raggio segnato, come le schegge di Deimos); goccia d'argento di Lesto |
-| segni a terra | `MK_TRAIL`; `MK_POOL` con `POOL_IRON` | la scia d'argento di Lesto (`trail_new`: rallenta i mostri a terra); la pozza di ferro fuso (brucia come la lava, colore suo; `IRON_POOL_T`) |
+| segni a terra | `MK_TRAIL`; `MK_POOL` con `POOL_IRON`, `POOL_LIGHT` | la scia d'argento di Lesto (`trail_new`: rallenta i mostri a terra); la pozza di ferro fuso (brucia come la lava, colore suo; `IRON_POOL_T`); la scia di luce del messaggero (bianca e oro, brucia come il ferro fuso; `TRAIL_T`) |
 | sole | `SUN_NONE`, `SUN_WARN`, `SUN_FLARE`; `Game::sun`, `sun_t`, `sun_next`, `sun_len`, `sun_yaw`, `sun_shade` | `game/sim/sun.cpp`; riga `sole: OGNI DURATA` o `sole: no` |
-| bruciature | `HOT_POOL_IRON`, `HOT_SUN` | "pozza di ferro fuso", "al sole" nel registro |
+| bruciature | `HOT_POOL_IRON`, `HOT_SUN`, `HOT_POOL_LIGHT` | "pozza di ferro fuso", "al sole", "scia di luce" nel registro |
 | carte | `CA_GOCCE_RIMBALZO`, `CA_SCATTO_LUNGO`, `CA_SCIA_ARGENTO` | le tre carte di livello di Lesto (3, 6, 9) |
 | eroe | `CH_LESTO` (dopo `CH_ZOLFO`, `NCHARS` 5; `NHEROES_START` 4) | LESTO, "goccia d'argento vivo"; `lesto` nel salvataggio |
 | suoni | `SND_SUN_RISE`, `SND_SUN_BURN` (continuo), `SND_LIZARD_TONGUE`, `SND_LIZARD_RUN`, `SND_CRYSTAL_CHARGE`, `SND_CRYSTAL_BEAM`, `SND_SPARK_BOUNCE`, `SND_SPARK_ZAP`, `SND_FIST_LAUNCH`, `SND_FIST_RETURN`, `SND_IRON_STEP`, `SND_MOLTEN`, `SND_MESSENGER_CRY`, `SND_MESSENGER_DIVE`, `SND_FEATHERS`, `SND_LESTO_SHOT`, `SND_LESTO_DASH` | `audio.h`, blocco di Mercurio, in fondo a `SoundId`; la caduta in una crepa suona `SND_CREVASSE` (della Luna) |
@@ -79,9 +79,30 @@ versioni le tiene già separate l'impronta delle mappe.
   spinte).
 - **Spinte mai in una crepa** (`push_falls`, `MapStyleDef::pit_guard`: gli stili di Mercurio): un colpo, un
   pugno, un corpo che spinge un eroe verso una crepa lo ferma sul bordo; su Marte nei burroni sì, come
-  prima. Uscire dall'ombra durante la vampata invece è permesso.
+  prima. Uscire dall'ombra durante la vampata invece è permesso. Dalle richieste delle fette anche il
+  corpo del boss, che sposta fuori di sé chi ci finisce dentro (`boss_shove` in `player.cpp`): verso una
+  crepa la spinta si ferma e l'eroe ne esce a piedi (prima M2 lo aggirava scegliendo dove posarsi lontano
+  dalle crepe; sugli altri pianeti come prima, vedi `docs/PIANO.md`).
 - **Il pugno a razzo** (`SK_FIST`), **le piume** (`SK_FEATHER`), **la pozza di ferro fuso** (`POOL_IRON`,
-  brucia come la lava) e **la scia d'argento** (`MK_TRAIL`) sono comuni: le fette li usano.
+  brucia come la lava) e **la scia d'argento** (`MK_TRAIL`) sono comuni: le fette li usano. Dalle richieste
+  delle fette: il pugno non colpisce chi è stato lanciato in aria e non può ancora scansarsi
+  (`Player::tramp_t`), come i colpi lungo le corsie dei mostri e le fiamme di Venere; la scia di luce del
+  messaggero è una pozza sua (`POOL_LIGHT`: bianca e oro, brucia come il ferro fuso, "scia di luce" nel
+  registro; il disegno di M2 ci mette sopra il bagliore e le strisce).
+- **Il boss sconfitto** (dalle richieste delle fette): tra la sconfitta e "MAPPA COMPLETATA!" passano
+  `BossDef::done_wait` fotogrammi (150 per il messaggero, 0 per i boss degli altri pianeti: come prima),
+  contati da `Boss::dead_t`; intanto (`boss_waits`) la mappa è già vinta (chi cade non fa rifare la zona), il
+  suo messaggio grande non aspetta nessun annuncio e si legge con la riga sotto ("Lesto si unisce a voi!", poi
+  "il sole di Caloris tramonta"), la caduta si vede tutta, il sole tramonta dal passo dopo la sconfitta (mai
+  una vampata o un danno dopo la vittoria). Lo stato del boss si azzera a ogni zona e mappa (`boss_start`):
+  sulla mappa dopo l'arena il sole torna.
+- **La telecamera e il boss in volo** (dalle richieste delle fette): mentre vola il riquadro del boss nella
+  telecamera arriva a nord della sua ombra di `BossLook::air_north` volte `Boss::fly_h` (0,8 per il messaggero:
+  circa 0,7 volte l'altezza del suo corpo; 0 per il drago di Venere), finché gli eroi ci stanno ancora alla
+  distanza più lontana (mai a loro spese).
+- **L'ombra nella notte** (dalle richieste delle fette): sulle caselle `n` l'ombra sotto gli eroi e i mostri è
+  fredda, blu scuro (`Models::shadow_night`, `shadow_at` in `game_draw.cpp`); solo vista, solo dove ci sono
+  caselle `n`.
 - **Lesto** (finito): vita 90, 5,6 m/s (`CHARS`); colpo: raffica di 4 gocce d'argento dritte (8 ciascuna,
   7,5 m, `SK_DROP`); speciale: lo scatto di 6 m lungo la mira, attraverso i mostri (60 a ognuno, una
   volta), niente colpi presi durante lo scatto, mai in una buca, fuori dalla zona o su quello che
@@ -92,7 +113,8 @@ versioni le tiene già separate l'impronta delle mappe.
   messaggero (`hero_playable`: si apre Giove, e la sua arena ha la prima stella); con Lesto chiuso i
   menu degli altri pianeti restano identici. Salvataggio: `esperienza.lesto` (quelli della 0.9 si
   leggono, Lesto a zero). I giocatori automatici lo usano (lo scatto quando hanno una fila di mostri
-  davanti). `PUPAZZI_PERSONAGGI=4...` lo mette in partita anche chiuso (prove).
+  davanti; dalle richieste delle fette anche quando lo scatto attraversa il boss posato, che conta come due:
+  `dash_row` in `bot.cpp`). `PUPAZZI_PERSONAGGI=4...` lo mette in partita anche chiuso (prove).
 - **Testi dei compiti**: "ABBATTETE LE BOBINE!" / "le bobine caricano le scintille" / "BOBINE %d/%d";
   "SCORTATE LA TRIVELLA!", "LA TRIVELLA È ARRIVATA!", "TRIVELLA"; la caduta "G%d È CADUTO NELLA CREPA!"
   e nel registro "nella crepa"; la bruciatura "al sole".
