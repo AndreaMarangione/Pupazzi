@@ -1544,7 +1544,7 @@ void build_lesto(CharMesh& m) {
 }
 
 // (0.10) Mercury, last (the meshes before it keep their ids): Lesto, his drop of quicksilver (SK_DROP) and his silver
-// trail (MK_TRAIL), the pool of molten iron (POOL_IRON), the pool of the trail of light (POOL_LIGHT).
+// trail (MK_TRAIL), the pool of molten iron (POOL_IRON), the pool of the trail of light (POOL_LIGHT), the shadows at night.
 static_assert(sizeof(Models::pool) / sizeof(Models::pool[0]) == NPOOLS, "a pool mesh for every POOL_* of game_int.h");
 void build_mercury(void) {
   build_lesto(M.ch[CH_LESTO]);
@@ -1568,13 +1568,17 @@ void build_mercury(void) {
   mb_disc(&B, v3(0.05f, 0.034f, -0.05f), 0.25f, 8, 0xFFD27A);
   M.pool[POOL_IRON] = end();
   // (0.10, after the meshes above: they keep their ids) A pool of the trail of light of the winged messenger (POOL_LIGHT):
-  // pale gold round a white heart, unlit (the messenger's drawing adds its glow and the streaks between the pools).
+  // pale gold round a white heart, unlit (the messenger's drawing adds its glow and the streaks between the pools). The
+  // shadows on the cells of perpetual shade 'n' (a dark blue floor): cold, darker than it, as big as the others (build_items).
   begin();
   unlit(true);
   mb_disc(&B, v3(0, 0.026f, 0), 1.0f, 16, 0xF0C860);
   mb_disc(&B, v3(0.06f, 0.03f, -0.04f), 0.68f, 12, 0xFFE6A0);
   mb_disc(&B, v3(-0.04f, 0.034f, 0.05f), 0.34f, 10, 0xFFFBEA);
   M.pool[POOL_LIGHT] = end();
+  static const float R[4] = { 0.32f, 0.46f, 0.66f, 1.5f };
+  static const int SEG[4] = { 10, 10, 12, 16 };
+  for (int k = 0; k < 4; ++k) M.shadow_night[k] = flat_disc(R[k], SEG[k], 0x141A2C);
 }
 
 }  // namespace
@@ -1634,6 +1638,7 @@ void models_free(void) {
     mesh_free(&M.shadow_tone[0][i]);
     mesh_free(&M.shadow_tone[1][i]);
     mesh_free(&M.shadow_tone[2][i]);
+    mesh_free(&M.shadow_night[i]);
     mesh_free(&M.ring[i]);
     mesh_free(&M.ring_big[i]);
     mesh_free(&M.aim_dash[i]);

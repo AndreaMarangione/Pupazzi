@@ -89,8 +89,10 @@ struct Models {
   // (0.10) Mercury (build_mercury, after Venus): Lesto's drop of quicksilver (SK_DROP, facing +Z, radius 1: it is
   // scaled), a piece of his silver trail (MK_TRAIL: 1 long along +Z, 1 wide, flat, unlit: it is scaled) and the shade
   // of the sun on the ground is the view's (View::sun_shade); the pool of molten iron is pool[POOL_IRON], the pool of the
-  // trail of light of the winged messenger pool[POOL_LIGHT] (white and gold; the messenger's drawing adds its glow).
+  // trail of light of the winged messenger pool[POOL_LIGHT] (white and gold; the messenger's drawing adds its glow). The
+  // shadows on the cells 'n' of perpetual shade (Level::night): cold and dark blue, in the sizes of `shadow`.
   Mesh drop, trail;
+  Mesh shadow_night[4];
 };
 // (0.9) The half spans (radians) of the narrow sectors with meshes of their own (Models::mark_span): the breaths
 // of the monsters and of the boss of Venus (game/sim/worlds/venere.h). sweep_span: the index of a half span in

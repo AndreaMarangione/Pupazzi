@@ -2943,6 +2943,73 @@ TEST_CASE("14j) (0.10) Mercurio: il sole (calendario, annuncio, vampata, ombra n
   EXPECT(g_log_long <= 140, buf);
 }
 
+// (0.10, what the slices asked of the common files) The shadows in the frame drawn now: the cold ones of the cells 'n'
+// (Models::shadow_night) and those of the usual tone of Mercury (shadow_tone[2]: StyleAir::dark_shadows), of every size.
+static void count_shadows(int* night, int* usual) {
+  static FrameDesc fd;
+  fd = FrameDesc{};
+  view_camera(v, g, CAM_CUT);
+  view_build_frame(v, g, &fd, 640, 480, 0);
+  *night = *usual = 0;
+  for (int i = 0; i < fd.nitems; ++i)
+    for (int k = 0; k < 4; ++k) {
+      *night += fd.items[i].mesh == &M.shadow_night[k];
+      *usual += fd.items[i].mesh == &M.shadow_tone[2][k];
+    }
+}
+
+// The cell of floor of the current zone nearest to its middle whose 3 x 3 block is all of the perpetual shade (night) or
+// all out of it; false if there is none.
+static bool floor_block(bool night, int* ox, int* oz) {
+  const ZoneDef& zd = g.L.zones[g.zone];
+  const Vec3 mid = v3(0.5f * (zd.wx0 + zd.wx1), 0.0f, 0.5f * (zd.wz0 + zd.wz1));
+  float bd = 1e30f;
+  for (int cz = zd.z0 + 1; cz < zd.z1; ++cz)
+    for (int cx = zd.x0 + 1; cx < zd.x1; ++cx) {
+      bool ok = true;
+      for (int z = cz - 1; z <= cz + 1 && ok; ++z)
+        for (int x = cx - 1; x <= cx + 1 && ok; ++x)
+          ok = g.L.zone[z][x] == g.zone && g.L.cell[z][x] == C_FLOOR && level_night(&g.L, x, z) == night;
+      const float d = dist2d(cell_center(&g.L, cx, cz), mid);
+      if (ok && d < bd) {
+        bd = d;
+        *ox = cx;
+        *oz = cz;
+      }
+    }
+  return bd < 1e29f;
+}
+
+TEST_CASE("14k) (0.10, le richieste delle fette) l'ombra sotto gli eroi e i mostri sulle caselle n (la notte del Terminatore, blu) e' fredda, blu scuro; "
+          "fuori dalle caselle n, e dove non ce ne sono, quella di sempre") {
+  open_game(save_dir("mercurio"));
+  game_init(g);
+  const int m1 = mercurio_map(0), m2 = mercurio_map(1);
+  int night[3] = { 0, 0, 0 }, usual[3] = { 0, 0, 0 }, nx = -1, nz = -1, dx = -1, dz = -1;
+  fresh(m2, 1, "0");
+  for (int z = 0; z < g.L.nzones && nx < 0; ++z) {   // (the zone with the night side)
+    g.zone = z;
+    if (!floor_block(true, &nx, &nz)) nx = -1;
+  }
+  const bool day = floor_block(false, &dx, &dz);
+  if (nx >= 0) {
+    hold(0, cell_center(&g.L, nx, nz));
+    monster_at(MO_LUCERTOLA, cell_center(&g.L, nx, nz) + v3(0.0f, 0.0f, 1.0f), false);
+    count_shadows(&night[0], &usual[0]);
+  }
+  quiet();
+  if (day) {
+    hold(0, cell_center(&g.L, dx, dz));
+    monster_at(MO_LUCERTOLA, cell_center(&g.L, dx, dz) + v3(0.0f, 0.0f, 1.0f), false);
+    count_shadows(&night[1], &usual[1]);
+  }
+  fresh(m1, 1, "0");                                // (Le Rupi: no cell 'n')
+  count_shadows(&night[2], &usual[2]);
+  snprintf(buf, sizeof(buf), "%s: eroe e lucertola sulla notte (%d,%d): ombre fredde %d; sul giorno (%d,%d): fredde %d, di sempre %d; %s: fredde %d, di sempre %d",
+           maps_name(m2), nx, nz, night[0], dx, dz, night[1], usual[1], maps_name(m1), night[2], usual[2]);
+  EXPECT(nx >= 0 && day && night[0] >= 2 && night[1] == 0 && usual[1] >= 2 && night[2] == 0 && usual[2] >= 1, buf);
+}
+
 int main(int argc, char** argv) {
   game_set_events(g, view_events(&v));
   plat_log_open("/dev/null");

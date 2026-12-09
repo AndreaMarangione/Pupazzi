@@ -64,7 +64,16 @@ const Mesh* shadow(const Game& g, int k) {
   return tone < 0 ? &M.shadow[k] : &M.shadow_tone[tone][k];
 }
 
-const Mesh* monster_shadow(const Game& g, const Monster& m) { return shadow(g, MONSTER_LOOKS[m.type].shadow); }
+// (0.10) The shadow of size k of whoever stands at p: on a cell 'n' of perpetual shade (Mercury: a dark blue floor) a cold dark
+// blue one (Models::shadow_night), elsewhere that of shadow. Only on the maps with cells 'n' (Level::night_cells).
+const Mesh* shadow_at(const Game& g, int k, Vec3 p) {
+  const Mesh* m = shadow(g, k);
+  if (!m || g.L.night_cells <= 0) return m;
+  int cx, cz;
+  return level_cell(&g.L, p.x, p.z, &cx, &cz) && level_night(&g.L, cx, cz) ? &M.shadow_night[k] : m;
+}
+
+const Mesh* monster_shadow(const Game& g, const Monster& m) { return shadow_at(g, MONSTER_LOOKS[m.type].shadow, m.pos); }
 
 // (0.9) The wake of a swimmer under the lava: three blobs of brighter lava that pulse around it and behind it, and a
 // bubble that swells and bursts now and then (the time of the game: they stand still in the pause).
@@ -291,7 +300,7 @@ void push_player(const View& v, const Game& g, int i) {
   Vec3 tip[2];
   draw_char(p.ch, i, p.pos + v3(0, bob, 0), p.yaw, a, tip);
   const float gy = ground_under(g, p.pos);
-  push(shadow(g, 0), xf_translate(v3(p.pos.x, gy, p.pos.z)));
+  push(shadow_at(g, 0, p.pos), xf_translate(v3(p.pos.x, gy, p.pos.z)));   // (0.10) cold on the cells 'n' (the night)
   push(&M.ring[i], xf_translate(v3(p.pos.x, gy, p.pos.z)));
   if (p.shield) {
     // SCUDO: a pulsing bubble in the player's color, that is a ring facing the camera around the

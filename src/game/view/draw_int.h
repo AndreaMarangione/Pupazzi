@@ -107,7 +107,9 @@ float ground_under(const Game& g, Vec3 p);
 // Disc shadow of size k (0 small, 1 medium, 2 large, 3 boss) in the tone of the map's ground; none
 // with low details (0: push skips it).
 const Mesh* shadow(const Game& g, int k);
-// The shadow of a monster: the size of its row (MonsterLook::shadow).
+// (0.10) ...of whoever stands at p: on the cells 'n' of perpetual shade (Mercury, a dark blue floor) a cold dark blue one.
+const Mesh* shadow_at(const Game& g, int k, Vec3 p);
+// The shadow of a monster: the size of its row (MonsterLook::shadow), where it stands (shadow_at).
 const Mesh* monster_shadow(const Game& g, const Monster& m);
 // (0.9) Venus. The wake of a swimmer under the lava (Monster::under, Boss::under): blobs of brighter lava and
 // bubbles around p and behind it (vx, vz: its velocity), `size` its width; it moves with the time of the game. The
