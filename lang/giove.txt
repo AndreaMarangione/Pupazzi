@@ -4,13 +4,15 @@
 # con gli altri eroi). Come sugli altri pianeti: @T32 solo per quello che si scrive davvero in grande (il messaggio
 # grande al centro dello schermo); i nomi delle mappe anche nel menu delle mappe (S17), le righe sotto i messaggi
 # grandi in S15, i nomi dei mini-boss e la riga del compito in alto in B13.
-# SEGNAPOSTO del contratto (fetta G4, docs/pianeti/giove.md): le traduzioni sono da rivedere nella fetta.
 
 # Mappe di Giove: nomi nel menu delle mappe e messaggio grande all'inizio della mappa (T32). Le Fasce sono le bande di
-# nubi di Giove (in inglese "belts", in cinese 云带, in giapponese 雲の帯); le Aurore quelle del polo; l'Ovale Bianco e'
-# una tempesta bianca (in cinese 白色椭圆, in giapponese 白い楕円); la Grande Macchia Rossa ha il suo nome in ogni lingua
-# (in cinese 大红斑, in giapponese 大赤斑; in portoghese senza "Grande": "A Grande Mancha Vermelha" non ci sta nella riga del menu
-# delle mappe, accanto a BOSS e CHIUSA).
+# nubi di Giove (in inglese "belts", in cinese 云带, in giapponese 雲の帯, in hindi le strisce di nuvole); le Aurore quelle
+# del polo (in hindi ध्रुवीय ज्योति, la luce polare). L'Ovale Bianco e' una tempesta bianca: nelle lingue latine il suo
+# nome ("White Oval", "Óvalo Blanco", "Oval Branco"), in cinese, giapponese e hindi la tempesta ovale bianca (白色椭圆风暴,
+# 白い楕円の嵐, सफ़ेद अंडाकार तूफ़ान: "l'ovale bianco" da solo e' una figura geometrica). La Grande Macchia Rossa ha il suo
+# nome in ogni lingua (in cinese 大红斑, in giapponese 大赤斑); in portoghese senza "Grande": nel menu delle mappe "A GRANDE
+# MANCHA VERMELHA" e' larga 240 pixel anche con il carattere piu' piccolo e accanto a BOSS ce ne sono 220 (209 con
+# CHIUSA); "A MANCHA VERMELHA" 187.
 @T32
 it Le Fasce
 en The Belts
@@ -34,9 +36,9 @@ it L'Ovale Bianco
 en The White Oval
 es El Óvalo Blanco
 pt O Oval Branco
-zh 白色椭圆
-ja 白い楕円
-hi सफ़ेद अंडाकार
+zh 白色椭圆风暴
+ja 白い楕円の嵐
+hi सफ़ेद अंडाकार तूफ़ान
 
 @T32
 it La Grande Macchia Rossa
@@ -48,13 +50,16 @@ ja 大赤斑
 hi बड़ा लाल धब्बा
 
 # La riga piccola del messaggio grande all'inizio delle mappe di Giove (S15), al posto di "pronti... via!" (non
-# nell'arena del boss). Il vuoto delle nubi in cinese e in giapponese e' il mare di nubi (云海, 雲の海), dove si cade.
+# nell'arena del boss); dal secondo giro con " - giro 2, mostri più forti" dopo, nei 600 pixel (in spagnolo "empujan al
+# vacío": con "hacia el vacío" la riga del giro era larga 637). Il vuoto delle nubi in cinese e in giapponese e' il mare
+# di nubi (云海, 雲の海), dove si cade; in hindi la voragine (खाई). Al riparo: in giapponese dietro le cose (物かげ: かげ da
+# sola e' l'ombra), in hindi आड़ (il riparo dietro qualcosa).
 it le raffiche spingono verso il vuoto: al riparo!
 en gusts push you toward the void: take cover!
-es las ráfagas empujan hacia el vacío: ¡a cubierto!
+es las ráfagas empujan al vacío: ¡a cubierto!
 pt as rajadas empurram para o vazio: abriga-te!
 zh 阵风会把你吹向云海：快躲起来！
-ja 突風で雲の海へおされる：かげにかくれろ！
+ja 突風で雲の海へおされる：物かげにかくれろ！
 hi झोंके खाई की ओर धकेलते हैं: आड़ लो!
 
 # La raffica che arriva: l'annuncio (T32, come "ARRIVA LA TEMPESTA!" di Marte) e la riga sotto (S15); la stessa riga
@@ -73,7 +78,7 @@ en take cover!
 es ¡a cubierto!
 pt abriga-te!
 zh 快躲起来！
-ja かげにかくれろ！
+ja 物かげにかくれろ！
 hi आड़ लो!
 
 it arriva una raffica: al riparo!
@@ -81,7 +86,7 @@ en a gust is coming: take cover!
 es llega una ráfaga: ¡a cubierto!
 pt aí vem uma rajada: abriga-te!
 zh 阵风来了：快躲起来！
-ja 突風が来る：かげにかくれろ！
+ja 突風が来る：物かげにかくれろ！
 hi झोंका आ रहा है: आड़ लो!
 
 # Caduta nel vuoto delle nubi (T32, come "G%d È CADUTO NEL BURRONE!" in marte.txt; la scritta che vola dove si cade,
@@ -98,7 +103,7 @@ hi P%d बादलों में गिर गया!
 # Compito "abbattete" su Giove: i nidi delle meduse (l'annuncio e la riga del compito in alto sono quelli dei nidi di
 # Marte, in marte.txt; qui la riga sotto l'annuncio, S15).
 it i nidi fanno nascere le meduse
-en the nests hatch the jellyfish
+en the nests hatch jellyfish
 es de los nidos nacen las medusas
 pt dos ninhos nascem as medusas
 zh 巢穴会孵出水母
@@ -109,8 +114,11 @@ hi घोंसलों से जेलीफ़िश निकलती ह�
 # nome accanto alla barra della vita in alto (B13), sconfitta (T32). I messaggi grandi stanno nei 600 pixel della fascia
 # in mezzo (test_tasks, caso 14). L'ariete e' il maschio della pecora (in inglese "ram", in spagnolo "carnero", in
 # cinese 公羊, in giapponese 牡羊, in hindi मेढ़ा); il temporale e' la tempesta con i fulmini (in spagnolo "de tormenta", in
-# portoghese "do temporal"). Dove il messaggio con "ARRIVA" o "SCONFITTO" non ci sta, il nome da solo ("LA BALENA DEL
-# TEMPORALE!") o "VINTA", "VENCIDO", "CAÍDA".
+# portoghese "do temporal", in cinese 雷暴). Dove il messaggio intero non ci sta, il nome da solo o un verbo piu' corto:
+# in italiano "ARRIVA LA BALENA DEL TEMPORALE!" e' largo 651 pixel, "BALENA DEL TEMPORALE SCONFITTA!" 665 e "...
+# BATTUTA!" 626 (da qui "LA BALENA DEL TEMPORALE!" e "VINTA"); in spagnolo "¡LLEGA EL CARNERO DEL TRUENO!" 607, "...
+# DERROTADO!" e "¡BALLENA DE TORMENTA VENCIDA!" oltre i 600 (da qui VENCIDO e CAÍDA, la balena abbattuta); in portoghese
+# "CARNEIRO DO TROVÃO DERROTADO!" 632, cosi' i tre mini-boss sono VENCIDO e VENCIDA.
 @T32
 it ARRIVA L'ARIETE DEL TUONO!
 en THUNDER RAM INCOMING!
@@ -175,7 +183,7 @@ hi गरज का मेढ़ा हार गया!
 it RE DELLE ANGUILLE SCONFITTO!
 en EEL KING DEFEATED!
 es ¡REY DE LAS ANGUILAS VENCIDO!
-pt REI DAS ENGUIAS DERROTADO!
+pt REI DAS ENGUIAS VENCIDO!
 zh 鳗鱼之王被击败！
 ja ウナギの王を倒した！
 hi ईलों का राजा हार गया!
@@ -191,16 +199,19 @@ hi तूफ़ानी व्हेल हार गई!
 
 # Il boss di Giove, la Grande Macchia Rossa: sconfitta (T32, con la riga sotto in S15: la prima volta Nembo si unisce
 # agli eroi, poi l'uragano si calma), quando si gonfia (T32: a 2/3 e a 1/3 della vita, e chiama la raffica; la riga
-# sotto e' quella della raffica). In spagnolo e portoghese Nembo si unisce alla squadra (come Lesto), in giapponese
-# diventa un compagno (仲間になった).
+# sotto e' quella della raffica). In italiano "Macchia Rossa" perche' "GRANDE MACCHIA ROSSA SCONFITTA!" e' largo 670
+# pixel; nelle altre lingue il nome intero dove ci sta (in inglese GREAT RED SPOT; in spagnolo "¡GRAN MANCHA ROJA
+# DERROTADA!" 613 e "SE HINCHA" 649, quindi Mancha Roja; in portoghese Mancha Vermelha come l'arena). In cinese e in
+# giapponese sempre 大红斑 e 大赤斑: 红斑 e 赤斑 da soli sono le macchie rosse della pelle. In spagnolo e portoghese Nembo
+# si unisce alla squadra (come Lesto), in giapponese diventa un compagno (仲間になった).
 @T32
 it MACCHIA ROSSA SCONFITTA!
-en RED SPOT DEFEATED!
+en GREAT RED SPOT DEFEATED!
 es ¡MANCHA ROJA DERROTADA!
 pt MANCHA VERMELHA VENCIDA!
 zh 大红斑被击败！
 ja 大赤斑を倒した！
-hi लाल धब्बा हार गया!
+hi बड़ा लाल धब्बा हार गया!
 
 it l'uragano si calma
 en the hurricane dies down
@@ -220,9 +231,9 @@ hi नेम्बो तुम्हारे साथ आ गया!
 
 @T32
 it LA MACCHIA ROSSA SI GONFIA!
-en THE RED SPOT SWELLS!
+en THE GREAT RED SPOT SWELLS!
 es ¡LA MANCHA ROJA SE HINCHA!
 pt A MANCHA VERMELHA INCHA!
-zh 红斑膨胀了！
-ja 赤斑がふくらんだ！
-hi लाल धब्बा फूल गया!
+zh 大红斑膨胀了！
+ja 大赤斑がふくらんだ！
+hi बड़ा लाल धब्बा फूल गया!
