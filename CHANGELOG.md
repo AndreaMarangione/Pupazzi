@@ -6,6 +6,66 @@ Le note di ogni release su GitHub si prendono da qui (la sezione con il numero d
 
 ## [Non rilasciato]
 
+## [0.10.0] - 2026-12-09
+
+Mercurio, il quinto pianeta: il sole che brucia fuori dall'ombra, il lato della notte, crepe nella
+roccia, quattro mostri nuovi con i loro mini-boss, il Messaggero alato e **Lesto**, il primo eroe nuovo,
+che si unisce alla squadra battendo il messaggero. Mercurio si apre battendo il Drago di lava (anche nei
+salvataggi in cui è già stato battuto). In rete gioca solo con console alla 0.10.
+
+### Aggiunto
+
+- Le mappe di Mercurio, ognuna con il suo aspetto e la sua musica, sotto un cielo nero con le stelle e
+  il sole enorme e bianco: *Le Rupi* (scarpate a gradoni sulla roccia grigia e calda, la vecchia sonda
+  sotto il suo parasole, le bobine aliene), *Il Terminatore* (la linea tra il giorno e la notte: il lato
+  della notte, blu e freddo con la brina, dove il sole non arriva mai), *Le Cavità* (il fondo chiaro dei
+  crateri con le cavità che luccicano, i cristalli e il cratere in ombra con il ghiaccio) e l'arena
+  *Caloris*, il grande bacino con le creste ad anello e le quattro guglie.
+- Il sole (non nell'arena, dove lo chiama il messaggero): ogni 25–50 secondi, secondo la mappa,
+  "ARRIVA IL SOLE!" e le frecce al bordo dello schermo dicono da dove verrà la luce; dopo 3 secondi, per
+  8 secondi, chi è al sole brucia 6 al secondo (anche in salto). All'ombra di muri, rocce e di quello
+  che è alto almeno 1 m, e sul lato della notte, non si brucia: l'ombra si vede a terra già durante
+  l'annuncio, e in ogni zona ce n'è una a pochi metri, da qualunque parte venga la luce. I mostri e
+  Lesto non bruciano mai.
+- Crepe nella roccia: chi ci finisce sopra coi piedi a terra cade e perde una vita; in volo si passano.
+  Nessuna spinta (colpi, pugni, corpi, la lingua che tira) ci porta dentro: si ferma sul bordo.
+- **Lesto**, una goccia d'argento veloce (vita 90, 5,6 m/s): spara raffiche di quattro gocce d'argento e
+  il suo speciale è lo scatto, 6 metri lungo la mira attraverso i mostri (60 a ognuno), senza prendere
+  colpi; non brucia mai al sole. Carte: al livello 3 le gocce rimbalzano una volta sui muri (GOCCE A
+  RIMBALZO), al 6 lo scatto va il 50% più lontano (SCATTO LUNGO), al 9 lo scatto lascia una scia d'argento
+  che rallenta i mostri (SCIA D'ARGENTO). Si sceglie nel menu dei personaggi dopo aver battuto il
+  messaggero; i salvataggi della 0.9 si leggono (Lesto parte da zero).
+- Mostri di Mercurio, ognuno con il suo colpo segnato a terra prima che arrivi:
+  - **lucertola del sole**: corre a scatti, più veloce nella vampata; tira fuori la lingua lungo una
+    corsia corta e tira a sé chi resta (mai in una crepa);
+  - **cristallo**: resta a 7–10 metri e gira attorno ai muri finché vede l'eroe; segna una corsia di 10
+    metri e spara il raggio (un muro lo ferma);
+  - **scintilla**: rimbalza come una biglia, punge toccando (una alla volta) e rimbalza via;
+  - **golem di ferro**: lento e robusto; lancia il pugno a razzo lungo una corsia segnata, e il pugno
+    torna indietro.
+- Mini-boss di Mercurio: il **Varano del sole** (la lingua lunga che tira, la coda che gira tutto attorno;
+  a metà vita chiama le lucertole), il **Prisma** (un ventaglio di tre raggi, cinque nella vampata, e il
+  raggio che gira; chiama le scintille), il **Golem rovente** (due pugni di fila, poi si arroventa e lascia
+  pozze di ferro fuso; chiama i golem di ferro).
+- Il **Messaggero alato**, il boss di Mercurio: vola sopra l'arena, dove niente lo colpisce, e si posa ai
+  piedi di una delle quattro guglie su un cerchio segnato; a terra lancia cinque piume, ognuna sulla sua
+  linea segnata, o piomba lungo una corsia segnata. A due terzi e a un terzo della vita le carte, "IL
+  MESSAGGERO ACCELERA!" e la vampata del sole; nell'ultima fase la picchiata lascia una scia di luce che
+  brucia, e dopo la seconda resta stordito. Battuto, "Lesto si unisce a voi!" (si legge prima di "MAPPA
+  COMPLETATA!") e il sole tramonta.
+- Compiti di Mercurio nella seconda zona: *Abbattete le bobine* che caricano le scintille (Le Rupi),
+  *Resistete* 60 secondi (Il Terminatore), *Scortate la trivella* (Le Cavità).
+- Diciassette effetti e quattro musiche nuove; i testi di Mercurio e di Lesto nelle 7 lingue.
+- Mappe personalizzate su Mercurio: `mondo: mercurio`, stili `rupi`, `terminatore`, `cavita` e
+  `caloris`, casella `n` ombra perenne (il lato della notte), `O` la crepa, mostri `lucertola`,
+  `cristallo`, `scintilla` e `golem_ferro`, boss `messaggero` (almeno quattro guglie di muro con due
+  caselle d'arena attorno: il gioco lo controlla), riga `sole: OGNI DURATA` o `sole: no`, anche su stili
+  di altri pianeti (`maps/LEGGIMI.txt`).
+
+### Cambiato
+
+- `PUPAZZI_MAPPA` va da 1 a 20 (da 17 a 20 le mappe di Mercurio).
+
 ## [0.9.0] - 2026-12-08
 
 Venere, il quarto pianeta: lava, acido e crosta che bruciano, la lava che sale, quattro mostri nuovi
