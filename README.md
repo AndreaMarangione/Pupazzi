@@ -1097,8 +1097,42 @@ Fatto senza console, anche sui file veri del firmware (immagine della MOD 4.0.3)
   più il drago in volo che copriva gli eroi e il suo cerchio e un'arena fatta a mano senza la riva
   vicina accettata: tutti corretti con le loro prove; in più i giocatori automatici non saltano più
   nella lava dalla riva.
+- 0.10: Mercurio, dal contratto (identificativi, il sole che brucia fuori dall'ombra e la sua ombra,
+  il lato della notte, le crepe, le mosse comuni: il raggio, i rimbalzi, la lingua che tira, le spinte
+  mai in una crepa; Lesto finito) e quattro lavori in parallelo, provato dal core vero e nelle prove (20
+  programmi, 293 casi, 1951 controlli: ogni colpo segnato prima, chi esce dal segno non è colpito,
+  nessuna spinta in una crepa, l'ombra a pochi metri da ogni casella per ognuna delle 8 direzioni del
+  sole, l'ombra disegnata uguale a quella che protegge, il sole che non brucia Lesto né i mostri, il
+  messaggero che si posa mai sull'ombra nel sole e il suo messaggio che si legge prima di "MAPPA
+  COMPLETATA!", lo scatto di Lesto da terra, da terrazze e blocchi, mostri, mini-boss e messaggero mai
+  bloccati e battuti dai giocatori automatici, mappe chiuse e tutte giocabili, le guglie dell'arena
+  controllate); nelle prove i giocatori automatici finiscono tutte le mappe di Mercurio da 1, 2 e 4,
+  anche con Lesto. Sulla build finale: la Terra, la Luna, Marte e Venere identiche alla 0.9.0 in tutti
+  gli scenari, tranne il numero della versione nei menu; sonoro (814 controlli, anche le musiche nuove
+  in battaglia), GPU, rete (15 prove, 104 controlli, anche Mercurio in rete con il sole e l'esperienza
+  di Lesto) e comandi dalla rete passate; stessa partita su gcc, clang, PC, ARM32 e ARM64 in 20
+  scenari, tre di Mercurio (la prima mappa, il messaggero con la vampata, Lesto sul Terminatore); gioco
+  in rete tra x86 e ARM a 32 e 64 bit in emulazione, partite uguali (2496 fotogrammi); AddressSanitizer
+  e UBSan puliti su tutte le prove (86 minuti a parte); campagna con 1, 2 e 4 giocatori automatici (2, 3
+  e 4 mappe in 30.000 fotogrammi; con 4 il gladiatore battuto apre la Luna); script di avvio nel
+  RetroArch a 32 bit della console in emulazione, anche con i salvataggi della 0.4, della 0.5.3 e della
+  0.5.6; revisione indipendente: 1 difetto grave (il messaggero sceglieva dove posarsi al sole leggendo
+  caselle non inizializzate: scelte diverse tra gcc e clang, e a volte sull'ombra), 2 medi (lo scatto di
+  Lesto non partiva da terrazze e blocchi e la carica andava persa; il ventaglio del prisma e le piume
+  colpivano oltre il segno quando una cassa si rompeva) e 5 piccoli (i giocatori automatici con un campo
+  dell'ombra vecchio, le scintille che pungevano tutte insieme, l'ombra disegnata diversa da quella che
+  protegge, il sole su stili di altri pianeti senza ombra, l'ombra del sole mai tagliata fuori quadro):
+  tutti corretti con le loro prove.
 
-Si può sapere solo sulla console (0.9): come si gioca con il terreno che brucia (i salti sui fiumi
+Si può sapere solo sulla console (0.10): come si gioca con il sole (l'annuncio, le frecce al bordo,
+la corsa all'ombra, il lato della notte; Lesto che non brucia e il suo scatto); se l'ombra a terra, le
+crepe, i raggi, le corsie e i segni rossi si leggono sul grigio di Mercurio, sotto il cielo nero e nella
+vampata sullo schermo piccolo; il messaggero in volo e dove si posa, le piume e la picchiata; quanto
+durano e quanto sono difficili le mappe, i mini-boss e il messaggero con giocatori veri (con i giocatori
+automatici una mappa di Mercurio dura da 2,4 a 4,3 minuti, un mini-boss da 11 a 46 secondi, il
+messaggero da 1,7 a 2,6 minuti); i volumi dei suoni e delle musiche nuove; la fluidità nella vampata con
+quattro giocatori (fino a 47,6 mila triangoli inviati fuori dalla vampata e 40,7 mila dentro, contro i
+43 mila di Venere). E, dalla 0.9: come si gioca con il terreno che brucia (i salti sui fiumi
 di lava, la crosta da lasciare quando la lava sale, l'acido che rallenta, Zolfo che non brucia); se la
 crosta scura, le crepe accese, le pozze e i segni a terra si leggono sotto il cielo giallo e sul
 basalto sullo schermo piccolo; il drago che esce dal lago, il lancio sulla riva, il volo e la
