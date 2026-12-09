@@ -19,10 +19,12 @@ namespace mercurio {
 // it; it charges and glows (the long lane marked, CRYSTAL_CHARGE_T, CRYSTAL_FLARE_T in the flare), then the beam along
 // the lane for an instant (beam_len: the walls stop it). One beam at a time on the same hero.
 // spark (the swarm): little electric balls that fly straight and bounce off the walls and the edges of the zone like
-// marbles (mon::bounce_move), at every bounce towards the nearest hero; they sting by touching, and bounce off them too.
+// marbles (mon::bounce_move), at every bounce towards the nearest hero when the way to them is free (never stuck in a
+// pocket: Monster::state_t counts the quick bounces); they sting by touching, and bounce off them too.
 // iron_golem (the big one): slow and very heavy; at 2-8 m the rocket fist: the lane marked (GOLEM_AIM_T), the fist flies
 // along it and back along the same one (fist_new: whoever stays in the middle takes it twice, whoever leaves the lane
-// never). Whoever touches it takes half its damage. One fist at a time on the same hero.
+// never), never at a hero with a wall just behind them. Whoever touches it takes half its damage, and it steps back
+// (GOLEM_BACK). One fist at a time on the same hero.
 void lizard(Game& g, Monster& m, int k);
 void crystal(Game& g, Monster& m, int k);
 void spark(Game& g, Monster& m, int k);
@@ -72,6 +74,8 @@ enum {
   GOLEM_REST,           // a moment still with its fist back
   LIZARD_TAIL = 20,     // (the sun monitor) crouched, its tail drawn round (the circle marked), then the whip all round it
   GOLEM_GLOW,           // (the glowing golem) braced, glowing red-hot: its molten walk comes (EM_MOLTEN)
+  GOLEM_BACK,           // (the golems) a step back after its touch, away from whoever it touched, then a moment still:
+                        // nobody stays pinned between it and a wall
 };
 
 // Monster::el_act of the mini-bosses of Mercury (after those of the Earth, EM_NONE 0 .. EM_DIVE 2, game_int.h, of the
@@ -110,9 +114,12 @@ const float PRISM_FAN_A = 0.35f;
 const int FAN_WIND = 54;
 const float SWEEP_HALF = 0.85f, SWEEP_LEN = 8.0f;
 const int SWEEP_WIND = 60, SWEEP_T = 120;
-// The golem's fist: its lane marked GOLEM_AIM_T frames (the glowing golem's second one FIST2_AIM_T), FIST_LEN long at
-// most (fist_reach), 2 * FIST_HALF wide, at FIST_Y above the ground, flying FIST_V m/s out and back.
-const float FIST_LEN = 8.5f, FIST_HALF = 0.45f, FIST_Y = 0.9f, FIST_V = 11.0f;
+// The golem's fist: its lane marked GOLEM_AIM_T frames (the glowing golem's second one FIST2_AIM_T), FIST_BEYOND past its
+// target (FIST_LEN long at most, as far as the walls let it: fist_reach), 2 * FIST_HALF wide, at FIST_Y above the ground,
+// flying FIST_V m/s out and back: whoever it hit on its way out has 2 * FIST_BEYOND / FIST_V seconds to leave its lane
+// before it comes back (a hero at the end of a lane, or with a wall just behind them, took both blows in a tenth of a
+// second).
+const float FIST_LEN = 10.5f, FIST_BEYOND = 2.5f, FIST_HALF = 0.45f, FIST_Y = 0.9f, FIST_V = 11.0f;
 const int GOLEM_AIM_T = 42, FIST2_AIM_T = 36;
 // The glowing golem's molten walk: it glows MOLTEN_WIND frames, then for MOLTEN_T frames (4 s) a pool of molten iron
 // IRON_R wide where it stamps, every MOLTEN_STEP metres it walks (Monster::el_run counts them).

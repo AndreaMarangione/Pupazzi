@@ -312,11 +312,13 @@ const MonDef MONS[MO_NTYPES] = {
   // Mercury (0.10, docs/PIANO.md; worlds/mercurio.cpp). The sun does not burn them (nor does it burn any monster). The
   // lizard's damage is that of its tongue (its touch a share of it), the crystal's that of its beam, the sparks' their
   // touch (they fly: low walls and cracks pass under them), the iron golem's its rocket fist (whoever touches it takes
-  // half). The health of the mini-bosses (sun monitor 880, prism 800, glowing golem 1200, alone in round 1) was
-  // measured with the automatic players (tests/test_mercurio_mostri.cpp, 15) on the three maps as they were in M1, 1, 2
-  // and 4 of them, also with Lesto: fights of 10-37 s and maps of 2.0-4.2 minutes, as on Venus (12-36 s, 1.8-3.2
-  // minutes) and on Mars (12-38 s, 1.7-3.7 minutes). The glowing golem is as wide as the ancient golem, the armoured
-  // rover and the mountain turtle: the maps of Mercury are checked for it (level_parse).
+  // half). The health of the mini-bosses (sun monitor 880, prism 800, glowing golem 900, alone in round 1) and the
+  // iron golem's damage were measured with the automatic players (tests/test_mercurio_mostri.cpp, 15) on the three maps
+  // of M3, 1, 2 and 4 of them, also with Lesto, and every hero alone: in 2 and in 4 the maps take 2.4-3.3 minutes and
+  // the mini-bosses 11-28 s, as on Venus (1.8-3.2 minutes, 12-36 s) and on Mars (1.7-3.7, 12-38 s); alone 2.7-5.2
+  // minutes and 12-48 s (the longest with Marzio and Lesto, who hurt the least), with nobody ever falling. The glowing
+  // golem is as wide as the ancient golem, the armoured rover and the mountain turtle: the maps of Mercury are checked
+  // for it (level_parse).
   { "lucertola del sole", "lucertola", "lucertole", { 0, 0 }, WORLD_MERCURIO,
     55.0f, 4.6f, 12.0f, 0.42f, 0.6f, false,
     6, 5, PC_CRATER, 0.0f, 1.0f,
@@ -338,11 +340,11 @@ const MonDef MONS[MO_NTYPES] = {
     1, 0.0f, mercurio::spark,
     0.0f, 0, { 0, 0 }, 0, 0, 0, false, 0 },
   { "golem di ferro", "golem_ferro", "golem_ferro", { 0, 0 }, WORLD_MERCURIO,
-    300.0f, 1.6f, 30.0f, 0.48f, 2.0f, false,
+    300.0f, 1.6f, 25.0f, 0.48f, 2.0f, false,
     30, 12, PC_IRON, 0.14f, 0.25f,
     14, 30, 0,
     2, 0.0f, mercurio::iron_golem,
-    4.0f, N_("GOLEM ROVENTE"), { N_("ARRIVA IL GOLEM ROVENTE!"), N_("battetelo per finire la mappa") },
+    3.0f, N_("GOLEM ROVENTE"), { N_("ARRIVA IL GOLEM ROVENTE!"), N_("battetelo per finire la mappa") },
     N_("GOLEM ROVENTE SCONFITTO!"), mercurio::glowing_golem, 0, false, 0 },
 };
 

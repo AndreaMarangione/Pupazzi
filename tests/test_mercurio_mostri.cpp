@@ -902,14 +902,15 @@ TEST_CASE("6) scintille: rimbalzano sui muri e sui bordi della zona come biglie,
 
 // --- 7) iron golem -------------------------------------------------------------------------------------------
 
-// An iron golem 5 m from hero 0 (west of them), its fist at them. how 0: they stay; 1: they step out of the lane when it
-// appears. The damage, the hits, the frames of the mark, whether the fist came back.
-struct Punched { int marked, wind, hits; float dmg; bool back; };
-static Punched fist_scene(int how, bool elite = false) {
-  Punched o = { -1, 0, 0, 0.0f, false };
+// An iron golem 5 m from hero 0 (west of them; `dist` m if given), its fist at them. how 0: they stay; 1: they step out
+// of the lane when it appears. The damage, the hits, the frames of the mark, whether the fist came back, the frames
+// between the first two hits.
+struct Punched { int marked, wind, hits; float dmg; bool back; int first, gap; };
+static Punched fist_scene(int how, bool elite = false, float dist = 0.0f) {
+  Punched o = { -1, 0, 0, 0.0f, false, -1, -1 };
   start_mercurio(2, 1, "0");
   const Vec3 c = arena(10, 5) - v3(3.0f, 0.0f, 0.0f);
-  const Vec3 h = c + v3(elite ? 6.0f : 5.0f, 0.0f, 0.0f);
+  const Vec3 h = c + v3(dist > 0.0f ? dist : (elite ? 6.0f : 5.0f), 0.0f, 0.0f);
   put(0, h);
   const int k = elite ? elite_at(MO_GOLEM_FERRO, c) : spawn_at(MO_GOLEM_FERRO, c);
   if (k < 0) return o;
@@ -930,6 +931,8 @@ static Punched fist_scene(int how, bool elite = false) {
     if (hh.dmg[0] > 0.0f) {
       o.hits++;
       o.dmg += hh.dmg[0];
+      if (o.first < 0) o.first = f;
+      else if (o.gap < 0) o.gap = f - o.first;
     }
     for (int i = 0; i < MAX_SHOTS; ++i)
       if (g.sh[i].alive && g.sh[i].kind == SK_FIST) {
@@ -955,6 +958,15 @@ TEST_CASE("7) golem di ferro: largo come il golem della Luna; la corsia del pugn
   const Punched l = fist_scene(1);
   snprintf(buf, sizeof(buf), "chi esce di lato dalla corsia: %d colpi", l.hits);
   EXPECT(l.marked >= 0 && l.hits == 0, buf);
+  // The lane goes on FIST_BEYOND past the hero: hit on its way out, they have time to leave it before it comes back,
+  // also at the end of its reach (8 m).
+  const int least = (int)(2.0f * FIST_BEYOND / FIST_V * 60.0f) - 2;
+  for (int d = 0; d < 2; ++d) {
+    const Punched p = fist_scene(0, false, d ? 8.0f : 2.5f);
+    snprintf(buf, sizeof(buf), "a %.1f m: chi resta prende %d colpi, il secondo %d fotogrammi dopo il primo (almeno %d per uscire dalla corsia)",
+             d ? 8.0 : 2.5, p.hits, p.gap, least);
+    EXPECT(p.hits == 2 && p.gap >= least, buf);
+  }
 
   // Touching it: half its damage.
   start_mercurio(2, 1, "0");
@@ -1686,13 +1698,20 @@ TEST_CASE("13) (con --immagini) tutti i mostri di Mercurio insieme sulle tre map
 
 // A whole map played by n automatic players from its start (a new game: heroes of level 1; the cards on, as in the
 // game), until it is completed or `limit` frames: how long, falls, zones replayed, maps restarted from the start, and
-// how long its mini-boss lasted, from its arrival to its defeat (the last time it came; -1: it never came). With
+// how long its mini-boss lasted, from its arrival to its defeat (the last time it came; -1: it never came), and the sparks
+// wedged somewhere (within a metre for three seconds: how many times, the cell of the last one, -1 none). With
 // TRACCIA_DANNI every hit they take, with who is around; with TRACCIA_ZONE when each zone, its task and its mini-boss
 // start and end; with TRACCIA_MB the mini-boss every half second; with SOLE=0 no sun.
-struct MapRun { bool won; int frames, deaths, wipes, restarts, mb_frames; };
+struct MapRun { bool won; int frames, deaths, wipes, restarts, mb_frames, wedged, wx, wz; };
 static MapRun map_run(int idx, int n, const char* chars, int limit) {
-  MapRun r = { false, 0, 0, 0, 0, -1 };
+  MapRun r = { false, 0, 0, 0, 0, -1, 0, -1, -1 };
   int mb_from = -1;
+  Vec3 anchor[MAX_MONSTERS];
+  int still[MAX_MONSTERS];
+  for (int k = 0; k < MAX_MONSTERS; ++k) {
+    anchor[k] = v3(0.0f, 0.0f, 0.0f);
+    still[k] = 0;
+  }
   save_slot_new(0);
   game_init(g);
   memset(g_pads, 0, sizeof(g_pads));
@@ -1733,8 +1752,10 @@ static MapRun map_run(int idx, int n, const char* chars, int limit) {
     for (int i = 0; trace && i < n; ++i) {
       const Player& p = g.pl[i];
       if (!(p.hp < hp0[i] - 0.01f)) continue;
-      printf("    f%6d z%d G%d %3.0f->%3.0f%s%s |", f, g.zone + 1, i + 1, (double)hp0[i], (double)p.hp, p.alive ? "" : " GIU'",
-             p.hot != HOT_NONE ? " brucia" : "");
+      int hx = -1, hz = -1;
+      level_cell(&g.L, p.pos.x, p.pos.z, &hx, &hz);
+      printf("    f%6d z%d G%d %3.0f->%3.0f%s%s (casella %d,%d) |", f, g.zone + 1, i + 1, (double)hp0[i], (double)p.hp, p.alive ? "" : " GIU'",
+             p.hot != HOT_NONE ? " brucia" : "", hx, hz);
       for (int k = 0; k < MAX_MONSTERS; ++k) {
         const Monster& m = g.mo[k];
         if (m.alive && dist2d(m.pos, p.pos) <= 8.0f)
@@ -1758,6 +1779,21 @@ static MapRun map_run(int idx, int n, const char* chars, int limit) {
     if (!mb && mb_from >= 0) {
       r.mb_frames = f - mb_from;
       mb_from = -1;
+    }
+    for (int k = 0; k < MAX_MONSTERS; ++k) {             // a spark that stays within a metre for three seconds: wedged
+      const Monster& m = g.mo[k];
+      if (!m.alive || m.type != MO_SCINTILLA || m.rise > 0 || dist2d(m.pos, anchor[k]) > 1.0f) {
+        anchor[k] = m.pos;
+        still[k] = 0;
+        continue;
+      }
+      if (++still[k] != 180) continue;
+      r.wedged++;
+      level_cell(&g.L, m.pos.x, m.pos.z, &r.wx, &r.wz);
+      if (zones)
+        printf("    f%6d z%d scintilla ferma alla casella %d,%d (a %.2f %.2f, verso %.2f %.2f, in alto %.2f, dall'ultimo rimbalzo %d; G1 a %.1f %.1f)\n", f,
+               g.zone + 1, r.wx, r.wz, (double)m.pos.x, (double)m.pos.z, (double)m.cdx, (double)m.cdz, (double)m.fly, m.strafe_t, (double)g.pl[0].pos.x,
+               (double)g.pl[0].pos.z);
     }
     r.frames = f + 1;
     if (g.screen == SC_PLAY && g.phase == PH_MAP_DONE) {
@@ -1820,10 +1856,10 @@ TEST_CASE("15) i giocatori automatici finiscono le tre mappe di Mercurio in 1, 2
       for (int p = 0; p < 3; ++p) {
         const MapRun r = map_run(mercurio_map(k), N[p], CH[lesto][p], 40000);
         snprintf(buf, sizeof(buf), "%s con %d giocatori automatici (%s): %s in %d fotogrammi (%.1f minuti; Venere da %.1f a %.1f), cadute %d, zone rifatte %d, "
-                 "mappe da capo %d; il mini-boss %.0f s (Venere da %.0f a %.0f)", g.L.name, N[p], CH[lesto][p], r.won ? "finita" : "NON finita", r.frames,
-                 (double)r.frames / 3600.0, (double)ven[0] / 3600.0, (double)ven[1] / 3600.0, r.deaths, r.wipes, r.restarts, (double)r.mb_frames / 60.0,
-                 (double)ven_mb[0] / 60.0, (double)ven_mb[1] / 60.0);
-        EXPECT(r.won && r.wipes == 0 && r.restarts == 0 && r.frames < 24000 && r.mb_frames > 0, buf);
+                 "mappe da capo %d; il mini-boss %.0f s (Venere da %.0f a %.0f); scintille ferme %d", g.L.name, N[p], CH[lesto][p], r.won ? "finita" : "NON finita",
+                 r.frames, (double)r.frames / 3600.0, (double)ven[0] / 3600.0, (double)ven[1] / 3600.0, r.deaths, r.wipes, r.restarts,
+                 (double)r.mb_frames / 60.0, (double)ven_mb[0] / 60.0, (double)ven_mb[1] / 60.0, r.wedged);
+        EXPECT(r.won && r.wipes == 0 && r.restarts == 0 && r.frames < 24000 && r.mb_frames > 0 && r.wedged == 0, buf);
       }
   game_set_cards_enabled(g, false);
 }
@@ -1942,6 +1978,160 @@ TEST_CASE("16) le spinte mai in una crepa ne' in una pozza: la coda del varano, 
   }
 }
 
+// --- 17) the sparks in the corners of the maps -------------------------------------------------------------------
+
+// Is cell (cx, cz) free for a spark (its body in the middle of the cell)?
+static bool fly_free(int cx, int cz) {
+  if (cx < 0 || cz < 0 || cx >= g.L.W || cz >= g.L.H) return false;
+  const Vec3 p = cell_center(&g.L, cx, cz);
+  return level_body_ok(&g.L, p.x, p.z, 0.0f, MONS[MO_SCINTILLA].r, PL_STEP, BODY_FLY);
+}
+
+// A cell of the current zone where a hero can stand, as near as possible to p (within 2 cells); false: none.
+static bool stand_near(Vec3 p, Vec3* out) {
+  int px, pz;
+  level_cell(&g.L, p.x, p.z, &px, &pz);
+  float best = 1e30f;
+  for (int cz = pz - 2; cz <= pz + 2; ++cz)
+    for (int cx = px - 2; cx <= px + 2; ++cx) {
+      if (cx < 0 || cz < 0 || cx >= g.L.W || cz >= g.L.H || g.L.zone[cz][cx] != g.zone) continue;
+      if (level_blocks(&g.L, cx, cz, 0.0f, PL_STEP, BODY_WALK | BODY_PIT)) continue;
+      const Vec3 c = cell_center(&g.L, cx, cz);
+      if (dist2d(c, p) < best) {
+        best = dist2d(c, p);
+        *out = c;
+      }
+    }
+  return best < 1e29f;
+}
+
+TEST_CASE("17) le scintille non restano incastrate negli angoli rientranti delle mappe, neanche con l'eroe dietro l'angolo") {
+  // Every inner corner of every zone of the three maps (a cell free for a flyer with a wall or a rock on two sides that
+  // meet): a spark comes into it from the open side with the hero standing beyond the walls (the nearest hero, the one it
+  // turns to at every bounce), behind the corner or behind one of its two walls: how long it stays within 1.5 m of the
+  // corner at most, in 6 s. (Between a coil, a rock and a cliff of Le Rupi a spark once went back and forth for ever.)
+  for (int map = 0; map < 3; ++map)
+    for (int zone = 0; zone < 3; ++zone) {
+      if (!start_mercurio(map, 1, "0")) continue;
+      bool in = true;
+      for (int z = 0; z < zone && in; ++z) in = enter_next();
+      if (!in) continue;
+      int corners = 0, worst = 0, wx = -1, wz = -1;
+      for (int cz = 0; cz < g.L.H; ++cz)
+        for (int cx = 0; cx < g.L.W; ++cx) {
+          if (g.L.zone[cz][cx] != g.zone || !fly_free(cx, cz)) continue;
+          for (int s = 0; s < 12; ++s) {
+            const int sx = (s & 1) ? 1 : -1, sz = (s & 2) ? 1 : -1, behind = s >> 2;   // (behind: the corner, one wall, the other)
+            if (fly_free(cx + sx, cz) || fly_free(cx, cz + sz)) continue;
+            const Vec3 c = cell_center(&g.L, cx, cz), from = c + v3(-(float)sx, 0.0f, -(float)sz) * 1.8f;
+            const Vec3 off = v3((float)(behind == 2 ? -sx : sx), 0.0f, (float)(behind == 1 ? -sz : sz)) * 3.0f;
+            Vec3 hero = c;
+            if (level_zone_at(&g.L, from.x, from.z) != g.zone || !level_body_ok(&g.L, from.x, from.z, 0.0f, MONS[MO_SCINTILLA].r, PL_STEP, BODY_FLY) ||
+                !stand_near(c + off, &hero))
+              continue;
+            quiet();
+            calm();
+            put(0, hero);
+            const int k = spawn_at(MO_SCINTILLA, from);
+            if (k < 0) continue;
+            Monster& m = g.mo[k];
+            m.state = SPARK_FLY;
+            m.cdx = (float)sx * 0.7071f;
+            m.cdz = (float)sz * 0.7071f;
+            m.fly = SPARK_HOVER;
+            int stay = 0, longest = 0;
+            for (int f = 0; f < 360 && m.alive; ++f) {
+              put(0, hero);
+              m.cd = 1000;                                 // (no stings: they would turn it as well)
+              step();
+              top_up();
+              stay = dist2d(m.pos, c) < 1.5f ? stay + 1 : 0;
+              if (stay > longest) longest = stay;
+            }
+            corners++;
+            if (longest > worst) {
+              worst = longest;
+              wx = cx;
+              wz = cz;
+            }
+          }
+        }
+      snprintf(buf, sizeof(buf), "%s, zona %d: %d prove negli angoli rientranti; una scintilla ci resta al piu' %.1f s (colonna %d, riga %d)", g.L.name, zone + 1, corners,
+               (double)worst / 60.0, wx, wz);
+      EXPECT(worst < 120, buf);
+    }
+  // A pocket a metre wide (a wall on each side and at its end, as between a coil, a rock and a cliff of Le Rupi), the
+  // spark bouncing straight up and down in it, the hero behind the end of the pocket: it gets out.
+  start_mercurio(0, 1, "0");
+  const Vec3 c = arena(10, 6);
+  cells(c.x - 1.0f, c.z - 1.0f, c.x + 3.0f, c.z - 1.0f, C_WALL);
+  cells(c.x - 1.0f, c.z + 1.0f, c.x + 3.0f, c.z + 1.0f, C_WALL);
+  cells(c.x - 1.0f, c.z, c.x - 1.0f, c.z, C_WALL);
+  put(0, c - v3(4.0f, 0.0f, 0.0f));
+  const int k = spawn_at(MO_SCINTILLA, c);
+  int out = -1;
+  for (int f = 0; f < 600 && k >= 0 && out < 0; ++f) {
+    if (f == 0) {
+      g.mo[k].state = SPARK_FLY;
+      g.mo[k].cdx = 0.0f;
+      g.mo[k].cdz = -1.0f;
+      g.mo[k].fly = SPARK_HOVER;
+    }
+    put(0, c - v3(4.0f, 0.0f, 0.0f));
+    g.mo[k].cd = 1000;
+    step();
+    top_up();
+    if (g.mo[k].pos.x > c.x + 3.0f) out = f;
+  }
+  if (out >= 0) snprintf(buf, sizeof(buf), "in una tasca larga un metro, rimbalzando dritta su e giu': ne esce dopo %.1f s", (double)out / 60.0);
+  else snprintf(buf, sizeof(buf), "in una tasca larga un metro, rimbalzando dritta su e giu': non ne esce in 10 s");
+  EXPECT(k >= 0 && out >= 0 && out < 300, buf);
+}
+
+TEST_CASE("18) un eroe in un angolo non resta chiuso dai golem: dopo il tocco si fanno indietro, chi esce lungo il muro esce; nessun pugno con il "
+          "muro subito dietro l'eroe") {
+  // A hero in the corner between two walls (north and west), a golem coming from the open side (no fists: the wall is
+  // right behind the hero; the glowing golem without its molten walk). The hero waits for its touch, then walks out along
+  // the north wall: how far the golem stepped back in the half second after its touch, whether the hero got 2.5 m out of
+  // the corner within a second and a half, the touches and the fists.
+  for (int elite = 0; elite < 2; ++elite) {
+    start_mercurio(2, 1, "0");
+    const Vec3 c = arena(10, 7);
+    cells(c.x - 1.0f, c.z - 1.0f, c.x + 5.0f, c.z - 1.0f, C_WALL);
+    cells(c.x - 1.0f, c.z - 1.0f, c.x - 1.0f, c.z + 5.0f, C_WALL);
+    put(0, c);
+    const int k = elite ? elite_at(MO_GOLEM_FERRO, c + v3(3.0f, 0.0f, 3.0f)) : spawn_at(MO_GOLEM_FERRO, c + v3(3.0f, 0.0f, 3.0f));
+    if (k < 0) continue;
+    Monster& m = g.mo[k];
+    const float reach = monster_r(m) + PL_R;
+    int touched = -1, fists = 0, touches = 0, out = -1;
+    float stepped = 0.0f;
+    for (int f = 0; f < 1200; ++f) {
+      if (elite) m.el_cd = 100000;
+      if (touched < 0) put(0, c);
+      g_pads[0].lx = touched >= 0 ? 1.0f : 0.0f;
+      const float hp = g.pl[0].hp;
+      step();
+      if (touched < 0 && m.state == GOLEM_AIM && m.state_t == m.windup - 1) fists++;   // (at the hero in the corner)
+      if (getenv("TRACCIA_ANGOLO") && f % 10 == 0)
+        printf("    f%4d golem a %.2f m dall'eroe (%.2f %.2f), stato %d, mossa %d, cd %d, vicino da %d\n", f, (double)dist2d(m.pos, g.pl[0].pos), (double)(m.pos.x - c.x),
+               (double)(m.pos.z - c.z), m.state, m.el_act, m.cd, m.strafe_t);
+      if (g.pl[0].hp < hp - 0.01f) {
+        touches++;
+        if (touched < 0) touched = f;
+      }
+      top_up();
+      if (touched >= 0 && f <= touched + 30) stepped = fmaxf(stepped, dist2d(m.pos, c) - reach);   // (BACK_T; from the corner)
+      if (touched >= 0 && out < 0 && g.pl[0].pos.x - c.x > 2.5f) out = f - touched;
+      if (out >= 0 && f > touched + out + 30) break;
+    }
+    memset(g_pads, 0, sizeof(g_pads));
+    snprintf(buf, sizeof(buf), "%s: lo tocca dopo %.1f s (%d tocchi in tutto), poi si fa indietro (fino a %.2f m tra i due); l'eroe esce dall'angolo dopo %.1f s; "
+             "pugni all'eroe nell'angolo %d", elite ? "il golem rovente" : "il golem di ferro", (double)touched / 60.0, touches, (double)stepped, (double)out / 60.0, fists);
+    EXPECT(touched >= 0 && stepped > 0.5f && out >= 0 && out < 90 && fists == 0, buf);
+  }
+}
+
 // --durate: the maps of Venus and of Mercury (and of Mars with MARTE=1) with 1, 2 and 4 automatic players (heroes EROI1,
 // EROI2, EROI4).
 static void durations(void) {
@@ -1959,9 +2149,9 @@ static void durations(void) {
     if (getenv("MAPPA") && atoi(getenv("MAPPA")) != i + 1) continue;
     for (int p = 0; p < 3; ++p) {
       const MapRun r = map_run(i, N[p], CH[p], 40000);
-      printf("  mappa %2d (%s), %d giocatori (%s): %s in %5d fotogrammi (%.1f minuti), cadute %d, zone rifatte %d, mappe da capo %d, mini-boss %.0f s\n", i + 1,
-             g.L.name, N[p], CH[p], r.won ? "finita" : "NON finita", r.frames, (double)r.frames / 3600.0, r.deaths, r.wipes, r.restarts,
-             (double)r.mb_frames / 60.0);
+      printf("  mappa %2d (%s), %d giocatori (%s): %s in %5d fotogrammi (%.1f minuti), cadute %d, zone rifatte %d, mappe da capo %d, mini-boss %.0f s, "
+             "scintille ferme %d (l'ultima alla casella %d,%d)\n", i + 1, g.L.name, N[p], CH[p], r.won ? "finita" : "NON finita", r.frames,
+             (double)r.frames / 3600.0, r.deaths, r.wipes, r.restarts, (double)r.mb_frames / 60.0, r.wedged, r.wx, r.wz);
       fflush(stdout);
     }
   }
