@@ -1544,7 +1544,7 @@ void build_lesto(CharMesh& m) {
 }
 
 // (0.10) Mercury, last (the meshes before it keep their ids): Lesto, his drop of quicksilver (SK_DROP) and his silver
-// trail (MK_TRAIL), the pool of molten iron (POOL_IRON).
+// trail (MK_TRAIL), the pool of molten iron (POOL_IRON), the pool of the trail of light (POOL_LIGHT).
 static_assert(sizeof(Models::pool) / sizeof(Models::pool[0]) == NPOOLS, "a pool mesh for every POOL_* of game_int.h");
 void build_mercury(void) {
   build_lesto(M.ch[CH_LESTO]);
@@ -1567,6 +1567,14 @@ void build_mercury(void) {
   mb_disc(&B, v3(-0.1f, 0.03f, 0.08f), 0.6f, 12, 0xFF9A3A);
   mb_disc(&B, v3(0.05f, 0.034f, -0.05f), 0.25f, 8, 0xFFD27A);
   M.pool[POOL_IRON] = end();
+  // (0.10, after the meshes above: they keep their ids) A pool of the trail of light of the winged messenger (POOL_LIGHT):
+  // pale gold round a white heart, unlit (the messenger's drawing adds its glow and the streaks between the pools).
+  begin();
+  unlit(true);
+  mb_disc(&B, v3(0, 0.026f, 0), 1.0f, 16, 0xF0C860);
+  mb_disc(&B, v3(0.06f, 0.03f, -0.04f), 0.68f, 12, 0xFFE6A0);
+  mb_disc(&B, v3(-0.04f, 0.034f, 0.05f), 0.34f, 10, 0xFFFBEA);
+  M.pool[POOL_LIGHT] = end();
 }
 
 }  // namespace

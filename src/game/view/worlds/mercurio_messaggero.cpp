@@ -514,19 +514,20 @@ void draw_bird(const Game& g, const Boss& b, const BirdPose& p, uint8_t flash, u
   }
 }
 
-// Its trail of light (the last phase): on the pools of its dive, a glow on each and a bright streak from each to the next
-// one, as wide as the two pools together burn there and shrinking with them (pool_fade: they burn as far as they are drawn).
+// Its trail of light (the last phase): on the pools of its dive (POOL_LIGHT), a glow on each and a bright streak from each to
+// the next one, as wide as the two pools together burn there and shrinking with them (pool_fade: they burn as far as they
+// are drawn).
 void draw_trail(const Game& g) {
   for (int i = 0; i < MAX_MARKERS; ++i) {
     const Marker& a = g.mk[i];
-    if (!a.alive || a.kind != MK_POOL || a.pool != POOL_IRON) continue;
+    if (!a.alive || a.kind != MK_POOL || a.pool != POOL_LIGHT) continue;
     const float ra = a.r * pool_fade(a) * clampf((float)(a.t + 1) / 8.0f, 0.0f, 1.0f);
     if (ra < 0.05f) continue;
     const float pulse = 0.85f + 0.15f * d_sin((float)g.tick * 0.3f + (float)i);
     push(&MM.disc, scaled(at(a.pos.x, a.pos.y, a.pos.z, 0.0f), 0.6f * ra * pulse, 1.0f, 0.6f * ra * pulse));
     for (int j = i + 1; j < MAX_MARKERS; ++j) {
       const Marker& b = g.mk[j];
-      if (!b.alive || b.kind != MK_POOL || b.pool != POOL_IRON) continue;
+      if (!b.alive || b.kind != MK_POOL || b.pool != POOL_LIGHT) continue;
       const float rb = b.r * pool_fade(b) * clampf((float)(b.t + 1) / 8.0f, 0.0f, 1.0f), r = fminf(ra, rb), d = dist2d(a.pos, b.pos);
       if (d < 0.05f || d >= 2.0f * r) continue;
       const float half = 0.9f * sqrtf(r * r - 0.25f * d * d);   // (half the width both burn at, midway)

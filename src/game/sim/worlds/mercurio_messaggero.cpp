@@ -31,9 +31,10 @@
 //    (its circle never on the shade: who is in the shade stays there) where they can hit it from the shade, and basks in
 //    the light with its wings open (MS_BASK, BASK_T: as long as a landing), then it flies till the sun is over; then it
 //    is faster (it flies and dives faster, rests less);
-//  - in the last phase its dive leaves a trail of light along its lane that burns for 2 s (pools of molten iron, POOL_IRON,
-//    never laid under a hero: the lane was marked, whoever left it is not burnt), and after its second dive (three moves
-//    in a landing: the feathers and two dives) it lies on the ground dazed 2 s (MS_DAZED: the hits deal 50% more).
+//  - in the last phase its dive leaves a trail of light along its lane that burns for 2 s (pools of light, POOL_LIGHT: they
+//    burn as the molten iron; never laid under a hero: the lane was marked, whoever left it is not burnt), and after its
+//    second dive (three moves in a landing: the feathers and two dives) it lies on the ground dazed 2 s (MS_DAZED: the hits
+//    deal 50% more).
 // It never gets stuck: in the air it always comes down (where there is room for it, at worst away from the spires), on
 // the ground every pause and move ends.
 #include "game/sim/worlds/mercurio.h"
@@ -701,7 +702,7 @@ void trail(Game& g) {
     b.shots++;
     bool under = false;
     for (int j = 0; j < MAX_PLAYERS; ++j) under |= in_play(g, j) && dist2d(g.pl[j].pos, c) < TRAIL_R + PL_R;
-    if (!under) pool_new(g, c, TRAIL_R, TRAIL_T, POOL_IRON);
+    if (!under) pool_new(g, c, TRAIL_R, TRAIL_T, POOL_LIGHT);
   }
 }
 

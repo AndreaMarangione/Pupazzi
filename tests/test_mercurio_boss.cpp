@@ -184,6 +184,13 @@ static Vec3 out_of(const Marker& m, Vec3 p) {
   return dir_yaw(a0);
 }
 
+// The last line of the log that has g_log_want in it (with plat_set_sink(log_sink)).
+static const char* g_log_want = "";
+static char g_log_hit[240];
+static void log_sink(const char* line) {
+  if (g_log_want[0] && strstr(line, g_log_want)) snprintf(g_log_hit, sizeof(g_log_hit), "%s", line);
+}
+
 // The messenger landed at the foot of the spire nearest to hero j (where its rules would land), facing them.
 static void perch_near(int j) {
   g.boss.target = j;
@@ -358,7 +365,7 @@ static Fight fight(int n, const char* chars, int max_frames, int pre, bool look 
         r.hits++;
         r.hit_by[b.act >= 0 && b.act < MS_COUNT ? b.act : MS_COUNT]++;
       }
-      r.burns += g.pl[i].active && g.pl[i].alive && g.pl[i].hot == HOT_POOL_IRON;
+      r.burns += g.pl[i].active && g.pl[i].alive && g.pl[i].hot == HOT_POOL_LIGHT;
       hp[i] = g.pl[i].hp;
     }
     if (look && b.alive && b.fly_h >= BOSS_ALOFT && f % 5 == 0) {
@@ -1108,7 +1115,8 @@ TEST_CASE("10) piu' veloce a ogni fase: vola e si tuffa piu' svelto, sta meno a 
 }
 
 TEST_CASE("11) l'ultima fase: la scia di luce lungo la corsia brucia 2 s, mai sotto un eroe, chi e' uscito dalla corsia non si brucia; dopo la seconda "
-          "picchiata a terra stordito 2 s, prende il 50% in piu'") {
+          "picchiata a terra stordito 2 s, prende il 50% in piu'; la scia e' di luce (POOL_LIGHT: brucia come il ferro fuso, \"scia di luce\" nel "
+          "registro, bianca e oro)") {
   arena(2, "01");
   Boss& b = g.boss;
   b.stage = 2;
@@ -1122,7 +1130,7 @@ TEST_CASE("11) l'ultima fase: la scia di luce lungo la corsia brucia 2 s, mai so
   b.wind = 1;
   // Both heroes leave every lane as soon as it is marked (sideways, out of it by a metre and more, on the side chosen when
   // it is marked) and then stand still.
-  int pools = 0, under = 0, burnt = 0, dazed_at = -1, dazed_len = 0, dives = 0, life = 0;
+  int pools = 0, light = 0, under = 0, burnt = 0, dazed_at = -1, dazed_len = 0, dives = 0, life = 0;
   float trail_len = 0.0f, more = 0.0f;
   int lane_k[2] = { -1, -1 }, lane_t[2] = { 0, 0 };
   Vec3 lane_w[2] = { v3(0, 0, 0), v3(0, 0, 0) };
@@ -1153,11 +1161,12 @@ TEST_CASE("11) l'ultima fase: la scia di luce lungo la corsia brucia 2 s, mai so
       if (!m.alive || m.kind != MK_POOL) continue;
       if (m.t == 1) {
         pools++;
+        light += m.pool == POOL_LIGHT;
         for (int i = 0; i < 2; ++i) under += dist2d(g.pl[i].pos, m.pos) < m.r + PL_R * 0.5f;
         life = m.life;
       }
     }
-    for (int i = 0; i < 2; ++i) burnt += g.pl[i].hot == HOT_POOL_IRON;
+    for (int i = 0; i < 2; ++i) burnt += g.pl[i].hot == HOT_POOL_LIGHT;
     if (b.act == MS_DAZED && dazed_at < 0) {
       dazed_at = f;
       more = boss_hurt(g, 10.0f);
@@ -1166,10 +1175,12 @@ TEST_CASE("11) l'ultima fase: la scia di luce lungo la corsia brucia 2 s, mai so
     dazed_len += b.act == MS_DAZED;
   }
   memset(g_pads, 0, sizeof(g_pads));
-  snprintf(buf, sizeof(buf), "ultima fase: %d picchiate, %d pozze di luce lungo corsie di %.1f m (ognuna dura %d fotogrammi), sotto un eroe %d, fotogrammi bruciati "
-           "%d; stordito dopo la seconda (%d) per %d fotogrammi, un colpo di 10 ne fa %.1f", dives, pools, (double)trail_len, life, under, burnt, dazed_at,
-           dazed_len, (double)more);
-  EXPECT(dives == 2 && pools >= 4 && life == TRAIL_T && under == 0 && burnt == 0 && dazed_at > 0 && dazed_len >= DAZED_T - 1 && fabsf(more - 15.0f) < 0.01f, buf);
+  snprintf(buf, sizeof(buf), "ultima fase: %d picchiate, %d pozze di luce (POOL_LIGHT %d) lungo corsie di %.1f m (ognuna dura %d fotogrammi), sotto un eroe %d, "
+           "fotogrammi bruciati %d; stordito dopo la seconda (%d) per %d fotogrammi, un colpo di 10 ne fa %.1f", dives, pools, light, (double)trail_len, life, under,
+           burnt, dazed_at, dazed_len, (double)more);
+  EXPECT(dives == 2 && pools >= 4 && light == pools && life == TRAIL_T && under == 0 && burnt == 0 && dazed_at > 0 && dazed_len >= DAZED_T - 1 &&
+             fabsf(more - 15.0f) < 0.01f,
+         buf);
   // Who stands in the lane is struck and pushed out; the trail is never laid under them; who walks into it burns.
   arena(1, "0");
   b.stage = 2;
@@ -1181,8 +1192,11 @@ TEST_CASE("11) l'ultima fase: la scia di luce lungo la corsia brucia 2 s, mai so
   messenger_force_act(g, MS_DIVE);
   const Vec3 dir = dir_yaw(b.act_yaw), mid = b.check + dir * (b.lane * 0.5f);
   put(0, mid);
-  int laid_under = 0, walked = 0, back = -1;
+  int laid_under = 0, walked = 0, back = -1, drawn = 0;
   float dmg = 0.0f;
+  g_log_want = "brucia: scia di luce";
+  g_log_hit[0] = 0;
+  plat_set_sink(log_sink);
   for (int f = 0; f < 260; ++f) {
     if (b.act == MS_PERCH) b.act_t = 0;               // (one dive: then it rests)
     if (b.act == MS_DIVE) put(0, b.run < b.lane * 0.5f - 2.0f ? mid : g.pl[0].pos);
@@ -1199,11 +1213,20 @@ TEST_CASE("11) l'ultima fase: la scia di luce lungo la corsia brucia 2 s, mai so
         back = f;
       }
     }
-    if (back >= 0 && f > back && f < back + 40) walked += g.pl[0].hot == HOT_POOL_IRON;
+    if (back >= 0 && f > back && f < back + 40) walked += g.pl[0].hot == HOT_POOL_LIGHT;
+    if (back >= 0 && f == back + 10) {                 // (the view: the pools of light drawn white and gold, under its glow)
+      FrameDesc fd{};
+      view_build_frame(v, g, &fd, 640, 480, 0);
+      for (int i = 0; i < fd.nitems; ++i) drawn += fd.items[i].mesh == &M.pool[POOL_LIGHT];
+    }
   }
-  snprintf(buf, sizeof(buf), "fermo in mezzo alla corsia: preso %.0f, pozze sotto di lui %d; rimesso in mezzo alla scia brucia %d fotogrammi", (double)dmg, laid_under,
-           walked);
-  EXPECT(dmg >= DIVE_HIT * diff_dmg(g) - 0.01f && laid_under == 0 && walked > 20, buf);
+  plat_set_sink(0);
+  snprintf(buf, sizeof(buf), "fermo in mezzo alla corsia: preso %.0f, pozze sotto di lui %d; rimesso in mezzo alla scia brucia %d fotogrammi (%.0f al secondo, come "
+           "il ferro fuso: %.0f; registro \"%s\"); pozze di luce disegnate %d", (double)dmg, laid_under, walked, (double)HOT_DPS[HOT_POOL_LIGHT],
+           (double)HOT_DPS[HOT_POOL_IRON], g_log_hit, drawn);
+  EXPECT(dmg >= DIVE_HIT * diff_dmg(g) - 0.01f && laid_under == 0 && walked > 20 && HOT_DPS[HOT_POOL_LIGHT] == HOT_DPS[HOT_POOL_IRON] && g_log_hit[0] &&
+             drawn > 0 && M.pool[POOL_LIGHT].nt > 0,
+         buf);
 }
 
 TEST_CASE("12) in volo si vede: nell'inquadratura della TV e dello schermo della console, con la sua ombra; non copre gli eroi, e il cerchio dove si "

@@ -978,8 +978,9 @@ bool web_at(const Game& g, Vec3 p);
 // struck a gnat down next to them has the time to step out of it). A pool burns as far as it is drawn: in its
 // last POOL_FADE frames (SULFUR_FADE for the cloud) it shrinks away, and so does the circle that burns.
 // (0.10) POOL_IRON: the molten iron that the glowing golem of Mercury leaves where it stamps: it burns as the lava, with
-// its own colour.
-enum { POOL_LAVA = 0, POOL_ACID, POOL_SULFUR, POOL_IRON, NPOOLS };
+// its own colour. POOL_LIGHT: the trail of light the winged messenger leaves along its dive in its last phase: white and
+// gold, it burns as the molten iron.
+enum { POOL_LAVA = 0, POOL_ACID, POOL_SULFUR, POOL_IRON, POOL_LIGHT, NPOOLS };
 const int MAX_POOLS = 12;
 const int ACID_POOL_T = 300, MAGMA_POOL_T = 180;   // the pools of SK_ACID (5 s) and of SK_MAGMA (3 s)
 const int IRON_POOL_T = 180;                       // (0.10) a pool of molten iron (3 s)
@@ -1106,8 +1107,10 @@ static inline bool storm_hides(const Game& g, Vec3 a, Vec3 b) { return storm_on(
 // crust while the lava is up (as the lava), the pools of lava and of acid (as their ground), the cloud of
 // sulfur (SULFUR_DPS, also in the air). One burn every HOT_EVERY frames while it lasts (the first one as
 // soon as the feet touch it). Zolfo burns in none of them. (0.10) Mercury: a pool of molten iron (as the lava;
-// Zolfo neither), the flare of the sun out of the shade (SUN_DPS, also in the air; Zolfo yes, Lesto never: sun.cpp).
-enum { HOT_NONE = 0, HOT_LAVA, HOT_ACID, HOT_CRUST, HOT_POOL_LAVA, HOT_POOL_ACID, HOT_SULFUR, HOT_POOL_IRON, HOT_SUN, NHOT };
+// Zolfo neither), the flare of the sun out of the shade (SUN_DPS, also in the air; Zolfo yes, Lesto never: sun.cpp), a pool
+// of the trail of light of the winged messenger (as the molten iron; "scia di luce" in the log).
+enum { HOT_NONE = 0, HOT_LAVA, HOT_ACID, HOT_CRUST, HOT_POOL_LAVA, HOT_POOL_ACID, HOT_SULFUR, HOT_POOL_IRON, HOT_SUN, HOT_POOL_LIGHT,
+       NHOT };
 const float LAVA_DPS = 20.0f, ACID_DPS = 8.0f, SULFUR_DPS = 10.0f, SUN_DPS = 6.0f;
 const int HOT_EVERY = 15;
 extern const float HOT_DPS[NHOT];                // damage a second of each HOT_*

@@ -34,10 +34,11 @@
 #include "platform/plat.h"
 #include <string.h>
 
-// (0.10) Mercury: the pools of molten iron (as the lava) and the flare of the sun (sun.cpp).
-const float HOT_DPS[NHOT] = { 0.0f, LAVA_DPS, ACID_DPS, LAVA_DPS, LAVA_DPS, ACID_DPS, SULFUR_DPS, LAVA_DPS, SUN_DPS };
+// (0.10) Mercury: the pools of molten iron (as the lava), the flare of the sun (sun.cpp), the trail of light of the winged
+// messenger (as the molten iron).
+const float HOT_DPS[NHOT] = { 0.0f, LAVA_DPS, ACID_DPS, LAVA_DPS, LAVA_DPS, ACID_DPS, SULFUR_DPS, LAVA_DPS, SUN_DPS, LAVA_DPS };
 const char* const HOT_NAME[NHOT] = { "niente", "lava", "acido", "crosta nella piena", "pozza di lava", "pozza d'acido", "nuvola di zolfo",
-                                     "pozza di ferro fuso", "al sole" };
+                                     "pozza di ferro fuso", "al sole", "scia di luce" };
 
 namespace {
 
@@ -215,7 +216,7 @@ void hot_step(Game& g, int i) {
   if (p.alive && p.leap_n == 0 && !pl_fireproof(p)) {
     if (p.grounded) hot = hot_ground(g, p.pos.x, p.pos.z);
     const int pools = pools_at(g, p.pos, p.grounded);
-    static const int POOL_HOT[NPOOLS] = { HOT_POOL_LAVA, HOT_POOL_ACID, HOT_SULFUR, HOT_POOL_IRON };
+    static const int POOL_HOT[NPOOLS] = { HOT_POOL_LAVA, HOT_POOL_ACID, HOT_SULFUR, HOT_POOL_IRON, HOT_POOL_LIGHT };
     for (int k = 0; k < NPOOLS; ++k)
       if (((pools >> k) & 1) && HOT_DPS[POOL_HOT[k]] > HOT_DPS[hot]) hot = POOL_HOT[k];
   }

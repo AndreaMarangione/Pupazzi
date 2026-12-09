@@ -253,8 +253,9 @@ void push_aim(const Game& g, int i) {
 // and on the crust, green on the acid, yellow in the cloud of sulfur (the time of the game).
 void push_burning(const Game& g, const Player& p, int i) {
   const int col = (p.hot == HOT_ACID || p.hot == HOT_POOL_ACID) ? PC_ACID
-                  : (p.hot == HOT_SULFUR || p.hot == HOT_SUN) ? PC_SULFUR      // (0.10) Mercury: the sun, the molten iron
-                  : (p.hot == HOT_POOL_IRON ? PC_MOLTEN : PC_FIRE);
+                  : (p.hot == HOT_SULFUR || p.hot == HOT_SUN) ? PC_SULFUR      // (0.10) Mercury: the sun, the molten iron,
+                  : (p.hot == HOT_POOL_IRON ? PC_MOLTEN                        // the trail of light (gold)
+                  : (p.hot == HOT_POOL_LIGHT ? PC_GOLD : PC_FIRE));
   const float tk = (float)g.tick;
   for (int k = 0; k < 3; ++k) {
     const float u = fmodf(tk * 0.05f + 0.33f * (float)k + 0.21f * (float)i, 1.0f), a = 2.1f * (float)k + tk * 0.03f;

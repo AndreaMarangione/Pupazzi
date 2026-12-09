@@ -85,10 +85,11 @@ struct Models {
   // a bubble of acid (radius 1), the glowing cracks of a cell of crust (1 x 1, centred at the origin) and a quarter
   // of a cell of crust turned to lava (from the origin to the corner +X +Z), square or with the outer corner round.
   Mesh mark_span[3], mark_span_fill[3], mark_span_hit[3];
-  Mesh pool[4], lava_blob, acid_bubble, crust_glow, crust_lava, crust_lava_round;   // pool: one per POOL_* (models.cpp checks it)
+  Mesh pool[5], lava_blob, acid_bubble, crust_glow, crust_lava, crust_lava_round;   // pool: one per POOL_* (models.cpp checks it)
   // (0.10) Mercury (build_mercury, after Venus): Lesto's drop of quicksilver (SK_DROP, facing +Z, radius 1: it is
   // scaled), a piece of his silver trail (MK_TRAIL: 1 long along +Z, 1 wide, flat, unlit: it is scaled) and the shade
-  // of the sun on the ground is the view's (View::sun_shade); the pool of molten iron is pool[POOL_IRON].
+  // of the sun on the ground is the view's (View::sun_shade); the pool of molten iron is pool[POOL_IRON], the pool of the
+  // trail of light of the winged messenger pool[POOL_LIGHT] (white and gold; the messenger's drawing adds its glow).
   Mesh drop, trail;
 };
 // (0.9) The half spans (radians) of the narrow sectors with meshes of their own (Models::mark_span): the breaths
