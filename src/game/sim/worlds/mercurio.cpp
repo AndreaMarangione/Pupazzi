@@ -821,7 +821,7 @@ void sun_monitor(Game& g, Monster& m, int k) {
         puff(g, c + v3(d_cos(a) * TAIL_R * 0.8f, 0.2f, d_sin(a) * TAIL_R * 0.8f), PK_PUFF, PC_CRATER, v3(d_cos(a) * 2.0f, 0.6f, d_sin(a) * 2.0f), 0.8f, 22);
       }
       add_shake(g, 0.2f);
-      ev_sound(g, SND_LIZARD_TONGUE, m.pos);
+      ev_sound(g, SND_BOSS_SWEEP, m.pos);          // (the whip all round: the gladiator's sweeping blow, heavy)
       m.sq_v -= 3.0f;
     }
     if (--m.state_t > 0) return;
@@ -857,7 +857,7 @@ void sun_monitor(Game& g, Monster& m, int k) {
       phase(m, LIZARD_TAIL, TAIL_WIND + TAIL_SWEEP);
       m.vx = m.vz = 0.0f;
       marker_new(g, MK_LOB, v3(m.pos.x, m.pos.y, m.pos.z), TAIL_R, TAIL_WIND + 2);   // (still on the ground in the frame of the whip)
-      ev_sound(g, SND_LIZARD_RUN, m.pos);
+      ev_sound(g, SND_SCORPION, m.pos);            // (its tail drawn round: the scorpion raising its tail)
       return;
     }
     // The long tongue: at its target within reach, seen straight (or in a nook it sees).
