@@ -410,6 +410,111 @@ per mappa e quella del boss. **Sblocco**: Mercurio si apre battendo il drago di 
 delle prove dei menu diventa Giove. Mostri, numeri e mappe sono proposte: Andrea le corregge dopo
 averle giocate.
 
+## Progetto della 0.11
+
+Come Mercurio: prima il contratto (identificativi, righe, meccaniche comuni finite, segnaposto
+giocabili, **Nembo finito**), poi quattro lavori in parallelo sui loro file (G1 mostri e mini-boss; G2
+boss; G3 mappe e stili; G4 musiche, effetti e testi), revisione indipendente, correzioni, verifiche. La
+Terra, la Luna, Marte, Venere e Mercurio restano identiche alla 0.10.0 (`riferimento.sh` contro
+`rif_0100`); nei menu cambia solo la scheda di Nembo quando è sbloccato.
+
+### Giove
+
+**Isole sospese tra le nuvole**: la novità di Giove sono le isole. Ogni mappa è fatta di isole di
+nuvola compatta e di roccia di ghiaccio sopra un mare di nubi a strisce (crema, ocra, ruggine); tra
+un'isola e l'altra ponti stretti e **correnti ascensionali**. Fuori dalle isole c'è il vuoto delle nubi:
+chi ci finisce coi piedi a terra cade e perde una vita (come i burroni di Marte e le crepe di Mercurio);
+nessuna spinta di mostri o boss ci porta dentro (`pit_guard`, `push_falls` di Mercurio). Gravità come
+sulla Terra.
+
+**Le correnti ascensionali** (casella nuova): chi ci entra viene lanciato in un arco segnato fino al
+punto d'arrivo su un'altra isola (la mappa dice dove), in volo per circa un secondo senza poter essere
+colpito, e atterra sempre su terra sicura (il lancio di Venere, `toss_safe`). Le isole sono sempre
+collegate anche a piedi: le correnti sono scorciatoie. I giocatori automatici le usano quando
+accorciano la strada.
+
+**Le raffiche** (non nell'arena, dove le chiama il boss). Ogni 25–35 secondi, per 2 secondi "ARRIVA
+UNA RAFFICA!" (piccola: "al riparo!") e le frecce al bordo dello schermo dicono da dove soffierà; poi per
+4 secondi il vento spinge forte gli eroi sottovento (controvento si avanza piano, mai fermi), verso il
+vuoto se ci si lascia portare. Dietro muri, rocce e blocchi alti (fino a 3 caselle sottovento) si è al
+riparo: in ogni zona, per ognuna delle 8 direzioni, un riparo entro 7 m (`test_maps`). È la tempesta di
+Marte, corta e forte, senza la sabbia (stesso codice, `storm.cpp`, con i numeri dello stile). Le meduse
+volano con il vento (non cadono mai); i mostri che camminano no. **Nembo**, che è di Giove, non è spinto
+dalle raffiche. Riga della mappa `raffica: OGNI DURATA` o `raffica: no`. Se c'è già un messaggio grande
+l'annuncio aspetta. I giocatori automatici all'annuncio vanno al riparo più vicino o si mettono
+controvento lontano dal bordo.
+
+**Mostri** (parole per le mappe tra parentesi; le parole sono uniche fra tutti i pianeti):
+- **ariete di tempesta** (`ariete`, `arieti`; il caricatore): cammina deciso; a 4–9 m raspa con lo
+  zoccolo (la corsia lunga 8 m segnata 0,8 s), poi la **carica** lungo la corsia a 9 m/s: chi è preso
+  prende il danno ed è spinto di lato 1,5 m (mai nel vuoto). Contro un muro resta stordito 1 s. Vita 90,
+  danno 18, 3,4 m/s.
+- **anguilla dei fulmini** (`anguilla`, `anguille`; il tiratore): nuota nelle nubi attorno alle isole
+  (lì non si colpisce, come la salamandra sotto la lava), sale al bordo di un'isola vicino a un eroe
+  per 2,5 s: la corsia del **fulmine** lunga 9 m segnata 0,8 s, poi il fulmine (i muri lo fermano); poi
+  torna sotto. Un fulmine alla volta sullo stesso eroe. Vita 45, danno 16.
+- **meduse del vento** (`medusa`, `meduse`; lo sciame): fluttuano piano verso l'eroe più vicino, le
+  raffiche le portano; pungono toccando, una alla volta sullo stesso eroe. Vita 12, danno 5.
+- **balena delle nubi** (`balena`, `balene`; il grosso): enorme e lenta, galleggia sopra le isole e
+  sul vuoto; a 3–8 m il **soffio**: il ventaglio davanti segnato 1 s, poi chi c'è prende il danno ed è
+  spinto indietro 2 m (mai nel vuoto). Vita 360, danno 22 (al contatto la metà).
+
+**Mini-boss**: **ariete del tuono** (due cariche di fila su due corsie segnate; alla fine della
+seconda pesta a terra, un cerchio di 2,5 m segnato attorno a sé; chiama gli arieti a metà vita), **re
+delle anguille** (esce dalle nubi a turno su tre bordi; il fulmine che salta: la corsia fino all'eroe
+più vicino e da lì fino al secondo, segnate insieme; chiama le meduse a 2/3 e a 1/3), **balena del
+temporale** (il soffio largo; si tuffa nelle nubi e riemerge sotto un eroe sul cerchio segnato 1 s,
+come il drago dal lago; chiama le meduse a 2/3 e a 1/3).
+
+**Boss: la Grande Macchia Rossa**, nell'arena *La Grande Macchia Rossa* (un anello di isole attorno
+all'occhio dell'uragano, sul vuoto rosso che gira). Vita 5000 (barra "GRANDE MACCHIA ROSSA").
+Un uragano vivo, rosso e arancione, con l'occhio calmo in mezzo.
+- Sta nel mezzo dell'arena sopra il vuoto e gira piano lungo l'anello; il suo **vortice** tira sempre
+  gli eroi verso di lei, piano (controvento si esce); nell'ultima fase tira di più.
+- I colpi passano solo quando **l'occhio è aperto**: ogni 8–10 s si apre per 4 s (si vede e si sente);
+  chiuso, i colpi si perdono nel vento (numeri grigi).
+- Attacchi: le **braccia di tempesta** (due settori che girano attorno a lei, segnati prima, che
+  colpiscono e spingono lungo il giro, mai nel vuoto); i **fulmini** (cerchi segnati 1 s sotto gli
+  eroi); i **detriti** (blocchi di ghiaccio lanciati ad arco sui cerchi segnati).
+- A 2/3 e a 1/3 della vita: carte, "LA MACCHIA ROSSA SI GONFIA!", una raffica nell'arena per 4 s (al
+  riparo dietro le rocce delle isole), poi più veloce.
+- Nell'ultima fase l'occhio si apre più di rado ma più a lungo, e le braccia sono tre.
+- Battuta: "Nembo si unisce a voi!" (prima di "MAPPA COMPLETATA!", `BossDef::done_wait` della 0.10) e
+  l'uragano si calma.
+
+**Mappe** (3 zone ciascuna, compito nella zona 2, mini-boss alla fine):
+1. *Le Fasce* (`giove1`, stile `fasce`): isole larghe di nuvola compatta color crema e ocra, ponti e le
+   prime correnti ascensionali. Arieti e meduse. Compito: **abbattere i nidi delle meduse** (tre nidi
+   che le fanno nascere). Mini-boss: ariete del tuono.
+2. *Le Aurore* (`giove2`, stile `aurore`): il polo, isole più piccole sotto il cielo scuro con le
+   aurore verdi e azzurre, raffiche più spesso. Arrivano le anguille. Compito: **resistere 60 secondi**
+   (con una raffica in mezzo). Mini-boss: re delle anguille.
+3. *L'Ovale Bianco* (`giove3`, stile `ovale`): isole attorno a una tempesta bianca, molte correnti.
+   Tutti i mostri, arrivano le balene. Compito: **scortare la sonda** (una sonda che scende nelle nubi,
+   lungo i binari sui ponti). Mini-boss: balena del temporale.
+4. *La Grande Macchia Rossa* (`giove_boss`, stile `macchia`): l'arena dell'uragano.
+
+**Nembo** (eroe da sbloccare, battendo la Grande Macchia Rossa; la scheda chiusa della 0.6 si apre):
+una nuvola di tempesta, il mago dei danni ad area. Vita 100, velocità 4,8. Colpo: un **fulmine** sul
+mostro più vicino entro 7 m che salta su altri 2 entro 4 m l'uno dall'altro (14 al primo, 10 ai due
+dopo). Speciale: **pioggia di fulmini** in un cerchio di 3 m fino a 7 m davanti (sei fulmini in 1,2 s,
+30 ciascuno a chi è dentro). Carte di livello: 3 il fulmine salta su 4 mostri; 6 il cerchio più grande
+(+40%); 9 i fulmini della pioggia stordiscono 1 s. Le raffiche non lo spingono. I giocatori automatici
+lo usano come gli altri. Nei salvataggi il suo livello e la sua esperienza (i salvataggi vecchi si
+leggono).
+
+**Meccaniche comuni del contratto**: le raffiche (la tempesta di Marte corta e forte, senza sabbia:
+stato nella partita e nell'impronta solo quando non è zero, calendario, riga della mappa, annuncio e
+frecce nell'HUD, riparo, chi non è spinto, giocatori automatici al riparo; il boss le chiama quando
+vuole); le correnti ascensionali (casella, punto d'arrivo dalla mappa, il lancio di Venere, i giocatori
+automatici); il vuoto delle nubi (il burrone con l'aspetto delle nubi, `pit_guard` sugli stili di
+Giove); chi nuota nelle nubi (il nuoto sotto la lava di Venere); la carica lungo una corsia; il fulmine
+che salta da uno all'altro (Nembo e il re delle anguille); l'occhio del boss che si apre e si chiude
+(colpi che passano solo con l'occhio aperto); Nembo intero (eroe, colpi, aspetto, carte, salvataggi,
+rete, menu, giocatori automatici). **Musiche**: una per mappa e quella del boss. **Sblocco**: Giove si
+apre battendo il Messaggero alato. Il pianeta finto delle prove dei menu diventa Saturno. Mostri,
+numeri e mappe sono proposte: Andrea le corregge dopo averle giocate.
+
 ## Da sistemare più avanti
 
 - Telecamera e HUD: la telecamera tiene le barre degli eroi sotto il bordo dello schermo, ma negli
