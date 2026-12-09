@@ -413,27 +413,27 @@ const MonDef MONS[MO_NTYPES] = {
 // Bosses (BOSS_*). Every row, in the order of BossDef: word of the "boss:" line; name for the log;
 // planet; body radius, height up to which the shots find it; health alone in round 1; start, step,
 // test hook, damage taken, running along its lane; (0.9) how near the shore of its lava; (0.10) how many spires its
-// arena needs, the frames from its defeat to "MAPPA COMPLETATA!".
+// arena needs, the frames from its defeat to "MAPPA COMPLETATA!"; (0.11) how far round B the void of its arena goes.
 const BossDef BOSSES[NBOSSES] = {
   { "gladiatore", "gladiatore gigante", WORLD_TERRA, 1.25f, 4.5f, 4200.0f,
     terra::gladiator_start, terra::gladiator_update, terra::gladiator_force_act, terra::gladiator_hurt, terra::gladiator_on_lane,
-    0.0f, 0, 0 },
+    0.0f, 0, 0, 0.0f },
   // The worm of the craters (0.7, worlds/luna_verme.cpp): out of the ground two thirds of the time, with
   // less health than the gladiator; the bots beat it in about as long (1 to 3 minutes, tests/test_luna_boss).
   { "verme", "verme dei crateri", WORLD_LUNA, 1.3f, 4.2f, 3800.0f,
-    luna::worm_start, luna::worm_update, luna::worm_force_act, luna::worm_hurt, luna::worm_on_lane, 0.0f, 0, 0 },
+    luna::worm_start, luna::worm_update, luna::worm_force_act, luna::worm_hurt, luna::worm_on_lane, 0.0f, 0, 0, 0.0f },
   // Phobos and Deimos (0.8, worlds/marte_lune.cpp): one boss with one health and two bodies, one down in the
   // arena and the other up in the sky; the radius and the height of the row are Phobos's (the big one),
   // Deimos's are in Boss::body_r, body_h while it is down.
   { "fobos_deimos", "FOBOS E DEIMOS", WORLD_MARTE, 1.5f, 3.2f, 4200.0f,
-    marte::moons_start, marte::moons_update, marte::moons_force_act, marte::moons_hurt, marte::moons_on_lane, 0.0f, 0, 0 },
+    marte::moons_start, marte::moons_update, marte::moons_force_act, marte::moons_hurt, marte::moons_on_lane, 0.0f, 0, 0, 0.0f },
   // The lava dragon (0.9, worlds/venere_drago.cpp): under the lava most of the time (nothing reaches it), it comes out
   // at the shore near a hero for 4-5 s (the breath, the tail, the bubbles of lava), then it dives back; at 2/3 and 1/3
   // the cards, its roar and the lava that rises; in its last phase it also flies (Boss::fly_h: high up nothing hits it)
   // and swoops down on a marked circle, then it lies dazed (it takes 50% more). (Review of 0.9) The shore of its lake at
   // most 9 m from every cell where one stands, or the arena is refused (maps/LEGGIMI.txt).
   { "drago", "DRAGO DI LAVA", WORLD_VENERE, 1.4f, 4.0f, 4600.0f,
-    venere::dragon_start, venere::dragon_update, venere::dragon_force_act, venere::dragon_hurt, venere::dragon_on_lane, 9.0f, 0, 0 },
+    venere::dragon_start, venere::dragon_update, venere::dragon_force_act, venere::dragon_hurt, venere::dragon_on_lane, 9.0f, 0, 0, 0.0f },
   // The winged messenger (0.10, worlds/mercurio_messaggero.cpp): it flies round the basin (Boss::fly_h: high up nothing hits
   // it, its shadow on the ground) and lands on one of the four spires of the arena: there it can be hit for 4-5 s, with
   // its feathers in a fan and its dive along a marked lane; at 2/3 and 1/3 the cards, "IL MESSAGGERO ACCELERA!" and the
@@ -441,15 +441,15 @@ const BossDef BOSSES[NBOSSES] = {
   // ("Lesto si unisce a voi!") are read, its fall (100 frames: BossLook::dead_frames) is seen.
   { "messaggero", "MESSAGGERO ALATO", WORLD_MERCURIO, 1.3f, 3.6f, 4800.0f,
     mercurio::messenger_start, mercurio::messenger_update, mercurio::messenger_force_act, mercurio::messenger_hurt, mercurio::messenger_on_lane,
-    0.0f, 4, 150 },
+    0.0f, 4, 150, 0.0f },
   // The Great Red Spot (0.11, worlds/giove_macchia.cpp): a living hurricane in the middle of its arena, over the void, that
   // turns slowly; its vortex pulls the heroes gently; the hits pass only while its eye is open (Boss::shut: grey numbers when
   // it is shut); its arms of storm, its lightning on marked circles, its blocks of ice; at 2/3 and 1/3 the cards, "LA
   // MACCHIA ROSSA SI GONFIA!" and a gust in the arena (gust_call). Beaten, 150 frames before "MAPPA COMPLETATA!" ("Nembo si
-  // unisce a voi!", as the messenger's).
+  // unisce a voi!", as the messenger's). Its arena: the void all round B within 3.5 m, the ring of islands within 6 m of it.
   { "macchia", "GRANDE MACCHIA ROSSA", WORLD_GIOVE, 2.6f, 5.0f, 5000.0f,
     giove::spot_start, giove::spot_update, giove::spot_force_act, giove::spot_hurt, giove::spot_on_lane,
-    0.0f, 0, 150 },
+    0.0f, 0, 150, 3.5f },
 };
 
 int world_by_word(const char* s) {

@@ -36,6 +36,9 @@ venere_boss4|2500|PUPAZZI_BOT=4 PUPAZZI_GIOCATORI=4 PUPAZZI_MAPPA=16||venere
 mercurio_bot2|3000|PUPAZZI_BOT=2 PUPAZZI_GIOCATORI=2 PUPAZZI_MAPPA=17||mercurio
 mercurio_boss4|3400|PUPAZZI_BOT=4 PUPAZZI_GIOCATORI=4 PUPAZZI_MAPPA=20||mercurio
 mercurio_lesto|3000|PUPAZZI_BOT=2 PUPAZZI_GIOCATORI=2 PUPAZZI_MAPPA=18 PUPAZZI_PERSONAGGI=41||mercurio
+giove_bot2|3000|PUPAZZI_BOT=2 PUPAZZI_GIOCATORI=2 PUPAZZI_MAPPA=21||giove
+giove_boss4|3000|PUPAZZI_BOT=4 PUPAZZI_GIOCATORI=4 PUPAZZI_MAPPA=24||giove
+giove_nembo|3000|PUPAZZI_BOT=2 PUPAZZI_GIOCATORI=2 PUPAZZI_MAPPA=22 PUPAZZI_PERSONAGGI=51||giove
 SCN
 }
 # The "intera" ones (0.6) play a whole map: the task of zone 2, the mini-boss, the end of the map
@@ -48,7 +51,10 @@ SCN
 # (maps 13 and 16), from a save where the Earth, the Moon and Mars are done and Venus is open. The "mercurio" ones
 # (0.10): the first map of Mercury (the sun comes within the 3000 frames, and the bots go into the shade), the arena of
 # the winged messenger (maps 17 and 20) and Il Terminatore with Lesto (map 18: Lesto and Mochi, the night side), from a
-# save where the Earth, the Moon, Mars and Venus are done and Mercury is open.
+# save where the Earth, the Moon, Mars and Venus are done and Mercury is open. The "giove" ones (0.11): the first map of
+# Jupiter (a gust comes within the 3000 frames, the bots go into the shelter and take an updraft), the arena of the Great
+# Red Spot (maps 21 and 24) and Le Aurore with Nembo (map 22: Nembo and Mochi), from a save where the Earth, the Moon,
+# Mars, Venus and Mercury are done and Jupiter is open.
 
 # Saves a scenario starts from: salva_NAME DIR writes them before the run.
 salva_livelli() {   # Astro level 4, Mochi 6, Marzio 3, Zolfo 10: level cards and multipliers in play
@@ -74,6 +80,11 @@ salva_venere() {    # (0.9) the Earth, the Moon and Mars done (their bosses beat
 salva_mercurio() {  # (0.10) the Earth, the Moon, Mars and Venus done (their bosses beaten), Mercury open with all its maps
   printf '# Pupazzi: impostazioni.\nversione=1\nsalvataggi=1\n' > "$1/pupazzi.sav"
   printf '# Pupazzi: partita.\nversione=1\nnome=MERCURIO\nmappe.terra=4\nmappe.luna=4\nmappe.marte=4\nmappe.venere=4\nmappe.mercurio=4\ngiro.terra=1\n' > "$1/partita1.sav"
+}
+
+salva_giove() {     # (0.11) the Earth, the Moon, Mars, Venus and Mercury done (their bosses beaten), Jupiter open with all its maps
+  printf '# Pupazzi: impostazioni.\nversione=1\nsalvataggi=1\n' > "$1/pupazzi.sav"
+  printf '# Pupazzi: partita.\nversione=1\nnome=GIOVE\nmappe.terra=4\nmappe.luna=4\nmappe.marte=4\nmappe.venere=4\nmappe.mercurio=4\nmappe.giove=4\ngiro.terra=1\n' > "$1/partita1.sav"
 }
 
 # gira DIR "RUNNER" CORE FRAMES "ENV" "IN" [host options...]: one run with a clean environment (with

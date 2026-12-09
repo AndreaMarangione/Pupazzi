@@ -181,6 +181,11 @@ struct BossDef {
   // message waits for it and the sun goes down (sun.cpp). 0: "MAPPA COMPLETATA!" in the same step, as before (the bosses of
   // the Earth, the Moon, Mars and Venus: their message is covered; docs/PIANO.md, for every boss at 1.0).
   int done_wait;
+  // (0.11) It hovers over the void in the middle of its arena (the Great Red Spot): its cell B and every cell within this many
+  // metres of it must be the void (O), and in each of the 8 directions from B ground one walks on within LV_RING_NEAR metres of
+  // it (the ring of islands round it, from where everybody's shots reach it), or the map is refused (level_parse). 0: no such
+  // need.
+  float ring;
 };
 extern const BossDef BOSSES[NBOSSES];
 int boss_by_word(const char* s);           // BOSS_* of that word, BOSS_NONE if there is none

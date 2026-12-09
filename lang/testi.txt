@@ -819,6 +819,15 @@ zh 速度型
 ja スピード型
 hi तेज़
 
+# (0.11) Nembo: il mago dei danni ad area
+it ad area
+en area damage
+es de área
+pt de área
+zh 范围型
+ja 範囲型
+hi क्षेत्र वार
+
 # colpo (R1) e speciale (L1) di ogni eroe (S13, in una riga lunga al massimo 576)
 it fucilone: raffica di 3 colpi a ventaglio
 en shotgun: 3 shots in a fan
@@ -900,6 +909,23 @@ pt arranque que atravessa os monstros
 zh 穿过怪物的冲刺
 ja モンスターをつらぬくダッシュ
 hi राक्षसों के आर-पार दौड़
+
+# (0.11) Nembo: il fulmine che salta da un mostro all'altro (in giapponese "salta" e' とびうつる, passa da uno all'altro)
+it fulmine che salta su 3 mostri
+en lightning that jumps to 3 monsters
+es rayo que salta a 3 monstruos
+pt raio que salta para 3 monstros
+zh 在3个怪物间跳跃的闪电
+ja 3体のモンスターにとびうつる稲妻
+hi 3 राक्षसों पर कूदती बिजली
+
+it pioggia di fulmini
+en lightning rain
+es lluvia de rayos
+pt chuva de raios
+zh 闪电雨
+ja 稲妻の雨
+hi बिजली की बारिश
 
 # riquadri dei giocatori (S13 e B13, larghi 134)
 it entra
@@ -3310,6 +3336,31 @@ zh 轨迹
 ja すじ
 hi लकीर
 
+# Nembo (0.11)
+it CATENA
+en CHAIN
+es CADENA
+pt CADEIA
+zh 连锁
+ja チェーン
+hi श्रृंखला
+
+it PIOGGIA
+en RAIN
+es LLUVIA
+pt CHUVA
+zh 闪电雨
+ja 雨
+hi बारिश
+
+it STORDENTI
+en STUN
+es ATURDIR
+pt ATORDOAR
+zh 眩晕
+ja スタン
+hi बेहोशी
+
 # Mochi
 it SETTE SCHEGGE
 en SEVEN SHARDS
@@ -3577,6 +3628,80 @@ pt o arranque deixa um rasto que abranda
 zh 冲刺留下减速轨迹
 ja ダッシュが遅くするすじを残す
 hi दौड़ धीमा करने वाली लकीर छोड़ती है
+
+# Nembo (0.11): il fulmine che salta su un mostro in piu', il cerchio della pioggia piu' grande, i fulmini della pioggia
+# che stordiscono (i mostri restano fermi un secondo)
+it CATENA LUNGA
+en LONG CHAIN
+es CADENA LARGA
+pt CADEIA LONGA
+zh 长连锁
+ja ロングチェーン
+hi लंबी श्रृंखला
+
+it il fulmine salta su 4 mostri invece di 3
+en your lightning jumps to 4 monsters instead of 3
+es el rayo salta a 4 monstruos en vez de 3
+pt o raio salta para 4 monstros em vez de 3
+zh 闪电在4个怪物间跳跃，而不是3个
+ja 稲妻が3体ではなく4体にとびうつる
+hi बिजली 3 की जगह 4 राक्षसों पर कूदती है
+
+it il fulmine salta su 4 mostri
+en lightning jumps to 4 monsters
+es el rayo salta a 4 monstruos
+pt o raio salta para 4 monstros
+zh 闪电跳跃4个怪物
+ja 稲妻が4体にとびうつる
+hi बिजली 4 राक्षसों पर कूदती है
+
+it GRANDE PIOGGIA
+en GREAT RAIN
+es GRAN LLUVIA
+pt GRANDE CHUVA
+zh 大闪电雨
+ja 大きな雨
+hi बड़ी बारिश
+
+it il cerchio della pioggia di fulmini è più grande del 40%
+en the circle of your lightning rain is 40% bigger
+es el círculo de la lluvia de rayos es un 40% más grande
+pt o círculo da chuva de raios é 40% maior
+zh 闪电雨的圆圈扩大40%
+ja 稲妻の雨の円が40%大きくなる
+hi बिजली की बारिश का घेरा 40% बड़ा होता है
+
+it la pioggia è più larga del 40%
+en the rain is 40% wider
+es la lluvia es un 40% más ancha
+pt a chuva é 40% mais larga
+zh 闪电雨范围+40%
+ja 雨が40%広くなる
+hi बारिश 40% ज़्यादा चौड़ी होती है
+
+it FULMINI STORDENTI
+en STUNNING BOLTS
+es RAYOS ATURDIDORES
+pt RAIOS ATORDOANTES
+zh 眩晕闪电
+ja スタン稲妻
+hi बेहोश करने वाली बिजली
+
+it i fulmini della pioggia stordiscono i mostri per 1 secondo
+en the bolts of your rain stun monsters for 1 second
+es los rayos de la lluvia aturden a los monstruos 1 segundo
+pt os raios da chuva atordoam os monstros por 1 segundo
+zh 闪电雨使怪物眩晕1秒
+ja 雨の稲妻がモンスターを1秒スタンさせる
+hi बारिश की बिजली राक्षसों को 1 सेकंड बेहोश करती है
+
+it la pioggia stordisce per 1 secondo
+en the rain stuns for 1 second
+es la lluvia aturde 1 segundo
+pt a chuva atordoa 1 segundo
+zh 闪电雨眩晕1秒
+ja 雨が1秒スタンさせる
+hi बारिश 1 सेकंड बेहोश करती है
 
 
 

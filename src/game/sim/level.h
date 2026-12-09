@@ -120,6 +120,9 @@ enum { BOSS_NONE = -1, BOSS_GLADIATORE = 0,
        NBOSSES };
 // The step whoever walks climbs without jumping (PL_STEP in the game).
 constexpr float LV_WALK_STEP = 0.36f;
+// (0.11) The arena of a boss over the void (BossDef::ring, the Great Red Spot): in each of the 8 directions from its cell B,
+// ground one walks on at most this far from it (the ring round the void: from there the shots of every hero reach it).
+constexpr float LV_RING_NEAR = 6.0f;
 // Zone tasks (0.6, "compito N:" line of the file): destroy the targets 'K' the monsters come from;
 // hold out for task_secs seconds; escort the cart along its track (from 'k' along the ':' cells).
 // The track cells are paved path (C_PATH) for the collisions: the track is in ZoneDef.

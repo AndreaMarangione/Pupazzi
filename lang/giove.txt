@@ -1,0 +1,225 @@
+# Testi di Giove (0.11): nomi delle mappe, dei mini-boss e della Grande Macchia Rossa, messaggi propri delle sue mappe
+# (le raffiche e il riparo, il vuoto delle nubi, i nidi delle meduse). Stesse regole di lang/testi.txt (vedi lassu' le
+# regole e docs/pianeti/suoni_testi.md); i testi comuni a tutti i pianeti restano in testi.txt (anche quelli di Nembo,
+# con gli altri eroi). Come sugli altri pianeti: @T32 solo per quello che si scrive davvero in grande (il messaggio
+# grande al centro dello schermo); i nomi delle mappe anche nel menu delle mappe (S17), le righe sotto i messaggi
+# grandi in S15, i nomi dei mini-boss e la riga del compito in alto in B13.
+# SEGNAPOSTO del contratto (fetta G4, docs/pianeti/giove.md): le traduzioni sono da rivedere nella fetta.
+
+# Mappe di Giove: nomi nel menu delle mappe e messaggio grande all'inizio della mappa (T32). Le Fasce sono le bande di
+# nubi di Giove (in inglese "belts", in cinese 云带, in giapponese 雲の帯); le Aurore quelle del polo; l'Ovale Bianco e'
+# una tempesta bianca (in cinese 白色椭圆, in giapponese 白い楕円); la Grande Macchia Rossa ha il suo nome in ogni lingua
+# (in cinese 大红斑, in giapponese 大赤斑).
+@T32
+it Le Fasce
+en The Belts
+es Las Bandas
+pt As Faixas
+zh 云带
+ja 雲の帯
+hi बादलों की पट्टियाँ
+
+@T32
+it Le Aurore
+en The Auroras
+es Las Auroras
+pt As Auroras
+zh 极光
+ja オーロラ
+hi ध्रुवीय ज्योतियाँ
+
+@T32
+it L'Ovale Bianco
+en The White Oval
+es El Óvalo Blanco
+pt O Oval Branco
+zh 白色椭圆
+ja 白い楕円
+hi सफ़ेद अंडाकार
+
+@T32
+it La Grande Macchia Rossa
+en The Great Red Spot
+es La Gran Mancha Roja
+pt A Grande Mancha Vermelha
+zh 大红斑
+ja 大赤斑
+hi बड़ा लाल धब्बा
+
+# La riga piccola del messaggio grande all'inizio delle mappe di Giove (S15), al posto di "pronti... via!" (non
+# nell'arena del boss). Il vuoto delle nubi in cinese e in giapponese e' il mare di nubi (云海, 雲の海), dove si cade.
+it le raffiche spingono verso il vuoto: al riparo!
+en gusts push you toward the void: take cover!
+es las ráfagas empujan hacia el vacío: ¡a cubierto!
+pt as rajadas empurram para o vazio: abriga-te!
+zh 阵风会把你吹向云海：快躲起来！
+ja 突風で雲の海へおされる：かげにかくれろ！
+hi झोंके खाई की ओर धकेलते हैं: आड़ लो!
+
+# La raffica che arriva: l'annuncio (T32, come "ARRIVA LA TEMPESTA!" di Marte) e la riga sotto (S15); la stessa riga
+# sotto "LA MACCHIA ROSSA SI GONFIA!", quando la macchia chiama la raffica.
+@T32
+it ARRIVA UNA RAFFICA!
+en A GUST IS COMING!
+es ¡LLEGA UNA RÁFAGA!
+pt AÍ VEM UMA RAJADA!
+zh 阵风来了！
+ja 突風が来る！
+hi झोंका आ रहा है!
+
+it al riparo!
+en take cover!
+es ¡a cubierto!
+pt abriga-te!
+zh 快躲起来！
+ja かげにかくれろ！
+hi आड़ लो!
+
+it arriva una raffica: al riparo!
+en a gust is coming: take cover!
+es llega una ráfaga: ¡a cubierto!
+pt aí vem uma rajada: abriga-te!
+zh 阵风来了：快躲起来！
+ja 突風が来る：かげにかくれろ！
+hi झोंका आ रहा है: आड़ लो!
+
+# Caduta nel vuoto delle nubi (T32, come "G%d È CADUTO NEL BURRONE!" in marte.txt; la scritta che vola dove si cade,
+# GIÙ!, e' quella della Luna). In cinese e in giapponese si cade nel mare di nubi, in hindi tra le nuvole.
+@T32
+it G%d È CADUTO NEL VUOTO!
+en P%d FELL INTO THE VOID!
+es ¡J%d CAYÓ AL VACÍO!
+pt J%d CAIU NO VAZIO!
+zh P%d掉进了云海！
+ja %dPが雲の海に落ちた！
+hi P%d बादलों में गिर गया!
+
+# Compito "abbattete" su Giove: i nidi delle meduse (l'annuncio e la riga del compito in alto sono quelli dei nidi di
+# Marte, in marte.txt; qui la riga sotto l'annuncio, S15).
+it i nidi fanno nascere le meduse
+en the nests hatch the jellyfish
+es de los nidos nacen las medusas
+pt dos ninhos nascem as medusas
+zh 巢穴会孵出水母
+ja 巣からクラゲが生まれる
+hi घोंसलों से जेलीफ़िश निकलती हैं
+
+# Mini-boss di Giove a fine mappa: annuncio (T32, la riga sotto "battetelo" o "battetela" in testi.txt e luna.txt),
+# nome accanto alla barra della vita in alto (B13), sconfitta (T32). I messaggi grandi stanno nei 600 pixel della fascia
+# in mezzo (test_tasks, caso 14). L'ariete e' il maschio della pecora (in inglese "ram", in spagnolo "carnero", in
+# cinese 公羊, in giapponese 牡羊, in hindi मेढ़ा); il temporale e' la tempesta con i fulmini.
+@T32
+it ARRIVA L'ARIETE DEL TUONO!
+en THUNDER RAM INCOMING!
+es ¡LLEGA EL CARNERO DEL TRUENO!
+pt CHEGA O CARNEIRO DO TROVÃO!
+zh 雷霆公羊来了！
+ja 雷の牡羊が来る！
+hi गरज का मेढ़ा आ रहा है!
+
+@T32
+it ARRIVA IL RE DELLE ANGUILLE!
+en THE EEL KING IS COMING!
+es ¡LLEGA EL REY DE LAS ANGUILAS!
+pt CHEGA O REI DAS ENGUIAS!
+zh 鳗鱼之王来了！
+ja ウナギの王が来る！
+hi ईलों का राजा आ रहा है!
+
+@T32
+it ARRIVA LA BALENA DEL TEMPORALE!
+en STORM WHALE INCOMING!
+es ¡LLEGA LA BALLENA DE LA TORMENTA!
+pt CHEGA A BALEIA DA TEMPESTADE!
+zh 雷暴鲸鱼来了！
+ja 嵐のクジラが来る！
+hi तूफ़ानी व्हेल आ रही है!
+
+it ARIETE DEL TUONO
+en THUNDER RAM
+es CARNERO DEL TRUENO
+pt CARNEIRO DO TROVÃO
+zh 雷霆公羊
+ja 雷の牡羊
+hi गरज का मेढ़ा
+
+it RE DELLE ANGUILLE
+en EEL KING
+es REY DE LAS ANGUILAS
+pt REI DAS ENGUIAS
+zh 鳗鱼之王
+ja ウナギの王
+hi ईलों का राजा
+
+it BALENA DEL TEMPORALE
+en STORM WHALE
+es BALLENA DE LA TORMENTA
+pt BALEIA DA TEMPESTADE
+zh 雷暴鲸鱼
+ja 嵐のクジラ
+hi तूफ़ानी व्हेल
+
+@T32
+it ARIETE DEL TUONO SCONFITTO!
+en THUNDER RAM DEFEATED!
+es ¡CARNERO DEL TRUENO DERROTADO!
+pt CARNEIRO DO TROVÃO DERROTADO!
+zh 雷霆公羊被击败！
+ja 雷の牡羊を倒した！
+hi गरज का मेढ़ा हार गया!
+
+@T32
+it RE DELLE ANGUILLE SCONFITTO!
+en EEL KING DEFEATED!
+es ¡REY DE LAS ANGUILAS DERROTADO!
+pt REI DAS ENGUIAS DERROTADO!
+zh 鳗鱼之王被击败！
+ja ウナギの王を倒した！
+hi ईलों का राजा हार गया!
+
+@T32
+it BALENA DEL TEMPORALE SCONFITTA!
+en STORM WHALE DEFEATED!
+es ¡BALLENA DE LA TORMENTA DERROTADA!
+pt BALEIA DA TEMPESTADE DERROTADA!
+zh 雷暴鲸鱼被击败！
+ja 嵐のクジラを倒した！
+hi तूफ़ानी व्हेल हार गई!
+
+# Il boss di Giove, la Grande Macchia Rossa: sconfitta (T32, con la riga sotto in S15: la prima volta Nembo si unisce
+# agli eroi, poi l'uragano si calma), quando si gonfia (T32: a 2/3 e a 1/3 della vita, e chiama la raffica; la riga
+# sotto e' quella della raffica). In spagnolo e portoghese Nembo si unisce alla squadra (come Lesto), in giapponese
+# diventa un compagno (仲間になった).
+@T32
+it GRANDE MACCHIA ROSSA SCONFITTA!
+en GREAT RED SPOT DEFEATED!
+es ¡GRAN MANCHA ROJA DERROTADA!
+pt GRANDE MANCHA VERMELHA VENCIDA!
+zh 大红斑被击败！
+ja 大赤斑を倒した！
+hi बड़ा लाल धब्बा हार गया!
+
+it l'uragano si calma
+en the hurricane dies down
+es el huracán se calma
+pt o furacão acalma-se
+zh 飓风平息了
+ja ハリケーンがしずまった
+hi तूफ़ान शांत हो गया
+
+it Nembo si unisce a voi!
+en Nembo joins you!
+es ¡Nembo se une al equipo!
+pt O Nembo junta-se à equipa!
+zh 嫩博加入了队伍！
+ja ネンボが仲間になった！
+hi नेम्बो तुम्हारे साथ आ गया!
+
+@T32
+it LA MACCHIA ROSSA SI GONFIA!
+en THE RED SPOT SWELLS!
+es ¡LA MANCHA ROJA SE HINCHA!
+pt A MANCHA VERMELHA INCHA!
+zh 红斑膨胀了！
+ja 赤斑がふくらんだ！
+hi लाल धब्बा फूल गया!

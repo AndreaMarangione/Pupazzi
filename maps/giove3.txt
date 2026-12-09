@@ -1,0 +1,91 @@
+# Giove, mappa 3: L'Ovale Bianco. Legenda dei caratteri in LEGGIMI.txt
+# SEGNAPOSTO del contratto (fetta G3, docs/pianeti/giove.md): isole attorno alla tempesta bianca, molte correnti.
+# Zona 1: lo sbarco a sud, l'ovale di vuoto della tempesta in mezzo, i canali con i ponti ai lati; tre correnti (^).
+# Zona 2: la fascia di vuoto con il ponte largo dei binari (:) e due ponti stretti; la sonda (k) va scortata lungo i
+# binari fino all'isola a nord; due correnti. Zona 3: le isole attorno alla tempesta, dove arriva la balena del
+# temporale; tre correnti. Le rocce (o) riparano dalle raffiche: in ogni zona un riparo a meno di 7 m da ogni
+# casella, da qualunque parte soffi.
+nome: L'Ovale Bianco
+mondo: giove
+stile: ovale
+raffica: 35 4
+zona 1: meduse 4, arieti 2 | anguille 2, meduse 4, balene 1
+zona 2: arieti 2, meduse 4 | anguille 3, balene 1 | arieti 3, meduse 5, anguille 2
+zona 3: balene 1, meduse 5 | arieti 3, anguille 3 | balene 2, meduse 6, arieti 2
+compito 2: scorta
+miniboss: balena
+corrente: 25 14
+corrente: 9 6
+corrente: 17 5
+corrente: 9 28
+corrente: 25 28
+corrente: 26 56
+corrente: 9 49
+corrente: 17 47
+---
+#################################
+#m..........m........m.........m#
+#........o......o.b....o........#
+#..o.........................o..#
+#...............................#
+#..........................o....#
+#.....o.......OOOOO.............#
+#p..........OOOOOOOOO...^......x#
+#..........OOOOOOOOOOO..........#
+#OOO..OOOOOOOOOOOOOOOOOOOOO..OOO#
+#OOO..OOOOOOOOOOOOOOOOOOOOO..OOO#
+#OOO..OOOOOOOOOOOOOOOOOOOOO..OOO#
+#..........OOOOOOOOOOO..........#
+#.o.....^...OOOOOOOOO..........m#
+#..........o..OOOOO...o.......o.#
+#...............^...............#
+#m..............................#
+#.....o...................o.....#
+#...+........o......o...........#
+#........x......................#
+#...............................#
+#########################GGGG####
+#m............m................m#
+#..o................o...........#
+#........o...................o..#
+#..............:::::::..........#
+#.x............:................#
+#.....o.....o..:.........o....o.#
+#..............:...o............#
+#OO..OOOOOOOO..:..OOOOOOOOOO..OO#
+#OO..OOOOOOOO..:..OOOOOOOOOO..OO#
+#OO..OOOOOOOO..:..OOOOOOOOOO..OO#
+#OO..OOOOOOOO..:..OOOOOOOOOO..OO#
+#OO..OOOOOOOO..:..OOOOOOOOOO..OO#
+#..............:...............x#
+#.......^..o...:...o....^.......#
+#.o............:...........o....#
+#m.......b.....:...............m#
+#..............:..o.............#
+#.......k:::::::................#
+#.....................o......o..#
+#....o......o...........m.......#
+#...............................#
+##############GGGG###############
+#m......m...............m......m#
+#.........o.....o.....o.........#
+#...o...............b.......o...#
+#...............................#
+#.....o......OOOOOOO............#
+#..........OOOOOOOOOOO...^....o.#
+#.o.......OOOOOOOOOOOOO....o....#
+#........OOOOOOOOOOOOOOO........#
+#OO..OOOOOOOOOOOOOOOOOOOOOOO..OO#
+#OO..OOOOOOOOOOOOOOOOOOOOOOO..OO#
+#.........OOOOOOOOOOOOO.........#
+#.o........OOOOOOOOOOO........o.#
+#....o.^.....OOOOOOO.......o....#
+#...............^...............#
+#..............................x#
+#.....+....o.........o..........#
+#.............,,,,..............#
+#.............,12,...........o..#
+#..o..........,34,..............#
+#.m.....o...x.,,,,......o.....m.#
+#...............................#
+#################################

@@ -1,0 +1,89 @@
+# Giove, mappa 2: Le Aurore. Legenda dei caratteri in LEGGIMI.txt
+# SEGNAPOSTO del contratto (fetta G3, docs/pianeti/giove.md): il polo di Giove, isole piu' piccole sotto il cielo
+# scuro con le aurore. Zona 1: lo sbarco sull'isola a sud, la fascia di vuoto con due ponti, due isole a nord divise
+# da un canale (due correnti ^). Zona 2: il lago di vuoto con l'isola in mezzo (due ponti) da tenere per 60 secondi,
+# i canali ai lati; due correnti. Zona 3: due isole ai lati del canale, le pozze di vuoto da cui esce il re delle
+# anguille. Le raffiche arrivano piu' spesso (ogni 25 secondi): le rocce (o) riparano, in ogni zona un riparo a meno
+# di 7 m da ogni casella, da qualunque parte soffi.
+nome: Le Aurore
+mondo: giove
+stile: aurore
+raffica: 25 4
+zona 1: anguille 2, meduse 4 | anguille 3, arieti 2, meduse 3
+zona 2: anguille 3, meduse 4 | arieti 3, anguille 3 | anguille 4, meduse 5, arieti 2
+zona 3: anguille 3, meduse 4 | anguille 4, arieti 3 | anguille 4, meduse 6, arieti 2
+compito 2: resisti 60
+miniboss: anguilla
+corrente: 22 11
+corrente: 12 18
+corrente: 15 33
+corrente: 27 37
+corrente: 11 48
+corrente: 13 48
+---
+#################################
+#m.........m..........m........p#
+#.....+..o......................#
+#..o.........OOOOOOO...o....o...#
+#...........oOOOOOOOo...........#
+#..............................m#
+#.....o....................o....#
+#.........o...........o.........#
+#m...........OOOOOOO............#
+#..OOOO......OOOOOOO.....bOOOO..#
+#..OOOO....^.OOOOOOO......OOOO..#
+#..OOOO......OOOOOOO......OOOO..#
+#........o...OOOOOOO...o.......m#
+#...x......................x....#
+#.o...........................o.#
+#.......m.......................#
+#............OOOOOOO............#
+#.....o......OOOOOOO.^..o.......#
+#............OOOOOOO............#
+#.........o.....o............o..#
+#...............................#
+#########################GGGG####
+#m..................m...........#
+#.........o.m.........o.........#
+#..o............o............o..#
+#...........o.......o..........m#
+#...............................#
+#.....o..OOOOOO...OOOOOO..o.....#
+#m.......OOOOOO...OOOOOO........#
+#......^.OOOOOO...OOOOOO.......x#
+#........OOOO.o.....OOOO........#
+#OO..OOOOOOOO.......OOOOOOOO..OO#
+#OO..OOOOOOOO...o.^.OOOOOOOO..OO#
+#OO..OOOOOOOO.......OOOOOOOO..OO#
+#........OOOO......oOOOO........#
+#......o.OOOOOO...OOOOOO........#
+#.o......OOOOOO...OOOOOO......o.#
+#........OOOOOO...OOOOOO........#
+#.......................m.......#
+#..........o.........o.o........#
+#....o..........o..........o....#
+#............x....b...........m.#
+#...............................#
+####GGGG#########################
+#m..........m..OOO..m..........m#
+#.........o....OOO...o..........#
+#............o.OOO.........o....#
+#...o....b.....OOO.^..+.........#
+#..............OOO..............#
+#......o.......OOO......o.....o.#
+#........o.....OOO..............#
+#O..OOOOOOOOOOOOOOOOOOOOOOOOO..O#
+#O..OOOOOOOOOOOOOOOOOOOOOOOOO..O#
+#O..OOOOOOOOOOOOOOOOOOOOOOOOO..O#
+#O..OOOOOOOOOOOOOOOOOOOOOOOOO..O#
+#O..OOOOOOOOOOOOOOOOOOOOOOOOO..O#
+#.....m......^..................#
+#....o...........o........o.....#
+#.........o.........o...........#
+#...............................#
+#.o...........,,,,........x.....#
+#.............,12,............o.#
+#.......o.....,34,.....o........#
+#.m........x..,,,,............m.#
+#...............................#
+#################################

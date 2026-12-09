@@ -1,0 +1,88 @@
+# Giove, mappa 1: Le Fasce. Legenda dei caratteri in LEGGIMI.txt
+# SEGNAPOSTO del contratto (fetta G3, docs/pianeti/giove.md): isole di nuvola compatta sopra il mare di nubi a strisce.
+# Zona 1: lo sbarco sull'isola a sud, la fascia di vuoto con i due ponti e la prima corrente ascensionale (^) che
+# porta sull'isola a nord, al cancello. Zona 2: l'anello attorno al lago di vuoto, tagliato in due dai canali con i
+# ponti; i tre nidi delle meduse (K) lontani tra loro; due correnti. Zona 3: due isole ai lati del canale con due
+# ponti larghi, dove arriva l'ariete del tuono; due correnti. Le rocce (o) riparano dalle raffiche: in ogni zona un
+# riparo a meno di 7 m da ogni casella, da qualunque parte soffi.
+nome: Le Fasce
+mondo: giove
+stile: fasce
+raffica: 30 4
+zona 1: meduse 4, arieti 2 | meduse 5, arieti 3
+zona 2: meduse 6, arieti 2 | meduse 5, arieti 3 | meduse 7, arieti 3
+zona 3: arieti 3, meduse 5 | arieti 4, meduse 6 | arieti 4, meduse 8
+compito 2: abbatti
+miniboss: ariete
+corrente: 12 5
+corrente: 22 12
+corrente: 10 38
+corrente: 17 27
+corrente: 17 50
+---
+#################################
+#m..............o..............m#
+#........o.m............o.......#
+#...o.........OOOOO.............#
+#.............OOOOO.^........o..#
+#..........o..OOOOO.............#
+#...............................#
+#.....................m.........#
+#......o..................o.....#
+#...b.........OOOOOo............#
+#.............OOOOO............p#
+#........x..^.OOOOO......m......#
+#m.o..........OOOOO.............#
+#......................o.....o..#
+#........o......................#
+#...............................#
+#.............OOOOO.....o.......#
+#..........o..OOOOO..o.........m#
+#.....o.......OOOOO.............#
+#......................+....o...#
+#...............................#
+####GGGG#########################
+#m.............................m#
+#..........o........o...........#
+#..o............m............o..#
+#......................b........#
+#.....K.......o....o......K.....#
+#.X......^......................#
+#.........OOOOOOOOOOOOO..o....x.#
+#.......o.OOOOOOOOOOOOO.........#
+#.........OOOOOOOOOOOOO.........#
+#OO..OOOOOOOOOOOOOOOOOOOOOOO..OO#
+#OO..OOOOOOOOOOOOOOOOOOOOOOO..OO#
+#.........OOOOOOOOOOOOO.........#
+#.........OOOOOOOOOOOOO.........#
+#.o.....o.OOOOOOOOOOOOO..o....o.#
+#...............................#
+#......o........^...............#
+#.m........................K...m#
+#............o......o...........#
+#...o...........................#
+#.....m.....x...........o....o..#
+#...............................#
+##############GGGG###############
+#m.............,,..............m#
+#.........o....,,.....o.........#
+#...o..........,,..+............#
+#.......m......,,.......m...o...#
+#...........o..,,...............#
+#..............,,....o..........#
+#.......o......,,...............#
+#..o......................o..o..#
+#OOO..OOOOOOOOOOOOOOOOOOOOO..OOO#
+#OOO..OOOOOOOOOOOOOOOOOOOOO..OOO#
+#OOO..OOOOOOOOOOOOOOOOOOOOO..OOO#
+#OOO..OOOOOOOOOOOOOOOOOOOOO..OOO#
+#........b......^...............#
+#......o...............x.....oOO#
+#OO.................o.........OO#
+#OO.........o.................OO#
+#OO...........,,,,.......o......#
+#OO...........,12,..............#
+#.........x...,34,..............#
+#..m..o.......,,,,...........m..#
+#.........................o.....#
+#################################

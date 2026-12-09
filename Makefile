@@ -43,7 +43,8 @@ MAPS := maps/terra1.txt maps/terra2.txt maps/terra3.txt maps/terra_boss.txt \
         maps/luna1.txt maps/luna2.txt maps/luna3.txt maps/luna_boss.txt \
         maps/marte1.txt maps/marte2.txt maps/marte3.txt maps/marte_boss.txt \
         maps/venere1.txt maps/venere2.txt maps/venere3.txt maps/venere_boss.txt \
-        maps/mercurio1.txt maps/mercurio2.txt maps/mercurio3.txt maps/mercurio_boss.txt
+        maps/mercurio1.txt maps/mercurio2.txt maps/mercurio3.txt maps/mercurio_boss.txt \
+        maps/giove1.txt maps/giove2.txt maps/giove3.txt maps/giove_boss.txt
 GEN := build/gen/maps_data.cpp
 
 # -ffp-contract=off: the same arithmetic on every platform (see src/engine/dmath.h and src/engine/swr.cpp).
@@ -78,7 +79,8 @@ CHECK_ARM32 = @if command -v readelf >/dev/null 2>&1; then \
 TESTS := build/native/test_lang build/native/test_sys build/native/test_netin build/native/test_raster build/native/test_aim \
          build/native/test_save build/native/test_rules build/native/test_maps build/native/test_boss build/native/test_menus build/native/test_tasks build/native/test_levels \
          build/native/test_luna_mostri build/native/test_luna_boss build/native/test_marte_mostri build/native/test_marte_boss \
-         build/native/test_venere_mostri build/native/test_venere_boss build/native/test_mercurio_mostri build/native/test_mercurio_boss
+         build/native/test_venere_mostri build/native/test_venere_boss build/native/test_mercurio_mostri build/native/test_mercurio_boss \
+         build/native/test_giove_mostri build/native/test_giove_boss
 
 .PHONY: all native tools tests console arm32 arm64 pc clang hosts-arm dist test test-gl test-audio test-net test-remote clean
 all: native tools tests
@@ -159,16 +161,16 @@ build/native/test_boss: tests/test_boss.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN
 	$(CXX) $(TESTFLAGS) -o $@ tests/test_boss.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN) $(TEST_MAIN) -lm -lpthread
 
 # Menu tests (0.6): the nine planets of the map menu and the heroes still to unlock. The game with
-# the campaign maps plus a sixth planet made of copies of the Earth's ("mondo: giove"; until 0.6 it
-# was the Moon, until 0.7 Mars, until 0.8 Venus, until 0.9 Mercury, which have their own maps since), to try a
-# planet that has maps but is closed until the boss of the one before is beaten.
+# the campaign maps plus a seventh planet made of copies of the Earth's ("mondo: saturno"; until 0.6 it
+# was the Moon, until 0.7 Mars, until 0.8 Venus, until 0.9 Mercury, until 0.10 Jupiter, which have their own maps
+# since), to try a planet that has maps but is closed until the boss of the one before is beaten.
 GEN_MENUS := build/gen/maps_menus_data.cpp
 MAPS_TERRA := $(filter maps/terra%,$(MAPS))
-MAPS_GIOVE := $(patsubst maps/terra%,build/gen/menus/giove%,$(MAPS_TERRA))
+MAPS_SATURNO := $(patsubst maps/terra%,build/gen/menus/saturno%,$(MAPS_TERRA))
 $(GEN_MENUS): $(MAPS) tools/embed_maps.sh
 	@mkdir -p build/gen/menus
-	for f in $(MAPS_TERRA); do sed -e 's/^mondo: terra/mondo: giove/' $$f > build/gen/menus/giove$${f#maps/terra} || exit 1; done
-	sh tools/embed_maps.sh $(MAPS) $(MAPS_GIOVE) > $@
+	for f in $(MAPS_TERRA); do sed -e 's/^mondo: terra/mondo: saturno/' $$f > build/gen/menus/saturno$${f#maps/terra} || exit 1; done
+	sh tools/embed_maps.sh $(MAPS) $(MAPS_SATURNO) > $@
 build/native/test_menus: tests/test_menus.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN_MENUS) $(TEST_DEPS)
 	$(CXX) $(TESTFLAGS) -o $@ tests/test_menus.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN_MENUS) $(TEST_MAIN) -lm -lpthread
 
@@ -204,6 +206,13 @@ build/native/test_mercurio_mostri: tests/test_mercurio_mostri.cpp $(GAME_SRC) sr
 	$(CXX) $(TESTFLAGS) -o $@ tests/test_mercurio_mostri.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN) $(TEST_MAIN) -lm -lpthread
 build/native/test_mercurio_boss: tests/test_mercurio_boss.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN) $(TEST_DEPS)
 	$(CXX) $(TESTFLAGS) -o $@ tests/test_mercurio_boss.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN) $(TEST_MAIN) -lm -lpthread
+
+# Jupiter (0.11): its monsters and mini-bosses (slice G1) and its boss, the Great Red Spot (slice G2), each in a
+# program of its own: the game without a frontend plus the software renderer.
+build/native/test_giove_mostri: tests/test_giove_mostri.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN) $(TEST_DEPS)
+	$(CXX) $(TESTFLAGS) -o $@ tests/test_giove_mostri.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN) $(TEST_MAIN) -lm -lpthread
+build/native/test_giove_boss: tests/test_giove_boss.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN) $(TEST_DEPS)
+	$(CXX) $(TESTFLAGS) -o $@ tests/test_giove_boss.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN) $(TEST_MAIN) -lm -lpthread
 
 # Hero levels, level cards and power-ups left by the monsters (0.6): the game without a frontend
 # plus the software renderer (with --immagini it writes the end-of-map screens).
@@ -249,6 +258,8 @@ test: native tools tests
 	./build/native/test_venere_boss
 	./build/native/test_mercurio_mostri
 	./build/native/test_mercurio_boss
+	./build/native/test_giove_mostri
+	./build/native/test_giove_boss
 	./build/native/host build/native/pupazzi_libretro.so --frames 120 --quiet
 
 # Sound tests: every effect and every tune in build/wav (levels, peaks, time per frame). The synthesizer

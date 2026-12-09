@@ -1092,6 +1092,11 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
       L->cell[bz][bx] = C_LAVA;
       L->hot_cells++;
     }
+    // (0.11) And B in the middle of the void (holes on its four sides) is the void itself: the Great Red Spot hovers over it,
+    // and no patch of ground is left in the void where it was.
+    if (level_cell(L, L->boss_pos.x, L->boss_pos.z, &bx, &bz) && bx > 0 && bz > 0 && bx < W - 1 && bz < H - 1 &&
+        L->cell[bz - 1][bx] == C_PIT && L->cell[bz + 1][bx] == C_PIT && L->cell[bz][bx - 1] == C_PIT && L->cell[bz][bx + 1] == C_PIT)
+      L->cell[bz][bx] = C_PIT;
   }
 
   // --- zones and gates ---
@@ -1321,6 +1326,38 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
       fail(err, errlen, "l'arena ha %d guglie (gruppi di muro da 1 a 3 x 3 caselle, con due caselle d'arena tutto attorno): il boss "
            "ne vuole almeno %d", L->nspires, BOSSES[L->boss].spires);
       return false;
+    }
+  }
+  // (0.11) A boss that hovers over the void in the middle of its arena (BossDef::ring: the Great Red Spot): the void all round
+  // B within ring metres (nobody stands under its body), and the ring of islands round it: in each of the 8 directions from
+  // B, ground of the arena one walks on within LV_RING_NEAR metres (from there everybody's shots reach it: Zolfo's flame too).
+  if (L->boss != BOSS_NONE && BOSSES[L->boss].ring > 0.0f) {
+    const float ring = BOSSES[L->boss].ring;
+    const Vec3 b = L->boss_pos;
+    for (int cz = 0; cz < H; ++cz)
+      for (int cx = 0; cx < W; ++cx) {
+        const Vec3 c = cell_center(L, cx, cz);
+        if (L->cell[cz][cx] == C_PIT || (c.x - b.x) * (c.x - b.x) + (c.z - b.z) * (c.z - b.z) > ring * ring) continue;
+        fail(err, errlen, "riga %d, colonna %d: nell'arena B va in mezzo al vuoto, con il vuoto O tutto attorno fino a %.1f m", grid_line[cz],
+             cx + 1, (double)ring);
+        return false;
+      }
+    static const char* const DIR[8] = { "nord", "nord-est", "est", "sud-est", "sud", "sud-ovest", "ovest", "nord-ovest" };
+    constexpr float S = 0.70710678f;
+    static constexpr float U[8][2] = { { 0.0f, -1.0f }, { S, -S }, { 1.0f, 0.0f }, { S, S }, { 0.0f, 1.0f }, { -S, S }, { -1.0f, 0.0f }, { -S, -S } };
+    for (int d = 0; d < 8; ++d) {
+      const float ux = U[d][0], uz = U[d][1];
+      bool ground = false;
+      for (float r = ring; r <= LV_RING_NEAR && !ground; r += 0.25f) {
+        int cx, cz;
+        ground = level_cell(L, b.x + ux * r, b.z + uz * r, &cx, &cz) && L->zone[cz][cx] == L->nzones - 1 &&
+                 !level_blocks(L, cx, cz, 0.0f, LV_WALK_STEP, BODY_WALK | BODY_PIT);
+      }
+      if (!ground) {
+        fail(err, errlen, "nell'arena serve l'anello di terra attorno al vuoto: a %s di B niente terreno entro %.0f m", DIR[d],
+             (double)LV_RING_NEAR);
+        return false;
+      }
     }
   }
   for (int k = L->nzones; k < LV_MAX_ZONES; ++k)

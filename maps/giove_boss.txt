@@ -1,0 +1,43 @@
+# Giove, arena del boss: La Grande Macchia Rossa. Legenda in LEGGIMI.txt
+# SEGNAPOSTO del contratto (fetta G3, docs/pianeti/giove.md): l'anello di isole attorno all'occhio dell'uragano.
+# In mezzo il vuoto rosso che gira, con la Grande Macchia Rossa sopra (B in mezzo al vuoto: il vuoto O tutto attorno
+# fino a 3,5 m, e l'anello di terra a meno di 6 m da B in tutte le direzioni, il gioco lo controlla); i quattro canali
+# sulle diagonali tagliano l'anello in quattro isole, con un ponte ciascuno. Le rocce (o) riparano dalla raffica che
+# la macchia chiama quando si gonfia: da ogni casella un riparo a meno di 7 m, da qualunque parte soffi.
+# Nell'arena le raffiche non arrivano da sole: le chiama la macchia.
+nome: La Grande Macchia Rossa
+mondo: giove
+stile: macchia
+boss: macchia
+---
+              #######              
+           ####..+..####           
+         ###...........###         
+       ###...............###       
+      ##...o...........o...##      
+     ##..m...............m..##     
+    ##...........o...........##    
+   ##.........................##   
+   #....o.................o....#   
+  ##OO.......o.......o.......OO##  
+  #OOOOO...................OOOOO#  
+ ##.OOOO.......OOOOO.......OOOO.## 
+ #..m......OOOOOOOOOOOOO......m..# 
+ #....o...OOOOOOOOOOOOOOO...o....# 
+ #..........OOOOOOOOOOO..........# 
+ #.o.........OOOOBOOOO.........o.# 
+ #b.........OOOOOOOOOOO.........p# 
+ #....o...OOOOOOOOOOOOOOO...o....# 
+ #.........OOOOOOOOOOOOO.........# 
+ ##.OOOO.......OOOOO.......OOOO.## 
+  #OOOOO...................OOOOO#  
+  ##OO..o.....o.....o.....o..OO##  
+   #...........................#   
+   ##......o....,,,,...o......##   
+    ##..........,12,.........##    
+     ##...x.....,34,....x...##     
+      ##.m......,,,,.....m.##      
+       ###...............###       
+         ###.....o.....###         
+           ####.....####           
+              #######              
