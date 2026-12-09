@@ -11,7 +11,7 @@ gioco stanno in `SPECIFICA.md`; qui c'è l'ordine dei lavori, come si lavora e a
 | 0.7 | **Luna**: gravità bassa. Pulci lunari, talpa dei crateri, sputasassi, golem di regolite. Boss: verme dei crateri | fatta il 7/12 |
 | 0.8 | **Marte**: tempeste di sabbia che nascondono e spingono. Ragno delle dune, verme sputasabbia, diavoletti di polvere, rover impazzito. Boss: Fobos e Deimos | fatta il 7/12 |
 | 0.9 | **Venere**: pozze d'acido e lava che bruciano. Salamandra di lava, sputacido, moscerini di zolfo, tartaruga vulcano. Boss: drago di lava | fatta l'8/12 |
-| 0.10 | **Mercurio**: al sole ci si scotta, all'ombra no. Lucertola del sole, cristallo che spara un raggio, scintille, golem di ferro. Boss: il Messaggero alato. Eroe: Lesto | |
+| 0.10 | **Mercurio**: al sole ci si scotta, all'ombra no. Lucertola del sole, cristallo che spara un raggio, scintille, golem di ferro. Boss: il Messaggero alato. Eroe: Lesto | fatta il 9/12 |
 | 0.11 | **Giove**: raffiche di vento, isole da cui si cade. Ariete di tempesta, anguilla dei fulmini, meduse del vento, balena delle nubi. Boss: la Grande Macchia Rossa. Eroe: Nembo | |
 | 0.12 | **Saturno**: blocchi di ghiaccio che si muovono. Pattinatore, fromboliere di ghiaccio, schegge degli anelli, colosso di ghiaccio. Boss: il Guardiano degli Anelli. Eroe: Anello | |
 | 0.13 | **Urano**: ghiaccio che fa scivolare. Lupo del gelo, pinguino lanciapalle, pipistrelli del gelo, tricheco di metano. Boss: lo yeti di metano. Eroe: Rotolo | |
@@ -453,6 +453,15 @@ averle giocate.
 - GitHub Actions: `actions/checkout@v4`, `setup-python@v5`, `upload-artifact@v4` usano Node.js 20,
   deprecato (oggi GitHub li fa girare con Node 24 e lo segnala): passare alle versioni nuove.
 
+- Telecamera dopo un taglio (0.10): dopo un taglio o una mossa veloce la telecamera ritarda, e per
+  qualche fotogramma il messaggero in volo può uscire dal quadro (sulla console 126 volte su 135 resta
+  dentro); con gli eroi molto distanti resta vicino al bordo alto, sotto la barra.
+- Bilanciamento (1.0): da soli le mappe di Mercurio durano fino a 4,3 minuti (Venere fino a 3,2) e i
+  mini-boss fino a 46 secondi (Venere fino a 36); in 2 e in 4 il messaggero dura 1,7-2,1 minuti (il
+  drago 0,9-1,5). Se servono più corte, si alleggeriscono le ondate delle zone (soprattutto Le Cavità).
+- Il raggio che gira del Prisma (0.10) usa l'ampiezza del soffio di Venere (0,85), l'unica che il suo
+  segno sa disegnare: per un'altra serve una riga nuova nella tabella comune dei segni.
+
 ## Diario
 
 - 5/12/2026: piano approvato. Verifiche automatiche rimesse nel repository (`tools/verifica/`) e
@@ -542,3 +551,22 @@ averle giocate.
   piume, ferro fuso, spinte mai in una crepa, le guglie dell'arena; Lesto finito (si apre battendo il
   messaggero); segnaposto di mostri, messaggero, mappe, stili, suoni e testi per le fette M1-M4; il pianeta
   finto delle prove ora e' Giove. Terra, Luna, Marte e Venere identiche alla 0.9.0 (riferimento rif_090).
+- 9/12/2026: 0.10.0 fatta. Le quattro fette di Mercurio in parallelo, unite sulle mappe vere di M3 (la
+  picchiata del messaggero a 2 m senza la spinta del corpo, le scintille che escono dalle tasche, il golem
+  rovente che non chiude chi è da solo). Le richieste delle fette nei file comuni, solo su Mercurio, da un
+  lavoro a parte: il messaggio del messaggero sconfitto, con "Lesto si unisce a voi!", si legge prima di
+  "MAPPA COMPLETATA!" e il sole tramonta (`BossDef::done_wait`); la scia di luce (`POOL_LIGHT`); il corpo
+  del boss che non spinge in una crepa (`boss_shove`, con `pit_guard`); la telecamera sul messaggero in
+  volo (`BossLook::air_north`); l'ombra fredda sulle `n`; le guglie controllate da `level_parse`; il pugno
+  che salta chi è lanciato. Revisione indipendente: 1 difetto grave (il messaggero sceglieva dove posarsi
+  al sole leggendo caselle non inizializzate: scelte diverse tra gcc e clang, e a volte sull'ombra), 2
+  medi (lo scatto di Lesto non partiva da terrazze e blocchi e la carica andava persa; il ventaglio del
+  prisma e le piume colpivano oltre il segno quando una cassa si rompeva) e 5 piccoli (i giocatori
+  automatici con un campo dell'ombra vecchio, le scintille che pungevano tutte insieme, l'ombra
+  disegnata diversa da quella che protegge, il sole su stili di altri pianeti senza ombra né cielo,
+  l'ombra del sole mai tagliata fuori quadro): corretti con le prove da un altro lavoro a parte; in più i
+  giocatori automatici con Lesto non premono lo scatto a vuoto (`dash_row` fino a `dash_target`).
+  Verifiche complete sulla build finale (README, "Stato delle verifiche"). Riferimento della 0.10.0 in
+  `build/verifica/rif_0100` (la Terra, la Luna, Marte e Venere identiche alla 0.9.0 tranne il numero
+  della versione nei menu): è la base per Giove. Visto e lasciato: il bilanciamento da soli e la durata
+  del messaggero, la telecamera dopo un taglio (vedi "Da sistemare più avanti").
