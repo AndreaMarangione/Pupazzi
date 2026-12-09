@@ -1129,7 +1129,7 @@ la corsa all'ombra, il lato della notte; Lesto che non brucia e il suo scatto); 
 crepe, i raggi, le corsie e i segni rossi si leggono sul grigio di Mercurio, sotto il cielo nero e nella
 vampata sullo schermo piccolo; il messaggero in volo e dove si posa, le piume e la picchiata; quanto
 durano e quanto sono difficili le mappe, i mini-boss e il messaggero con giocatori veri (con i giocatori
-automatici una mappa di Mercurio dura da 2,4 a 4,3 minuti, un mini-boss da 11 a 46 secondi, il
+automatici una mappa di Mercurio dura da 2,4 a 4,5 minuti, un mini-boss da 11 a 46 secondi, il
 messaggero da 1,7 a 2,6 minuti); i volumi dei suoni e delle musiche nuove; la fluidità nella vampata con
 quattro giocatori (fino a 47,6 mila triangoli inviati fuori dalla vampata e 40,7 mila dentro, contro i
 43 mila di Venere). E, dalla 0.9: come si gioca con il terreno che brucia (i salti sui fiumi

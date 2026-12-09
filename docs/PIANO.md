@@ -456,7 +456,7 @@ averle giocate.
 - Telecamera dopo un taglio (0.10): dopo un taglio o una mossa veloce la telecamera ritarda, e per
   qualche fotogramma il messaggero in volo può uscire dal quadro (sulla console 126 volte su 135 resta
   dentro); con gli eroi molto distanti resta vicino al bordo alto, sotto la barra.
-- Bilanciamento (1.0): da soli le mappe di Mercurio durano fino a 4,3 minuti (Venere fino a 3,2) e i
+- Bilanciamento (1.0): da soli le mappe di Mercurio durano fino a 4,5 minuti (Venere fino a 3,2) e i
   mini-boss fino a 46 secondi (Venere fino a 36); in 2 e in 4 il messaggero dura 1,7-2,1 minuti (il
   drago 0,9-1,5). Se servono più corte, si alleggeriscono le ondate delle zone (soprattutto Le Cavità).
 - Il raggio che gira del Prisma (0.10) usa l'ampiezza del soffio di Venere (0,85), l'unica che il suo
