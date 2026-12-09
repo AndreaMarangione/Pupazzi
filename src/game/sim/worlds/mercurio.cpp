@@ -23,9 +23,9 @@
 //    it).
 //  - sparks (the swarm): little electric balls that fly straight and bounce off the walls and the edges of the zone like
 //    marbles (bounce_move: always inside the zone, never stuck in a corner), at every bounce towards the nearest hero
-//    when the way to them is free (behind a wall or a rock, on as a marble), and out of a pocket a quarter of a turn
-//    after a few bounces one quickly after the other: never back and forth in it; they sting whoever they touch and
-//    bounce off them too. Struck down they leave nothing that hurts (a bomb that strikes ten of them down hurts nobody).
+//    when the way to them is free (behind a wall or a rock, on as a marble), and out of a pocket along a free way after
+//    a few bounces one quickly after the other: never back and forth in it; they sting whoever they touch and bounce off
+//    them too. Struck down they leave nothing that hurts (a bomb that strikes ten of them down hurts nobody).
 //  - iron golem (the big one): slow and very heavy (the hits barely push it), as wide as the golems of the Moon; at 2-8
 //    m, seen straight, its arm drawn back with the lane of its fist marked 0.7 s, then the rocket fist along it and back
 //    along the same one (fist_new: whoever stays in the middle is hit twice, whoever leaves the lane never); it waits for
@@ -471,8 +471,8 @@ float fan_yaw(const Monster& m, int w, int n) { return m.el_yaw + PRISM_FAN_A * 
 // SPARK_CD frames before it can sting again, and bounces off them. Flying RETARGET_T frames without a bounce (an open
 // zone), it turns towards the nearest hero with a crackle, as at a bounce. It turns towards them only if its body has a
 // free way to them for AIM_FREE metres (or as far as they are), looked at every AIM_STEP. Bouncing QUICK_N times in a
-// row each less than QUICK_T frames after the last one (between a rock and a cliff, straight up and down), it turns a
-// quarter of a turn towards a free way (Monster::state_t counts them).
+// row each less than QUICK_T frames after the last one (between a rock and a cliff, straight up and down; between a
+// corner and a rock in front of it), it turns towards a free way (spark_out; Monster::state_t counts them).
 const float SPARK_KNOCK = 2.0f, AIM_FREE = 2.5f, AIM_STEP = 0.25f;
 const int SPARK_CD = 45, RETARGET_T = 120, QUICK_T = 24, QUICK_N = 3;
 
@@ -488,13 +488,15 @@ bool way_free(const Game& g, const Monster& m, float ux, float uz, float run) {
   return true;
 }
 
-// Out of a pocket: its way turned a quarter of a turn to one side or the other (the first that is free for a metre and a
-// half; else half a turn, else as it was).
+// Out of a pocket: its way turned a quarter of a turn to one side or the other, else an eighth, three eighths or half a
+// turn: the first that is free for a metre and a half (else as it was). Between a corner and a rock in front of it, the
+// way out is often only along one of the walls.
 void spark_out(const Game& g, Monster& m) {
-  const float side = (m.strafe >= 0.0f) ? 1.0f : -1.0f;
-  static const float TURN[3] = { 1.0f, -1.0f, 0.0f };   // (a quarter of a turn on its side, on the other, back)
-  for (int t = 0; t < 3; ++t) {
-    const float ux = t < 2 ? -m.cdz * TURN[t] * side : -m.cdx, uz = t < 2 ? m.cdx * TURN[t] * side : -m.cdz;
+  const float side = (m.strafe >= 0.0f) ? 1.0f : -1.0f, h = 0.70710678f;
+  static const float TURN[7][2] = { { 0.0f, 1.0f }, { 0.0f, -1.0f }, { h, h }, { h, -h }, { -h, h }, { -h, -h }, { -1.0f, 0.0f } };   // (cos, sin)
+  for (int t = 0; t < 7; ++t) {
+    const float c = TURN[t][0], s = TURN[t][1] * side;
+    const float ux = m.cdx * c - m.cdz * s, uz = m.cdx * s + m.cdz * c;
     if (!way_free(g, m, ux, uz, 1.5f)) continue;
     m.cdx = ux;
     m.cdz = uz;

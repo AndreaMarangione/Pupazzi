@@ -2086,6 +2086,32 @@ TEST_CASE("17) le scintille non restano incastrate negli angoli rientranti delle
   if (out >= 0) snprintf(buf, sizeof(buf), "in una tasca larga un metro, rimbalzando dritta su e giu': ne esce dopo %.1f s", (double)out / 60.0);
   else snprintf(buf, sizeof(buf), "in una tasca larga un metro, rimbalzando dritta su e giu': non ne esce in 10 s");
   EXPECT(k >= 0 && out >= 0 && out < 300, buf);
+  // An inner corner with a rock one cell from it, on the diagonal (as by a spawn point of Le Rupi): the spark coming out
+  // of the corner towards the rock, bouncing between the two along the diagonal; it gets out (2 m from the corner).
+  start_mercurio(0, 1, "0");
+  const Vec3 d = arena(10, 6);
+  cells(d.x - 1.0f, d.z - 1.0f, d.x + 4.0f, d.z - 1.0f, C_WALL);
+  cells(d.x - 1.0f, d.z - 1.0f, d.x - 1.0f, d.z + 4.0f, C_WALL);
+  cells(d.x + 1.0f, d.z + 1.0f, d.x + 1.0f, d.z + 1.0f, C_WALL);
+  put(0, d + v3(6.0f, 0.0f, 6.0f));
+  const int s = spawn_at(MO_SCINTILLA, d + v3(-0.1f, 0.0f, -0.1f));
+  out = -1;
+  for (int f = 0; f < 600 && s >= 0 && out < 0; ++f) {
+    if (f == 0) {
+      g.mo[s].state = SPARK_FLY;
+      g.mo[s].cdx = 0.7071f;
+      g.mo[s].cdz = 0.7071f;
+      g.mo[s].fly = SPARK_HOVER;
+    }
+    put(0, d + v3(6.0f, 0.0f, 6.0f));
+    g.mo[s].cd = 1000;
+    step();
+    top_up();
+    if (dist2d(g.mo[s].pos, d) > 2.0f) out = f;
+  }
+  if (out >= 0) snprintf(buf, sizeof(buf), "tra un angolo e un masso sulla sua diagonale: ne esce dopo %.1f s", (double)out / 60.0);
+  else snprintf(buf, sizeof(buf), "tra un angolo e un masso sulla sua diagonale: non ne esce in 10 s");
+  EXPECT(s >= 0 && out >= 0 && out < 300, buf);
 }
 
 TEST_CASE("18) un eroe in un angolo non resta chiuso dai golem: dopo il tocco si fanno indietro, chi esce lungo il muro esce; nessun pugno con il "
