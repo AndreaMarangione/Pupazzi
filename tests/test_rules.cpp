@@ -3033,6 +3033,85 @@ TEST_CASE("14l) (0.10, le richieste delle fette) il pugno a razzo non colpisce c
   EXPECT(fist > 10 && g.pl[0].hp == hp0 && hp1 - g.pl[1].hp >= 19.0f, buf);
 }
 
+// (0.10, the review) Lesto (player 0) standing at p on what is there (a terrace, a block, the ground: his feet on its top;
+// `air` metres up in a jump), his special full, pressing L towards yaw: how far he dashes (on the ground), his charge right
+// after, the height he ends at.
+static float dash_from(Vec3 p, float yaw, float air, float* charge, float* end_y) {
+  Player& le = g.pl[0];
+  memset(g_pads, 0, sizeof(g_pads));
+  le.pos = v3(p.x, level_ground(&g.L, p.x, p.z, 5.0f, PL_STEP), p.z);
+  le.vx = le.vz = le.kx = le.kz = le.vy = 0.0f;
+  le.grounded = true;
+  le.tramp_t = 0;
+  le.leap_n = le.leap_t = 0;
+  le.aiming = false;
+  le.yaw = yaw;
+  step();
+  const Vec3 a = le.pos;
+  if (air > 0.0f) {
+    le.pos.y += air;
+    le.grounded = false;
+  }
+  le.charge = 1000.0f;
+  le.yaw = yaw;
+  g_pads[0].btn = (uint16_t)(1u << PAD_L);
+  step();
+  memset(g_pads, 0, sizeof(g_pads));
+  *charge = le.charge;
+  for (int f = 0; f < 30; ++f) step();
+  *end_y = le.pos.y;
+  return dist2d(le.pos, a);
+}
+
+TEST_CASE("14m) (0.10, la revisione) lo scatto di Lesto parte anche dalle terrazze di Le Rupi e da un blocco c (scende come quando cammina), da terra e "
+          "in un salto; contro un muro non parte e la carica resta") {
+  open_game(save_dir("mercurio"));
+  game_init(g);
+  fresh(mercurio_map(0), 1, "4");
+  // Every terrace cell of the first zone, the 8 directions: the longest dash from each (and whether it ends on the ground);
+  // every dash at least half a metre, or none with the charge kept.
+  int terraces = 0, off_ok = 0, wasted = 0, kept = 0, tries = 0;
+  float shortest_best = 99.0f;
+  for (int cz = 0; cz < g.L.H; ++cz)
+    for (int cx = 0; cx < g.L.W; ++cx) {
+      if (g.L.cell[cz][cx] != C_PLATFORM || g.L.zone[cz][cx] != g.zone) continue;
+      terraces++;
+      float best = 0.0f, best_y = 1.0f;
+      for (int k = 0; k < 8; ++k) {
+        float ch, y;
+        const float d = dash_from(cell_center(&g.L, cx, cz), (float)k * D_PI * 0.25f, 0.0f, &ch, &y);
+        tries++;
+        if (d < 0.05f && ch >= 999.0f) kept++;
+        else if (d < 0.5f || ch > 0.0f) wasted++;
+        if (d > best) { best = d; best_y = y; }
+      }
+      shortest_best = fminf(shortest_best, best);
+      off_ok += best >= 5.0f && best_y < 0.01f;
+    }
+  snprintf(buf, sizeof(buf), "%s: %d caselle di terrazza nella prima zona, da ognuna lo scatto piu' lungo almeno %.1f m (fino a terra da %d); su %d "
+           "scatti %d non partiti con la carica intera, %d sprecati (sotto mezzo metro o con la carica rimasta a meta')", g.L.name, terraces,
+           (double)shortest_best, off_ok, tries, kept, wasted);
+  EXPECT(terraces >= 4 && off_ok == terraces && kept > 0 && wasted == 0, buf);
+  // On bare ground: from a block 'c' (1 m), from the ground, in a jump; against a wall right ahead.
+  quiet();
+  const Vec3 b = bare_middle(9, 4);
+  const Vec3 blk = b - v3(4.0f, 0.0f, 0.0f);
+  cell_at(blk, C_CRATE);
+  float ch_blk, y_blk, ch_gnd, y_gnd, ch_air, y_air, ch_wall, y_wall;
+  const float d_blk = dash_from(blk, D_HALF_PI, 0.0f, &ch_blk, &y_blk);
+  cell_at(blk, C_FLOOR);
+  const float d_gnd = dash_from(blk, D_HALF_PI, 0.0f, &ch_gnd, &y_gnd);
+  const float d_air = dash_from(blk, D_HALF_PI, 1.0f, &ch_air, &y_air);
+  cell_at(blk + v3(1.0f, 0.0f, 0.0f), C_WALL);
+  const float d_wall = dash_from(blk, D_HALF_PI, 0.0f, &ch_wall, &y_wall);
+  cell_at(blk + v3(1.0f, 0.0f, 0.0f), C_FLOOR);
+  snprintf(buf, sizeof(buf), "da un blocco c alto 1 m: %.1f m (finisce a %.1f m da terra, carica %.0f); da terra %.1f m; in un salto %.1f m (a %.1f m); con "
+           "un muro davanti %.1f m e la carica %.0f", (double)d_blk, (double)y_blk, (double)ch_blk, (double)d_gnd, (double)d_air, (double)y_air,
+           (double)d_wall, (double)ch_wall);
+  EXPECT(d_blk > 5.5f && d_blk < 6.5f && y_blk < 0.01f && ch_blk == 0.0f && d_gnd > 5.5f && d_gnd < 6.5f && d_air > 5.5f && y_air < 0.01f && d_wall < 0.05f &&
+             ch_wall >= 999.0f, buf);
+}
+
 int main(int argc, char** argv) {
   game_set_events(g, view_events(&v));
   plat_log_open("/dev/null");

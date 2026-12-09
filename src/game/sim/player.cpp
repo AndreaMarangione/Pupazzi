@@ -35,6 +35,7 @@ const AimTune AIM_TUNE[NAIMLEVELS] = {
 namespace {
 
 const int LEAP_FRAMES = 33;
+const float DASH_MIN = 0.5f;          // (0.10) Lesto: a shorter dash (a wall, a hole right ahead) does not start: the charge stays
 const float TRAMP_VY = 10.0f, TRAMP_SPEED = 5.6f;
 const float PULL_EDGE = 0.5f;         // (0.8) a pull towards a point stops this short of a ravine on its way
 
@@ -265,22 +266,44 @@ void attack_normal(Game& g, int i, float yaw) {
   }
 }
 
+// (0.10) The ground a body of radius r stands on at (x, z): the highest top within it that it can stand on, at most a step
+// above `feet` (level_ground for the whole body, not only for the foot: whoever is leaving a platform or a block stands on
+// it until the body is off it, as whoever walks off its edge falls only beyond it).
+float body_ground(const Level* L, float x, float z, float feet, float r) {
+  const float px = x + (float)L->W * 0.5f, pz = z + (float)L->H;
+  const int x0 = (int)floorf(px - r), x1 = (int)floorf(px + r), z0 = (int)floorf(pz - r), z1 = (int)floorf(pz + r);
+  float top = 0.0f;
+  for (int cz = z0; cz <= z1; ++cz)
+    for (int cx = x0; cx <= x1; ++cx) {
+      const float qx = clampf(px, (float)cx, (float)cx + 1.0f) - px, qz = clampf(pz, (float)cz, (float)cz + 1.0f) - pz;
+      if (qx * qx + qz * qz >= r * r) continue;
+      const float t = level_stand_top(L, cx, cz);
+      if (t <= feet + PL_STEP + 0.001f && t > top) top = t;
+    }
+  return top;
+}
+
 // (0.10) Lesto: where the dash ends, along yaw up to pl_dash_len: the farthest point of the zone it gets to in a straight
-// line (nothing in the way of its body: no wall, rock, hole; the camera's limit) where he can stand without burning (not on
-// the lava, the acid, the crust while the lava is up, a pool). Over what burns the dash passes (nothing touches him then).
+// line where he can stand without burning (not on the lava, the acid, the crust while the lava is up, a pool). His way at
+// the height of his feet, as he walks: off a platform or a block he comes down, up he goes a step at most; a wall, a rock,
+// a hole, what stands higher than a step, the camera's limit stop it before. Over what burns the dash passes (nothing
+// touches him then).
 Vec3 dash_target(Game& g, int i, float yaw) {
   const Player& p = g.pl[i];
-  const Vec3 d = dir_yaw(yaw), from = v3(p.pos.x, 0.0f, p.pos.z);
+  const Vec3 d = dir_yaw(yaw);
   const int zone = level_zone_at(&g.L, p.pos.x, p.pos.z) >= 0 ? level_zone_at(&g.L, p.pos.x, p.pos.z) : g.zone;
   const float len = pl_dash_len(p);
+  float feet = level_ground(&g.L, p.pos.x, p.pos.z, p.pos.y, PL_STEP);   // (in a jump: the ground under him, as update_dash)
   Vec3 best = p.pos;
   for (float k = 0.25f; k <= len + 1e-3f; k += 0.25f) {
     const Vec3 c = v3(p.pos.x + d.x * k, 0.0f, p.pos.z + d.z * k);
-    if (level_zone_at(&g.L, c.x, c.z) != zone || !walk_clear(g, from, c, PL_R, false)) break;
+    if (level_zone_at(&g.L, c.x, c.z) != zone) break;
     float nx = c.x, nz = c.z;
     span_clamp(g, i, &nx, &nz);
     if (nx != c.x || nz != c.z) break;
-    const float y = level_ground(&g.L, c.x, c.z, p.pos.y, PL_STEP);
+    feet = body_ground(&g.L, c.x, c.z, feet, PL_R);
+    if (!level_body_ok(&g.L, c.x, c.z, feet, PL_R, PL_STEP, BODY_WALK | BODY_PIT)) break;
+    const float y = level_ground(&g.L, c.x, c.z, feet, PL_STEP);
     if (hot_ground(g, c.x, c.z) != HOT_NONE || pools_at(g, v3(c.x, y, c.z), true) != 0) continue;
     if (!level_body_ok(&g.L, c.x, c.z, y, PL_R, PL_STEP, BODY_WALK | BODY_PIT)) continue;
     best = v3(c.x, y, c.z);
@@ -319,6 +342,8 @@ Vec3 leap_target(Game& g, const Player& p, float yaw) {
 void special(Game& g, int i, float yaw) {
   Player& p = g.pl[i];
   const CharDef& cd = CHARS[p.ch];
+  const Vec3 dash_to = p.ch == CH_LESTO ? dash_target(g, i, yaw) : p.pos;   // (0.10) Lesto: where his dash would end
+  if (p.ch == CH_LESTO && dist2d(dash_to, p.pos) < DASH_MIN) return;      // ...nowhere: no dash, and the charge stays
   p.charge = 0.0f;
   p.yaw = yaw;
   p.aim_hold = 24;
@@ -389,7 +414,7 @@ void special(Game& g, int i, float yaw) {
       // (0.10) The dash: along the ground to dash_target in DASH_FRAMES frames, through the monsters (update_dash); as in
       // Mochi's leap (leap_*) nothing hits him meanwhile.
       p.leap_a = p.pos;
-      p.leap_b = dash_target(g, i, yaw);
+      p.leap_b = dash_to;
       p.leap_t = 0;
       p.leap_n = DASH_FRAMES;
       p.dash_hit = 0;
