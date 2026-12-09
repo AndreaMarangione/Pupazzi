@@ -191,13 +191,13 @@ hi तूफ़ानी व्हेल हार गई!
 # sotto e' quella della raffica). In spagnolo e portoghese Nembo si unisce alla squadra (come Lesto), in giapponese
 # diventa un compagno (仲間になった).
 @T32
-it GRANDE MACCHIA ROSSA SCONFITTA!
-en GREAT RED SPOT DEFEATED!
-es ¡GRAN MANCHA ROJA DERROTADA!
-pt GRANDE MANCHA VERMELHA VENCIDA!
+it MACCHIA ROSSA SCONFITTA!
+en RED SPOT DEFEATED!
+es ¡MANCHA ROJA DERROTADA!
+pt MANCHA VERMELHA VENCIDA!
 zh 大红斑被击败！
 ja 大赤斑を倒した！
-hi बड़ा लाल धब्बा हार गया!
+hi लाल धब्बा हार गया!
 
 it l'uragano si calma
 en the hurricane dies down

@@ -1000,12 +1000,16 @@ int charge_run(Game& g, Monster& m, float speed, float dmg, float top, float sid
   const bool stopped = want > 1e-4f && moved < want * 0.4f;
   if (!stopped && m.el_run < m.el_len - 1e-3f) return CHARGE_RUN;
   m.vx = m.vz = 0.0f;
-  // Its own lane mark fades (the one with its direction: another charging at the same time keeps its own).
+  // Its own lane mark fades (the one with its direction: another charging at the same time keeps its own). A lane that ended
+  // against something (charge_len's wall, kept in its mark: Marker::crash) is a crash at its end too.
+  bool crash = stopped;
   for (int i = 0; i < MAX_MARKERS; ++i) {
     Marker& mk = g.mk[i];
-    if (mk.alive && mk.kind == MK_LANE && mk.yaw == m.el_yaw && mk.life > mk.t + 4) mk.life = mk.t + 4;
+    if (!mk.alive || mk.kind != MK_LANE || mk.yaw != m.el_yaw) continue;
+    crash |= mk.crash;
+    if (mk.life > mk.t + 4) mk.life = mk.t + 4;
   }
-  if (stopped) {
+  if (crash) {
     burst(g, m.pos + v3(d.x * r, 0.6f, d.z * r), 8, PC_CLOUD, 3.0f);
     add_shake(g, 0.1f);
     return CHARGE_WALL;
@@ -1135,18 +1139,26 @@ bool swim_land(const Game& g, Vec3 at, Vec3 toward, float r, Vec3* out) {
   int cx, cz;
   if (!level_cell(&g.L, at.x, at.z, &cx, &cz)) return false;
   static const int D4[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+  const Vec3 mid = cell_center(&g.L, cx, cz);
   float bd = 1e30f;
   bool found = false;
   for (int k = 0; k < 4; ++k) {
     const int x = cx + D4[k][0], z = cz + D4[k][1];
     if (!shore_ground(g, x, z)) continue;
-    const Vec3 c = cell_center(&g.L, x, z);
-    if (!level_body_ok(&g.L, c.x, c.z, 0.0f, r, PL_STEP, BODY_WALK | BODY_PIT)) continue;
-    const float d = dist2d(c, toward);
-    if (d < bd) {
-      bd = d;
-      *out = c;
-      found = true;
+    // From the middle of the cell beside it inland, a quarter of a metre at a time, as far as a big body needs (its whole body
+    // off the void: the eel king, wider than a cell): the first point where it fits, on the ground of the zone.
+    for (float s = 1.0f; s <= 1.0f + r + 0.3f; s += 0.25f) {
+      const Vec3 c = v3(mid.x + (float)D4[k][0] * s, 0.0f, mid.z + (float)D4[k][1] * s);
+      int lx, lz;
+      if (!level_cell(&g.L, c.x, c.z, &lx, &lz) || !shore_ground(g, lx, lz)) break;
+      if (!level_body_ok(&g.L, c.x, c.z, 0.0f, r, PL_STEP, BODY_WALK | BODY_PIT)) continue;
+      const float d = dist2d(c, toward);
+      if (d < bd) {
+        bd = d;
+        *out = c;
+        found = true;
+      }
+      break;
     }
   }
   return found;

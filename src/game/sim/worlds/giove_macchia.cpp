@@ -78,14 +78,17 @@ void eye_step(Game& g) {
   }
 }
 
-// The arms of storm: three sectors round it, marked ARM_WIND frames, then they sweep; ARM_STEPS times, turning each time by the
-// width of an arm (whoever stays where an arm was marked is hit; whoever steps aside out of it, not).
+// The arms of storm: two sectors round it (three in its last phase), marked ARM_WIND frames, then they sweep; ARM_STEPS times,
+// turning each time by the width of an arm (whoever stays where an arm was marked is hit; whoever steps out of its way, or
+// beyond ARM_R, not). How many and which way they turn are fixed when the move begins (Boss::shots: plus or minus the number
+// of arms), so that every blow has its mark even if a phase begins meanwhile.
 void mark_arms(Game& g) {
   Boss& b = g.boss;
-  for (int a = 0; a < 3; ++a) {
+  const int n = b.shots < 0 ? -b.shots : b.shots;
+  for (int a = 0; a < n; ++a) {
     Marker* mk = marker_new(g, MK_SWEEP, v3(b.pos.x, 0.0f, b.pos.z), ARM_R, ARM_WIND + 6);
     if (!mk) continue;
-    mk->yaw = d_wrap_pi(b.act_yaw + D_TWO_PI * (float)a / 3.0f);
+    mk->yaw = d_wrap_pi(b.act_yaw + D_TWO_PI * (float)a / (float)n);
     mk->len = ARM_HALF;
     mk->fire_at = ARM_WIND;
   }
@@ -95,6 +98,8 @@ void begin_arms(Game& g) {
   Boss& b = g.boss;
   b.act_yaw = in_play(g, b.target) ? yaw_of(g.pl[b.target].pos.x - b.pos.x, g.pl[b.target].pos.z - b.pos.z) : b.phase;
   b.stuck_n = 0;
+  const int n = stage_of(g) == 2 ? 3 : 2;
+  b.shots = stage_of(g) == 1 ? -n : n;               // (in the middle phase they turn the other way)
   act_begin(g, MA_ARMS, ARM_WIND);
   mark_arms(g);
   ev_sound(g, SND_SPOT_ROAR, b.pos);
@@ -103,11 +108,12 @@ void begin_arms(Game& g) {
 void arms_step(Game& g) {
   Boss& b = g.boss;
   if (b.act_t < b.wind) return;
-  for (int a = 0; a < 3; ++a)
-    sector_blow(g, b.pos, d_wrap_pi(b.act_yaw + D_TWO_PI * (float)a / 3.0f), ARM_R, ARM_HALF, dmg_of(g), ARM_KNOCK, 1.2f);
+  const int n = b.shots < 0 ? -b.shots : b.shots;
+  for (int a = 0; a < n; ++a)
+    sector_blow(g, b.pos, d_wrap_pi(b.act_yaw + D_TWO_PI * (float)a / (float)n), ARM_R, ARM_HALF, dmg_of(g), ARM_KNOCK, 1.2f);
   add_shake(g, 0.12f);
   if (++b.stuck_n < ARM_STEPS) {
-    b.act_yaw = d_wrap_pi(b.act_yaw + 2.0f * ARM_HALF * (stage_of(g) == 1 ? -1.0f : 1.0f));
+    b.act_yaw = d_wrap_pi(b.act_yaw + 2.0f * ARM_HALF * (b.shots < 0 ? -1.0f : 1.0f));
     b.act_t = 0;
     mark_arms(g);
     return;
@@ -258,7 +264,7 @@ void spot_update(Game& g) {
     burst(g, b.pos + v3(0, 2.0f, 0), 30, PC_HURRICANE, 6.0f);
     for (int k = 0; k < 16; ++k) puff(g, b.pos + v3(0, 1.0f, 0), PK_PUFF, PC_CLOUD, rng_vec(g, 5.0f, 1.0f, 2.0f, 5.0f), 1.6f, 60);
     add_shake(g, 0.6f);
-    show_msg(g, tr("GRANDE MACCHIA ROSSA SCONFITTA!"),
+    show_msg(g, tr("MACCHIA ROSSA SCONFITTA!"),
              hero_playable(g, CH_NEMBO) ? tr("l'uragano si calma") : tr("Nembo si unisce a voi!"), 0x7CF29A, 2, 180);
     xp_add(g, XP_BOSS);
     plat_log("boss sconfitto: grande macchia rossa (fotogramma %u)", g.tick);

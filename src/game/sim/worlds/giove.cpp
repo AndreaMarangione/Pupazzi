@@ -25,9 +25,9 @@ const int RAM_REST_T = 30, RAM_CD = 150;
 const float SIDE_KNOCK = RAM_SIDE * 9.0f;
 // The eel: a pause in the clouds before it comes out again; its bolt pushes EEL_KNOCK along its lane.
 const int EEL_CD = 150, EEL_BACK_T = 30;
-const float EEL_KNOCK = 2.0f, EEL_RANGE = 8.0f, EEL_DIVE_NEAR = 1.3f;
-// The jellyfish: a sting every JELLY_CD frames; no other one stings the same hero for JELLY_LOCK frames after a sting.
-const int JELLY_CD = 50, JELLY_LOCK = 20, JELLY_BACK_T = 24;
+const float EEL_KNOCK = 2.0f, EEL_RANGE = 8.0f, EEL_DIVE_NEAR = 1.3f, EEL_LEAP = 3.5f, EEL_BORN_LEAP = 12.0f;
+// The jellyfish: a sting every JELLY_CD frames (no other one stings the same hero for JELLY_LOCK frames after a sting: giove.h).
+const int JELLY_CD = 50, JELLY_BACK_T = 24;
 const float JELLY_KNOCK = 1.5f;
 // The whale: by touching half its damage; its rest after a blow; WHALE_CD between two.
 const float WHALE_TOUCH_K = 0.5f, WHALE_KNOCK = WHALE_BACK * 9.0f;
@@ -131,6 +131,19 @@ bool dive(Game& g, Monster& m, float near) {
   return true;
 }
 
+// The point nearest to `at` (itself if it fits) where a body of radius r fits for `body` (BODY_FLY: a flyer), half a metre at a
+// time out to 3 m, 12 directions each time; `at` if there is none.
+Vec3 fit_near(const Game& g, Vec3 at, float r, int body) {
+  if (level_body_ok(&g.L, at.x, at.z, 0.0f, r, PL_STEP, body) && level_zone_at(&g.L, at.x, at.z) == g.zone) return at;
+  for (float d = 0.5f; d <= 3.0f + 1e-3f; d += 0.5f)
+    for (int a = 0; a < 12; ++a) {
+      const float ang = D_TWO_PI * (float)a / 12.0f;
+      const Vec3 c = v3(at.x + d_cos(ang) * d, 0.0f, at.z + d_sin(ang) * d);
+      if (level_body_ok(&g.L, c.x, c.z, 0.0f, r, PL_STEP, body) && level_zone_at(&g.L, c.x, c.z) == g.zone) return c;
+    }
+  return at;
+}
+
 // Is another eel (or the eel king) already aiming at hero t? One bolt at a time on the same hero.
 bool bolt_busy(const Game& g, const Monster& self, int t) {
   for (int k = 0; k < MAX_MONSTERS; ++k) {
@@ -216,7 +229,8 @@ void ram(Game& g, Monster& m, int k) {
 
 // Placeholder: it swims in the clouds (nothing reaches it) to the edge of the island nearest to its target, comes out, the
 // lane of its bolt marked (0.8 s; one at a time on the same hero), then the bolt; then back into the clouds. Born on an island,
-// it walks to the nearest void and dives; where there is no void it stays on the ground and fires from there.
+// it slithers into the void of its zone at once (within EEL_BORN_LEAP), or later as soon as it comes within EEL_LEAP of it;
+// until then (and where there is no void) it walks after its target and fires from the ground.
 void eel(Game& g, Monster& m, int k) {
   pick_target(g, m, k);
   if (m.state_t > 0) m.state_t--;
@@ -254,16 +268,14 @@ void eel(Game& g, Monster& m, int k) {
     default:
       break;
   }
-  // On an island: to the nearest void, and in; with none in the zone, a shooter on foot.
+  // On an island: with the void within EEL_LEAP (and nothing in the way), a leap into it; farther, after its target (the islands
+  // are small: the void comes near) and, in range, a shooter on foot.
+  // Just born (state 0, out of its hole) it slithers into the void of its zone from farther: EEL_BORN_LEAP.
+  const bool born = m.state == 0;
   m.state = EEL_SWIM;
   Vec3 c;
-  if (lava_nearest(g, m.pos, 60.0f, &c)) {
-    if (dist2d(c, m.pos) <= EEL_DIVE_NEAR && dive(g, m, EEL_DIVE_NEAR + 0.2f)) return;
-    float dvx = 0.0f, dvz = 0.0f;
-    steer(g, m, c, spd, &dvx, &dvz);
-    move(g, m, dvx, dvz, 0.2f, true);
-    return;
-  }
+  if (born && dive(g, m, EEL_BORN_LEAP)) return;
+  if (lava_nearest(g, m.pos, EEL_LEAP, &c) && !level_blocked(&g.L, m.pos + v3(0, 0.5f, 0), c + v3(0, 0.5f, 0)) && dive(g, m, EEL_LEAP)) return;
   const Vec3 to = goal_of(g, m);
   if (m.target >= 0 && m.cd <= 0 && dist2d(to, m.pos) <= EEL_RANGE && !bolt_busy(g, m, m.target) && !level_blocked(&g.L, m.pos + v3(0, 0.9f, 0), to + v3(0, 0.9f, 0))) {
     m.el_yaw = m.yaw = yaw_to(m, to);
@@ -403,7 +415,8 @@ void thunder_ram(Game& g, Monster& m, int k) {
   }
   const Vec3 to = goal_of(g, m);
   const float d = dist2d(to, m.pos);
-  if (m.el_cd <= 0 && m.cd <= 0 && in_play(g, m.target) && d >= 3.0f && d <= RAM_FAR + 2.0f && charge_at(g, m, to, THUNDER_CHARGE_WIND)) {
+  // (From close too: its lane runs through the hero beside it, who steps out of it while it fills.)
+  if (m.el_cd <= 0 && in_play(g, m.target) && d <= RAM_FAR + 2.0f && charge_at(g, m, to, THUNDER_CHARGE_WIND)) {
     m.el_act = EM_TWO_CHARGES;
     m.el_t = 0;
     m.state = 0;
@@ -428,10 +441,12 @@ void eel_king(Game& g, Monster& m, int k) {
       m.el_act = EM_NONE;
       m.el_t = 0;
       m.el_cd = 40;
+      m.state_t = 0;                                      // (its frames out of the clouds)
       elite_part(g, m);
     }
     return;
   }
+  m.state_t++;
   if (m.el_act == EM_CHAIN) {
     brace(m);
     move(g, m, 0.0f, 0.0f, 0.4f, false);
@@ -443,10 +458,19 @@ void eel_king(Game& g, Monster& m, int k) {
     m.el_cd = ELITE_CD / 2;
     return;
   }
-  // Out for a while (two bolts), then back into the clouds.
-  if (m.el_t > 420 && m.el_act == EM_NONE && dive(g, m, 3.0f)) {
-    m.el_t = 0;
-    return;
+  // Out for a while (Monster::state_t: about two bolts), then back into the clouds: to the nearest void of its zone, and in.
+  if (m.state_t > 420 && m.el_act == EM_NONE) {
+    if (dive(g, m, 1.6f)) {
+      m.el_t = 0;
+      return;
+    }
+    Vec3 c;
+    if (lava_nearest(g, m.pos, 60.0f, &c)) {
+      float dvx = 0.0f, dvz = 0.0f;
+      elite_steer(g, m, c, spd, &dvx, &dvz);
+      move(g, m, dvx, dvz, 0.2f, true);
+      return;
+    }
   }
   if (m.el_cd <= 0 && in_play(g, m.target) && dist2d(goal_of(g, m), m.pos) <= CHAIN_RANGE &&
       chain_plan(g, m, m.pos, CHAIN_RANGE, CHAIN_HOP, 2, CHAIN_HALF, CHAIN_T) > 0) {
@@ -515,8 +539,9 @@ void storm_whale(Game& g, Monster& m, int k) {
       m.el_t = 0;
       return;
     }
-    // The dive: the circle under its target (0.3 m off the middle: whoever stands still steps out of it the shorter way).
-    const Vec3 at = v3(to.x + 0.3f * d_sin(m.yaw), 0.0f, to.z + 0.3f * d_cos(m.yaw));
+    // The dive: the circle under its target (0.3 m off the middle: whoever stands still steps out of it the shorter way), where
+    // its body fits when it comes up (not in a wall or a rock beside the hero).
+    const Vec3 at = fit_near(g, v3(to.x + 0.3f * d_sin(m.yaw), 0.0f, to.z + 0.3f * d_cos(m.yaw)), monster_r(m), BODY_FLY);
     marker_new(g, MK_LOB, at, SURFACE_R, SURFACE_T + 2);
     m.way = at;
     m.under = 1;

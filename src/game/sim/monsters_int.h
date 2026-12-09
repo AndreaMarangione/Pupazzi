@@ -119,9 +119,10 @@ Vec3 swim_step(Game& g, Vec3 pos, Vec3 way, float step);         // step metres 
 // One step of monster m swimming towards `to` at spd (the way recomputed every few frames in Monster::way);
 // it turns where it goes. Returns how far it moved.
 float swim(Game& g, Monster& m, Vec3 to, float spd);
-// (0.11) Where a swimmer at `at` (over a cell one swims in) steps out onto the shore: the centre of the free ground cell of the
-// zone beside its cell (4 sides) nearest to `toward`, where a body of radius r stands with no hole under its centre and nothing
-// in the way (level_body_ok for a walker that keeps away from the holes). False if its cell touches no such ground.
+// (0.11) Where a swimmer at `at` (over a cell one swims in) steps out onto the shore: on the free ground of the zone beside its
+// cell (4 sides; the side nearest to `toward`), from the middle of that cell inland as far as a body of radius r needs to stand
+// off the void (level_body_ok for a walker that keeps away from the holes: the eel king is wider than a cell). False if its
+// cell touches no such ground.
 bool swim_land(const Game& g, Vec3 at, Vec3 toward, float r, Vec3* out);
 
 // --- (0.11) Jupiter: the charge along a lane, the lightning that jumps, the blow in a sector ---------------------------
@@ -130,8 +131,9 @@ bool swim_land(const Game& g, Vec3 at, Vec3 toward, float r, Vec3* out);
 // them. charge_begin marks the lane (MK_LANE, `wind` frames to fill, as lane_begin) and sets Monster::el_yaw, el_len, el_run
 // and hitmask; charge_run runs it at `speed` every step: whoever it finds (feet below top) takes dmg once and is thrown aside,
 // out of the lane, on the side they were on (never into a hole on the maps that guard them: push_falls); it returns
-// CHARGE_RUN while it runs, CHARGE_DONE at the end of its lane, CHARGE_WALL if something stopped it first (the caller stuns
-// it: a ram dazed against a wall). Its lane mark fades when it ends (only its own).
+// CHARGE_RUN while it runs, CHARGE_DONE at the end of its lane, CHARGE_WALL if something stopped it first or its lane ended
+// against something (charge_len's wall: the caller stuns it, a ram dazed against a wall). Its lane mark fades when it ends
+// (only its own).
 enum { CHARGE_RUN = 0, CHARGE_DONE, CHARGE_WALL };
 float charge_len(Game& g, const Monster& m, float yaw, float max, bool* wall);
 void charge_begin(Game& g, Monster& m, float yaw, float len, float speed, int wind, bool wall);

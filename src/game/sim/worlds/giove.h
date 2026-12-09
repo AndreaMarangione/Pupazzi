@@ -86,8 +86,10 @@ const int RAM_PAW_T = 48, RAM_DAZED_T = 60;
 // EEL_AIM_T frames; out of the clouds EEL_OUT_T frames at most.
 const float EEL_BOLT_LEN = 9.0f, EEL_BOLT_HALF = 0.3f, EEL_BOLT_Y = 0.9f;
 const int EEL_AIM_T = 48, EEL_OUT_T = 150;
-// The jellyfish floats JELLY_HOVER above the ground (the middle of its body).
+// The jellyfish floats JELLY_HOVER above the ground (the middle of its body); after a sting no other one stings the same hero for
+// JELLY_LOCK frames (one at a time).
 const float JELLY_HOVER = 1.3f;
+const int JELLY_LOCK = 20;
 // The whale floats WHALE_HOVER above the ground; its blow: a sector WHALE_BLOW_R long, 2 * WHALE_BLOW_HALF wide (the half
 // span of the salamander's breath of Venus: the common drawing of the narrow sectors fits it, SWEEP_SPANS in models.cpp),
 // marked WHALE_BLOW_T frames, pushing back WHALE_BACK.
@@ -109,12 +111,14 @@ const int WIDE_BLOW_T = 60, SURFACE_T = 60;
 //              EYE_SHUT_T (the last phase: longer and more rarely);
 //   check_t    frames before the eye opens or shuts again; phase: how far it has turned (radians: the drawing spins it);
 //   act_yaw    where the first arm points; wind: the frames of the windup of the move in progress (the drawing reads act_t / wind);
-//   shots      blocks of ice or bolts still to come in a volley; aim: the middle of the arena (where it turns round);
-//   alt        moves made since the eye last opened; stuck_n: the arms made (the last phase: three).
+//   shots      the arms of the move in progress (MA_ARMS: 2, in the last phase 3; negative when they turn the other way),
+//              or the blocks of ice thrown; aim: the middle of the arena (where it turns round);
+//   alt        moves made so far (which comes next); stuck_n: the steps of the arms made.
 enum {
   MA_NONE = -1,
   MA_SPIN = 0,          // turning in the middle of the arena over the void, its vortex pulling the heroes gently
-  MA_ARMS,              // the arms of storm: their sectors marked (MK_SWEEP), then they sweep round it, a step at a time
+  MA_ARMS,              // the arms of storm (2, in the last phase 3): their sectors marked (MK_SWEEP), then they sweep round it, a
+                        // step at a time
   MA_BOLTS,             // the lightning: circles marked under the heroes (MK_LOB), then the bolts
   MA_DEBRIS,            // blocks of ice lobbed on circles marked (SK_ICE)
   MA_SWELL,             // at 2/3 and at 1/3 of its health (after the cards): "LA MACCHIA ROSSA SI GONFIA!" and the gust
