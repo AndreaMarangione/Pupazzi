@@ -257,12 +257,17 @@ Meccaniche comuni nate con Mercurio (0.10):
   anche in salto; Lesto no, i mostri no), l'ombra dietro quello che è alto almeno 1 m (`lee_cells` di
   `storm.cpp`, generalizzato dal riparo dalle tempeste) e sulle caselle `n` (`Level::night`), `sun_flare`
   per il boss; nella vista le ombre blu a terra in tre strati che si allungano (`View::sun_shade`), il
-  cielo nero che si sbianca e la luce dal sole (`StyleAir::shade`, `shade_soft`, `night`, `sun_sky`), le
-  frecce al bordo; i giocatori automatici all'ombra (`GameSession::sun_field`);
+  cielo nero che si sbianca e la luce dal sole (`StyleAir::shade`, `shade_soft`, `night`, `sun_sky`; sugli
+  stili degli altri pianeti i colori di ripiego `style_shade`, `style_shade_soft`, `style_sun_sky`), le
+  frecce al bordo; l'ombra disegnata è quella della partita (`Game::sun_shade`), a blocchi di 8×8 caselle
+  tagliati fuori quadro come la geometria fissa; i giocatori automatici all'ombra
+  (`GameSession::sun_field`, rifatto quando l'ombra cambia);
 - il raggio lungo una corsia (`mon::beam_len`, `beam_blow`), chi vola e rimbalza (`mon::bounce_move`), la
   lingua che tira (`pull_player`), il pugno a razzo (`SK_FIST`, mai su chi è stato lanciato in aria), le piume
   (`SK_FEATHER`), la pozza di ferro fuso (`POOL_IRON`), la scia di luce del messaggero (`POOL_LIGHT`), la scia
-  che rallenta (`MK_TRAIL`);
+  che rallenta (`MK_TRAIL`); i ventagli che colpiscono fin dove erano segnati anche se nel frattempo una
+  cassa si è rotta (`Monster::el_fan`, `Boss::fan_len`, al più `MAX_FAN` raggi: nell'impronta solo quando
+  non sono zero);
 - le spinte mai in una buca sugli stili di Mercurio (`MapStyleDef::pit_guard`, `push_falls`; anche il corpo
   del boss, `boss_shove`);
 - le guglie dell'arena (`Level::spire`, `BossDef::spires`: `level_parse` le trova e le conta, con due caselle
@@ -271,7 +276,8 @@ Meccaniche comuni nate con Mercurio (0.10):
   già vinta, il suo messaggio si legge, il sole tramonta); la telecamera che tiene nel riquadro il corpo del
   boss in volo (`BossLook::air_north`); l'ombra fredda sulle caselle `n` (`Models::shadow_night`, `shadow_at`);
 - il quinto eroe, Lesto (`CH_LESTO`, `NHEROES_START` gli eroi di sempre; `hero_playable` lo apre battendo il
-  messaggero).
+  messaggero); lo scatto finisce dove dice `dash_target` (seguendo l'altezza dei piedi; sotto `DASH_MIN` non
+  parte), che anche i giocatori automatici usano per contare la fila davanti (`dash_row`).
 
 ## Stile del codice
 
