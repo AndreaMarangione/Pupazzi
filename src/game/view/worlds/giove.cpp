@@ -9,7 +9,7 @@
 // from above, with the dark outline of the other planets. The storm ram is a stocky ram of grey storm wool with puffs of it on
 // its back, a dark face, two horns of compact white cloud curled round as a real ram's and dark hooves; the lightning eel long
 // and dark blue, rings of pale blue light round its body that light up one after the other, from its tail to its head, before
-// it shoots, and electric whiskers; the wind jellyfish a pale blue bell with its violet insides seen through it, two little black
+// it shoots, and electric whiskers; the wind jellyfish a pale lilac bell with its violet insides seen through it, two little black
 // eyes, its tentacles swaying and trailing behind it in the wind; the cloud whale a huge whale of cloud in the cream, ochre and
 // rust stripes of the belts of Jupiter, puffs of cloud on its back, a blowhole that puffs now and then. Every move is shown
 // before it lands, as on the other planets: the ram lowers its horns and paws the ground, the eel rears up as its rings light
@@ -38,7 +38,7 @@ enum { EEL_N = 7 };
 const float EEL_SEG = 0.2f, EEL_Y = 0.1f;
 const float EEL_TAPER[EEL_N] = { 1.0f, 0.82f, 0.92f, 1.0f, 1.0f, 0.95f, 0.88f };   // (the first is the tail's own mesh)
 enum { JELLY_TENTS = 6 };
-const float JELLY_TENT_R = 0.22f, JELLY_TENT_Y = -0.03f;
+const float JELLY_TENT_R = 0.19f, JELLY_TENT_Y = -0.03f;
 const float WHALE_FIN_X = 0.55f, WHALE_FIN_Y = -0.14f, WHALE_FIN_Z = 0.32f, WHALE_TAIL_Z = -1.15f, WHALE_HOLE_Y = 0.6f, WHALE_HOLE_Z = 0.62f;
 // The profile of the whale's body along its length (z from its tail to its nose, radius; squashed in height by 0.82).
 const float WHALE_PR[9][2] = { { -1.35f, 0.0f }, { -1.15f, 0.15f }, { -0.8f, 0.36f }, { -0.35f, 0.58f }, { 0.12f, 0.71f },
@@ -232,7 +232,12 @@ void push_cloud_wake(const Game& g, Vec3 p, float yaw, float vx, float vz, float
     push(&M.glow[PC_CLOUD], scaled(at(q, 0.0f), s, 0.6f * s, s));
   }
   const float fl = 0.85f + 0.25f * d_sin(tk * 0.5f + (float)seed);
-  push(&M.glow[light], xf_mul(at(p.x, y + 0.06f, p.z, yaw), xf_scale(6.0f * wide * fl, 0.5f, 5.0f * len * fl)));
+  push(&M.glow[light], xf_mul(at(p.x, y + 0.06f, p.z, yaw), xf_scale(8.0f * wide * fl, 0.5f, 6.0f * len * fl)));
+  for (int k = -1; k <= 1; ++k) {                         // its light in spots along it, flickering
+    if (((g.tick / 4u + (unsigned)(seed + k + 1)) % 3u) == 0u) continue;
+    const Vec3 q = v3(p.x + d_sin(yaw) * len * 0.6f * (float)k, y + 0.12f, p.z + d_cos(yaw) * len * 0.6f * (float)k);
+    push(&M.glow[light], scaled(at(q, 0.0f), 5.0f * wide, 1.0f, 5.0f * wide));
+  }
 }
 
 // The shadow of a flyer on the ground under it, `s` times its size (none over the void of the clouds: it falls far below).
@@ -301,8 +306,8 @@ void build_eel(void) {
   end(&GI.under_shade);
 }
 
-// MEDUSA DEL VENTO (the swarm): a pale blue bell with a white rim, its violet insides seen through it (four petals round its top),
-// two little black eyes; pink frilly arms under it and six thin tentacles that sway.
+// MEDUSA DEL VENTO (the swarm): a pale lilac bell with a white rim, its violet insides seen through it (four petals round its top),
+// two little black eyes; pink frilly arms under it and six thin wavy tentacles that sway.
 void build_jelly(void) {
   begin();                                                                    // the bell (origin in its middle)
   static const float PR[6][2] = { { -0.01f, 0.0f }, { -0.045f, 0.29f }, { 0.03f, 0.3f }, { 0.12f, 0.26f }, { 0.18f, 0.16f }, { 0.2f, 0.0f } };
@@ -322,14 +327,16 @@ void build_jelly(void) {
   skip_outline();
   end(&GI.jelly_bell);
   begin();                                                                    // a tentacle (root frame, hanging along -Y), wavy
-  static const float T[5][2] = { { 0.0f, 0.0f }, { 0.035f, -0.12f }, { -0.03f, -0.25f }, { 0.03f, -0.38f }, { -0.02f, -0.5f } };
-  for (int k = 0; k < 4; ++k) tube(v3(T[k][0], T[k][1], 0), v3(T[k + 1][0], T[k + 1][1], 0), 0.017f - 0.003f * (float)k, JELLY_TENT, 3);
-  outline(0.012f);
+  for (int k = 0; k < 5; ++k) {                                          // (a gentle S, thinner and thinner)
+    const float y0 = -0.11f * (float)k, y1 = -0.11f * (float)(k + 1);
+    tube(v3(0.018f * d_sin(1.6f * (float)k), y0, 0), v3(0.018f * d_sin(1.6f * (float)(k + 1)), y1, 0), 0.016f - 0.0022f * (float)k, JELLY_TENT, 3);
+  }
+  outline(0.011f);
   end(&GI.jelly_tent);
   begin();                                                                    // the frilly arms under the bell
   for (int k = 0; k < 4; ++k) {
     const float a = D_HALF_PI * (float)k;
-    ell_rot(v3(0.04f * d_sin(a), -0.2f, 0.04f * d_cos(a)), v3(0.025f, 0.2f, 0.05f), xf_mul(xf_rot_y(a), xf_rot_x(0.12f)), JELLY_ARM, 4, 2);
+    ell_rot(v3(0.05f * d_sin(a), -0.24f, 0.05f * d_cos(a)), v3(0.028f, 0.24f, 0.055f), xf_mul(xf_rot_y(a), xf_rot_x(0.1f)), JELLY_ARM, 4, 2);
   }
   outline(0.014f);
   end(&GI.jelly_arms);
@@ -490,7 +497,7 @@ void draw_eel(const Game& g, const Monster& m, int k, uint8_t flash, float rise,
   using namespace giove;
   const float es = m.elite ? ELITE_SCALE : 1.0f, tk = (float)g.tick;
   const bool diving = m.under && m.state == EEL_SWIM && m.state_t > 0 && m.windup > 1;
-  if (m.under) push_cloud_wake(g, m.pos, m.yaw, m.vx, m.vz, 0.75f * es, 0.22f * es, k, PC_LIGHTNING);
+  if (m.under) push_cloud_wake(g, m.pos, m.yaw, m.vx, m.vz, 0.85f * es, 0.26f * es, k, PC_LIGHTNING);
   if (m.under && !diving) return;
   const float run = clampf(sqrtf(m.vx * m.vx + m.vz * m.vz) / 1.5f, 0.0f, 1.0f);
   float rear = 0.0f, wave = 0.22f + 0.2f * run, ph = m.phase * 2.0f + 0.05f * tk, hp = 0.0f, dy = 0.0f, dz = 0.0f, pitch = 0.0f;

@@ -19,7 +19,8 @@
 //    it never charges into the void, its lane stops on the edge), then it charges along it at 9 m/s: whoever it meets with the
 //    feet on the ground takes its damage and is thrown aside 1.5 m, out of the lane on the side they were on. Step out of the
 //    lane, or jump over it. Against a wall or on the edge of the void it stands stunned 1 s (the little stars: lure it there).
-//    Too near for a charge, it backs off a few steps to take its run-up. Whoever touches it is hurt a little.
+//    Too near for a charge, it backs off a few steps to take its run-up; waiting for its next one it stands within reach of it,
+//    facing its target. Whoever touches it is hurt a little.
 //  - lightning eel (the shooter): it swims in the clouds round the islands (Monster::under: nothing reaches it, as the
 //    salamander under the lava) to the edge of an island near its target, rises onto it and stays out 2.5 s: the lane of its
 //    bolt marked 0.8 s (9 m long, as far as the first wall), its stripes lighting up, then the bolt along it: step out of the

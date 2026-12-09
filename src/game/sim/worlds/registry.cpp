@@ -379,8 +379,9 @@ const MonDef MONS[MO_NTYPES] = {
   // Jupiter (0.11, docs/pianeti/giove.md; worlds/giove.cpp). The ram's damage is that of its charge along a marked lane
   // (whoever touches it takes a share), the eel's that of its bolt (it swims in the clouds: nothing reaches it there), the
   // jellyfish's its sting (they fly, and the gusts carry them: windborne), the whale's its blow (it flies over the islands and
-  // the void). PLACEHOLDER numbers of the contract (G1 measures them with the automatic players, as on Mercury): mini-bosses
-  // of about the health of those of Venus and Mercury (the thunder ram 900, the eel king 990, the storm whale 1080).
+  // the void; the automatic players keep 3 m from it, as from a ram: its touch hurts). The numbers measured with the automatic
+  // players as on Mercury (test_giove_mostri --durate): maps of 2.1 to 3.4 minutes by 1, 2 and 4, mini-bosses of 12 to 36 s,
+  // with about the health of those of Venus and Mercury (the thunder ram 900, the eel king 990, the storm whale 1080).
   { "ariete di tempesta", "ariete", "arieti", { 0, 0 }, WORLD_GIOVE,
     90.0f, 3.4f, 18.0f, 0.45f, 1.1f, false,
     9, 6, PC_CLOUD, 0.06f, 0.6f,
@@ -405,7 +406,7 @@ const MonDef MONS[MO_NTYPES] = {
     360.0f, 1.1f, 22.0f, 0.75f, 1.6f, true,
     36, 12, PC_CLOUD, 0.14f, 0.25f,
     14, 30, 0,
-    2, 0.0f, giove::whale,
+    2, 3.0f, giove::whale,
     3.0f, N_("BALENA DEL TEMPORALE"), { N_("LA BALENA DEL TEMPORALE!"), N_("battetela per finire la mappa") },
     N_("BALENA DEL TEMPORALE VINTA!"), giove::storm_whale, 0, false, 0, false },
 };
