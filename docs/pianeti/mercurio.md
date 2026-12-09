@@ -153,11 +153,11 @@ Messaggero raggio 1,3, altezza 3,6, vita 4800; vola a 4,5 m. Il sole ogni 40 s �
 
 Durate con i giocatori automatici (da soli, in 2 e in 4: `PUPAZZI_BOT=N PUPAZZI_GIOCATORI=N
 PUPAZZI_MAPPA=M` dai salvataggi di `salva_mercurio`): Le Rupi 3,1/2,5/2,4 minuti (mini-boss 23/19/11 s),
-Il Terminatore 3,5/2,8/2,7 (39/16/14 s), Le Cavità 3,9/2,5/2,7 (43/19/18 s); da soli con gli altri eroi
-da 3,1 a 4,5 minuti (Lesto da solo 4,5/4,0/3,6 e Marzio i più lenti), in 2 e in 4 da 2,4 a 3,2; nessuna caduta, nessuna
-zona rifatta, nessuna mappa da capo. Il messaggero, fino alla sconfitta: in 4 2,3 minuti, in 2 2,0, da
-solo 2,6, Lesto da solo 2,2 (nelle lotte della prova 17 da 1,7 a 2,6 minuti, 0–8 colpi presi), poi 150
-fotogrammi fino a "MAPPA COMPLETATA!".
+Il Terminatore 3,5/2,8/2,7 (39/16/14 s), Le Cavità 3,9/2,5/2,7 (43/19/18 s); da soli con gli altri eroi da
+3,1 a 4,5 minuti (Lesto da solo 4,5/4,0/3,6 e Marzio i più lenti), in 2 e in 4 da 2,4 a 3,2; nessuna
+caduta, nessuna zona rifatta, nessuna mappa da capo. Il messaggero, fino alla sconfitta: in 4 2,3 minuti,
+in 2 2,0, da solo 2,6, Lesto da solo 2,2 (nelle lotte della prova 17 da 1,7 a 2,6 minuti, 0–8 colpi
+presi), poi 150 fotogrammi fino a "MAPPA COMPLETATA!".
 
 Triangoli: geometria fissa 25.927 (Le Rupi), 26.216 (Il Terminatore), 26.439 (Le Cavità), 21.227
 (Caloris), paesaggio lontano 6.911, 6.364, 9.063 e 3.954 (`test_maps` 6b: tra 18.000 e 27.000); i
