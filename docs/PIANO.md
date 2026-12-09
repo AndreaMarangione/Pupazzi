@@ -675,3 +675,11 @@ numeri e mappe sono proposte: Andrea le corregge dopo averle giocate.
   `build/verifica/rif_0100` (la Terra, la Luna, Marte e Venere identiche alla 0.9.0 tranne il numero
   della versione nei menu): è la base per Giove. Visto e lasciato: il bilanciamento da soli e la durata
   del messaggero, la telecamera dopo un taglio (vedi "Da sistemare più avanti").
+- 9/12/2026: contratto di Giove fatto (`docs/pianeti/giove.md`): identificativi, righe, le raffiche
+  (`storm.cpp`, con il riparo nelle 8 direzioni, `gust_call` per il boss, le meduse che il vento porta, Nembo
+  che non sposta), le correnti ascensionali (`^` e le righe `corrente:`), il vuoto delle nubi in cui si nuota,
+  la carica lungo una corsia, il fulmine che salta, il soffio in un settore, l'occhio del boss (`Boss::shut`),
+  l'arena ad anello (`BossDef::ring`); Nembo finito (si apre battendo la Grande Macchia Rossa); segnaposto di
+  mostri, macchia, mappe, stili, suoni e testi per le fette G1-G4, che i giocatori automatici finiscono in 1,
+  2 e 4; il pianeta finto delle prove ora e' Saturno. Terra, Luna, Marte, Venere e Mercurio identiche alla
+  0.10.0 (riferimento rif_0100).
