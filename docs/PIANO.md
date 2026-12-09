@@ -352,13 +352,13 @@ automatici all'annuncio vanno all'ombra più vicina e ci restano finché dura.
 - **cristallo** (`cristallo`, `cristalli`; il tiratore): scivola piano sul terreno, tiene 7–10 m; si
   carica e brilla (la corsia lunga 10 m segnata 0,8 s), poi il **raggio** per un istante lungo la
   corsia: i muri lo fermano. Durante la vampata si carica prima (il segno resta almeno di 0,5 s). Un
-  raggio alla volta sullo stesso eroe. Vita 60, danno 16.
+  raggio alla volta sullo stesso eroe. Vita 50, danno 16.
 - **scintille** (`scintilla`, `scintille`; lo sciame): palline elettriche che volano dritte e
   rimbalzano sui muri come biglie, a ogni rimbalzo verso l'eroe più vicino; fanno male al contatto.
   Vita 10, danno 4.
 - **golem di ferro** (`golem_ferro`; il grosso): lento e pesantissimo; a 2–8 m il **pugno a razzo**:
   la corsia segnata 0,7 s, il pugno vola e torna indietro lungo la stessa corsia (chi resta in mezzo
-  lo prende due volte). Vita 340, danno 30 (al contatto la metà).
+  lo prende due volte). Vita 300, danno 25 (al contatto la metà).
 
 **Mini-boss**: **varano del sole** (lingua lunga che tira, corsia segnata 1 s; frustata di coda a giro
 attorno a sé, cerchio segnato; chiama le lucertole a metà vita), **prisma** (il gigante dei cristalli:

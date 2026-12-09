@@ -105,8 +105,9 @@ versioni le tiene già separate l'impronta delle mappe.
   caselle `n`.
 - **Lesto** (finito): vita 90, 5,6 m/s (`CHARS`); colpo: raffica di 4 gocce d'argento dritte (8 ciascuna,
   7,5 m, `SK_DROP`); speciale: lo scatto di 6 m lungo la mira, attraverso i mostri (60 a ognuno, una
-  volta), niente colpi presi durante lo scatto, mai in una buca, fuori dalla zona o su quello che
-  brucia (si ferma prima); carte: al livello 3 le gocce rimbalzano una volta (GOCCE A RIMBALZO), al 6 lo
+  volta), niente colpi presi durante lo scatto, mai in una buca o fuori dalla zona (si ferma prima);
+  sopra quello che brucia passa (niente lo tocca) e si ferma dove si sta senza bruciare; carte: al
+  livello 3 le gocce rimbalzano una volta (GOCCE A RIMBALZO), al 6 lo
   scatto va il 50% più lontano (SCATTO LUNGO), al 9 lo scatto lascia una scia d'argento che rallenta i
   mostri (SCIA D'ARGENTO). La sagoma chiusa della 0.6 diventa l'eroe vero (goccia d'argento con la
   punta piegata, con le animazioni degli altri eroi) e il suo volto nei riquadri; si sblocca battendo il
@@ -129,8 +130,8 @@ versioni le tiene già separate l'impronta delle mappe.
 | **M4** suoni e testi | `engine/sounds/mercurio.cpp`, `lang/mercurio.txt` | un suono semplice per ogni id, quattro musiche da 8 battute; i testi in 7 lingue (da rivedere) |
 
 Numeri di adesso (righe di `MONS`/`BOSSES`): lucertola vita 55, danno 12 (raggio 0,42, 4,6 m/s);
-cristallo 60/16 (1,4 m/s); scintilla 10/4 (vola, 4 m/s); golem di ferro 340/30 (raggio 0,48, 1,6 m/s).
-Mini-boss: varano del sole ×16 (880), prisma ×18 (1080), golem rovente ×4 (1360): vita da 700 a 1700.
+cristallo 50/16 (1,4 m/s); scintilla 10/4 (vola, 4 m/s); golem di ferro 300/25 (raggio 0,48, 1,6 m/s).
+Mini-boss: varano del sole ×16 (880), prisma ×16 (800), golem rovente ×3 (900): vita da 700 a 1700.
 Messaggero raggio 1,3, altezza 3,6, vita 4800; vola a 4,5 m. Il sole ogni 40 s ±5 per 8 su Le Rupi, ogni
 30 sul Terminatore, ogni 45 sulle Cavità; nell'arena lo chiama il messaggero.
 
