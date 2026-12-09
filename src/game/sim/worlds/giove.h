@@ -141,7 +141,8 @@ const int WIDE_BLOW_T = 60, SURFACE_T = 60, WHALE_SINK_T = 30, WHALE_RISE_T = 24
 //              last phase EYE_OPEN_LAST and EYE_SHUT_LAST_MIN..EYE_SHUT_LAST_MAX: every 11-13 s, for 5.5 s (more rarely, longer);
 //   check_t    frames before the eye opens or shuts again; idle_t: how many frames it stays open (or shut) this time (the
 //              drawing: the lid that opens at the start and comes down at the end, the lid that trembles before it opens);
-//   phase      how far it has turned on itself (radians: the drawing spins its bands, its spiral arms and its frayed edge);
+//   phase      how far it has turned on itself (radians, faster while its arms wind up and strike and while it swells: the
+//              drawing spins its bands, its spiral arms and its frayed edge);
 //   aim        the middle of the void, round which it drifts slowly along the ring: sway how far it has gone round (radians),
 //              lane how far from the middle (worked out from its arena when it starts: its body never over the ground);
 //   face       where its eye looks (the hero it is after); check: where the arms of the move in progress turn round;

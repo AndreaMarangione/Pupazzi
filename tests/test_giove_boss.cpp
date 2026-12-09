@@ -4,12 +4,16 @@
 // 4 s every 8-10 s (in the last phase more rarely, but longer), with its sound, and the hits pass only while it is open (shut:
 // lost in the wind, grey numbers); every blow is marked before it comes (the arms of storm, the lightning, the blocks of ice):
 // whoever stays is hit, whoever leaves is not, nobody is pushed into the void, the arms push along the turn; no blow without
-// its mark under the hero half a second before; its vortex pulls gently, never into the void, not in the lee of a gust, more in
+// its mark under the hero half a second before, the circles 0.3 m off the middle of the hero on the side away from the open
+// ground (stepping out of one away from its middle leads into the open); its vortex pulls gently, never into the void, not in
+// the lee of a gust, more in
 // the last phase; at 2/3 and 1/3 the cards, "LA MACCHIA ROSSA SI GONFIA!" and the gust in the arena (a second call lengthens
 // the one in progress), no move until it is over, then faster; it begins no move while a hero is up in the air (never stuck: at
 // most AIR_WAIT_MAX, then only at the heroes on the ground); never stuck; beaten by 1, 2 and 4 bots, with Nembo too, in about
-// as long as the messenger; a hero who stands still loses all lives; its message read before "MAPPA COMPLETATA!" and the calm
-// after it; it never covers the heroes nor the red circles in the picture; the same fight twice; at most 1,800 triangles.
+// as long as the messenger (every fight on a game of its own, the heroes at level 1); a hero who stands still loses all lives;
+// its message read before "MAPPA COMPLETATA!" and the calm after it; it never covers the heroes nor the red circles in the
+// picture (the line from the camera to them never goes through the solid its drawing stays in); the same fight twice; at most
+// 1,800 triangles, all of its drawing within that solid.
 // The game without a frontend (like test_boss), a save in a temporary directory, hand-made arenas there (PUPAZZI_MAPS). The
 // tests use the arena as it is, never fixed coordinates.
 //   make build/native/test_giove_boss && ./build/native/test_giove_boss [--immagini DIR] [--lotte [N]] [--ritardo F]
@@ -304,7 +308,7 @@ static void cover_check(int* heroes, int* circles, int* looked) {
 
 // --- fights: whole games with the bots -----------------------------------------------------------------------------------
 
-static char g_hist[24][200];       // (--traccia: the last frames of hero 1, printed when they fall)
+static char g_hist[MAX_PLAYERS][24][200];   // (--traccia: the last frames of each hero, printed when they fall)
 
 struct Fight {
   bool won;
@@ -365,16 +369,15 @@ static Fight fight(int n, const char* chars, int max_frames, int pre, bool look 
       if (g_trace > 0 && g.pl[i].active && !g.pl[i].alive && hp[i] > 0.0f) {
         printf("    f%5d a terra G%d a %5.1f %5.1f (vuoto %d, riparo %d), macchia az %d/%d, raffica %d/%d\n", f, i + 1, (double)g.pl[i].pos.x, (double)g.pl[i].pos.z,
                (int)level_hole_at(&g.L, g.pl[i].pos.x, g.pl[i].pos.z), (int)gust_lee_at(g, g.pl[i].pos.x, g.pl[i].pos.z), b.act, b.act_t, g.gust, g.gust_t);
-        if (i == 0)
-          for (int k = 0; k < 24; ++k) printf("      %s\n", g_hist[(f + 1 + k) % 24]);
+        for (int k = 0; k < 24; ++k) printf("      %s\n", g_hist[i][(f + 1 + k) % 24]);
       }
       hp[i] = g.pl[i].alive ? g.pl[i].hp : 0.0f;
     }
-    if (g_trace > 0) {
-      const Player& p = g.pl[0];
-      snprintf(g_hist[f % 24], sizeof(g_hist[0]), "f%d G1 %.2f %.2f y %.2f gr %d leap %d/%d tramp %d v %.2f %.2f k %.2f %.2f pull %.2f %.2f hole %d", f,
-               (double)p.pos.x, (double)p.pos.z, (double)p.pos.y, (int)p.grounded, p.leap_t, p.leap_n, p.tramp_t, (double)p.vx, (double)p.vz, (double)p.kx,
-               (double)p.kz, (double)p.pull_x, (double)p.pull_z, (int)level_hole_at(&g.L, p.pos.x, p.pos.z));
+    for (int i = 0; i < MAX_PLAYERS && g_trace > 0; ++i) {
+      const Player& p = g.pl[i];
+      snprintf(g_hist[i][f % 24], sizeof(g_hist[0][0]), "f%d G%d %.2f %.2f y %.2f gr %d leap %d/%d tramp %d v %.2f %.2f k %.2f %.2f pull %.2f %.2f hole %d", f,
+               i + 1, (double)p.pos.x, (double)p.pos.z, (double)p.pos.y, (int)p.grounded, p.leap_t, p.leap_n, p.tramp_t, (double)p.vx, (double)p.vz,
+               (double)p.kx, (double)p.kz, (double)p.pull_x, (double)p.pull_z, (int)level_hole_at(&g.L, p.pos.x, p.pos.z));
     }
     if (look && b.alive && f % 5 == 0) {
       r.looks++;
@@ -808,10 +811,20 @@ TEST_CASE("5) nessun colpo della macchia senza il suo segno sotto l'eroe da alme
   EXPECT(hits >= 30 && by_kind[0] > 0 && by_kind[1] > 0 && bad == 0 && falls == 0, buf);
 }
 
-TEST_CASE("6) il cerchio sotto un eroe fermo e' 0,3 m fuori centro, dalla parte opposta al largo (anche sull'orlo del vuoto: mai sopra il vuoto); "
-          "sotto chi si muove, dietro di lui") {
+// Does stepping out of the circle m away from its middle lead a hero at p into the open: free ground all the way out of it?
+static bool out_to_open(const Marker& m, Vec3 p) {
+  const Vec3 d = v3(p.x - m.pos.x, 0.0f, p.z - m.pos.z);
+  const float l = sqrtf(d.x * d.x + d.z * d.z);
+  if (l < 0.05f) return false;
+  for (float s = 0.25f; s <= m.r + PL_R - l + 0.3f; s += 0.25f)
+    if (!room(p + d * (s / l), PL_R)) return false;
+  return true;
+}
+
+TEST_CASE("6) il cerchio sotto un eroe e' 0,3 m fuori centro, dalla parte opposta al largo: chi esce dal cerchio allontanandosi dal suo mezzo va verso il "
+          "largo (fermi sull'orlo del vuoto, mai sopra il vuoto; e mentre camminano)") {
   arena(2, "01");
-  int still = 0, off_ok = 0, over = 0, moving = 0, behind = 0;
+  int still = 0, off_ok = 0, over = 0, open = 0, moving = 0, moving_off = 0, moving_open = 0;
   for (int k = 0; k < 16; ++k) {
     const float yaw = D_TWO_PI * (float)k / 16.0f;
     Vec3 at = v3(0, 0, 0);
@@ -828,7 +841,8 @@ TEST_CASE("6) il cerchio sotto un eroe fermo e' 0,3 m fuori centro, dalla parte 
     still++;
     off_ok += fabsf(dist2d(m->pos, at) - AIM_OFF) < 0.01f;
     over += level_hole_at(&g.L, m->pos.x, m->pos.z);
-    // Walking along the ring: the circle behind them.
+    open += out_to_open(*m, at);
+    // Walking along the ring: the same.
     quiet();
     put(0, on_ring(6.5f, yaw));
     const Vec3 t = dir_yaw(yaw + D_HALF_PI);
@@ -843,12 +857,12 @@ TEST_CASE("6) il cerchio sotto un eroe fermo e' 0,3 m fuori centro, dalla parte 
     memset(g_pads, 0, sizeof(g_pads));
     if (!w) continue;
     moving++;
-    const Vec3 d = g.pl[0].pos - w->pos;
-    behind += dist2d(w->pos, g.pl[0].pos) > 0.2f && (d.x * g.pl[0].vx + d.z * g.pl[0].vz) > 0.0f;
+    moving_off += fabsf(dist2d(w->pos, g.pl[0].pos) - AIM_OFF) < 0.01f;
+    moving_open += out_to_open(*w, g.pl[0].pos);
   }
-  snprintf(buf, sizeof(buf), "fermi sull'orlo del vuoto: %d cerchi, a 0,3 m dal centro %d, sopra il vuoto %d; mentre camminano: %d cerchi, dietro di loro %d", still,
-           off_ok, over, moving, behind);
-  EXPECT(still == 16 && off_ok == still && over == 0 && moving == 16 && behind == moving, buf);
+  snprintf(buf, sizeof(buf), "fermi sull'orlo del vuoto: %d cerchi, a 0,3 m dal centro %d, sopra il vuoto %d, uscendo dal mezzo verso il largo %d; mentre camminano: "
+           "%d cerchi, a 0,3 m %d, verso il largo %d", still, off_ok, over, open, moving, moving_off, moving_open);
+  EXPECT(still == 16 && off_ok == still && over == 0 && open == still && moving == 16 && moving_off == moving && moving_open == moving, buf);
 }
 
 TEST_CASE("7) il vortice tira piano verso la macchia, mai nel vuoto, di piu' nell'ultima fase; controvento si esce; al riparo di una raffica non tira") {
@@ -1318,7 +1332,6 @@ TEST_CASE("16) non copre gli eroi ne' i cerchi rossi: nelle lotte con i giocator
 
 // The triangles the Spot draws in this frame (the moving things with it and without it; the flat ones, as the marks, the glows
 // and its shadow, not counted); *out: how far its farthest point is out of its solid (out_of_spot: 0, all of them inside).
-static float g_env[40];
 static int spot_tris(float* out = 0) {
   static const Mesh* without[4096];
   FrameDesc fd{};
@@ -1342,17 +1355,7 @@ static int spot_tris(float* out = 0) {
     if (common || flat) continue;
     tris += it.mesh->nt;
     if (out)
-      for (int k = 0; k < it.mesh->nv; ++k) {
-        const Vec3 w = xf_point(it.xf, it.mesh->v[k]);
-        const float o = out_of_spot(w);
-        if (getenv("DEBUG_ENV") && g.boss.alive) {
-          const float sxz = g.boss.roar > 0 ? SWELL_XZ : CALM_XZ, sy = g.boss.roar > 0 ? SWELL_Y : CALM_Y;
-          const int bin = (int)(dist2d(w, g.boss.pos) / sxz * 10.0f);
-          if (bin >= 0 && bin < 40) g_env[bin] = fmaxf(g_env[bin], (w.y - g.boss.pos.y) / sy);
-        }
-        if (o > 0.05f && getenv("DEBUG_OUT")) printf("DBG out %.2f item %d nt %d nv %d at r %.2f y %.2f act %d shut %d roar %d alive %d\n", (double)o, i, it.mesh->nt, it.mesh->nv, (double)dist2d(w, g.boss.pos), (double)(w.y - g.boss.pos.y), g.boss.act, g.boss.shut, g.boss.roar, (int)g.boss.alive);
-        *out = fmaxf(*out, o);
-      }
+      for (int k = 0; k < it.mesh->nv; ++k) *out = fmaxf(*out, out_of_spot(xf_point(it.xf, it.mesh->v[k])));
   }
   return tris;
 }
@@ -1382,8 +1385,6 @@ TEST_CASE("17) quanti triangoli: la macchia al piu' 1.800 in ogni posa (occhio a
     most = t > most ? t : most;
     least = t < least ? t : least;
   }
-  if (getenv("DEBUG_ENV"))
-    for (int k = 0; k < 40; ++k) printf("ENV r %.1f-%.1f: %.3f\n", (double)k / 10.0, (double)(k + 1) / 10.0, (double)g_env[k]);
   b.hp = 0.0f;
   int dead = 0;
   for (int f = 0; f < 90; ++f) {

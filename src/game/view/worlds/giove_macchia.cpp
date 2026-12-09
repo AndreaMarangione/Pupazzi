@@ -18,7 +18,7 @@
 // to a stop and sinks into the clouds, flattening, and fades. Low and wide: everything stays within the solid that
 // tests/test_giove_boss.cpp checks (PROFILE: 2.95 m round its middle, as high as its eye in the middle and lower and lower
 // towards its edge, swollen as much as it swells), so that it never covers the heroes nor the circles on the ground round it.
-// Triangles: about 1,250-1,600 in every pose.
+// Triangles: about 1,200-1,550 in every pose (tests/test_giove_boss.cpp, case 17: at most 1,800).
 #include "game/view/draw_int.h"
 #include "game/sim/worlds/giove.h"
 
