@@ -20,6 +20,7 @@
 #define MAX_BOMBS 24
 #define MAX_MARKERS 160
 #define MAX_BOMBS_CARRIED 3
+#define MAX_FAN 5                // (0.10) blows of a fan marked on the ground at most (the prism's beams, the messenger's feathers)
 
 const float DT = 1.0f / 60.0f;
 // Gravity is the one of the map's planet (0.7): grav(g), below, from WORLDS in registry.h.
@@ -260,6 +261,9 @@ struct Monster {
   int el_act, el_t;           // mini-boss: extra move in progress (EM_*) and frames since it began
   int el_cd, el_swarm;        // mini-boss: frames before the next extra move; golden scarab: before the next swarm
   float el_yaw, el_len, el_run;   // mini-boss: direction of the move; lane of the charge or dive: metres, metres covered
+  // (0.10) mini-boss: the lanes of its fan of blows, how long each one was marked on the ground (the prism of Mercury: its
+  // beams go no farther, also if a crate in one breaks meanwhile; the view draws them as long). 0: none.
+  float el_fan[MAX_FAN];
   Vec3 way;                   // mini-boss on foot: where its own path field takes it
   // (0.8) In this step it holds its ground against the wind of a storm (mon::brace: a move marked on the
   // ground, which must stay on its mark): cleared before every step of the monster (monsters_update).
@@ -331,6 +335,9 @@ struct Boss {
   // set with boss_fly: from BOSS_ALOFT up nothing hits it and nobody bumps into it (Boss::under); the view
   // draws it there with its shadow on the ground. (Boss::sky is the other body of a boss with two.)
   float fly_h;
+  // (0.10) The spokes of its fan of blows, how long each one was marked on the ground (the feathers of the winged messenger
+  // fly no farther, also if a crate on one breaks meanwhile). 0: none. Cleared by boss_start.
+  float fan_len[MAX_FAN];
 };
 
 struct Shot {

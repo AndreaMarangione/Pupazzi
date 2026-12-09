@@ -189,8 +189,8 @@ void golem_parts(const GolemColours& c, Mesh* body, Mesh* arm, Mesh* stump, Mesh
 }
 
 // The light of the beams along their lanes: the crystal's for an instant after it fired (BEAM_SHOW_T frames: full, then
-// thinner and thinner), each of the prism's fan in its colour, the prism's turning beam where it points now (sweep_yaw,
-// as far as the walls let it). As wide as their lanes.
+// thinner and thinner), each of the prism's fan in its colour (as long as it went: Monster::el_fan), the prism's turning
+// beam where it points now (sweep_yaw, as far as the walls let it). As wide as their lanes.
 void push_beams(const Game& g, const Monster& m) {
   using namespace mercurio;
   if (m.state == CRYSTAL_SWEEP) {
@@ -204,9 +204,9 @@ void push_beams(const Game& g, const Monster& m) {
   if (age > BEAM_SHOW_T) return;
   const float k = age < 4 ? 1.0f : clampf(1.0f - (float)(age - 4) / (float)(BEAM_SHOW_T - 3), 0.0f, 1.0f);
   const int n = m.elite ? (int)m.el_run : 1;
-  for (int w = 0; w < n; ++w) {
+  for (int w = 0; w < n && w < MAX_FAN; ++w) {
     const float a = m.elite ? m.el_yaw + PRISM_FAN_A * (float)(w - n / 2) : m.el_yaw;
-    const float len = m.elite ? mon::beam_len(g, m.pos, a, BEAM_LEN, BEAM_Y) : m.el_len;
+    const float len = m.elite ? m.el_fan[w] : m.el_len;
     const int c = m.elite ? 1 + (n > 1 ? (w * 4) / (n - 1) : 0) : 0;
     push(&ME.beam[c], xf_mul(at(m.pos.x, m.pos.y + BEAM_Y, m.pos.z, a), xf_scale(2.0f * BEAM_HALF * k, 1.0f, len)));
   }

@@ -2158,6 +2158,73 @@ TEST_CASE("18) un eroe in un angolo non resta chiuso dai golem: dopo il tocco si
   }
 }
 
+// --- 19) and 20) (0.10, the review) ----------------------------------------------------------------------------
+
+// A crate of the map (the first one that is not a capsule) moved onto the cell of p, whole. Its index in Level::dyn (-1: the
+// map has none).
+static int crate_at(Vec3 p) {
+  int d = -1, cx, cz;
+  for (int i = 0; i < g.L.ndyn && d < 0; ++i)
+    if (g.L.dyn[i].type == C_BREAK && !g.L.dyn[i].capsule) d = i;
+  if (d < 0 || !level_cell(&g.L, p.x, p.z, &cx, &cz)) return -1;
+  const int ox = g.L.dyn[d].cx, oz = g.L.dyn[d].cz;
+  if (g.L.dyn_at[oz][ox] == d) {
+    g.L.dyn_at[oz][ox] = -1;
+    g.L.cell[oz][ox] = C_FLOOR;
+  }
+  g.L.cell[cz][cx] = C_BREAK;
+  g.L.dyn_at[cz][cx] = (int16_t)d;
+  g.L.dyn[d].cx = (int16_t)cx;
+  g.L.dyn[d].cz = (int16_t)cz;
+  g.L.dyn[d].hp = CRATE_HP;
+  g.L.dyn[d].zone = (uint8_t)g.zone;
+  return d;
+}
+
+TEST_CASE("19) (la revisione) il ventaglio del prisma va fin dove le sue corsie sono segnate, non oltre: una cassa su una corsia rotta mentre si carica "
+          "non la allunga (chi sta dietro la cassa, mai in una corsia segnata, non e' colpito); il raggio si disegna lungo quanto colpisce") {
+  // The prism at c, hero 1 in its middle lane (6 m east), a crate 3 m out on the lane to its right and hero 2 behind the crate
+  // (8 m out on that line); the crate broken 10 frames into the charge (a shot, a bomb).
+  start_mercurio(1, 2, "01");
+  const Vec3 c = arena(12, 8) - v3(4.0f, 0.0f, 0.0f);
+  const float right = D_HALF_PI + PRISM_FAN_A;
+  const Vec3 h0 = c + v3(6.0f, 0.0f, 0.0f), cr = c + dir_yaw(right) * 3.0f, h1 = c + dir_yaw(right) * 8.0f;
+  const int d = crate_at(cr);
+  put(0, h0);
+  put(1, h1);
+  const int k = d >= 0 ? elite_at(MO_CRISTALLO, c) : -1;
+  float dmg[2] = { 0.0f, 0.0f }, marked = -1.0f, drawn = -1.0f;
+  int broke = -1, fired = -1, in_lane = 0;
+  for (int f = 0; f < 400 && k >= 0 && (fired < 0 || f < fired + 30); ++f) {
+    Monster& m = g.mo[k];
+    if (m.el_act == EM_NONE) {
+      m.pos = c;
+      m.el_swarm = 0;                                     // (its fan, not its turning beam)
+    }
+    put(0, h0);
+    put(1, h1);
+    const bool charging = m.el_act == EM_BEAM_FAN && m.state == CRYSTAL_CHARGE;
+    if (charging && broke < 0 && m.state_t < FAN_WIND - 10) {
+      g.L.dyn[d].hp = 0.0f;
+      broke = f;
+      for (int i = 0; i < MAX_MARKERS; ++i)
+        if (g.mk[i].alive && g.mk[i].kind == MK_LANE && fabsf(d_wrap_pi(g.mk[i].yaw - right)) < 0.01f) marked = g.mk[i].len;
+    }
+    in_lane += lanes_on(1) > 0;
+    const Hits hh = step_hits();
+    for (int j = 0; j < 2; ++j) dmg[j] += hh.dmg[j];
+    if (charging && m.state == CRYSTAL_BEAM && fired < 0) {
+      fired = f;
+      drawn = m.el_fan[2];                                // (the lane to the right: what the view draws)
+    }
+  }
+  snprintf(buf, sizeof(buf), "la corsia a destra segnata %.2f m (la cassa a 3 m, rotta %d fotogrammi prima del ventaglio), il raggio lungo %.2f m; l'eroe nella "
+           "corsia di mezzo %.0f di danno, quello dietro la cassa %.0f (in una corsia segnata %d volte)", (double)marked, fired - broke, (double)drawn,
+           (double)dmg[0], (double)dmg[1], in_lane);
+  EXPECT(k >= 0 && broke >= 0 && fired > broke && marked > 1.0f && marked < 3.0f && drawn <= marked + 0.01f && dmg[0] > 0.0f && dmg[1] == 0.0f &&
+             in_lane == 0, buf);
+}
+
 // --durate: the maps of Venus and of Mercury (and of Mars with MARTE=1) with 1, 2 and 4 automatic players (heroes EROI1,
 // EROI2, EROI4).
 static void durations(void) {

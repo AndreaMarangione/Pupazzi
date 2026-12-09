@@ -1141,7 +1141,8 @@ uint64_t game_state_hash(Game& g) {
   if (g.boss.alive && g.boss.fly_h != 0.0f) mix(&g.boss.fly_h, sizeof(float));
 
   // --- 0.10: Mercury. Only what is not zero: on the Earth, the Moon, Mars and Venus (no sun, no pool of molten iron,
-  // nobody dashing, no silver trail, no boss that waits after its defeat) the hash is the one of 0.9. ---
+  // nobody dashing, no silver trail, no boss that waits after its defeat, no fan of blows marked) the hash is the one of
+  // 0.9. ---
   if (g.sun != 0 || g.sun_t != 0 || g.sun_next != 0 || g.sun_len != 0) {
     const int si[4] = { g.sun, g.sun_t, g.sun_next, g.sun_len };
     mix(si, sizeof(si));
@@ -1159,6 +1160,18 @@ uint64_t game_state_hash(Game& g) {
       mix(ti, sizeof(ti));
       mix(&g.mk[i].pos, sizeof(Vec3));
     }
+  for (int k = 0; k < MAX_MONSTERS; ++k) {          // the lanes of a fan marked (the prism) and the spokes (the messenger)
+    bool fan = false;
+    for (int w = 0; w < MAX_FAN; ++w) fan |= g.mo[k].el_fan[w] != 0.0f;
+    if (!g.mo[k].alive || !fan) continue;
+    mix(&k, sizeof(k));
+    mix(g.mo[k].el_fan, sizeof(g.mo[k].el_fan));
+  }
+  {
+    bool fan = false;
+    for (int w = 0; w < MAX_FAN; ++w) fan |= g.boss.fan_len[w] != 0.0f;
+    if (g.boss.alive && fan) mix(g.boss.fan_len, sizeof(g.boss.fan_len));
+  }
   if (boss_waits(g)) mix(&g.boss.dead_t, sizeof(int));   // the boss just beaten waits before "MAPPA COMPLETATA!" (BossDef::done_wait)
 
   // The explorer of the capsule.

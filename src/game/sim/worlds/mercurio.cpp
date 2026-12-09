@@ -886,11 +886,14 @@ void prism(Game& g, Monster& m, int k) {
     if (m.state == CRYSTAL_CHARGE) {
       charge_glow(g, m);
       if (--m.state_t > 0) return;
-      // The fan: each beam along its lane (a hero is hit by one of them at most).
+      // The fan: each beam along its lane (a hero is hit by one of them at most), as far as the walls let it now and no
+      // farther than its lane was marked (Monster::el_fan: a crate broken meanwhile does not lengthen it; the view draws it
+      // as long).
       const int n = (int)m.el_run;
       uint8_t hit = 0;
-      for (int w = 0; w < n; ++w) {
-        const float a = fan_yaw(m, w, n), len = beam_len(g, m.pos, a, BEAM_LEN, BEAM_Y);
+      for (int w = 0; w < n && w < MAX_FAN; ++w) {
+        const float a = fan_yaw(m, w, n), len = fminf(m.el_fan[w], beam_len(g, m.pos, a, BEAM_LEN, BEAM_Y));
+        m.el_fan[w] = len;
         hit |= lane_hit(g, m.pos, a, len, BEAM_HALF, m.dmg, BEAM_KNOCK, hit);
         beam_flash(g, m.pos, a, len);
       }
@@ -903,6 +906,7 @@ void prism(Game& g, Monster& m, int k) {
     m.el_act = EM_NONE;
     m.state = CRYSTAL_KEEP;
     m.windup = m.state_t = 0;
+    for (int w = 0; w < MAX_FAN; ++w) m.el_fan[w] = 0.0f;
     m.cd = (int)((float)PRISM_CD / shoot_scale(g));
     return;
   }
@@ -974,14 +978,16 @@ void prism(Game& g, Monster& m, int k) {
     ev_sound(g, SND_CRYSTAL_CHARGE, m.pos);
     return;
   }
-  // The fan: three beams (five in the flare), each lane marked.
+  // The fan: three beams (five in the flare), each lane marked (and how long: Monster::el_fan).
   const int n = sun_on(g) ? 5 : 3;
+  static_assert(5 <= MAX_FAN, "the prism's fan: a length for each lane");
   m.el_act = EM_BEAM_FAN;
   m.el_run = (float)n;
   if (m.el_swarm < SWEEP_EVERY - 1) m.el_swarm++;
   for (int w = 0; w < n; ++w) {
     const float a = fan_yaw(m, w, n);
-    lane_mark(g, m.pos, a, beam_len(g, m.pos, a, BEAM_LEN, BEAM_Y), BEAM_HALF, FAN_WIND, BEAM_SHOW_T);
+    m.el_fan[w] = beam_len(g, m.pos, a, BEAM_LEN, BEAM_Y);
+    lane_mark(g, m.pos, a, m.el_fan[w], BEAM_HALF, FAN_WIND, BEAM_SHOW_T);
   }
   phase(m, CRYSTAL_CHARGE, FAN_WIND);
   ev_sound(g, SND_CRYSTAL_CHARGE, m.pos);

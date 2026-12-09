@@ -2071,6 +2071,88 @@ TEST_CASE("27) al sole il messaggero non si posa mai con l'ombra nel cerchio, an
   EXPECT(choices > 5000 && edge > 0 && shaded == 0 && wrong == 0, buf);
 }
 
+// (0.10, the review) A crate of the map (the first one that is not a capsule) moved onto the cell of p, whole. Its index in
+// Level::dyn (-1: the map has none).
+static int crate_at(Vec3 p) {
+  int d = -1, cx, cz;
+  for (int i = 0; i < g.L.ndyn && d < 0; ++i)
+    if (g.L.dyn[i].type == C_BREAK && !g.L.dyn[i].capsule) d = i;
+  if (d < 0 || !level_cell(&g.L, p.x, p.z, &cx, &cz)) return -1;
+  const int ox = g.L.dyn[d].cx, oz = g.L.dyn[d].cz;
+  if (g.L.dyn_at[oz][ox] == d) {
+    g.L.dyn_at[oz][ox] = -1;
+    g.L.cell[oz][ox] = C_FLOOR;
+  }
+  g.L.cell[cz][cx] = C_BREAK;
+  g.L.dyn_at[cz][cx] = (int16_t)d;
+  g.L.dyn[d].cx = (int16_t)cx;
+  g.L.dyn[d].cz = (int16_t)cz;
+  g.L.dyn[d].hp = CRATE_HP;
+  g.L.dyn[d].zone = (uint8_t)g.zone;
+  return d;
+}
+
+TEST_CASE("28) le piume vanno fin dove i loro raggi sono segnati, non oltre: una cassa su un raggio rotta mentre si segna non lo allunga (chi sta dietro "
+          "la cassa, mai in un raggio segnato, non e' colpito)") {
+  // Landed at the spire nearest to the middle of the arena, hero 1 5 m in front of it (the middle spoke); on a spoke to the
+  // side a crate and hero 2 3 m behind it; the crate broken 10 frames before the feathers.
+  arena(2, "01");
+  keep_alive();
+  const Vec3 mid = arena_mid();
+  put(0, mid);
+  put(1, mid + v3(1.0f, 0.0f, 0.0f));
+  perch_near(0);
+  Boss& b = g.boss;
+  const float a = yaw_of(mid.x - b.pos.x, mid.z - b.pos.z);
+  Vec3 h0 = mid, cr = mid, h1 = mid;
+  float spoke = 0.0f;
+  bool found = false;
+  for (int s = -2; s <= 2 && !found; ++s)
+    for (float dc = 2.5f; dc <= 8.0f && !found && s != 0; dc += 0.5f) {
+      const float sy = a + 0.3f * (float)s;
+      const Vec3 q = b.pos + dir_yaw(sy) * dc, q1 = b.pos + dir_yaw(sy) * (dc + 3.0f), q0 = b.pos + dir_yaw(a) * 5.0f;
+      if (!room(q, 0.3f) || !room(q1, 0.3f) || !room(q0, 0.3f)) continue;
+      found = true;
+      spoke = sy;
+      cr = q;
+      h1 = q1;
+      h0 = q0;
+    }
+  const int d = found ? crate_at(cr) : -1;
+  put(0, h0);
+  put(1, h1);
+  quiet();
+  if (d >= 0) messenger_force_act(g, MS_FEATHERS);
+  float dmg[2] = { 0.0f, 0.0f }, marked = -1.0f;
+  int broke = -1, in_spoke = 0;
+  for (int f = 0; f < 200 && d >= 0; ++f) {
+    int flying = 0;
+    for (int k = 0; k < MAX_SHOTS; ++k) flying += g.sh[k].alive && g.sh[k].kind == SK_FEATHER;
+    if (b.act != MS_FEATHERS) {                      // (one fan: then it stays where it is until the feathers are gone)
+      if (!flying) break;
+      b.act = MS_PERCH;
+      b.act_t = 0;
+      b.wind = 100000;
+    }
+    put(0, h0);
+    put(1, h1);
+    if (broke < 0 && b.act == MS_FEATHERS && b.act_t == b.wind - 10) {
+      g.L.dyn[d].hp = 0.0f;
+      broke = f;
+      for (int i = 0; i < MAX_MARKERS; ++i)
+        if (g.mk[i].alive && g.mk[i].kind == MK_LANE && fabsf(d_wrap_pi(g.mk[i].yaw - spoke)) < 0.01f) marked = g.mk[i].len;
+    }
+    for (int i = 0; i < MAX_MARKERS; ++i) in_spoke += g.mk[i].alive && g.mk[i].kind == MK_LANE && in_mark(g.mk[i], g.pl[1].pos, PL_R);
+    const Hits h = step_hits();
+    dmg[0] += h.dmg[0];
+    dmg[1] += h.dmg[1];
+  }
+  snprintf(buf, sizeof(buf), "il raggio con la cassa segnato %.1f m (la cassa a %.1f m, rotta 10 fotogrammi prima delle piume); l'eroe sul raggio di mezzo %.0f "
+           "di danno, quello dietro la cassa %.0f (in un raggio segnato %d volte)", (double)marked, (double)dist2d(cr, b.pos), (double)dmg[0], (double)dmg[1],
+           in_spoke);
+  EXPECT(d >= 0 && broke >= 0 && marked > 0.0f && marked < dist2d(cr, b.pos) && dmg[0] > 0.0f && dmg[1] == 0.0f && in_spoke == 0, buf);
+}
+
 // --- screens ------------------------------------------------------------------------------------------------------------------
 
 // The game screen as a player sees it (640x480, software renderer), in g_shots/NAME.ppm.

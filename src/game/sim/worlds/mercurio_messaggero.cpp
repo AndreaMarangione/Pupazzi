@@ -167,6 +167,7 @@ void act_begin(Game& g, int act) {
   b.act = act;
   b.act_t = 0;
   b.hitmask = 0;
+  for (int k = 0; k < MAX_FAN; ++k) b.fan_len[k] = 0.0f;   // (a fan of feathers marked and not thrown: forgotten)
   if (act == MS_FEATHERS || act == MS_DIVE) {
     b.last[1] = b.last[0];
     b.last[0] = act;
@@ -579,7 +580,8 @@ int aim_hero(Game& g) {
   return best >= 0 ? best : (has_target(g) ? b.target : -1);
 }
 
-// The fan of feathers at a hero: five spokes marked from its middle, each as long as its feather flies before a wall.
+// The fan of feathers at a hero: five spokes marked from its middle, each as long as its feather flies before a wall (and
+// how long: Boss::fan_len, as far as its feather will fly).
 void begin_feathers(Game& g) {
   Boss& b = g.boss;
   const int st = stage_of(g), j = aim_hero(g);
@@ -587,10 +589,12 @@ void begin_feathers(Game& g) {
   b.act_yaw = j >= 0 ? yaw_of(g.pl[j].pos.x - b.pos.x, g.pl[j].pos.z - b.pos.z) : b.face;
   b.wind = FEATHER_WINDS[st];
   const float out = MESSENGER_R + FEATHER_OUT, v = FEATHER_V[st];
+  static_assert(FEATHERS <= MAX_FAN, "a length for each spoke of the fan");
   for (int k = 0; k < FEATHERS; ++k) {
     const float yaw = b.act_yaw + FEATHER_STEP * (float)(k - FEATHERS / 2);
     const Vec3 u = dir_yaw(yaw), a = v3(b.pos.x + u.x * out, FEATHER_Y, b.pos.z + u.z * out);
     const float len = fist_reach(g, a, yaw, FEATHER_RANGE);
+    b.fan_len[k] = len;
     Marker* m = marker_new(g, MK_LANE, flat(b.pos), FEATHER_HALF, b.wind + (int)(len / v * 60.0f) + 4);
     if (!m) continue;
     m->yaw = yaw;
@@ -600,13 +604,16 @@ void begin_feathers(Game& g) {
   ev_sound(g, SND_MESSENGER_CRY, b.pos);
 }
 
+// The feathers along their spokes: as far as the walls let them now, and no farther than their spoke was marked (a crate on
+// it broken meanwhile does not lengthen it).
 void fire_feathers(Game& g) {
   Boss& b = g.boss;
   const float out = MESSENGER_R + FEATHER_OUT, v = FEATHER_V[stage_of(g)];
   for (int k = 0; k < FEATHERS; ++k) {
     const float yaw = b.act_yaw + FEATHER_STEP * (float)(k - FEATHERS / 2);
     const Vec3 u = dir_yaw(yaw), a = v3(b.pos.x + u.x * out, FEATHER_Y, b.pos.z + u.z * out);
-    const float len = fist_reach(g, a, yaw, FEATHER_RANGE);
+    const float len = fminf(b.fan_len[k], fist_reach(g, a, yaw, FEATHER_RANGE));
+    b.fan_len[k] = 0.0f;
     if (len < 0.05f) continue;
     Shot* s = shot_new(g, SK_FEATHER, -2, a, u * v);
     if (!s) continue;
