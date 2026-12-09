@@ -168,7 +168,8 @@ delle mappe segnaposto: Le Fasce 14.358 triangoli, Le Aurore 14.922, L'Ovale Bia
 20.060 (`test_maps`, caso 6c: tra 12.000 e 27.000). Con i giocatori automatici e le carte dei livelli
 (`test_giove_mostri`, caso 8: da 1, 2 e 4, anche con Nembo, entro 24.000 fotogrammi come su Mercurio)
 Le Fasce in 2,2–3,6 minuti, Le Aurore in 2,4–3,0, L'Ovale Bianco in 2,2–3,0, senza cadute; la macchia in
-3,1 minuti da quattro (`test_giove_boss`, caso 7).
+3,1 minuti da quattro (`test_giove_boss`, caso 7; nel core, dal salvataggio degli scenari, 2,7 minuti da
+quattro, 3,4 da due, 4,6 da solo).
 
 Quello che è diverso da quanto chiesto, e perché: il nome dell'arena in portoghese è "A Mancha Vermelha"
 (quello lungo non sta nella riga del menu delle mappe accanto a BOSS); nel menu delle mappe un nome che
