@@ -83,6 +83,14 @@ static void open_game(const char* dir) {
   if (!save_slot_load(0)) save_slot_new(0);
 }
 
+// A game of its own for each fight of the bots (chars, trial k): the heroes at level 1, as at the start (the experience of a
+// fight does not make the next one shorter: every group meets the same Spot, alone or after the others).
+static void open_fight_game(const char* chars, int k) {
+  char name[48];
+  snprintf(name, sizeof(name), "lotte_%s_%d", chars, k);
+  open_game(save_dir(name));
+}
+
 // No monsters, shots or markers: the heroes and the Spot remain.
 static void quiet(void) {
   memset(g.spawn_left, 0, sizeof(g.spawn_left));
@@ -229,70 +237,45 @@ static bool choose_cards(void) {
 
 // --- the camera --------------------------------------------------------------------------------------------------------------
 
-// Where p falls on the HUD's 320x240 grid seen by the camera c (false: behind it).
-static bool proj(const Camera& c, Vec3 p, float* sx, float* sy) {
-  const float* m = c.vp.m;
-  const float x = m[0] * p.x + m[4] * p.y + m[8] * p.z + m[12];
-  const float y = m[1] * p.x + m[5] * p.y + m[9] * p.z + m[13];
-  const float w = m[3] * p.x + m[7] * p.y + m[11] * p.z + m[15];
-  if (w < 0.1f) return false;
-  *sx = (x / w * 0.5f + 0.5f) * 320.0f;
-  *sy = (0.5f - y / w * 0.5f) * 240.0f;
-  return true;
+// The solid the drawing of the Spot stays in (view/worlds/giove_macchia.cpp; case 17 checks every point it draws): round its
+// middle, PROFILE[k] = (radius, height above its middle) from the middle out, lower and lower towards its edge, nothing beyond
+// the last radius, and all the way down under it (its belly; beaten, it sinks into the clouds). Swollen (Boss::roar) as much as
+// the drawing swells at most, sideways and up (SWELL_XZ, SWELL_Y), breathing and bouncing a little all the time (CALM_XZ,
+// CALM_Y).
+static const int NPROFILE = 9;
+static const float PROFILE[NPROFILE][2] = { { 0.0f, 1.72f }, { 0.8f, 1.5f },  { 1.0f, 1.26f },  { 1.2f, 0.85f }, { 1.4f, 0.68f },
+                                            { 1.6f, 0.68f }, { 2.2f, 0.55f }, { 2.65f, 0.42f }, { 2.95f, 0.25f } };
+static const float SWELL_XZ = 1.112f, SWELL_Y = 1.18f, CALM_XZ = 1.012f, CALM_Y = 1.073f;
+
+// The height of the solid at radius r (in its own size), -1 beyond its edge.
+static float profile_h(float r) {
+  if (r > PROFILE[NPROFILE - 1][0]) return -1.0f;
+  for (int k = 0; k + 1 < NPROFILE; ++k)
+    if (r <= PROFILE[k + 1][0]) return PROFILE[k][1] + (PROFILE[k + 1][1] - PROFILE[k][1]) * (r - PROFILE[k][0]) / (PROFILE[k + 1][0] - PROFILE[k][0]);
+  return PROFILE[NPROFILE - 1][1];
 }
 
-// The outline on the screen of the Spot as view/worlds/giove_macchia.cpp draws it (its drawn shape, a little larger: the
-// frayed edge, the spiral arms on it, the eye wall and the eye, swollen while it roars): the convex hull of rings of points.
-struct Hull { int n; float x[64], y[64]; };
-static float cross2(float ax, float ay, float bx, float by, float cx, float cy) { return (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); }
-static Hull spot_hull(const Camera& c) {
+// How far p (world) is out of the solid of the Spot now: 0 inside, otherwise the metres beyond its edge or over its top.
+static float out_of_spot(Vec3 p) {
   const Boss& b = g.boss;
-  static const float RING[4][2] = { { 3.3f, 0.4f }, { 2.6f, 0.85f }, { 1.4f, 1.85f }, { 0.0f, 2.1f } };   // (radius, height)
-  const float sw = b.roar > 0 ? 1.16f : 1.03f;                // (roaring it swells; breathing a little all the time)
-  float px[64], py[64];
-  int m = 0;
-  for (int r = 0; r < 4; ++r)
-    for (int k = 0; k < (r == 3 ? 1 : 16); ++k) {
-      const float a = D_TWO_PI * (float)k / 16.0f;
-      const Vec3 p = v3(b.pos.x + d_sin(a) * RING[r][0] * sw, RING[r][1] * sw, b.pos.z + d_cos(a) * RING[r][0] * sw);
-      if (proj(c, p, &px[m], &py[m])) m++;
-    }
-  for (int i = 1; i < m; ++i)                                  // (sorted by x, then y)
-    for (int j = i; j > 0 && (px[j] < px[j - 1] || (px[j] == px[j - 1] && py[j] < py[j - 1])); --j) {
-      const float tx = px[j], ty = py[j];
-      px[j] = px[j - 1];
-      py[j] = py[j - 1];
-      px[j - 1] = tx;
-      py[j - 1] = ty;
-    }
-  Hull h;
-  h.n = 0;
-  float hx[128], hy[128];
-  int k = 0;
-  for (int i = 0; i < m; ++i) {                                // (Andrew's monotone chain)
-    while (k >= 2 && cross2(hx[k - 2], hy[k - 2], hx[k - 1], hy[k - 1], px[i], py[i]) <= 0.0f) k--;
-    hx[k] = px[i];
-    hy[k++] = py[i];
-  }
-  for (int i = m - 2, t = k + 1; i >= 0; --i) {
-    while (k >= t && cross2(hx[k - 2], hy[k - 2], hx[k - 1], hy[k - 1], px[i], py[i]) <= 0.0f) k--;
-    hx[k] = px[i];
-    hy[k++] = py[i];
-  }
-  for (int i = 0; i + 1 < k && h.n < 64; ++i) {
-    h.x[h.n] = hx[i];
-    h.y[h.n++] = hy[i];
-  }
-  return h;
+  const float sxz = b.roar > 0 ? SWELL_XZ : CALM_XZ, sy = b.roar > 0 ? SWELL_Y : CALM_Y;
+  const float r = dist2d(p, b.pos), y = p.y - b.pos.y;
+  const float beyond = r - PROFILE[NPROFILE - 1][0] * sxz;
+  if (beyond > 0.0f) return beyond;
+  const float over = y - profile_h(r / sxz) * sy;
+  return over > 0.0f ? over : 0.0f;
 }
-static bool inside(const Camera& c, const Hull& h, Vec3 q) {
-  float sx, sy;
-  if (h.n < 3 || !proj(c, q, &sx, &sy)) return false;
-  for (int i = 0; i < h.n; ++i) {
-    const int j = (i + 1) % h.n;
-    if (cross2(h.x[i], h.y[i], h.x[j], h.y[j], sx, sy) < 0.0f) return false;
-  }
-  return true;
+
+// Does the Spot hide q from the camera c: does the line from the eye of the camera to q go through its solid?
+static bool spot_hides(const Camera& c, Vec3 q) {
+  const Vec3 d = q - c.eye;
+  const float len = length(d);
+  if (len < 0.1f || c.eye.y <= q.y) return false;
+  const float top = PROFILE[0][1] * SWELL_Y + 0.1f;
+  const float from = c.eye.y > top ? len * (c.eye.y - top) / (c.eye.y - q.y) : 0.0f;   // (where the line comes down to its top)
+  for (float s = from; s < len - 0.05f; s += 0.04f)
+    if (out_of_spot(c.eye + d * (s / len)) <= 0.0f) return true;
+  return false;
 }
 
 // Does the Spot cover something now, in the camera of the view: a hero (their chest or their head) or a red circle (a third of
@@ -301,9 +284,8 @@ static void cover_check(int* heroes, int* circles, int* looked) {
   FrameDesc fd{};
   view_build_frame(v, g, &fd, 640, 480, 0);
   const Camera& c = fd.cam;
-  const Hull h = spot_hull(c);
   for (int i = 0; i < MAX_PLAYERS; ++i)
-    if (g.pl[i].active && g.pl[i].alive && (inside(c, h, player_chest(g.pl[i])) || inside(c, h, player_chest(g.pl[i]) + v3(0, 0.6f, 0)))) (*heroes)++;
+    if (g.pl[i].active && g.pl[i].alive && (spot_hides(c, player_chest(g.pl[i])) || spot_hides(c, player_chest(g.pl[i]) + v3(0, 0.6f, 0)))) (*heroes)++;
   for (int k = 0; k < MAX_MARKERS; ++k) {
     const Marker& m = g.mk[k];
     if (!m.alive || m.kind != MK_LOB) continue;
@@ -312,7 +294,7 @@ static void cover_check(int* heroes, int* circles, int* looked) {
       const Vec3 q = m.pos + v3(d_sin(D_TWO_PI * (float)a / 16.0f) * m.r, 0.03f, d_cos(D_TWO_PI * (float)a / 16.0f) * m.r);
       if (level_hole_at(&g.L, q.x, q.z)) continue;
       on++;
-      in += inside(c, h, q);
+      in += spot_hides(c, q);
     }
     if (on == 0) continue;
     (*looked)++;
@@ -443,7 +425,7 @@ static void fights(int per, int lag) {
   for (const Group& gr : G) {
     if (g_only && strcmp(g_only, gr.chars)) continue;
     for (int k = 0; k < per; ++k) {
-      open_game(save_dir("lotte"));
+      open_fight_game(gr.chars, k);
       print_fight(gr.n, gr.chars, k, fight(gr.n, gr.chars, gr.limit, 17 * k));
     }
   }
@@ -1177,7 +1159,7 @@ TEST_CASE("12) i giocatori automatici la battono: in 4, in 2 e da soli, anche co
                              { 1, "5", 8 * 3600 } };
   game_set_cards_enabled(g, true);
   for (const Group& gr : G) {
-    open_game(save_dir("lotte"));
+    open_fight_game(gr.chars, 0);
     const Fight r = fight(gr.n, gr.chars, gr.limit, 0);
     snprintf(buf, sizeof(buf), "%d giocatori automatici (%s): %s in %d fotogrammi (%.1f minuti, tra 1,4 e 2,8; il messaggero 1,7-2,6; MAPPA COMPLETATA! %d "
              "dopo), colpi presi %d, cadute %d (nel vuoto %d); occhio aperto %d volte, braccia %d, fulmini %d, ghiaccio %d, si gonfia %d, raffiche %d", gr.n,
@@ -1323,7 +1305,7 @@ TEST_CASE("16) non copre gli eroi ne' i cerchi rossi: nelle lotte con i giocator
   static const char* const WHO[2] = { "01", "0123" };
   for (int k = 0; k < 4; ++k) {
     view_set_hdmi(v, (k & 1) == 0);
-    open_game(save_dir("lotte"));
+    open_fight_game(WHO[k / 2], 10 + k);
     const Fight s = fight(k < 2 ? 2 : 4, WHO[k / 2], 2 * 3600, 0, true);
     snprintf(buf, sizeof(buf), "%s, %s: guardata %d volte, eroi coperti %d; cerchi rossi guardati %d, coperti per un terzo %d", (k & 1) ? "schermo della console" : "TV",
              WHO[k / 2], s.looks, s.heroes_hidden, s.circles_looked, s.circles_hidden);
@@ -1335,15 +1317,20 @@ TEST_CASE("16) non copre gli eroi ne' i cerchi rossi: nelle lotte con i giocator
 }
 
 // The triangles the Spot draws in this frame (the moving things with it and without it; the flat ones, as the marks, the glows
-// and its shadow, not counted).
-static int spot_tris(void) {
+// and its shadow, not counted); *out: how far its farthest point is out of its solid (out_of_spot: 0, all of them inside).
+static float g_env[40];
+static int spot_tris(float* out = 0) {
   static const Mesh* without[4096];
   FrameDesc fd{};
+  const bool alive = g.boss.alive;
+  const int dead_t = g.boss.dead_t;
   g.boss.alive = false;
+  g.boss.dead_t = 0;
   view_build_frame(v, g, &fd, 640, 480, 0);
   int n = 0;
   for (int i = 0; i < fd.nitems && n < 4096; ++i) without[n++] = fd.items[i].mesh;
-  g.boss.alive = true;
+  g.boss.alive = alive;
+  g.boss.dead_t = dead_t;
   view_build_frame(v, g, &fd, 640, 480, 0);
   int tris = 0;
   for (int i = 0; i < fd.nitems; ++i) {
@@ -1352,15 +1339,30 @@ static int spot_tris(void) {
     bool common = false, flat = true;
     for (int k = 0; k < n && !common; ++k) common = without[k] == it.mesh;
     for (int k = 1; k < it.mesh->nv && flat; ++k) flat = fabsf(it.mesh->v[k].y - it.mesh->v[0].y) < 0.005f;
-    if (!common && !flat) tris += it.mesh->nt;
+    if (common || flat) continue;
+    tris += it.mesh->nt;
+    if (out)
+      for (int k = 0; k < it.mesh->nv; ++k) {
+        const Vec3 w = xf_point(it.xf, it.mesh->v[k]);
+        const float o = out_of_spot(w);
+        if (getenv("DEBUG_ENV") && g.boss.alive) {
+          const float sxz = g.boss.roar > 0 ? SWELL_XZ : CALM_XZ, sy = g.boss.roar > 0 ? SWELL_Y : CALM_Y;
+          const int bin = (int)(dist2d(w, g.boss.pos) / sxz * 10.0f);
+          if (bin >= 0 && bin < 40) g_env[bin] = fmaxf(g_env[bin], (w.y - g.boss.pos.y) / sy);
+        }
+        if (o > 0.05f && getenv("DEBUG_OUT")) printf("DBG out %.2f item %d nt %d nv %d at r %.2f y %.2f act %d shut %d roar %d alive %d\n", (double)o, i, it.mesh->nt, it.mesh->nv, (double)dist2d(w, g.boss.pos), (double)(w.y - g.boss.pos.y), g.boss.act, g.boss.shut, g.boss.roar, (int)g.boss.alive);
+        *out = fmaxf(*out, o);
+      }
   }
   return tris;
 }
 
-TEST_CASE("17) quanti triangoli: la macchia al piu' 1.800 in ogni posa (occhio aperto e chiuso, ogni mossa, gonfia, sconfitta)") {
+TEST_CASE("17) quanti triangoli: la macchia al piu' 1.800 in ogni posa (occhio aperto e chiuso, ogni mossa, gonfia, sconfitta); disegnata tutta dentro "
+          "la forma con cui il caso 16 guarda se copre") {
   arena(2, "01");
   Boss& b = g.boss;
   int most = 0, least = 1 << 30, seen[MA_COUNT] = { 0 }, top[MA_COUNT] = { 0 }, eye[2] = { 0, 0 };
+  float out = 0.0f;
   view_camera(v, g, CAM_CUT_PLAY);
   for (int f = 0; f < 9000; ++f) {
     keep_alive();
@@ -1371,7 +1373,7 @@ TEST_CASE("17) quanti triangoli: la macchia al piu' 1.800 in ogni posa (occhio a
     if (g.cards_open) choose_cards();
     if (f % 6) continue;
     view_camera(v, g, CAM_CUT_PLAY);
-    const int t = spot_tris();
+    const int t = spot_tris(&out);
     if (b.act >= 0 && b.act < MA_COUNT) {
       seen[b.act]++;
       top[b.act] = t > top[b.act] ? t : top[b.act];
@@ -1380,16 +1382,23 @@ TEST_CASE("17) quanti triangoli: la macchia al piu' 1.800 in ogni posa (occhio a
     most = t > most ? t : most;
     least = t < least ? t : least;
   }
+  if (getenv("DEBUG_ENV"))
+    for (int k = 0; k < 40; ++k) printf("ENV r %.1f-%.1f: %.3f\n", (double)k / 10.0, (double)(k + 1) / 10.0, (double)g_env[k]);
   b.hp = 0.0f;
   int dead = 0;
   for (int f = 0; f < 90; ++f) {
     step();
-    if (f % 10 == 0) dead = spot_tris() > dead ? spot_tris() : dead;
+    if (f % 10) continue;
+    const int t = spot_tris(&out);
+    dead = t > dead ? t : dead;
   }
   snprintf(buf, sizeof(buf), "la macchia: da %d a %d triangoli (occhio chiuso %d, aperto %d; le pose viste e i loro massimi: gira %d/%d, braccia %d/%d, fulmini "
-           "%d/%d, ghiaccio %d/%d, si gonfia %d/%d); sconfitta %d", least, most, eye[0], eye[1], seen[MA_SPIN], top[MA_SPIN], seen[MA_ARMS], top[MA_ARMS],
-           seen[MA_BOLTS], top[MA_BOLTS], seen[MA_DEBRIS], top[MA_DEBRIS], seen[MA_SWELL], top[MA_SWELL], dead);
-  EXPECT(least >= 900 && most <= 1800 && dead <= 1800 && seen[MA_ARMS] > 0 && seen[MA_BOLTS] > 0 && seen[MA_DEBRIS] > 0 && seen[MA_SWELL] > 0, buf);
+           "%d/%d, ghiaccio %d/%d, si gonfia %d/%d); sconfitta %d; il punto piu' fuori della forma %.3f m", least, most, eye[0], eye[1], seen[MA_SPIN],
+           top[MA_SPIN], seen[MA_ARMS], top[MA_ARMS], seen[MA_BOLTS], top[MA_BOLTS], seen[MA_DEBRIS], top[MA_DEBRIS], seen[MA_SWELL], top[MA_SWELL], dead,
+           (double)out);
+  EXPECT(least >= 900 && most <= 1800 && dead > 0 && dead <= 1800 && seen[MA_ARMS] > 0 && seen[MA_BOLTS] > 0 && seen[MA_DEBRIS] > 0 && seen[MA_SWELL] > 0 &&
+             out <= 0.01f,
+         buf);
 }
 
 TEST_CASE("18) i messaggi grandi della macchia stanno nei 600 pixel della fascia in mezzo, in ogni lingua") {

@@ -52,6 +52,7 @@ const int START_WAIT = 150;                           // turning at the start (t
 const int MOVE_REST[3] = { 84, 66, 50 };              // the pause between two moves
 const int AIR_WAIT_MAX = 150;                         // it waits for a hero up in the air at most this long (then: see above)
 const float SPIN_V[3] = { 0.55f, 0.75f, 1.0f };       // how fast it turns on itself (radians a second; the arms turn this way)
+const float SPIN_FAST = 1.8f;                         // that many times faster while its arms wind up and strike and while it swells
 // Its drift round the middle of the void: DRIFT_V radians a second (a round in about 25 s), at most DRIFT_MAX from the
 // middle, its body (and a hero on the edge of the ground) DRIFT_GAP from the nearest cell that is not the void.
 const float DRIFT_V = 0.25f, DRIFT_MAX = 1.2f, DRIFT_GAP = 0.25f;
@@ -572,7 +573,7 @@ void spot_update(Game& g) {
     return;
   }
   const int st = stage_of(g);
-  b.phase = d_wrap_pi(b.phase + SPIN_V[st] * DT);
+  b.phase = d_wrap_pi(b.phase + SPIN_V[st] * (b.act == MA_ARMS || b.roar > 0 ? SPIN_FAST : 1.0f) * DT);
   b.sway = d_wrap_pi(b.sway + DRIFT_V * DT);
   b.pos = drift_at(b);
   pick_target_of(g);
