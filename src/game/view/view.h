@@ -10,6 +10,8 @@
 // horizon); vertical field of view.
 const float PITCH_PLAY = 0.98f, PITCH_MENU = 0.5f;
 const float CAM_FOVY = 0.87f;
+// (0.10) The blocks of LV_CHUNK x LV_CHUNK cells of the biggest map: those of the shade of the sun (View::sun_shade).
+const int VIEW_SUN_COLS = (LV_MAX_W + LV_CHUNK - 1) / LV_CHUNK, VIEW_SUN_CHUNKS = VIEW_SUN_COLS * ((LV_MAX_H + LV_CHUNK - 1) / LV_CHUNK);
 
 struct View {
   // Camera: framed point, distance, pitch; cam_back: looking south (menus: the heroes face the
@@ -29,9 +31,10 @@ struct View {
   LevelMeshes lm;
   uint32_t lm_serial;
   // (0.10) Mercury: the shade of the sun on the ground (Game::sun_shade), in three layers by how far behind its wall
-  // a cell is (1, 2, 3 cells: the shade grows while the sun rises), built again when the sun comes from another side
-  // (sun_key: the load, the zone and the direction; 0 none).
-  Mesh sun_shade[3];
+  // a cell is (1, 2, 3 cells: the shade grows while the sun rises), each in blocks of LV_CHUNK x LV_CHUNK cells of the map
+  // as the fixed geometry (the renderers leave out those off the screen), built again when the shade of the game changes
+  // (sun_key: the load, the direction and the shade; 0 none).
+  Mesh sun_shade[3][VIEW_SUN_CHUNKS];
   uint32_t sun_key;
 };
 

@@ -1734,48 +1734,59 @@ int shade_layer(const Game& g, int cx, int cz) {
   return shade_bit(g_lee[1], L, cx, cz) ? 1 : (shade_bit(g_lee[2], L, cx, cz) ? 2 : (shade_bit(g_lee[3], L, cx, cz) ? 3 : 1));
 }
 
+// The shade of cell (cx, cz) in layer d, into the mesh being built: on each side towards a cell in the sun (not a wall) the
+// softer edge inside this cell; towards a deeper layer the softer edge on it (it protects too: while the shade grows, then
+// under its own shade).
+void shade_cell(const Game& g, int cx, int cz, int d, uint32_t core_rgb, uint32_t edge_rgb) {
+  const Level& L = g.L;
+  const float EDGE = 0.16f;
+  static const int SIDE[4][2] = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
+  const Vec3 ctr = cell_center(&L, cx, cz);
+  const float x0 = ctr.x - 0.5f, z0 = ctr.z - 0.5f, x1 = x0 + 1.0f, z1 = z0 + 1.0f;
+  const float y = level_stand_top(&L, cx, cz), yc = y + 0.014f, ye = y + 0.01f;
+  bool soft[4];
+  for (int s = 0; s < 4; ++s) {
+    const int nx = cx + SIDE[s][0], nz = cz + SIDE[s][1];
+    soft[s] = !shade_bit(g.sun_shade, L, nx, nz) && level_solid_top(&L, nx, nz) < CRATE_H - 0.01f;
+    if (soft[s] || shade_layer(g, nx, nz) <= d) continue;
+    if (s == 0) flat_quad(v3(x0 - EDGE, ye, z0), v3(x0, ye, z0), v3(x0, ye, z1), v3(x0 - EDGE, ye, z1), edge_rgb);
+    if (s == 1) flat_quad(v3(x1, ye, z0), v3(x1 + EDGE, ye, z0), v3(x1 + EDGE, ye, z1), v3(x1, ye, z1), edge_rgb);
+    if (s == 2) flat_quad(v3(x0, ye, z0 - EDGE), v3(x1, ye, z0 - EDGE), v3(x1, ye, z0), v3(x0, ye, z0), edge_rgb);
+    if (s == 3) flat_quad(v3(x0, ye, z1), v3(x1, ye, z1), v3(x1, ye, z1 + EDGE), v3(x0, ye, z1 + EDGE), edge_rgb);
+  }
+  const float a0 = soft[0] ? x0 + EDGE : x0, a1 = soft[1] ? x1 - EDGE : x1, b0 = soft[2] ? z0 + EDGE : z0, b1 = soft[3] ? z1 - EDGE : z1;
+  flat_quad(v3(a0, yc, b0), v3(a1, yc, b0), v3(a1, yc, b1), v3(a0, yc, b1), core_rgb);
+  if (soft[0]) flat_quad(v3(x0, ye, z0), v3(a0, ye, z0), v3(a0, ye, z1), v3(x0, ye, z1), edge_rgb);
+  if (soft[1]) flat_quad(v3(a1, ye, z0), v3(x1, ye, z0), v3(x1, ye, z1), v3(a1, ye, z1), edge_rgb);
+  if (soft[2]) flat_quad(v3(a0, ye, z0), v3(a1, ye, z0), v3(a1, ye, b0), v3(a0, ye, b0), edge_rgb);
+  if (soft[3]) flat_quad(v3(a0, ye, b1), v3(a1, ye, b1), v3(a1, ye, z1), v3(a0, ye, z1), edge_rgb);
+}
+
 void sun_shade_build(View& v, const Game& g) {
   const uint32_t key = sun_shade_key(v, g);
   if (key == v.sun_key) return;
-  for (Mesh& m : v.sun_shade) mesh_free(&m);
+  for (auto& layer : v.sun_shade)
+    for (Mesh& m : layer) mesh_free(&m);
   v.sun_key = key;
   if (!key) return;
   const uint32_t core_rgb = style_shade(g.L.style), edge_rgb = style_shade_soft(g.L.style);   // (any style: a map with "sole:")
   const Level& L = g.L;
   memset(g_lee[0], 0, sizeof(g_lee[0]));
   for (int d = 1; d <= 3; ++d) lee_cells(&L, g.sun_yaw, d, g_lee[d]);
-  const float EDGE = 0.16f;
-  static const int SIDE[4][2] = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
-  for (int d = 1; d <= 3; ++d) {
-    begin();
-    unlit(true);
-    for (int cz = 0; cz < L.H; ++cz)
-      for (int cx = 0; cx < L.W; ++cx) {
-        if (shade_layer(g, cx, cz) != d) continue;
-        const Vec3 ctr = cell_center(&L, cx, cz);
-        const float x0 = ctr.x - 0.5f, z0 = ctr.z - 0.5f, x1 = x0 + 1.0f, z1 = z0 + 1.0f;
-        const float y = level_stand_top(&L, cx, cz), yc = y + 0.014f, ye = y + 0.01f;
-        // Each side: towards a cell in the sun (not a wall) the softer edge inside this cell; towards a deeper layer the
-        // softer edge on it (it protects too: while the shade grows, then under its own shade).
-        bool soft[4];
-        for (int s = 0; s < 4; ++s) {
-          const int nx = cx + SIDE[s][0], nz = cz + SIDE[s][1];
-          soft[s] = !shade_bit(g.sun_shade, L, nx, nz) && level_solid_top(&L, nx, nz) < CRATE_H - 0.01f;
-          if (soft[s] || shade_layer(g, nx, nz) <= d) continue;
-          if (s == 0) flat_quad(v3(x0 - EDGE, ye, z0), v3(x0, ye, z0), v3(x0, ye, z1), v3(x0 - EDGE, ye, z1), edge_rgb);
-          if (s == 1) flat_quad(v3(x1, ye, z0), v3(x1 + EDGE, ye, z0), v3(x1 + EDGE, ye, z1), v3(x1, ye, z1), edge_rgb);
-          if (s == 2) flat_quad(v3(x0, ye, z0 - EDGE), v3(x1, ye, z0 - EDGE), v3(x1, ye, z0), v3(x0, ye, z0), edge_rgb);
-          if (s == 3) flat_quad(v3(x0, ye, z1), v3(x1, ye, z1), v3(x1, ye, z1 + EDGE), v3(x0, ye, z1 + EDGE), edge_rgb);
-        }
-        const float a0 = soft[0] ? x0 + EDGE : x0, a1 = soft[1] ? x1 - EDGE : x1, b0 = soft[2] ? z0 + EDGE : z0, b1 = soft[3] ? z1 - EDGE : z1;
-        flat_quad(v3(a0, yc, b0), v3(a1, yc, b0), v3(a1, yc, b1), v3(a0, yc, b1), core_rgb);
-        if (soft[0]) flat_quad(v3(x0, ye, z0), v3(a0, ye, z0), v3(a0, ye, z1), v3(x0, ye, z1), edge_rgb);
-        if (soft[1]) flat_quad(v3(a1, ye, z0), v3(x1, ye, z0), v3(x1, ye, z1), v3(a1, ye, z1), edge_rgb);
-        if (soft[2]) flat_quad(v3(a0, ye, z0), v3(a1, ye, z0), v3(a1, ye, b0), v3(a0, ye, b0), edge_rgb);
-        if (soft[3]) flat_quad(v3(a0, ye, b1), v3(a1, ye, b1), v3(a1, ye, z1), v3(a0, ye, z1), edge_rgb);
-      }
-    v.sun_shade[d - 1] = end();
-  }
+  for (int d = 1; d <= 3; ++d)
+    for (int k = 0; k < VIEW_SUN_CHUNKS; ++k) {     // (a block of LV_CHUNK x LV_CHUNK cells: the renderers leave it out off the screen)
+      const int bx0 = (k % VIEW_SUN_COLS) * LV_CHUNK, bz0 = (k / VIEW_SUN_COLS) * LV_CHUNK;
+      bool any = false;
+      for (int cz = bz0; cz < bz0 + LV_CHUNK && cz < L.H && !any; ++cz)
+        for (int cx = bx0; cx < bx0 + LV_CHUNK && cx < L.W && !any; ++cx) any = shade_layer(g, cx, cz) == d;
+      if (!any) continue;
+      begin();
+      unlit(true);
+      for (int cz = bz0; cz < bz0 + LV_CHUNK && cz < L.H; ++cz)
+        for (int cx = bx0; cx < bx0 + LV_CHUNK && cx < L.W; ++cx)
+          if (shade_layer(g, cx, cz) == d) shade_cell(g, cx, cz, d, core_rgb, edge_rgb);
+      v.sun_shade[d - 1][k] = end();
+    }
 }
 
 // How many layers of the shade show now: while the sun is announced it grows from the walls, in the flare all of it.
@@ -1820,7 +1831,8 @@ void view_build_frame(View& v, const Game& g, FrameDesc* fd, int w, int h, Hud* 
     push_world(v, g);
     push_hot(v, g);           // (0.9) Venus: what moves on the ground that burns
     if (g.screen == SC_PLAY && v.sun_key)    // (0.10) Mercury: the shade of the sun, above the ground, below the marks
-      for (int d = 0; d < sun_shade_layers(g); ++d) push(&v.sun_shade[d], xf_identity());
+      for (int d = 0; d < sun_shade_layers(g); ++d)
+        for (int k = 0; k < VIEW_SUN_CHUNKS; ++k) push(&v.sun_shade[d][k], xf_identity());   // (the empty blocks: not pushed)
     if (g.screen == SC_PLAY) {
       for (int i = 0; i < MAX_PLAYERS; ++i) push_player(v, g, i);
       for (int k = 0; k < MAX_MONSTERS; ++k) push_monster(v, g, k);

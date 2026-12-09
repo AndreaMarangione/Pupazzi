@@ -2718,12 +2718,13 @@ TEST_CASE("14j) (0.10) Mercurio: il sole (calendario, annuncio, vampata, ombra n
   view_camera(v, g, CAM_CUT);
   static Hud shud;
   FrameDesc sfd{};
-  auto shade_items = [&]() {
+  auto shade_items = [&]() {                     // (how many layers of the shade are pushed: their blocks)
     view_build_frame(v, g, &sfd, 640, 480, &shud);
-    int n = 0;
+    bool layer[3] = { false, false, false };
     for (int i = 0; i < sfd.nitems; ++i)
-      for (int d = 0; d < 3; ++d) n += sfd.items[i].mesh == &v.sun_shade[d];
-    return n;
+      for (int d = 0; d < 3; ++d)
+        for (int k = 0; k < VIEW_SUN_CHUNKS; ++k) layer[d] |= sfd.items[i].mesh == &v.sun_shade[d][k];
+    return (int)layer[0] + (int)layer[1] + (int)layer[2];
   };
   g.sun_t = 0;
   const int warn0 = shade_items();
@@ -2736,16 +2737,17 @@ TEST_CASE("14j) (0.10) Mercurio: il sole (calendario, annuncio, vampata, ombra n
   const uint32_t sky1 = sfd.sky_top;
   const uint32_t core = level_style_info(g.L.style).air.shade;
   int quads = 0, astray = 0;
-  for (int d = 0; d < 3; ++d) {
-    const Mesh& m = v.sun_shade[d];
-    for (int t = 0; t < m.nt; ++t) {
-      const MeshTri& tri = m.t[t];
-      if (((uint32_t)tri.r << 16 | (uint32_t)tri.g << 8 | (uint32_t)tri.bl) != core) continue;   // (the softer edges: 14o)
-      const Vec3 q = (m.v[tri.a] + m.v[tri.b] + m.v[tri.c]) * (1.0f / 3.0f);
-      quads++;
-      astray += !sun_shade_at(g, q.x, q.z);
+  for (int d = 0; d < 3; ++d)
+    for (int k = 0; k < VIEW_SUN_CHUNKS; ++k) {
+      const Mesh& m = v.sun_shade[d][k];
+      for (int t = 0; t < m.nt; ++t) {
+        const MeshTri& tri = m.t[t];
+        if (((uint32_t)tri.r << 16 | (uint32_t)tri.g << 8 | (uint32_t)tri.bl) != core) continue;   // (the softer edges: 14o)
+        const Vec3 q = (m.v[tri.a] + m.v[tri.b] + m.v[tri.c]) * (1.0f / 3.0f);
+        quads++;
+        astray += !sun_shade_at(g, q.x, q.z);
+      }
     }
-  }
   sun_reset(g);
   const int none = shade_items();
   snprintf(buf, sizeof(buf), "la vista del sole: strati dell'ombra all'annuncio %d, alla fine dell'annuncio %d, nella vampata %d, senza sole %d; %d triangoli "
@@ -3184,15 +3186,16 @@ TEST_CASE("14n) (0.10, la revisione) i giocatori automatici vanno all'ombra di a
 static void shade_drawn(int* astray, int* missing) {
   static uint8_t drawn[LV_MAX_H][LV_MAX_W];
   memset(drawn, 0, sizeof(drawn));
-  for (int d = 0; d < 3; ++d) {
-    const Mesh& m = v.sun_shade[d];
-    for (int t = 0; t < m.nt; ++t) {
-      const Vec3 q = (m.v[m.t[t].a] + m.v[m.t[t].b] + m.v[m.t[t].c]) * (1.0f / 3.0f);
-      int cx, cz;
-      if (!level_cell(&g.L, q.x, q.z, &cx, &cz) || !sun_shade_at(g, q.x, q.z)) (*astray)++;
-      else drawn[cz][cx] = 1;
+  for (int d = 0; d < 3; ++d)
+    for (int k = 0; k < VIEW_SUN_CHUNKS; ++k) {
+      const Mesh& m = v.sun_shade[d][k];
+      for (int t = 0; t < m.nt; ++t) {
+        const Vec3 q = (m.v[m.t[t].a] + m.v[m.t[t].b] + m.v[m.t[t].c]) * (1.0f / 3.0f);
+        int cx, cz;
+        if (!level_cell(&g.L, q.x, q.z, &cx, &cz) || !sun_shade_at(g, q.x, q.z)) (*astray)++;
+        else drawn[cz][cx] = 1;
+      }
     }
-  }
   uint8_t lee[LV_MAX_H][(LV_MAX_W + 7) / 8];
   lee_cells(&g.L, g.sun_yaw, SUN_SHADE, lee);
   for (int cz = 0; cz < g.L.H; ++cz)
@@ -3293,11 +3296,12 @@ TEST_CASE("14p) (0.10, la revisione) il sole su una mappa fatta a mano con lo st
   view_build_frame(v, g, &fd, 640, 480, &hud);
   const uint32_t core = style_shade(g.L.style), floor_rgb = style_shade_soft(g.L.style);
   int tris = 0, cores = 0;
-  for (int d = 0; d < 3; ++d) {
-    const Mesh& m = v.sun_shade[d];
-    tris += m.nt;
-    for (int t = 0; t < m.nt; ++t) cores += ((uint32_t)m.t[t].r << 16 | (uint32_t)m.t[t].g << 8 | m.t[t].bl) == core;
-  }
+  for (int d = 0; d < 3; ++d)
+    for (int k = 0; k < VIEW_SUN_CHUNKS; ++k) {
+      const Mesh& m = v.sun_shade[d][k];
+      tris += m.nt;
+      for (int t = 0; t < m.nt; ++t) cores += ((uint32_t)m.t[t].r << 16 | (uint32_t)m.t[t].g << 8 | m.t[t].bl) == core;
+    }
   const bool behind = sun_shade_at(g, c.x + 1.5f, c.z);
   g.msg_t = 0;
   shot("sole_terra_vampata");
@@ -3306,6 +3310,43 @@ TEST_CASE("14p) (0.10, la revisione) il sole su una mappa fatta a mano con lo st
            "dietro il muro all'ombra %s; il cielo %06X, nella vampata %06X", parsed ? "accettata" : "RIFIUTATA", err, g.L.name, tris, cores, core, floor_rgb,
            behind ? "si'" : "NO", sky0, fd.sky_top);
   EXPECT(parsed && behind && tris > 0 && cores > 0 && core != 0 && fd.sky_top != sky0, buf);
+}
+
+TEST_CASE("14q) (0.10, la revisione) l'ombra del sole a blocchi di 8 x 8 caselle, come la geometria fissa: i blocchi fuori dall'inquadratura non entrano "
+          "nel disegno (prima era una sola maglia per strato su tutta la mappa, sempre intera)") {
+  open_game(save_dir("mercurio"));
+  game_init(g);
+  static Hud hud;
+  int total = 0, in = 0, blocks = 0, pushed = 0;
+  float widest = 0.0f;
+  for (int k = 0; k < 3; ++k) {
+    fresh(mercurio_map(k), 1, "0");
+    view_camera(v, g, CAM_CUT);
+    for (int dir = 0; dir < 8; ++dir) {
+      sun_now(dir);
+      g.sun = SUN_FLARE;
+      g.sun_t = 0;
+      FrameDesc fd{};
+      view_build_frame(v, g, &fd, 320, 240, &hud);
+      Plane fr[5];
+      frustum_planes(fd.cam.vp, fd.cam.znear, fr);
+      for (int d = 0; d < 3; ++d)
+        for (int c = 0; c < VIEW_SUN_CHUNKS; ++c) {
+          const Mesh& m = v.sun_shade[d][c];
+          if (!m.nt) continue;
+          blocks++;
+          total += m.nt;
+          widest = fmaxf(widest, m.radius);
+          if (!sphere_outside(fr, m.center, m.radius)) in += m.nt;
+        }
+      for (int i = 0; i < fd.nitems; ++i)
+        pushed += (const char*)fd.items[i].mesh >= (const char*)&v.sun_shade && (const char*)fd.items[i].mesh < (const char*)(&v.sun_shade + 1);
+    }
+    sun_reset(g);
+  }
+  snprintf(buf, sizeof(buf), "le prime tre mappe di Mercurio, il sole da 8 parti: %d blocchi dell'ombra (tutti spinti: %d), il piu' largo con un raggio di %.1f m; "
+           "dei loro %d triangoli ne entrano nel disegno %d (%.0f%%)", blocks, pushed, (double)widest, total, in, 100.0 * (double)in / (double)(total ? total : 1));
+  EXPECT(blocks > 24 * 3 && pushed == blocks && widest < 6.0f && in < total, buf);
 }
 
 int main(int argc, char** argv) {
