@@ -73,6 +73,9 @@ float row_name_room(const MapsLayout& m, int i) {
   const float right = m.IX + m.IW - 12.0f - (map_unlocked(i) ? 54.0f : fmaxf(54.0f, hud_text_w(HF_S13, tr("CHIUSA"), 1.0f)));
   return right - 10.0f - row_name_x(m, i);
 }
+// (0.11) The face of the name of a map in its row: S17, or S15 for a name too long for it (LA GRANDE MACCHIA ROSSA, beside BOSS
+// and CHIUSA). Every name of before fits in S17: their rows are drawn as they were.
+int row_name_face(const char* name, float room) { return hud_text_w(HF_S17, name, 0.8f) <= room ? HF_S17 : HF_S15; }
 
 // What a closed planet says under its maps: which boss opens it.
 void closed_text(char* buf, int n, int w) {
@@ -232,8 +235,10 @@ void maps_hud(const Game& g, Hud* h) {
         nx += 32.0f;
       }
       hud_upper(buf, tr(maps_name(i)), sizeof(buf));
-      ui::fit(name, sizeof(name), buf, HF_S17, 0.8f, row_name_room(m, i));
-      ui::text(h, nx, cy, HF_S17, tc, name, 0.8f);
+      const float room = row_name_room(m, i);
+      const int face = row_name_face(buf, room);
+      ui::fit(name, sizeof(name), buf, face, 0.8f, room);
+      ui::text(h, nx, cy, face, tc, name, 0.8f);
       if (open) ui::stars3(h, IX + IW - 12.0f - 54.0f, cy, save_stars(maps_id(i)), sel);
       else ui::text(h, IX + IW - 12.0f, cy, HF_S13, tc, tr("CHIUSA"), 1.0f, 1);
       y += ROW_STEP;
@@ -325,7 +330,7 @@ bool maps_layout_ok(const Game& g, char* why, int n) {
     for (int k = 0; k < world_maps(w); ++k) {
       const int i = world_map_at(w, k);
       hud_upper(buf, tr(maps_name(i)), sizeof(buf));
-      if (hud_text_w(HF_S17, buf, 0.8f) > row_name_room(m, i)) return bad("nome della mappa largo", buf);
+      if (hud_text_w(row_name_face(buf, row_name_room(m, i)), buf, 0.8f) > row_name_room(m, i)) return bad("nome della mappa largo", buf);
     }
     if (st == PLANET_OPEN) {
       const Giro gr = giro_of(w);

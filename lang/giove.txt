@@ -9,7 +9,8 @@
 # Mappe di Giove: nomi nel menu delle mappe e messaggio grande all'inizio della mappa (T32). Le Fasce sono le bande di
 # nubi di Giove (in inglese "belts", in cinese 云带, in giapponese 雲の帯); le Aurore quelle del polo; l'Ovale Bianco e'
 # una tempesta bianca (in cinese 白色椭圆, in giapponese 白い楕円); la Grande Macchia Rossa ha il suo nome in ogni lingua
-# (in cinese 大红斑, in giapponese 大赤斑).
+# (in cinese 大红斑, in giapponese 大赤斑; in portoghese senza "Grande": "A Grande Mancha Vermelha" non ci sta nella riga del menu
+# delle mappe, accanto a BOSS e CHIUSA).
 @T32
 it Le Fasce
 en The Belts
@@ -41,7 +42,7 @@ hi सफ़ेद अंडाकार
 it La Grande Macchia Rossa
 en The Great Red Spot
 es La Gran Mancha Roja
-pt A Grande Mancha Vermelha
+pt A Mancha Vermelha
 zh 大红斑
 ja 大赤斑
 hi बड़ा लाल धब्बा
@@ -107,11 +108,13 @@ hi घोंसलों से जेलीफ़िश निकलती ह�
 # Mini-boss di Giove a fine mappa: annuncio (T32, la riga sotto "battetelo" o "battetela" in testi.txt e luna.txt),
 # nome accanto alla barra della vita in alto (B13), sconfitta (T32). I messaggi grandi stanno nei 600 pixel della fascia
 # in mezzo (test_tasks, caso 14). L'ariete e' il maschio della pecora (in inglese "ram", in spagnolo "carnero", in
-# cinese 公羊, in giapponese 牡羊, in hindi मेढ़ा); il temporale e' la tempesta con i fulmini.
+# cinese 公羊, in giapponese 牡羊, in hindi मेढ़ा); il temporale e' la tempesta con i fulmini (in spagnolo "de tormenta", in
+# portoghese "do temporal"). Dove il messaggio con "ARRIVA" o "SCONFITTO" non ci sta, il nome da solo ("LA BALENA DEL
+# TEMPORALE!") o "VINTA", "VENCIDO", "CAÍDA".
 @T32
 it ARRIVA L'ARIETE DEL TUONO!
 en THUNDER RAM INCOMING!
-es ¡LLEGA EL CARNERO DEL TRUENO!
+es ¡EL CARNERO DEL TRUENO!
 pt CHEGA O CARNEIRO DO TROVÃO!
 zh 雷霆公羊来了！
 ja 雷の牡羊が来る！
@@ -127,10 +130,10 @@ ja ウナギの王が来る！
 hi ईलों का राजा आ रहा है!
 
 @T32
-it ARRIVA LA BALENA DEL TEMPORALE!
+it LA BALENA DEL TEMPORALE!
 en STORM WHALE INCOMING!
-es ¡LLEGA LA BALLENA DE LA TORMENTA!
-pt CHEGA A BALEIA DA TEMPESTADE!
+es ¡LA BALLENA DE TORMENTA!
+pt CHEGA A BALEIA DO TEMPORAL!
 zh 雷暴鲸鱼来了！
 ja 嵐のクジラが来る！
 hi तूफ़ानी व्हेल आ रही है!
@@ -153,8 +156,8 @@ hi ईलों का राजा
 
 it BALENA DEL TEMPORALE
 en STORM WHALE
-es BALLENA DE LA TORMENTA
-pt BALEIA DA TEMPESTADE
+es BALLENA DE TORMENTA
+pt BALEIA DO TEMPORAL
 zh 雷暴鲸鱼
 ja 嵐のクジラ
 hi तूफ़ानी व्हेल
@@ -162,8 +165,8 @@ hi तूफ़ानी व्हेल
 @T32
 it ARIETE DEL TUONO SCONFITTO!
 en THUNDER RAM DEFEATED!
-es ¡CARNERO DEL TRUENO DERROTADO!
-pt CARNEIRO DO TROVÃO DERROTADO!
+es ¡CARNERO DEL TRUENO VENCIDO!
+pt CARNEIRO DO TROVÃO VENCIDO!
 zh 雷霆公羊被击败！
 ja 雷の牡羊を倒した！
 hi गरज का मेढ़ा हार गया!
@@ -171,17 +174,17 @@ hi गरज का मेढ़ा हार गया!
 @T32
 it RE DELLE ANGUILLE SCONFITTO!
 en EEL KING DEFEATED!
-es ¡REY DE LAS ANGUILAS DERROTADO!
+es ¡REY DE LAS ANGUILAS VENCIDO!
 pt REI DAS ENGUIAS DERROTADO!
 zh 鳗鱼之王被击败！
 ja ウナギの王を倒した！
 hi ईलों का राजा हार गया!
 
 @T32
-it BALENA DEL TEMPORALE SCONFITTA!
+it BALENA DEL TEMPORALE VINTA!
 en STORM WHALE DEFEATED!
-es ¡BALLENA DE LA TORMENTA DERROTADA!
-pt BALEIA DA TEMPESTADE DERROTADA!
+es ¡BALLENA DE TORMENTA CAÍDA!
+pt BALEIA DO TEMPORAL VENCIDA!
 zh 雷暴鲸鱼被击败！
 ja 嵐のクジラを倒した！
 hi तूफ़ानी व्हेल हार गई!

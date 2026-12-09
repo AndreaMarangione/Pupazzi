@@ -406,8 +406,8 @@ const MonDef MONS[MO_NTYPES] = {
     36, 12, PC_CLOUD, 0.14f, 0.25f,
     14, 30, 0,
     2, 0.0f, giove::whale,
-    3.0f, N_("BALENA DEL TEMPORALE"), { N_("ARRIVA LA BALENA DEL TEMPORALE!"), N_("battetela per finire la mappa") },
-    N_("BALENA DEL TEMPORALE SCONFITTA!"), giove::storm_whale, 0, false, 0, false },
+    3.0f, N_("BALENA DEL TEMPORALE"), { N_("LA BALENA DEL TEMPORALE!"), N_("battetela per finire la mappa") },
+    N_("BALENA DEL TEMPORALE VINTA!"), giove::storm_whale, 0, false, 0, false },
 };
 
 // Bosses (BOSS_*). Every row, in the order of BossDef: word of the "boss:" line; name for the log;

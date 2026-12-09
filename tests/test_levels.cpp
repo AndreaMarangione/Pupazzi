@@ -547,7 +547,7 @@ TEST_CASE("5) vita e danni crescono con il livello: +4% e +3% a livello; le bomb
     open_game(save_dir("cinque"));
     set_levels(lv);
     fresh(0, 4, "0123");
-    static const float BASE[NCHARS] = { 100.0f, 140.0f, 95.0f, 120.0f, 90.0f };
+    static const float BASE[NCHARS] = { 100.0f, 140.0f, 95.0f, 120.0f, 90.0f, 100.0f };
     bool ok = true;
     float got[NCHARS];
     for (int i = 0; i < NHEROES_START; ++i) {   // the four players, one hero each (Lesto below)
@@ -558,8 +558,11 @@ TEST_CASE("5) vita e danni crescono con il livello: +4% e +3% a livello; le bomb
     fresh(0, 1, "4");                              // (0.10) Lesto
     got[CH_LESTO] = g.pl[0].hp_max;
     ok &= g.pl[0].ch == CH_LESTO && near(got[CH_LESTO], BASE[CH_LESTO] * (1.0f + 0.04f * (float)(lv - 1)), 1e-3f) && (lv > 1 || got[CH_LESTO] == CHARS[CH_LESTO].hp);
-    snprintf(buf, sizeof(buf), "livello %d: vita massima %.1f %.1f %.1f %.1f, Lesto %.1f (x%.2f)", lv, (double)got[0], (double)got[1], (double)got[2],
-             (double)got[3], (double)got[CH_LESTO], (double)(1.0f + 0.04f * (float)(lv - 1)));
+    fresh(0, 1, "5");                              // (0.11) Nembo
+    got[CH_NEMBO] = g.pl[0].hp_max;
+    ok &= g.pl[0].ch == CH_NEMBO && near(got[CH_NEMBO], BASE[CH_NEMBO] * (1.0f + 0.04f * (float)(lv - 1)), 1e-3f) && (lv > 1 || got[CH_NEMBO] == CHARS[CH_NEMBO].hp);
+    snprintf(buf, sizeof(buf), "livello %d: vita massima %.1f %.1f %.1f %.1f, Lesto %.1f, Nembo %.1f (x%.2f)", lv, (double)got[0], (double)got[1],
+             (double)got[2], (double)got[3], (double)got[CH_LESTO], (double)got[CH_NEMBO], (double)(1.0f + 0.04f * (float)(lv - 1)));
     EXPECT(ok, buf);
   }
   // PELLE DURA adds its 30 on top.
@@ -787,17 +790,20 @@ TEST_CASE("7) carte di livello: solo al loro eroe, dal loro livello") {
       for (int c = 1; c < CA_LEVEL_FIRST; ++c)       // the cards of before keep coming
         if (!CARDS[c].combo && c != CA_GENEROSO && !(i == CH_ZOLFO && (c == CA_PERFORANTE || c == CA_RIMBALZO))) ok &= ((seen >> c) & 1u) != 0u;
     }
-    // (0.10) Lesto, alone: his three cards from their level, never the others'.
-    game_init(g);
-    memset(g_pads, 0, sizeof(g_pads));
-    game_quick_start(g, 0, 1, "4");
-    const uint64_t lesto = offered_to(0, 400);
-    for (int c = CA_LEVEL_FIRST; c < NCARDS; ++c) {
-      const bool want = card_hero(c) == CH_LESTO && card_level(c) <= lv;
-      const bool got = ((lesto >> c) & 1u) != 0u;
-      if (want != got) {
-        ok = false;
-        if (!bad[0]) snprintf(bad, sizeof(bad), " (LESTO al livello %d: %s %s)", lv, CARDS[c].name, got ? "offerta" : "mai offerta");
+    // (0.10) Lesto and (0.11) Nembo, alone: their three cards from their level, never the others'.
+    for (int h = CH_LESTO; h <= CH_NEMBO; ++h) {
+      game_init(g);
+      memset(g_pads, 0, sizeof(g_pads));
+      const char who[2] = { (char)('0' + h), 0 };
+      game_quick_start(g, 0, 1, who);
+      const uint64_t mine = offered_to(0, 400);
+      for (int c = CA_LEVEL_FIRST; c < NCARDS; ++c) {
+        const bool want = card_hero(c) == h && card_level(c) <= lv;
+        const bool got = ((mine >> c) & 1u) != 0u;
+        if (want != got) {
+          ok = false;
+          if (!bad[0]) snprintf(bad, sizeof(bad), " (%s al livello %d: %s %s)", CHARS[h].name, lv, CARDS[c].name, got ? "offerta" : "mai offerta");
+        }
       }
     }
   }

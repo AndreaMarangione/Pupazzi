@@ -24,18 +24,21 @@ Le mappe di Venere, nell'ordine:    venere1.txt Le Cupole, venere2.txt Baltis Va
                                     venere3.txt Maxwell Montes, venere_boss.txt Maat Mons (arena)
 Le mappe di Mercurio, nell'ordine:  mercurio1.txt Le Rupi, mercurio2.txt Il Terminatore,
                                     mercurio3.txt Le Cavità, mercurio_boss.txt Caloris (arena)
+Le mappe di Giove, nell'ordine:     giove1.txt Le Fasce, giove2.txt Le Aurore,
+                                    giove3.txt L'Ovale Bianco, giove_boss.txt La Grande Macchia Rossa (arena)
 
 INTESTAZIONE
   nome: Le Piramidi            nome mostrato nei menu (i nomi delle mappe di serie sono tradotti
                                nelle altre lingue; un nome nuovo resta com'e' in tutte)
-  mondo: terra                 il pianeta: terra, luna, marte, venere o mercurio
+  mondo: terra                 il pianeta: terra, luna, marte, venere, mercurio o giove
   stile: piramidi              aspetto della mappa: piramidi, chichenitza, muraglia, colosseo
                                (Terra); tranquillita, crateri, lato_nascosto, tana (Luna);
                                dune, canyon, polo, olimpo (Marte); cupole, vallis, maxwell,
-                               maat (Venere); rupi, terminatore, cavita, caloris (Mercurio)
+                               maat (Venere); rupi, terminatore, cavita, caloris (Mercurio);
+                               fasce, aurore, ovale, macchia (Giove)
                                (senza questa riga: colosseo per le arene, piramidi per le altre;
                                sulla Luna tana e tranquillita, su Marte olimpo e dune, su Venere
-                               maat e cupole, su Mercurio caloris e rupi)
+                               maat e cupole, su Mercurio caloris e rupi, su Giove macchia e fasce)
   zona 1: scorpioni 3, scarabei 4 | scorpioni 4
                                mostri della zona 1: le ondate sono separate da |
                                mostri: scorpione (o scorpioni), arciere (o arcieri: quelli di
@@ -49,7 +52,9 @@ INTESTAZIONE
                                rover; su Venere: salamandra (o salamandre), sputacido, moscerino
                                (o moscerini), tartaruga (o tartarughe); su Mercurio: lucertola (o
                                lucertole), cristallo (o cristalli), scintilla (o scintille),
-                               golem_ferro
+                               golem_ferro; su Giove: ariete (o arieti), anguilla (o anguille:
+                               nuotano nel vuoto O e ne escono sul bordo delle isole), medusa (o
+                               meduse: volano, e le raffiche le portano), balena (o balene: volano)
                                il numero cresce da solo con i giocatori e con i giri
   boss: gladiatore             solo per l'arena del boss (serve la casella B): gladiatore sulla
                                Terra, verme sulla Luna (esce dalle tane V), fobos_deimos su Marte
@@ -58,7 +63,10 @@ INTESTAZIONE
                                sulla riva; B in mezzo a un lago, con la lava sui quattro lati, e'
                                lava anche lei: il drago parte da sotto), messaggero su Mercurio
                                (il Messaggero Alato: vola sopra l'arena e si posa ai piedi delle
-                               guglie: l'arena ne vuole almeno 4, vedi sotto)
+                               guglie: l'arena ne vuole almeno 4, vedi sotto), macchia su Giove
+                               (la Grande Macchia Rossa: sta sopra il vuoto in mezzo all'arena; B
+                               in mezzo al vuoto, con il vuoto O sui quattro lati, e' vuoto anche
+                               lei; attorno l'anello di isole, vedi REGOLE)
   compito 2: abbatti           il compito della zona 2 (uno per zona, al massimo): finche' non e'
   compito 2: resisti 60        fatto la zona non si libera e il cancello resta chiuso
   compito 2: scorta              abbatti    distruggere tutti i bersagli K della zona (obelischi
@@ -79,7 +87,9 @@ INTESTAZIONE
                                salamandra (la Salamandra di Fuoco), sputacido (il Fiore d'Acido)
                                o tartaruga (la Tartaruga Montagna); su Mercurio lucertola (il
                                Varano del Sole), cristallo (il Prisma) o golem_ferro (il Golem
-                               Rovente). Arriva
+                               Rovente); su Giove ariete (l'Ariete del Tuono), anguilla (il Re
+                               delle Anguille: nuota nel vuoto) o balena (la Balena del
+                               Temporale: vola). Arriva
                                nell'ultima zona quando e' finita, da un punto m lontano dai
                                giocatori; la mappa e' completata quando cade. Non per le arene.
   tempesta: 40 8               tempeste di sabbia: una ogni 40 secondi (piu' o meno 5; la prima dopo
@@ -109,6 +119,31 @@ INTESTAZIONE
                                Nell'arena di Mercurio il sole lo chiama il messaggero. Va con
                                ogni stile: dove lo stile non ha i colori di Mercurio l'ombra e'
                                blu scuro dal colore del suo terreno e il cielo si sbianca lo stesso
+  raffica: 30 4                le raffiche di Giove: una ogni 30 secondi (piu' o meno 5; la prima
+                               dopo la meta'), 2 secondi di annuncio ("ARRIVA UNA RAFFICA!" e le
+                               frecce sul bordo dello schermo da dove soffiera'), poi il vento per
+                               4 secondi: spinge forte gli eroi (contro vento si avanza piano, mai
+                               fermi), anche nel vuoto O, dove si cade; da 15 a 120 e da 2 a 12
+                               secondi (ogni almeno 12 piu' della durata). "raffica: no" le toglie.
+                               Senza questa riga quelle dello stile: fasce 30 4, aurore 25 4, ovale
+                               35 4, gli altri niente. Al riparo, fino a 3 caselle dietro quello
+                               che e' alto almeno 1 m (muri, rocce, alberi, blocchi c, casse,
+                               cancelli chiusi, bersagli K), dalla parte opposta al vento, il vento
+                               non spinge (il riparo si vede per terra dall'annuncio); i muretti =
+                               non riparano. Nembo non e' spinto; le meduse le porta il vento (mai
+                               sopra il vuoto), gli altri mostri no. Nell'arena di Giove la
+                               raffica la chiama la macchia. Va con ogni stile
+  corrente: 17 50              una corrente ascensionale ^ e dove porta: la colonna e la riga della
+                               griglia (contate da 1, la prima riga e' quella dopo ---) della
+                               casella dove si atterra. Una riga per ogni corrente (un gruppo di
+                               caselle ^ che si toccano di lato, da 1 a 9), nell'ordine in cui le
+                               correnti compaiono nella griglia, riga per riga da nord-ovest. Il
+                               gioco controlla che l'arrivo sia nella zona della corrente, su
+                               terreno . o , (non un'altra corrente) senza buchi O nelle 8 caselle
+                               attorno, da 3 a 12 m dalla corrente, oltre il vuoto (la strada
+                               dritta passa sopra almeno una casella O: porta su un'altra isola) e
+                               che sulla strada non ci siano muri, rocce, alberi, cancelli o
+                               bersagli K
   # commento                 le righe che cominciano con # nell'intestazione si ignorano
 
 CARATTERI DELLA GRIGLIA
@@ -127,7 +162,16 @@ CARATTERI DELLA GRIGLIA
       polvere rossa (stesse regole del crepaccio), su Mercurio una crepa nella roccia (stesse
       regole, ma nessuna spinta ci butta dentro un eroe, nemmeno il corpo del messaggero: si
       ferma sul bordo). Sulla Luna e' un crepaccio
-      (senz'acqua): stesse regole, le pulci ci passano sopra, le talpe sottoterra no
+      (senz'acqua): stesse regole, le pulci ci passano sopra, le talpe sottoterra no. Su Giove
+      e' il vuoto delle nubi attorno alle isole: come la crepa di Mercurio (nessuna spinta di
+      mostri o del boss ci butta un eroe), ma la raffica si' (per questo e' annunciata e c'e' il
+      riparo); le anguille ci nuotano dentro
+  ^   corrente ascensionale (Giove): un terreno su cui chi entra (a piedi, in salto, scendendo
+      da una piattaforma) e' lanciato in volo, per circa un secondo, fino all'arrivo scritto
+      nella riga "corrente:" (vedi sopra), dove atterra su terra sicura; in volo niente lo
+      colpisce e il vento non lo spinge; la stessa corrente lo riprende solo dopo un attimo. I
+      mostri ci camminano sopra come sul terreno. Ogni gruppo di ^ vuole la sua riga
+      "corrente:" (le correnti sono scorciatoie: a ogni isola si arriva anche a piedi)
   V   tana del verme (solo nell'arena della Luna, boss: verme): come l'acqua per chi cammina,
       nemmeno saltando; da 1 a 12 caselle vicine fanno una tana (meglio 5 a croce: .V. VVV .V.,
       larga come il verme), al massimo 8 tane; come il cenote, ad almeno 3 caselle da cancelli
@@ -309,6 +353,21 @@ COME SI VEDONO NEGLI STILI
                con due caselle d'arena tutto attorno, meglio 2x2, dove il messaggero alato si
                posa: almeno 4, lontane tra loro, vedi REGOLE): pinnacoli di roccia a strati.
                Fuori: l'orlo del bacino a gradoni, basso a sud.
+  Su Giove, in tutti gli stili: le isole di nuvola compatta e di roccia di ghiaccio sopra il
+  mare di nubi a strisce (crema, ocra, ruggine): O e' il vuoto delle nubi tra un'isola e
+  l'altra, che si muove piano; # banchi di nuvole alte; o rocce di ghiaccio (riparano dalle
+  raffiche); ^ la corrente ascensionale, con l'arco del volo segnato fino all'arrivo; K il nido
+  delle meduse; k la sonda; x X casse. Nelle raffiche le strisce del vento corrono sopra le isole
+  nella direzione in cui soffia, e il riparo dietro le rocce e i muri si vede per terra.
+  fasce        isole larghe color crema e ocra, sotto il cielo chiaro, con il mare di nubi a
+               strisce. Fuori: il mare di nubi.
+  aurore       il polo di Giove: isole piu' piccole e scure, sotto il cielo scuro con le aurore
+               verdi e azzurre. Fuori: il mare di nubi del polo.
+  ovale        le isole attorno alla tempesta bianca: il vuoto chiaro che gira. Fuori: il mare
+               di nubi con la tempesta.
+  macchia      l'arena dell'uragano: un anello di isole attorno all'occhio, sopra il vuoto rosso
+               che gira; # banchi di nubi rosse (meglio a ovale, come in giove_boss.txt). Fuori:
+               le nubi rosse dell'uragano.
 
 REGOLE
   - La zona 1 e' quella con le partenze. Ogni cancello G porta alla zona successiva: le zone
@@ -341,6 +400,18 @@ REGOLE
     massi, alberi, creste, blocchi, casse, piattaforme, acqua o crepe), la seconda senza muri
     (ne' l'orlo dell'arena ne' un'altra guglia). Il gioco le conta e rifiuta l'arena che ne ha
     meno.
+  - Su Giove le isole: ogni isola si raggiunge a piedi, con i ponti (caselle di terreno tra un
+    pezzo di vuoto e l'altro, larghi almeno 2 caselle, 3 nell'ultima zona dove arriva un
+    mini-boss che cammina); le correnti ^ sono scorciatoie. Il vuoto O sta ad almeno 3 caselle
+    dai cancelli e dalle partenze (come il cenote). In ogni zona ripari (rocce, blocchi, muri:
+    alti almeno 1 m) per ogni direzione della raffica: le mappe di serie hanno un riparo entro
+    7 m da ogni casella, per ognuna delle 8 direzioni (le controlla test_maps), anche
+    nell'arena (la raffica la chiama la macchia). Il tracciato : della sonda passa sui ponti
+    larghi, ad almeno 3 caselle dal vuoto.
+  - Nell'arena di Giove (boss: macchia) la casella B sta in mezzo al vuoto: il vuoto O tutto
+    attorno fino a 3,5 m da B, e attorno al vuoto l'anello di isole, con il terreno a meno di
+    6 m da B in tutte le 8 direzioni (da li' i colpi di tutti gli eroi la raggiungono). Il
+    gioco lo controlla e rifiuta l'arena che non e' cosi'.
   - Il messaggero si posa ai piedi di una guglia, dove su almeno un lato ci sono circa 3,5 m
     di terreno libero (largo quasi 3 m: posto per il suo corpo) e nessuna crepa O entro 4 m;
     una guglia senza un posto cosi' la lascia stare (fa ombra, ma li' non si posa; se non ne

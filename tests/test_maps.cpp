@@ -241,10 +241,14 @@ TEST_CASE("1) mappe di serie e mappe sbagliate") {
   {
     struct Words { const char* header; const char* want; const char* not_want; };
     static const Words CASES[] = {
-      { "mondo: giove\nstile: deserto\n", "tranquillita", "()" },
-      { "mondo: giove\nzona 1: draghi 2\n", "golem", "()" },
-      { "mondo: giove\nminiboss: drago\n", "talpa", "()" },
-      { "mondo: giove\nboss: serpente\n", "verme", "()" },
+      { "mondo: saturno\nstile: deserto\n", "tranquillita", "()" },
+      { "mondo: saturno\nzona 1: draghi 2\n", "golem", "()" },
+      { "mondo: saturno\nminiboss: drago\n", "talpa", "()" },
+      { "mondo: saturno\nboss: serpente\n", "verme", "()" },
+      { "mondo: giove\nstile: deserto\n", "fasce", "rupi" },
+      { "zona 1: draghi 2\nmondo: giove\n", "anguilla", "lucertola" },
+      { "mondo: giove\nminiboss: drago\n", "balena", "golem_ferro" },
+      { "mondo: giove\nboss: serpente\n", "macchia", "messaggero" },
       { "mondo: mercurio\nstile: deserto\n", "rupi", "cupole" },
       { "zona 1: draghi 2\nmondo: mercurio\n", "lucertola", "salamandra" },
       { "mondo: mercurio\nminiboss: drago\n", "golem_ferro", "tartaruga" },
@@ -2025,6 +2029,242 @@ TEST_CASE("6b) (0.10) le mappe di Mercurio: a piedi, crepe, giganti, compiti, il
   EXPECT(merc == 4, "quattro mappe di Mercurio");
 }
 
+// The numbers of the "raffica:" line of a map's text, as written (every, length; "no": 0 0); false if the map has none.
+static bool gust_line(const char* text, int* every, int* len) {
+  const char* p = strstr(text, "\nraffica:");
+  if (!p) return false;
+  p += 9;
+  while (*p == ' ') p++;
+  if (!strncmp(p, "no", 2)) {
+    *every = *len = 0;
+    return true;
+  }
+  return sscanf(p, "%d %d", every, len) == 2;
+}
+
+TEST_CASE("6c) (0.11) le mappe di Giove: isole e vuoto, a piedi, correnti che accorciano la strada, giganti, compiti, le raffiche e il riparo in ogni "
+          "zona, l'arena ad anello, triangoli") {
+  char buf[800];
+  int jup = 0;
+  for (int i = 0; i < MAP_TEXT_COUNT; ++i) {
+    char err[200];
+    Level& L = g_lv;
+    if (!level_parse(&L, MAP_TEXTS[i].text, err, sizeof(err)) || L.world != WORLD_GIOVE) continue;
+    jup++;
+    const char* id = MAP_TEXTS[i].id;
+    const bool arena = L.boss != BOSS_NONE;
+    // The four maps of the contract, in order, each in its style.
+    static const char* const ID[4] = { "giove1", "giove2", "giove3", "giove_boss" };
+    static const char* const NAME[4] = { "Le Fasce", "Le Aurore", "L'Ovale Bianco", "La Grande Macchia Rossa" };
+    static const int STYLE[4] = { STYLE_FASCE, STYLE_AURORE, STYLE_OVALE, STYLE_MACCHIA };
+    const int k = jup - 1;
+    snprintf(buf, sizeof(buf), "Giove, mappa %d: %s \"%.39s\" (stile %d)", jup, id, L.name, L.style);
+    EXPECT(k < 4 && !strcmp(id, ID[k]) && !strcmp(L.name, NAME[k]) && L.style == STYLE[k] && arena == (k == 3), buf);
+    // Islands over the void of the clouds: no water, no dens, no lava, no storms, no sun; the gusts as the "raffica:" line says,
+    // written in the three maps as their style would have it (Le Fasce 30 4, Le Aurore 25 4, where they come more often,
+    // L'Ovale Bianco 35 4) and read as written; none of its own in the arena (the Spot calls them).
+    int water = 0, every = -1, len = -1;
+    for (int cz = 0; cz < L.H; ++cz)
+      for (int cx = 0; cx < L.W; ++cx) water += L.cell[cz][cx] == C_WATER;
+    const bool line = gust_line(MAP_TEXTS[i].text, &every, &len);
+    const MapStyleDef& st = map_style(L.style);
+    static const int EVERY[3] = { 30, 25, 35 };
+    snprintf(buf, sizeof(buf), "%s: niente acqua (%d) ne' tane (%d) ne' lava (%d) ne' tempeste ne' sole; riga \"raffica:\" %s (%d %d), stile %d %d: le "
+             "raffiche ogni %d s per %d; %d correnti", id, water, L.ndens, L.hot_cells, line ? "si'" : "no", every, len, st.gust_every, st.gust_len,
+             L.gust_every, L.gust_len, L.ndrafts);
+    EXPECT(water == 0 && L.ndens == 0 && L.hot_cells == 0 && L.storm_every == 0 && L.sun_every == 0 && L.flood_every == 0 && st.pit_clouds &&
+               st.pit_guard && !st.pit_water &&
+               (arena ? !line && L.gust_every == 0 && st.gust_every == 0
+                      : line && every == EVERY[k] && len == 4 && every == st.gust_every && len == st.gust_len && L.gust_every == every &&
+                            L.gust_len == len && L.ndrafts >= 3),
+           buf);
+    // Every zone on foot from where the players come in (as on Mars, Venus and Mercury): all its free ground in one piece, with the
+    // exit gate, the spawn points (at least five, on both halves of the zone, away from the entrance), the items, the capsule, the
+    // targets and the whole track of the probe with a free side; islands: the void in every zone, at least half of the zone ground
+    // one walks on. The shelter from the gusts: for each of the eight directions the nearest lee within 7 m of every cell (also in
+    // the arena: the Spot calls the gust there).
+    for (int z = 0; z < L.nzones; ++z) {
+      const ZoneDef& zd = L.zones[z];
+      int sx, sz;
+      level_cell(&L, zd.start[0].x, zd.start[0].z, &sx, &sz);
+      walk_from(&L, z, sx, sz);
+      int ground = 0, cells = 0, cut = 0, voids = 0, fx = -1, fz = -1;
+      for (int cz = 0; cz < L.H; ++cz)
+        for (int cx = 0; cx < L.W; ++cx) {
+          if (L.zone[cz][cx] != z) continue;
+          cells++;
+          voids += L.cell[cz][cx] == C_PIT;
+          if (!ground_free(&L, cx, cz)) continue;
+          ground++;
+          if (g_walk[cz][cx] < 0) {
+            if (!cut) {
+              fx = cx;
+              fz = cz;
+            }
+            cut++;
+          }
+        }
+      bool gate = zd.exit_gate < 0;
+      if (zd.exit_gate >= 0) {
+        const Gate& gt = L.gates[zd.exit_gate];
+        for (int y = gt.z0; y <= gt.z1; ++y)
+          for (int x = gt.x0; x <= gt.x1; ++x) gate |= near_walked(&L, x, y);
+      }
+      int spawn_ok = 0, west = 0, east = 0, near_start = 0;
+      const float mid = 0.5f * (zd.wx0 + zd.wx1);
+      for (int s = 0; s < zd.nspawn; ++s) {
+        const int x = zd.spawn[s][0], y = zd.spawn[s][1];
+        spawn_ok += g_walk[y][x] >= 0;
+        const Vec3 c = cell_center(&L, x, y);
+        (c.x < mid ? west : east)++;
+        for (int p = 0; p < 4; ++p) near_start += dist2d(c, zd.start[p]) < 6.0f;
+      }
+      int items_ok = 0, items = 0;
+      for (int it = 0; it < L.nitems; ++it) {
+        const MapItem& mi = L.items[it];
+        if (mi.zone != z) continue;
+        items++;
+        items_ok += g_walk[mi.cz][mi.cx] >= 0 || near_walked(&L, mi.cx, mi.cz) ||
+                    (L.cell[mi.cz][mi.cx] == C_PLATFORM && plat_reached(&L, mi.cx, mi.cz));
+      }
+      bool capsule = true;
+      if (L.capsule_dyn >= 0 && L.dyn[L.capsule_dyn].zone == z) capsule = near_walked(&L, L.dyn[L.capsule_dyn].cx, L.dyn[L.capsule_dyn].cz);
+      int targets_ok = 0, track_ok = 0;
+      for (int t = 0; t < zd.ntargets; ++t) targets_ok += near_walked(&L, L.dyn[zd.target[t]].cx, L.dyn[zd.target[t]].cz);
+      for (int t = 0; t < zd.ntrack; ++t) {
+        const int x = zd.track[t][0], y = zd.track[t][1];
+        const int t1 = t + 1 < zd.ntrack ? t + 1 : (t > 0 ? t - 1 : t);
+        const int dx = zd.track[t1][0] - x, dy = zd.track[t1][1] - y;
+        track_ok += (g_walk[y][x] >= 0 || near_walked(&L, x, y)) && (ground_free(&L, x - dy, y + dx) || ground_free(&L, x + dy, y - dx));
+      }
+      snprintf(buf, sizeof(buf), "%s, zona %d: %d caselle a terra su %d (vuoto %d) tutte raggiunte a piedi (staccate %d, la prima %d,%d), cancello d'uscita %s, "
+               "%d punti m raggiunti su %d (ovest %d, est %d, vicini all'entrata %d), oggetti %d su %d, capsula %s, bersagli %d su %d, tracciato %d caselle "
+               "su %d", id, z + 1, ground, cells, voids, cut, fx, fz, gate ? "si" : "NO", spawn_ok, zd.nspawn, west, east, near_start, items_ok, items,
+               capsule ? "si" : "NO", targets_ok, zd.ntargets, track_ok, zd.ntrack);
+      EXPECT(cut == 0 && gate && spawn_ok == zd.nspawn && zd.nspawn >= 5 && west > 0 && east > 0 && near_start == 0 && items_ok == items && capsule &&
+                 targets_ok == zd.ntargets && track_ok == zd.ntrack && (arena || zd.nwaves >= 2) && voids >= 40 && (float)ground >= 0.5f * (float)cells,
+             buf);
+      int least = 1 << 30;
+      float worst = 0.0f;
+      static const int STEP[8][2] = { { 0, 1 }, { 1, 1 }, { 1, 0 }, { 1, -1 }, { 0, -1 }, { -1, -1 }, { -1, 0 }, { -1, 1 } };
+      for (int d = 0; d < 8; ++d) {
+        float far = 0.0f;
+        const int n = lee_cells(&L, z, STEP[d][0], STEP[d][1], &far);
+        least = n < least ? n : least;
+        worst = fmaxf(worst, far);
+      }
+      snprintf(buf, sizeof(buf), "%s, zona %d: al riparo dalle raffiche, per ogni direzione, almeno %d caselle; il riparo piu' vicino al piu' a %.1f m (al piu' "
+               "7)", id, z + 1, least, (double)worst);
+      EXPECT(least >= 15 && worst <= 7.0f, buf);
+      // The updrafts of the zone: shortcuts (on foot from where they take off to where they land, at least 2 m more than the flight).
+      int drafts = 0, shortcuts = 0;
+      for (int d = 0; d < L.ndrafts; ++d) {
+        const Draft& dr = L.drafts[d];
+        if (dr.zone != z) continue;
+        drafts++;
+        walk_from(&L, z, dr.cell[0][0], dr.cell[0][1]);
+        int tx, tz;
+        level_cell(&L, dr.to.x, dr.to.z, &tx, &tz);
+        shortcuts += g_walk[tz][tx] >= 0 && (float)g_walk[tz][tx] >= dist2d(dr.from, dr.to) + 2.0f;
+      }
+      snprintf(buf, sizeof(buf), "%s, zona %d: %d correnti, %d accorciano la strada (a piedi almeno 2 m di piu' del volo)", id, z + 1, drafts, shortcuts);
+      EXPECT((arena || drafts >= 1) && shortcuts == drafts, buf);
+    }
+    // The track of the probe: no void within 2 cells (whoever escorts it walks beside it, and it shoves whoever is in front).
+    int near_track = 0;
+    for (int z = 0; z < L.nzones; ++z)
+      for (int t = 0; t < L.zones[z].ntrack; ++t)
+        for (int k2 = 0; k2 < 25; ++k2) near_track += cell_type(&L, L.zones[z].track[t][0] + k2 % 5 - 2, L.zones[z].track[t][1] + k2 / 5 - 2) == C_PIT;
+    snprintf(buf, sizeof(buf), "%s: vuoto a 2 caselle dal tracciato della sonda %d", id, near_track);
+    EXPECT(near_track == 0, buf);
+    // The giant of the last zone: the loader's check redone with 5 cm more of radius (room to spare).
+    if (L.miniboss >= 0 && !MONS[L.miniboss].flying) {
+      static uint8_t fit[LV_MAX_W * 2 * LV_MAX_H * 2];
+      static uint16_t queue[LV_MAX_W * 2 * LV_MAX_H * 2];
+      const int zone = L.nzones - 1;
+      const float r = level_miniboss_r(L.miniboss) + 0.05f;
+      level_fit_grid(&L, zone, r, FIT_EDGE, fit);
+      level_fit_part(&L, fit, -1, queue);
+      int bad = 0, cells = 0;
+      for (int cz = 0; cz < L.H; ++cz)
+        for (int cx = 0; cx < L.W; ++cx) {
+          if (L.zone[cz][cx] != zone || level_blocks(&L, cx, cz, 0.0f, LV_WALK_STEP, BODY_WALK | BODY_PIT)) continue;
+          cells++;
+          const Vec3 c = cell_center(&L, cx, cz);
+          bad += !level_fit_near(&L, fit, FIT_EDGE, c.x, c.z, MINIBOSS_REACH);
+        }
+      snprintf(buf, sizeof(buf), "%s: il mini-boss largo %.2f m (5 cm di raggio in piu') arriva vicino a %d caselle su %d dell'ultima zona", id,
+               (double)(2.0f * r), cells - bad, cells);
+      EXPECT(bad == 0 && cells > 400, buf);
+    }
+    // The tasks and the mini-bosses of the contract: the nests on Le Fasce (three, far apart), 60 seconds on Le Aurore (a whole gust
+    // always comes in them: at most every + 5 s of wait, 2 of announcement, the wind), the probe on L'Ovale Bianco; the thunder ram,
+    // the eel king, the storm whale.
+    if (!arena) {
+      static const int TASK[3] = { TASK_ABBATTI, TASK_RESISTI, TASK_SCORTA };
+      static const int MINI[3] = { MO_ARIETE, MO_ANGUILLA, MO_BALENA };
+      const ZoneDef& zd = L.zones[1];
+      float closest = 1e9f;
+      for (int a = 0; a < zd.ntargets; ++a)
+        for (int b = a + 1; b < zd.ntargets; ++b)
+          closest = fminf(closest, dist2d(cell_center(&L, L.dyn[zd.target[a]].cx, L.dyn[zd.target[a]].cz),
+                                          cell_center(&L, L.dyn[zd.target[b]].cx, L.dyn[zd.target[b]].cz)));
+      snprintf(buf, sizeof(buf), "%s: compito della zona 2 %d (%d s), bersagli %d (i due piu' vicini a %.1f m), tracciato %d, mini-boss %s", id, zd.task,
+               zd.task_secs, zd.ntargets, (double)closest, zd.ntrack, L.miniboss >= 0 ? MONS[L.miniboss].word : "nessuno");
+      EXPECT(k < 3 && L.nzones >= 3 && zd.task == TASK[k] && L.miniboss == MINI[k] && (k != 0 || (zd.ntargets == 3 && closest >= 12.0f)) &&
+                 (k != 1 || (zd.task_secs == 60 && zd.task_secs >= L.gust_every + 5 + GUST_WARN_FRAMES / 60 + L.gust_len)) &&
+                 (k != 2 || (zd.ntrack >= 20 && zd.ntrack <= 31)),
+             buf);
+    } else {
+      // The ring: the Spot over the void in the middle (its cell and every cell within BossDef::ring of it void), ground one walks
+      // on within LV_RING_NEAR of it in each of the 8 directions; room for four heroes, and no dead end.
+      int bx, bz;
+      level_cell(&L, L.boss_pos.x, L.boss_pos.z, &bx, &bz);
+      int not_void = 0, dirs = 0, free_cells = 0, cornered = 0, kx = -1, kz = -1;
+      for (int cz = 0; cz < L.H; ++cz)
+        for (int cx = 0; cx < L.W; ++cx) {
+          const Vec3 c = cell_center(&L, cx, cz);
+          if (dist2d(c, L.boss_pos) <= BOSSES[BOSS_MACCHIA].ring && L.cell[cz][cx] != C_PIT) not_void++;
+          if (L.zone[cz][cx] != 0 || !ground_free(&L, cx, cz)) continue;
+          free_cells++;
+          const int sides = ground_free(&L, cx + 1, cz) + ground_free(&L, cx - 1, cz) + ground_free(&L, cx, cz + 1) + ground_free(&L, cx, cz - 1);
+          if (sides < 2) {
+            if (!cornered) {
+              kx = cx;
+              kz = cz;
+            }
+            cornered++;
+          }
+        }
+      for (int d = 0; d < 8; ++d) {
+        bool g0 = false;
+        for (float r = BOSSES[BOSS_MACCHIA].ring; r <= LV_RING_NEAR && !g0; r += 0.25f) {
+          const float a = (float)d * D_PI * 0.25f;
+          int cx, cz;
+          g0 = level_cell(&L, L.boss_pos.x + d_sin(a) * r, L.boss_pos.z - d_cos(a) * r, &cx, &cz) && ground_free(&L, cx, cz);
+        }
+        dirs += g0;
+      }
+      snprintf(buf, sizeof(buf), "%s: la macchia sopra il vuoto (casella %d), caselle non vuote entro %.1f m %d; l'anello di terra entro %.0f m in %d direzioni "
+               "su 8; %d caselle libere, vicoli ciechi %d (il primo %d,%d)", id, L.cell[bz][bx], (double)BOSSES[BOSS_MACCHIA].ring, not_void,
+               (double)LV_RING_NEAR, dirs, free_cells, cornered, kx, kz);
+      EXPECT(L.boss == BOSS_MACCHIA && L.cell[bz][bx] == C_PIT && not_void == 0 && dirs == 8 && free_cells >= 400 && cornered == 0, buf);
+    }
+    // Static geometry of the map in its style: within the budget (docs/LAVORARE.md).
+    LevelMeshes* lm = (LevelMeshes*)calloc(1, sizeof(LevelMeshes));
+    level_build_mesh(L, lm);
+    long tris = 0, far_tris = 0;
+    for (int c = 0; c < lm->nchunks; ++c) tris += lm->chunk[c].nt;
+    for (int c = 0; c < lm->nscenery; ++c) far_tris += lm->scenery[c].nt;
+    level_meshes_free(lm);
+    free(lm);
+    snprintf(buf, sizeof(buf), "%s: geometria fissa %ld triangoli (tra 12.000 e 27.000), paesaggio lontano %ld, vertici persi %d", id, tris, far_tris,
+             mesh_overflow_count());
+    EXPECT(tris >= 12000 && tris <= 27000 && far_tris <= 20000 && mesh_overflow_count() == 0, buf);
+  }
+  EXPECT(jup == 4, "quattro mappe di Giove");
+}
+
 TEST_CASE("7) le mappe di Venere: a piedi senza scottarsi, isole, voragini, giganti, compiti, la lava che sale, l'arena, triangoli") {
   char buf[700];
   int venus = 0;
@@ -2367,7 +2607,7 @@ TEST_CASE("8) LEGGIMI delle mappe: tutte le mappe e tutti gli stili, nel loro or
   EXPECT(n > 1000, "maps/LEGGIMI.txt si legge (le prove partono dalla cartella del repository)");
   if (n == 0) return;
   // The maps of the campaign, in their order planet by planet ("venere1.txt Le Cupole, venere2.txt ..."); those of
-  // Mars, of Venus and of Mercury with their name as the map has it (the others are written without the accents).
+  // Mars, of Venus, of Mercury and of Jupiter with their name as the map has it (the others are written without the accents).
   const char* at = text;
   int listed = 0, prev_world = -1;
   char missing[160] = "";
@@ -2380,7 +2620,7 @@ TEST_CASE("8) LEGGIMI delle mappe: tutte le mappe e tutti gli stili, nel loro or
     snprintf(want, sizeof(want), "%s.txt", MAP_TEXTS[i].id);
     const char* p = strstr(at, want);
     bool name_ok = true;
-    if (g_lv.world == WORLD_VENERE || g_lv.world == WORLD_MARTE || g_lv.world == WORLD_MERCURIO) {
+    if (g_lv.world == WORLD_VENERE || g_lv.world == WORLD_MARTE || g_lv.world == WORLD_MERCURIO || g_lv.world == WORLD_GIOVE) {
       char named[160];
       snprintf(named, sizeof(named), "%s.txt %s", MAP_TEXTS[i].id, g_lv.name);
       name_ok = p && !strncmp(p, named, strlen(named));

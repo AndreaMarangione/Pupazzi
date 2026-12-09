@@ -13,6 +13,7 @@
 #include "game/sim/worlds/marte.h"
 #include "game/sim/worlds/venere.h"
 #include "game/sim/worlds/mercurio.h"
+#include "game/sim/worlds/giove.h"
 #include "game/sim/monsters_int.h"
 #include "game/view/view.h"
 #include "game/view/level_mesh.h"
@@ -1026,10 +1027,15 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
     reg_check(d.elite_update != 0, "passo", k);
   }
   snprintf(buf, sizeof(buf), "%d mini-boss: nome, annuncio, sconfitta e passo%s", elites, g_reg_why);
-  EXPECT(g_reg_ok && elites == 15 && !monster_elite_ok(MO_ARCIERE) && !monster_elite_ok(MO_SPUTASASSI) && !monster_elite_ok(MO_SPUTASABBIA) &&
+  EXPECT(g_reg_ok && elites == 18 && !monster_elite_ok(MO_ARCIERE) && !monster_elite_ok(MO_SPUTASASSI) && !monster_elite_ok(MO_SPUTASABBIA) &&
              !monster_elite_ok(MO_MOSCERINO) && monster_elite_ok(MO_SPUTACIDO) && !monster_elite_ok(MO_SCINTILLA) && monster_elite_ok(MO_CRISTALLO) &&
+             monster_elite_ok(MO_ARIETE) && monster_elite_ok(MO_ANGUILLA) && !monster_elite_ok(MO_MEDUSA) && monster_elite_ok(MO_BALENA) &&
              !monster_elite_ok(-1) && !monster_elite_ok(MO_NTYPES),
          buf);
+  // (0.11) The flyers the gusts carry (MonDef::windborne): only the jellyfish of Jupiter.
+  bool carried = true;
+  for (int k = 0; k < MO_NTYPES; ++k) carried &= MONS[k].windborne == (k == MO_MEDUSA);
+  EXPECT(carried, "le raffiche portano solo le meduse di Giove (MonDef::windborne)");
   // (0.8) The damage a monster really takes (MonDef::hurt): the rover's (stunned against a wall); (0.9) the turtle's
   // (in its shell it takes nothing).
   bool hurts = true;
@@ -1060,7 +1066,9 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
              BOSSES[BOSS_FOBOS_DEIMOS].world == WORLD_MARTE && boss_by_word("drago") == BOSS_DRAGO && BOSSES[BOSS_DRAGO].world == WORLD_VENERE &&
              BOSSES[BOSS_DRAGO].hp == 4600.0f && boss_by_word("messaggero") == BOSS_MESSAGGERO && BOSSES[BOSS_MESSAGGERO].world == WORLD_MERCURIO &&
              BOSSES[BOSS_MESSAGGERO].hp == 4800.0f && BOSSES[BOSS_MESSAGGERO].spires == 4 && BOSSES[BOSS_DRAGO].spires == 0 &&
-             boss_r() == BOSSES[BOSS_GLADIATORE].r,
+             boss_by_word("macchia") == BOSS_MACCHIA && BOSSES[BOSS_MACCHIA].world == WORLD_GIOVE && BOSSES[BOSS_MACCHIA].hp == 5000.0f &&
+             BOSSES[BOSS_MACCHIA].done_wait == BOSSES[BOSS_MESSAGGERO].done_wait && BOSSES[BOSS_MACCHIA].ring > 0.0f &&
+             BOSSES[BOSS_MESSAGGERO].ring == 0.0f && boss_r() == BOSSES[BOSS_GLADIATORE].r,
          buf);
 
   // Map styles: word, planet, gates, the announcement of "abbatti"; the default ones.
@@ -1081,14 +1089,20 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
     reg_check(d.pit_water == (d.world == WORLD_TERRA), "acqua sul fondo: i cenote della Terra si', i crepacci della Luna, i burroni di Marte, le "
               "voragini di Venere e le crepe di Mercurio no", k);
     reg_check(d.pit_name && !strcmp(d.pit_name, d.world == WORLD_TERRA ? "nel cenote" : (d.world == WORLD_LUNA ? "nel crepaccio" :
-                                                (d.world == WORLD_MARTE ? "nel burrone" : (d.world == WORLD_VENERE ? "nella voragine" : "nella crepa")))),
+                                                (d.world == WORLD_MARTE ? "nel burrone" : (d.world == WORLD_VENERE ? "nella voragine" :
+                                                (d.world == WORLD_MERCURIO ? "nella crepa" : "nel vuoto"))))),
               "nel registro: nel cenote sulla Terra, nel crepaccio sulla Luna, nel burrone su Marte, nella voragine su Venere, nella crepa su "
-              "Mercurio", k);
+              "Mercurio, nel vuoto su Giove", k);
     // (0.10) The sun of Mercury: Le Rupi every 40 seconds, Il Terminatore every 30, Le Cavita' every 45, for 8; in Caloris only
     // when the messenger calls it; never on the other planets. Only there no push carries a hero into a hole (pit_guard).
     const int sun = k == STYLE_RUPI ? 40 : (k == STYLE_TERMINATORE ? 30 : (k == STYLE_CAVITA ? 45 : 0));
     reg_check(d.sun_every == sun && d.sun_len == (sun ? 8 : 0), "il sole", k);
-    reg_check(d.pit_guard == (d.world == WORLD_MERCURIO), "spinte mai in una buca (solo su Mercurio)", k);
+    reg_check(d.pit_guard == (d.world == WORLD_MERCURIO || d.world == WORLD_GIOVE), "spinte mai in una buca (su Mercurio e su Giove)", k);
+    // (0.11) The gusts of Jupiter: the belts every 30 seconds, the auroras every 25, the white oval every 35, for 4; in the arena
+    // only when the Spot calls one; never on the other planets. The void of the clouds one swims in (pit_clouds) only there.
+    const int gust = k == STYLE_FASCE ? 30 : (k == STYLE_AURORE ? 25 : (k == STYLE_OVALE ? 35 : 0));
+    reg_check(d.gust_every == gust && d.gust_len == (gust ? 4 : 0), "le raffiche", k);
+    reg_check(d.pit_clouds == (d.world == WORLD_GIOVE), "il vuoto delle nubi (solo su Giove)", k);
     // (0.8) The sand storms: on the maps of Mars every 40 seconds for 8, none in the caldera nor on the other planets.
     const bool storms = d.world == WORLD_MARTE && d.dflt != STYLE_DEF_ARENA;
     reg_check(storms ? d.storm_every == 40 && d.storm_len == 8 : d.storm_every == 0 && d.storm_len == 0, "tempeste di sabbia", k);
@@ -1109,6 +1123,9 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
              style_default(WORLD_MARTE, false) == STYLE_DUNE && style_default(WORLD_MARTE, true) == STYLE_OLIMPO &&
              style_default(WORLD_VENERE, false) == STYLE_CUPOLE && style_default(WORLD_VENERE, true) == STYLE_MAAT &&
              style_default(WORLD_MERCURIO, false) == STYLE_RUPI && style_default(WORLD_MERCURIO, true) == STYLE_CALORIS &&
+             style_default(WORLD_GIOVE, false) == STYLE_FASCE && style_default(WORLD_GIOVE, true) == STYLE_MACCHIA &&
+             style_by_word("fasce") == STYLE_FASCE && style_by_word("aurore") == STYLE_AURORE && style_by_word("ovale") == STYLE_OVALE &&
+             style_by_word("macchia") == STYLE_MACCHIA &&
              style_by_word("tana") == STYLE_TANA && style_by_word("polo") == STYLE_POLO && style_by_word("maxwell") == STYLE_MAXWELL &&
              style_by_word("rupi") == STYLE_RUPI && style_by_word("terminatore") == STYLE_TERMINATORE && style_by_word("cavita") == STYLE_CAVITA &&
              style_by_word("caloris") == STYLE_CALORIS && style_by_word("giungla") < 0,
@@ -1122,8 +1139,9 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
   for (int w = 0; w < NWORLDS; ++w) {
     reg_check(WORLDS[w].word && world_by_word(WORLDS[w].word) == w && WORLDS[w].name && WORLD_NAMES[w] == WORLDS[w].name, "nome", w);
     reg_check(WORLDS[w].gravity == (w == WORLD_LUNA ? 8.8f : 22.0f), "gravita' (la Luna 8.8, gli altri per ora quella della Terra)", w);
-    reg_check(WORLDS[w].hint && (WORLDS[w].hint[0] != 0) == (w == WORLD_LUNA || w == WORLD_MARTE || w == WORLD_VENERE || w == WORLD_MERCURIO),
-              "la riga all'inizio delle mappe (la Luna, Marte, Venere e Mercurio)", w);
+    reg_check(WORLDS[w].hint && (WORLDS[w].hint[0] != 0) == (w == WORLD_LUNA || w == WORLD_MARTE || w == WORLD_VENERE || w == WORLD_MERCURIO ||
+                                                             w == WORLD_GIOVE),
+              "la riga all'inizio delle mappe (la Luna, Marte, Venere, Mercurio e Giove)", w);
   }
   fresh(0, 1, "0");
   const float gt = grav(g);
@@ -1150,7 +1168,7 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
                   strstr(err, "(scorpione, scarabeo, guerriero)");
   const bool m3 = !level_parse(&lv, "stile: giungla\n", err, sizeof(err)) && strstr(err, "(piramidi, chichenitza, muraglia, colosseo)");
   const bool m4 = !level_parse(&lv, "boss: serpente\n", err, sizeof(err)) && strstr(err, "(gladiatore)");
-  const bool m5 = !level_parse(&lv, "mondo: plutone\n", err, sizeof(err)) && strstr(err, "(terra, luna, marte, venere, mercurio;");
+  const bool m5 = !level_parse(&lv, "mondo: plutone\n", err, sizeof(err)) && strstr(err, "(terra, luna, marte, venere, mercurio, giove;");
   EXPECT(m1 && m2 && m3 && m4 && m5, "le mappe: per una parola sconosciuta l'elenco viene dal registro (mostri, mini-boss, stili...)");
 }
 
@@ -3347,6 +3365,665 @@ TEST_CASE("14q) (0.10, la revisione) l'ombra del sole a blocchi di 8 x 8 caselle
   snprintf(buf, sizeof(buf), "le prime tre mappe di Mercurio, il sole da 8 parti: %d blocchi dell'ombra (tutti spinti: %d), il piu' largo con un raggio di %.1f m; "
            "dei loro %d triangoli ne entrano nel disegno %d (%.0f%%)", blocks, pushed, (double)widest, total, in, 100.0 * (double)in / (double)(total ? total : 1));
   EXPECT(blocks > 24 * 3 && pushed == blocks && widest < 6.0f && in < total, buf);
+}
+
+// --- (0.11) Jupiter: the common mechanics of the contract (docs/pianeti/giove.md) --------------------------------------------
+
+static int giove_map(int k) {      // the k-th map of Jupiter (3: the arena of the Great Red Spot)
+  for (int i = 0; i < maps_count(); ++i)
+    if (maps_world(i) == WORLD_GIOVE && k-- == 0) return i;
+  return -1;
+}
+
+// A gust announced now, pushing towards yaw k * 45 degrees (k: 0..7), lasting as long as the test wants: its lee worked out as
+// the announcement does (lee_cells, STORM_LEE). gust_blow: the wind already blowing.
+static void gust_now(int k) {
+  gust_reset(g);
+  g.gust = GUST_WARN;
+  g.gust_t = 0;
+  g.gust_len = 100000;
+  g.gust_yaw = (float)k * D_PI * 0.25f;
+  lee_cells(&g.L, g.gust_yaw, STORM_LEE, g.gust_lee);
+}
+static void gust_blow(int k) {
+  gust_now(k);
+  g.gust = GUST_BLOW;
+}
+
+// Whoever has fallen into the void, from the log (plat_set_sink).
+static int g_void_falls;
+static char g_void_line[200];
+static void void_sink(const char* line) {
+  if (!strstr(line, "caduto nel vuoto")) return;
+  g_void_falls++;
+  snprintf(g_void_line, sizeof(g_void_line), "%s", line);
+}
+
+// Ground where a hero lands safely: their body on cells one stands on, no hole within half a metre, in the zone.
+static bool safe_ground(Vec3 p) {
+  return level_body_ok(&g.L, p.x, p.z, 0.0f, PL_R, PL_STEP, BODY_WALK | BODY_PIT) && !level_pit_near(&g.L, p.x, p.z, PL_R + 0.45f) &&
+         level_zone_at(&g.L, p.x, p.z) == g.zone && level_draft_at(&g.L, p.x, p.z) < 0;
+}
+
+// The first updraft of the current zone (-1: none).
+static int zone_draft(void) {
+  for (int k = 0; k < g.L.ndrafts; ++k)
+    if (g.L.drafts[k].zone == g.zone) return k;
+  return -1;
+}
+
+TEST_CASE("14r) (0.11) Giove: le raffiche (calendario, annuncio, spinta, riparo nelle 8 direzioni, chi non e' spinto, impronta, la richiesta del boss, "
+          "i messaggi grandi, la vista), il vuoto delle nubi, il nuoto, la carica, il fulmine che salta, l'occhio") {
+  open_game(save_dir("giove"));
+  game_init(g);
+  const int m1 = giove_map(0), m2 = giove_map(1), m3 = giove_map(2), mb = giove_map(3);
+  EXPECT(m1 >= 0 && m2 >= 0 && m3 >= 0 && mb >= 0 && maps_is_boss(mb) && giove_map(4) < 0, "le quattro mappe di Giove sono nella campagna");
+  g_log_n = g_log_long = 0;
+  g_log_longest[0] = 0;
+  plat_set_sink(log_sink);
+
+  // a) The calendar on Le Fasce: the first gust after half the period (10-20 s), then one every 30 +- 5 s; 2 s of announcement
+  // ("ARRIVA UNA RAFFICA!", "al riparo!"), 4 of wind.
+  game_init(g);
+  game_quick_start(g, m1, 1, "0");
+  const int first = g.gust_next;
+  const Vec3 home = g.pl[0].pos;
+  int warn_at[3] = { -1, -1, -1 }, blow_at[3] = { -1, -1, -1 }, end_at[3] = { -1, -1, -1 }, n = 0, prev = GUST_NONE;
+  bool msg_ok = true;
+  for (int f = 1; f <= 8000 && n < 3; ++f) {
+    hold(0, home);
+    g.pl[0].hp = g.pl[0].hp_max;
+    step();
+    quiet();
+    if (g.gust == GUST_WARN && prev != GUST_WARN) {
+      warn_at[n] = f;
+      msg_ok &= !strcmp(g.msg, "ARRIVA UNA RAFFICA!") && !strcmp(g.msg2, "al riparo!");
+    }
+    if (g.gust == GUST_BLOW && prev != GUST_BLOW) blow_at[n] = f;
+    if (g.gust == GUST_NONE && prev == GUST_BLOW) end_at[n++] = f;
+    prev = g.gust;
+  }
+  bool cal = n == 3 && first >= 10 * 60 && first <= 20 * 60;
+  for (int k = 0; k < 3 && cal; ++k) {
+    cal &= blow_at[k] - warn_at[k] == GUST_WARN_FRAMES && end_at[k] - blow_at[k] == 4 * 60;
+    if (k > 0) cal &= warn_at[k] - warn_at[k - 1] >= 25 * 60 - 2 && warn_at[k] - warn_at[k - 1] <= 35 * 60 + 2;
+  }
+  snprintf(buf, sizeof(buf), "Le Fasce: la prima raffica dopo %d fotogrammi, annunci a %d %d %d, vento da %d %d %d a %d %d %d; messaggio %s", first,
+           warn_at[0], warn_at[1], warn_at[2], blow_at[0], blow_at[1], blow_at[2], end_at[0], end_at[1], end_at[2], msg_ok ? "si'" : "NO");
+  EXPECT(cal && msg_ok, buf);
+  // The other maps as their lines say; the arena none of its own; the other planets never (their state stays zero).
+  game_init(g);
+  game_quick_start(g, m2, 1, "0");
+  const bool l2 = g.L.gust_every == 25 && g.L.gust_len == 4 && g.gust_next > 0;
+  game_init(g);
+  game_quick_start(g, m3, 1, "0");
+  const bool l3 = g.L.gust_every == 35 && g.L.gust_len == 4;
+  game_init(g);
+  game_quick_start(g, mb, 1, "0");
+  const bool lb = g.L.gust_every == 0 && g.gust_next == 0;
+  bool others = true;
+  for (int i = 0; i < maps_count(); ++i) {
+    if (maps_world(i) == WORLD_GIOVE || maps_is_boss(i)) continue;
+    fresh(i, 1, "0");
+    for (int f = 0; f < 120; ++f) step();
+    others &= g.L.gust_every == 0 && g.gust == GUST_NONE && g.gust_next == 0 && g.gust_t == 0 && g.L.ndrafts == 0;
+  }
+  snprintf(buf, sizeof(buf), "Le Aurore ogni 25 s per 4 %s, L'Ovale Bianco ogni 35 %s, l'arena senza raffiche sue %s; gli altri pianeti mai %s",
+           l2 ? "si'" : "NO", l3 ? "si'" : "NO", lb ? "si'" : "NO", others ? "si'" : "NO");
+  EXPECT(l2 && l3 && lb && others, buf);
+  // The line of a map: "raffica: 40 3", "raffica: no"; out of range refused; on another planet's style it works too.
+  {
+    static Level lv;
+    char err[300], text[1200];
+    const char* GRID = "    ######\n    #....#\n    #....#\n#####GG###\n#........#\n#........#\n#..,12,..#\n##########\n";
+    struct Line { const char* head; bool ok; int every, len; };
+    static const Line LINES[] = {
+      { "mondo: giove\nraffica: 40 3\n", true, 40, 3 },
+      { "mondo: giove\nraffica: no\n", true, 0, 0 },
+      { "mondo: giove\n", true, 30, 4 },
+      { "mondo: giove\nstile: aurore\n", true, 25, 4 },
+      { "mondo: giove\nstile: macchia\n", true, 0, 0 },
+      { "mondo: terra\n", true, 0, 0 },
+      { "mondo: terra\nraffica: 30 4\n", true, 30, 4 },
+      { "mondo: giove\nraffica: 10 4\n", false, 0, 0 },
+      { "mondo: giove\nraffica: 30 13\n", false, 0, 0 },
+      { "mondo: giove\nraffica: 20 10\n", false, 0, 0 },
+      { "mondo: giove\nraffica: spesso\n", false, 0, 0 },
+    };
+    bool lines_ok = true;
+    char bad[400] = "";
+    for (const Line& c : LINES) {
+      snprintf(text, sizeof(text), "nome: prova\n%szona 1: meduse 1\nzona 2: meduse 1\n---\n%s", c.head, GRID);
+      const bool ok = level_parse(&lv, text, err, sizeof(err));
+      const bool right = c.ok ? ok && lv.gust_every == c.every && lv.gust_len == c.len : !ok && strstr(err, "raffica");
+      if (!right && !bad[0]) snprintf(bad, sizeof(bad), " (sbagliata: %.60s-> %.300s)", c.head, ok ? "accettata" : err);
+      lines_ok &= right;
+    }
+    snprintf(buf, sizeof(buf), "la riga \"raffica: OGNI DURATA\" o \"raffica: no\"; senza, quella dello stile (fasce 30 4, aurore 25 4, macchia e Terra "
+             "nessuna); valori fuori misura rifiutati%s", bad);
+    EXPECT(lines_ok, buf);
+  }
+
+  // b) The shelter: for each of the 8 directions, up to 3 cells behind a wall downwind are in the lee, the cell in front not.
+  fresh(m1, 3, "015");
+  const Vec3 c = bare_middle(8, 6);
+  cell_at(c, C_WALL);
+  bool lee8 = true;
+  for (int k = 0; k < 8; ++k) {
+    gust_now(k);
+    const Vec3 d = dir_yaw(g.gust_yaw);
+    const float s = (k & 1) ? 1.4142f : 1.0f;              // (diagonals: a cell is 1.41 m along them)
+    lee8 &= gust_lee_at(g, c.x + d.x * s, c.z + d.z * s) && gust_lee_at(g, c.x + d.x * 3.0f * s, c.z + d.z * 3.0f * s) &&
+            !gust_lee_at(g, c.x + d.x * 4.0f * s, c.z + d.z * 4.0f * s) && !gust_lee_at(g, c.x - d.x * s, c.z - d.z * s);
+  }
+  gust_reset(g);
+  EXPECT(lee8 && !gust_lee_at(g, c.x + 1.0f, c.z), "il riparo nelle 8 direzioni: da 1 a 3 caselle dietro il muro si', 4 no, davanti no; senza raffica "
+                                                    "nessun riparo");
+  // c) The push: towards +x, whoever stands still in the open goes GUST_PUSH_K times their run in a second; in the lee nothing;
+  // Nembo nothing; against the wind they advance, slowly.
+  gust_blow(2);
+  const Vec3 open_p = c + v3(-6.0f, 0.0f, -4.0f), lee_p = c + v3(2.0f, 0.0f, 0.0f), nembo_p = c + v3(-6.0f, 0.0f, 3.0f);
+  hold(0, open_p);
+  hold(1, lee_p);
+  hold(2, nembo_p);
+  for (int f = 0; f < 60; ++f) {
+    for (int i = 0; i < 3; ++i) g.pl[i].hp = g.pl[i].hp_max;
+    step();
+    quiet();
+  }
+  const float went_open = g.pl[0].pos.x - open_p.x, went_lee = dist2d(g.pl[1].pos, lee_p), went_nembo = dist2d(g.pl[2].pos, nembo_p);
+  const float want = GUST_PUSH_K * CHARS[CH_ASTRO].speed;
+  // Against it (walking towards -x): slower than without the wind, never still.
+  hold(0, c + v3(5.0f, 0.0f, -4.0f));
+  memset(g_pads, 0, sizeof(g_pads));
+  g_pads[0].lx = -1.0f;
+  for (int f = 0; f < 60; ++f) {
+    g.pl[0].hp = g.pl[0].hp_max;
+    step();
+  }
+  memset(g_pads, 0, sizeof(g_pads));
+  const float against = (c.x + 5.0f) - g.pl[0].pos.x;
+  snprintf(buf, sizeof(buf), "il vento spinge chi sta fermo: all'aperto %.2f m in un secondo (%.2f), al riparo %.2f m, Nembo %.2f m; controvento si avanza di "
+           "%.2f m in un secondo", (double)went_open, (double)want, (double)went_lee, (double)went_nembo, (double)against);
+  EXPECT(fabsf(went_open - want) < 0.25f && went_lee < 0.01f && went_nembo < 0.01f && against > 1.0f && against < CHARS[CH_ASTRO].speed - 1.0f, buf);
+  // The walkers are not pushed (a ram standing still); the jellyfish are carried (MonDef::windborne).
+  quiet();
+  gust_blow(2);
+  for (int i = 0; i < 3; ++i) hold(i, c + v3(-7.0f, 0.0f, 5.0f) + v3((float)i, 0.0f, 0.0f));
+  const int kr = monster_at(MO_ARIETE, c + v3(-5.0f, 0.0f, -5.0f), false), kj = monster_at(MO_MEDUSA, c + v3(-5.0f, 0.0f, 4.0f), false);
+  float ram_drift = -1.0f, jelly_drift = -1.0f;
+  if (kr >= 0 && kj >= 0) {
+    g.mo[kr].speed = g.mo[kj].speed = 0.0f;
+    const Vec3 r0 = g.mo[kr].pos, j0 = g.mo[kj].pos;
+    for (int f = 0; f < 60; ++f) {
+      for (int i = 0; i < 3; ++i) hold(i, c + v3(-7.0f, 0.0f, 5.0f) + v3((float)i, 0.0f, 0.0f));
+      step();
+    }
+    ram_drift = dist2d(g.mo[kr].pos, r0);
+    jelly_drift = g.mo[kj].pos.x - j0.x;
+  }
+  snprintf(buf, sizeof(buf), "un ariete fermo nel vento si sposta di %.2f m, una medusa ferma e' portata di %.2f m in un secondo (%.1f)", (double)ram_drift,
+           (double)jelly_drift, (double)GUST_CARRY);
+  EXPECT(ram_drift >= 0.0f && ram_drift < 0.05f && jelly_drift > GUST_CARRY - 0.3f, buf);
+  // Into the void: whoever lets the wind take them falls (that is why it is announced and the lee is there).
+  quiet();
+  gust_blow(2);
+  cell_at(c + v3(-1.0f, 0.0f, -4.0f), C_PIT);
+  cell_at(c + v3(-1.0f, 0.0f, -3.0f), C_PIT);
+  cell_at(c + v3(-1.0f, 0.0f, -5.0f), C_PIT);
+  hold(0, c + v3(-3.0f, 0.0f, -4.0f));
+  g_void_falls = 0;
+  g_void_line[0] = 0;
+  plat_set_sink(void_sink);
+  bool fell_msg = false;
+  for (int f = 0; f < 90 && !fell_msg; ++f) {
+    step();
+    fell_msg |= strstr(g.msg, "CADUTO NEL VUOTO") != 0;
+  }
+  plat_set_sink(log_sink);
+  snprintf(buf, sizeof(buf), "lasciandosi portare dal vento nel vuoto si cade (\"%s\"; nel registro \"%s\")", g.msg, g_void_line);
+  EXPECT(fell_msg && g_void_falls == 1 && !strcmp(g_void_line, "giocatore 1 caduto nel vuoto"), buf);
+  gust_reset(g);
+
+  // d) The hash: the gust counts while it is there (another moment of it is another game); without it what is left of the last
+  // one does not; gust_call during a gust lengthens it, with none it brings one (even where the map has none: the arena), after
+  // the big message on the screen.
+  fresh(m1, 1, "0");
+  gust_now(1);
+  const uint64_t h1 = game_state_hash(g);
+  g.gust_t++;
+  const uint64_t h2 = game_state_hash(g);
+  gust_reset(g);
+  const uint64_t h3 = game_state_hash(g);
+  g.gust_yaw = 1.0f;
+  const uint64_t h4 = game_state_hash(g);
+  EXPECT(h1 != h2 && h3 == h4, "impronta: la raffica conta mentre c'e'; senza raffica quello che resta dell'ultima no");
+  gust_blow(0);
+  g.gust_t = 100;
+  g.gust_len = 240;
+  const bool longer = gust_call(g, 240) && g.gust_len >= 100 + 240;
+  gust_now(0);
+  g.gust_len = 50;
+  const bool warned = gust_call(g, 300) && g.gust_len >= 300;
+  fresh(mb, 1, "0");
+  const bool now = gust_call(g, 240);
+  int waited = 0;
+  show_msg(g, "PROVA", "", 0xFFFFFF, 2, 90);
+  for (int f = 0; f < 400 && g.gust != GUST_WARN; ++f) {
+    gust_update(g);
+    if (g.msg_t > 0) g.msg_t--;
+    waited++;
+  }
+  const bool came = g.gust == GUST_WARN && g.gust_len >= 240 && !strcmp(g.msg, "ARRIVA UNA RAFFICA!");
+  // Its announcement keeps its place: a big message that comes meanwhile waits for it.
+  show_msg(g, "ALTRO", "", 0xFFFFFF, 2, 90);
+  const bool kept = !strcmp(g.msg, "ARRIVA UNA RAFFICA!") && !strcmp(g.msg_wait, "ALTRO");
+  snprintf(buf, sizeof(buf), "gust_call nel vento lo allunga (%d), nell'annuncio anche (%d); nell'arena, che non ne ha, la fa arrivare (%d, dopo %d "
+           "fotogrammi: aspetta il messaggio grande; \"%s\"), e un messaggio grande che arriva intanto aspetta il suo (%d)", longer, warned, now, waited, g.msg,
+           kept);
+  EXPECT(longer && warned && now && came && waited >= 90 && kept, buf);
+
+  // e) The view: the lee drawn is the lee that protects (every quad over a cell of the lee of the game), in the colour of the style
+  // (on an Earth map with "raffica:" too, with its fallback colour); the streaks of the wind follow the time of the game.
+  fresh(m1, 1, "0");
+  const Vec3 c2 = bare_middle(8, 6);
+  cell_at(c2, C_WALL);
+  cell_at(c2 + v3(3.0f, 0.0f, 2.0f), C_ROCK);
+  gust_now(3);
+  view_camera(v, g, CAM_CUT);
+  static Hud hud;
+  FrameDesc fd{};
+  view_build_frame(v, g, &fd, 640, 480, &hud);
+  int quads = 0, astray = 0, colour = 0;
+  const uint32_t lee_rgb = style_lee(g.L.style);
+  for (int k = 0; k < VIEW_SUN_CHUNKS; ++k) {
+    const Mesh& m = v.gust_lee[k];
+    for (int t = 0; t < m.nt; ++t) {
+      const MeshTri& tri = m.t[t];
+      const Vec3 q = (m.v[tri.a] + m.v[tri.b] + m.v[tri.c]) * (1.0f / 3.0f);
+      quads++;
+      astray += !gust_lee_at(g, q.x, q.z);
+      colour += ((uint32_t)tri.r << 16 | (uint32_t)tri.g << 8 | (uint32_t)tri.bl) == lee_rgb;
+    }
+  }
+  g.gust = GUST_BLOW;
+  g.gust_t = 30;
+  auto streak = [&]() {
+    view_build_frame(v, g, &fd, 640, 480, &hud);
+    for (int i = 0; i < fd.nitems; ++i)
+      if (fd.items[i].mesh == &M.gust_streak) return fd.items[i].xf.p;
+    return v3(-999.0f, 0.0f, 0.0f);
+  };
+  const Vec3 s1 = streak(), s1b = streak();
+  g.tick += 10;
+  const Vec3 s2 = streak();
+  gust_reset(g);
+  fresh(0, 1, "0");                                        // the Earth, with the gust of a "raffica:" line
+  const Vec3 c3 = bare_middle(8, 6);
+  cell_at(c3, C_WALL);
+  gust_now(2);
+  view_camera(v, g, CAM_CUT);
+  view_build_frame(v, g, &fd, 640, 480, &hud);
+  int earth = 0;
+  for (int k = 0; k < VIEW_SUN_CHUNKS; ++k) earth += v.gust_lee[k].nt;
+  gust_reset(g);
+  snprintf(buf, sizeof(buf), "la vista: %d triangoli del riparo, %d fuori dal riparo della partita, %d del colore %06X; le strisce del vento ferme con il "
+           "tempo fermo (%s) e avanti con il tempo della partita (%s); sulla Terra %d triangoli del riparo (colore %06X)", quads, astray, colour, lee_rgb,
+           dist2d(s1, s1b) < 1e-4f ? "si'" : "NO", dist2d(s1, s2) > 0.5f ? "si'" : "NO", earth, style_lee(g.L.style));
+  EXPECT(quads > 20 && astray == 0 && colour == quads && lee_rgb != 0 && s1.x > -900.0f && dist2d(s1, s1b) < 1e-4f && dist2d(s1, s2) > 0.5f && earth > 0 &&
+             style_lee(g.L.style) != 0,
+         buf);
+
+  // f) The void of the clouds: no push of a blow carries a hero into it (pit_guard), the wind does (above); one swims in it as in
+  // the lava (swim_cell), and the swimmers come out onto the ground of an island, off the void even when wider than a cell.
+  fresh(m1, 1, "0");
+  const Vec3 c4 = bare_middle(8, 4);
+  for (int z = -1; z <= 1; ++z) cell_at(c4 + v3(1.0f, 0.0f, (float)z), C_PIT);
+  hold(0, c4 + v3(-0.2f, 0.0f, 0.0f));
+  hurt_player(g, 0, 1.0f, c4 + v3(-2.0f, 0.0f, 0.0f), 12.0f);
+  bool over = false;
+  for (int f = 0; f < 60; ++f) {
+    step();
+    over |= level_hole_at(&g.L, g.pl[0].pos.x, g.pl[0].pos.z) || !g.pl[0].alive;
+  }
+  int vx, vz;
+  level_cell(&g.L, c4.x + 1.0f, c4.z, &vx, &vz);
+  Vec3 land = v3(0, 0, 0), shore = v3(0, 0, 0);
+  const bool swims = mon::swim_cell(g, vx, vz) && mon::lava_under(g, c4 + v3(1.0f, 0.0f, 0.0f));
+  const bool shore_ok = mon::lava_shore(g, c4 - v3(3.0f, 0.0f, 0.0f), &shore) && mon::lava_under(g, shore);
+  const bool lands = mon::swim_land(g, c4 + v3(1.0f, 0.0f, 0.0f), c4 - v3(3.0f, 0.0f, 0.0f), 0.72f, &land) && !level_pit_near(&g.L, land.x, land.z, 0.7f) &&
+                     level_body_ok(&g.L, land.x, land.z, 0.0f, 0.72f, PL_STEP, BODY_WALK | BODY_PIT);
+  fresh(marte_map(0), 1, "0");                              // a ravine of Mars is no water to swim in
+  const Vec3 c5 = bare_middle(4, 4);
+  cell_at(c5, C_PIT);
+  int rx, rz;
+  level_cell(&g.L, c5.x, c5.z, &rx, &rz);
+  const bool mars_dry = !mon::swim_cell(g, rx, rz);
+  snprintf(buf, sizeof(buf), "una spinta verso il vuoto si ferma sul bordo %s; nel vuoto si nuota %s (la riva %s), si esce sulla terra fuori dal vuoto anche "
+           "larghi 1,4 m %s; nei burroni di Marte no %s", over ? "NO" : "si'", swims ? "si'" : "NO", shore_ok ? "si'" : "NO", lands ? "si'" : "NO",
+           mars_dry ? "si'" : "NO");
+  EXPECT(!over && swims && shore_ok && lands && mars_dry, buf);
+
+  // g) The charge along a lane (mon::charge_*): its lane stops at a wall (and says so); whoever is in it is hit once and thrown
+  // aside, never into the void; at its end against the wall a crash (CHARGE_WALL), in the open not (CHARGE_DONE).
+  fresh(m1, 1, "0");
+  const Vec3 c6 = bare_middle(9, 4);
+  const int kc = monster_at(MO_ARIETE, c6 - v3(4.0f, 0.0f, 0.0f), false);
+  bool wall = true;
+  const float open_len = kc >= 0 ? mon::charge_len(g, g.mo[kc], D_HALF_PI, 8.0f, &wall) : -1.0f;
+  const bool open_wall = wall;
+  for (int z = -1; z <= 1; ++z) cell_at(c6 + v3(2.0f, 0.0f, (float)z), C_WALL);
+  for (int x = -2; x <= 1; ++x) cell_at(c6 + v3((float)x, 0.0f, 2.0f), C_PIT);
+  const float wall_len = kc >= 0 ? mon::charge_len(g, g.mo[kc], D_HALF_PI, 8.0f, &wall) : -1.0f;
+  int end = -1, hits = 0;
+  bool into = false;
+  if (kc >= 0) {
+    Monster& m = g.mo[kc];
+    hold(0, c6 + v3(-1.0f, 0.0f, 0.3f));
+    mon::charge_begin(g, m, D_HALF_PI, wall_len, giove::RAM_SPEED, 1, wall);
+    for (int f = 0; f < 120 && end < 0; ++f) {
+      const float hp = g.pl[0].hp;
+      const int r = mon::charge_run(g, m, giove::RAM_SPEED, 10.0f, 0.6f, 13.5f);
+      hits += g.pl[0].hp < hp;
+      if (r != mon::CHARGE_RUN) end = r;
+    }
+    for (int f = 0; f < 40; ++f) {
+      step();
+      quiet();
+      into |= level_hole_at(&g.L, g.pl[0].pos.x, g.pl[0].pos.z) || !g.pl[0].alive;
+    }
+  }
+  snprintf(buf, sizeof(buf), "la carica: corsia libera %.1f m (contro qualcosa %d), con un muro a 6 m %.1f m (contro il muro %d); colpito %d volta, mai nel vuoto "
+           "%s; la corsa finisce con %d (contro il muro: %d)", (double)open_len, open_wall, (double)wall_len, wall, hits, into ? "NO" : "si'", end,
+           mon::CHARGE_WALL);
+  EXPECT(open_len > 7.5f && !open_wall && wall_len > 4.0f && wall_len < 5.5f && wall && hits == 1 && !into && end == mon::CHARGE_WALL, buf);
+
+  // h) The lightning that jumps (mon::chain_*): its lanes marked first, from where it starts to the nearest hero and on; whoever
+  // leaves the marks is not hit, the others are, once.
+  fresh(m1, 3, "012");
+  const Vec3 c7 = bare_middle(9, 4);
+  const int ke = monster_at(MO_ANGUILLA, c7 - v3(6.0f, 0.0f, 0.0f), false);
+  int planned = 0, marks = 0, struck = 0;
+  float hp_left[3] = { 0, 0, 0 };
+  if (ke >= 0) {
+    for (int i = 0; i < 3; ++i) hold(i, c7 + v3(-3.0f + 3.0f * (float)i, 0.0f, 0.0f));
+    planned = mon::chain_plan(g, g.mo[ke], g.mo[ke].pos, 10.0f, 4.0f, 3, 0.35f, 30);
+    for (int i = 0; i < MAX_MARKERS; ++i) marks += g.mk[i].alive && g.mk[i].kind == MK_LANE;
+    hold(1, c7 + v3(0.0f, 0.0f, 2.0f));                   // the middle one steps out of its two lanes
+    for (int i = 0; i < 3; ++i) g.pl[i].hp = g.pl[i].hp_max;
+    struck = mon::chain_fire(g, g.mo[ke], 0.35f, 10.0f, 1.0f);
+    for (int i = 0; i < 3; ++i) hp_left[i] = g.pl[i].hp_max - g.pl[i].hp;
+  }
+  snprintf(buf, sizeof(buf), "il fulmine che salta: %d eroi nel piano, %d corsie segnate; chi esce non e' colpito: danni %.0f %.0f %.0f (%d colpiti)", planned,
+           marks, (double)hp_left[0], (double)hp_left[1], (double)hp_left[2], struck);
+  EXPECT(planned == 3 && marks == 3 && struck == 2 && hp_left[0] > 0.0f && hp_left[1] == 0.0f && hp_left[2] > 0.0f, buf);
+
+  // i) The eye of the boss (Boss::shut): shut, a hit is lost with its grey number; open, it counts.
+  fresh(mb, 1, "0");
+  g.boss.shut = 1;
+  const float bhp = g.boss.hp;
+  memset(g.ft, 0, sizeof(g.ft));
+  damage_boss(g, 50.0f, 0, true);
+  int grey = 0;
+  for (int i = 0; i < MAX_FLOATS; ++i) grey += g.ft[i].alive && g.ft[i].rgb == 0x9A9A9A;
+  const float lost = bhp - g.boss.hp;
+  g.boss.shut = 0;
+  damage_boss(g, 50.0f, 0, true);
+  snprintf(buf, sizeof(buf), "l'occhio della macchia: chiuso un colpo di 50 toglie %.0f (numeri grigi %d); aperto %.0f", (double)lost, grey,
+           (double)(bhp - g.boss.hp));
+  EXPECT(lost == 0.0f && grey == 1 && bhp - g.boss.hp == 50.0f, buf);
+  plat_set_sink(0);
+  snprintf(buf, sizeof(buf), "%d righe del registro, la piu' lunga di %d caratteri (al piu' 140): %s", g_log_n, g_log_long, g_log_longest);
+  EXPECT(g_log_long <= 140, buf);
+}
+
+TEST_CASE("14s) (0.11) Giove: le correnti ascensionali (l'arco segnato, il volo senza colpi, l'atterraggio sicuro, in salto e da una piattaforma, "
+          "l'attesa prima di ripartire) e le correnti sbagliate rifiutate") {
+  open_game(save_dir("giove"));
+  game_init(g);
+  const int m1 = giove_map(0);
+  // a) The flight: from the updraft cell to its landing along draft_arc, DRAFT_PEAK higher in the middle, in DRAFT_FRAMES frames; no
+  // hit reaches the hero, no wind pushes them; on safe ground at the end.
+  fresh(m1, 1, "0");
+  const int k = zone_draft();
+  EXPECT(k >= 0, "un corrente ascensionale nella prima zona delle Fasce");
+  if (k < 0) return;
+  const Draft& d = g.L.drafts[k];
+  const Vec3 on = cell_center(&g.L, d.cell[0][0], d.cell[0][1]);
+  hold(0, on);
+  gust_blow(2);                                             // a gust blows meanwhile
+  step();
+  const bool taken = g.pl[0].draft == k + 1;
+  const Vec3 a = g.pl[0].leap_a, b = g.pl[0].leap_b;
+  int frames = 0, hits = 0, off_arc = 0;
+  float top = 0.0f;
+  while (g.pl[0].draft && frames < 200) {
+    hits += hurt_player(g, 0, 10.0f, g.pl[0].pos + v3(1.0f, 0.0f, 0.0f), 3.0f);
+    step();
+    frames++;
+    top = fmaxf(top, g.pl[0].pos.y);
+    if (g.pl[0].draft) off_arc += dist2d(g.pl[0].pos, draft_arc(a, b, (float)g.pl[0].leap_t / (float)g.pl[0].leap_n)) > 0.01f;
+  }
+  gust_reset(g);
+  const bool safe = safe_ground(g.pl[0].pos) && dist2d(g.pl[0].pos, d.to) < 0.01f && g.pl[0].alive;
+  // The same updraft does not take them again at once (they stand on it now: brought back onto it).
+  hold(0, on);
+  step();
+  const bool waits = g.pl[0].draft == 0;
+  for (int f = 0; f < DRAFT_CD + 2 && g.pl[0].draft == 0; ++f) {
+    hold(0, on);
+    step();
+  }
+  const bool again = g.pl[0].draft == k + 1;
+  for (int f = 0; f < 100 && g.pl[0].draft; ++f) step();
+  snprintf(buf, sizeof(buf), "la corrente %d prende l'eroe (%s), %d fotogrammi di volo (%d), in alto fino a %.1f m, fuori dall'arco %d volte, colpi presi %d, "
+           "a terra sicura sull'arrivo %s; non lo riprende subito %s, dopo %d fotogrammi si' %s", k + 1, taken ? "si'" : "NO", frames, DRAFT_FRAMES, (double)top,
+           off_arc, hits, safe ? "si'" : "NO", waits ? "si'" : "NO", DRAFT_CD, again ? "si'" : "NO");
+  EXPECT(taken && frames == DRAFT_FRAMES && top > DRAFT_PEAK - 0.3f && off_arc == 0 && hits == 0 && safe && waits && again, buf);
+  // b) Something on its landing point (a circle of a blow to come): it lands beside it, on safe ground.
+  fresh(m1, 1, "0");
+  marker_new(g, MK_LOB, g.L.drafts[k].to, 1.2f, 600);
+  hold(0, on);
+  step();
+  for (int f = 0; f < 100 && g.pl[0].draft; ++f) step();
+  const float aside = dist2d(g.pl[0].pos, g.L.drafts[k].to);
+  snprintf(buf, sizeof(buf), "con un cerchio segnato sull'arrivo atterra a %.1f m da li', fuori dal cerchio e su terra sicura %s", (double)aside,
+           safe_ground(g.pl[0].pos) ? "si'" : "NO");
+  EXPECT(aside > 1.2f + PL_R && aside <= DRAFT_NEAR + 0.01f && safe_ground(g.pl[0].pos), buf);
+  // c) In a jump: walking at it and jumping before it, the updraft takes them in the air.
+  fresh(m1, 1, "0");
+  hold(0, on - v3(1.6f, 0.0f, 0.0f));
+  memset(g_pads, 0, sizeof(g_pads));
+  bool in_air = false, jumped = false;
+  for (int f = 0; f < 60 && !g.pl[0].draft; ++f) {
+    g_pads[0].lx = 1.0f;
+    g_pads[0].btn = f < 12 ? (uint16_t)(1u << PAD_R2) : 0;
+    step();
+    jumped |= !g.pl[0].grounded;
+    if (g.pl[0].draft) in_air = g.pl[0].leap_a.y > 0.05f;
+  }
+  memset(g_pads, 0, sizeof(g_pads));
+  const bool jump_taken = g.pl[0].draft == k + 1;
+  // d) Coming down from a platform beside it: taken as well.
+  fresh(m1, 1, "0");
+  cell_at(on - v3(1.0f, 0.0f, 0.0f), C_PLATFORM);
+  g.pl[0].pos = v3(on.x - 1.0f, PLAT_H, on.z);
+  g.pl[0].vx = g.pl[0].vz = g.pl[0].vy = 0.0f;
+  g.pl[0].grounded = true;
+  bool plat_taken = false;
+  for (int f = 0; f < 60 && !plat_taken; ++f) {
+    g_pads[0].lx = 1.0f;
+    step();
+    plat_taken = g.pl[0].draft == k + 1;
+  }
+  memset(g_pads, 0, sizeof(g_pads));
+  snprintf(buf, sizeof(buf), "in salto la corrente prende l'eroe in aria (salito %s, preso %s, in aria %s); scendendo da una piattaforma accanto anche %s",
+           jumped ? "si'" : "NO", jump_taken ? "si'" : "NO", in_air ? "si'" : "NO", plat_taken ? "si'" : "NO");
+  EXPECT(jumped && jump_taken && in_air && plat_taken, buf);
+  // e) The monsters walk over it as over the ground (they never fly).
+  fresh(m1, 1, "0");
+  const int km = monster_at(MO_ARIETE, on, false);
+  step(30);
+  EXPECT(km >= 0 && g.mo[km].alive && !g.mo[km].under, "un ariete sulla corrente ci resta sopra come sul terreno");
+  // f) The view: the arc of every updraft near the framing marked with its dots (draft_arc: the flight), the ring where it lands.
+  fresh(m1, 1, "0");
+  hold(0, on - v3(0.0f, 0.0f, 2.0f));
+  view_camera(v, g, CAM_CUT);
+  static Hud hud;
+  FrameDesc fd{};
+  view_build_frame(v, g, &fd, 640, 480, &hud);
+  int dots = 0, rings = 0;
+  for (int i = 0; i < fd.nitems; ++i) {
+    dots += fd.items[i].mesh == &M.draft_dot;
+    rings += fd.items[i].mesh == &M.draft_ring;
+  }
+  snprintf(buf, sizeof(buf), "la vista: %d punti dell'arco, %d anelli d'arrivo", dots, rings);
+  EXPECT(dots >= 11 && rings >= 1, buf);
+
+  // g) level_parse: the updrafts and their "corrente:" lines, right and wrong.
+  static Level lv;
+  char err[300], text[1400];
+  struct Case { const char* line; const char* grid_row2; bool ok; const char* why; };
+  static const Case CASES[] = {
+    { "corrente: 5 2\n", "#.......#", true, "" },
+    { "", "#.......#", false, "righe \"corrente:\"" },
+    { "corrente: 20 2\n", "#.......#", false, "fuori dalla griglia" },
+    { "corrente: 1 2\n", "#.......#", false, "fuori dalla sua zona" },
+    { "corrente: 5 7\n", "#.......#", false, "dove non si sta" },
+    { "corrente: 5 3\n", "#.......#", false, "accanto al vuoto" },
+    { "corrente: 5 8\n", "#.......#", false, "atterra a" },
+    { "corrente: 2 10\n", "#.......#", false, "non passa sopra il vuoto" },
+    { "corrente: 5 2\n", "#...o...#", false, "roccia" },
+    { "corrente: 5 2\ncorrente: 5 2\n", "#.......#", false, "righe \"corrente:\"" },
+  };
+  bool cases_ok = true;
+  char bad[400] = "";
+  for (const Case& cs : CASES) {
+    snprintf(text, sizeof(text),
+             "nome: prova\nmondo: giove\nzona 1: meduse 1\n%s---\n#########\n#.......#\n%s\n#.OOOOOO#\n#.OOOOOO#\n#.......#\n#...^...#\n#.......#\n"
+             "#.......#\n#..,12,.#\n#########\n",
+             cs.line, cs.grid_row2);
+    const bool ok = level_parse(&lv, text, err, sizeof(err));
+    const bool right = cs.ok ? ok && lv.ndrafts == 1 && lv.draft_at[6][4] == 1 && lv.draft_at[1][4] == 0 : !ok && strstr(err, cs.why);
+    if (!right && !bad[0]) snprintf(bad, sizeof(bad), " (sbagliata: \"%.40s\" -> %.200s)", cs.line, ok ? "accettata" : err);
+    cases_ok &= right;
+  }
+  snprintf(buf, sizeof(buf), "le correnti nelle mappe: una riga per corrente, l'arrivo nella griglia, su terreno, lontano dal vuoto, da 3 a 12 m, oltre il "
+           "vuoto e con la strada libera%s", bad);
+  EXPECT(cases_ok, buf);
+}
+
+TEST_CASE("14t) (0.11) Nembo: il fulmine che salta su 3 mostri (14, poi 10), la pioggia di fulmini (6 da 30 nel cerchio), le sue carte, le raffiche non "
+          "lo spingono, i giocatori automatici usano la pioggia") {
+  open_game(save_dir("giove"));
+  game_init(g);
+  const int m1 = giove_map(0);
+  fresh(m1, 1, "5");
+  Player& ne = g.pl[0];
+  EXPECT(ne.ch == CH_NEMBO && ne.hp_max == 100.0f && CHARS[CH_NEMBO].speed == 4.8f && CHARS[CH_NEMBO].range == 7.0f && CHARS[CH_NEMBO].sp_range == 7.0f &&
+             CHARS[CH_NEMBO].sp_w == 3.0f,
+         "Nembo: 100 di vita, 4,8 m/s, il fulmine fino a 7 m, la pioggia in un cerchio di 3 m fino a 7 m davanti");
+  // a) The bolt: on the nearest monster within 7 m in the aim, then on the next within 4 m, and the next: 14, 10, 10; a fourth
+  // further on the line is not hit (with CATENA LUNGA it is).
+  const Vec3 c = bare_middle(9, 4);
+  for (int card = 0; card < 2; ++card) {
+    fresh(m1, 1, "5");
+    bare_middle(9, 4);
+    Player& p = g.pl[0];
+    if (card) p.cards |= card_bit(CA_CATENA_LUNGA);
+    hold(0, c - v3(6.0f, 0.0f, 0.0f));
+    int ks[4];
+    float hp0[4];
+    for (int i = 0; i < 4; ++i) {
+      ks[i] = monster_at(MO_BALENA, c - v3(3.0f - 3.0f * (float)i, 0.0f, 0.0f), false);
+      if (ks[i] >= 0) {
+        g.mo[ks[i]].speed = 0.0f;
+        hp0[i] = g.mo[ks[i]].hp;
+      }
+    }
+    p.aim_yaw = D_HALF_PI;
+    memset(g_pads, 0, sizeof(g_pads));
+    g_pads[0].rx = 1.0f;
+    for (int f = 0; f < 6; ++f) {                          // aiming along +x a moment
+      hold(0, c - v3(6.0f, 0.0f, 0.0f));
+      step();
+    }
+    g_pads[0].btn = 1u << PAD_R;                           // one bolt (the next one only after fire_frames)
+    for (int f = 0; f < 20 && ks[0] >= 0 && g.mo[ks[0]].hp == hp0[0]; ++f) step();
+    memset(g_pads, 0, sizeof(g_pads));
+    step(2);
+    float took[4];
+    for (int i = 0; i < 4; ++i) took[i] = ks[i] >= 0 ? hp0[i] - g.mo[ks[i]].hp : -1.0f;
+    snprintf(buf, sizeof(buf), "%s: il fulmine toglie %.0f, %.0f, %.0f, %.0f ai quattro mostri in fila", card ? "CATENA LUNGA" : "il fulmine", (double)took[0],
+             (double)took[1], (double)took[2], (double)took[3]);
+    EXPECT(fabsf(took[0] - NEMBO_DMG_FIRST) < 0.01f && fabsf(took[1] - NEMBO_DMG_HOP) < 0.01f && fabsf(took[2] - NEMBO_DMG_HOP) < 0.01f &&
+               (card ? fabsf(took[3] - NEMBO_DMG_HOP) < 0.01f : took[3] == 0.0f),
+           buf);
+  }
+  // b) The rain: 6 bolts in 1.2 s on the circle 7 m ahead, 30 each to the monsters in it (also those that fly), nothing outside;
+  // GRANDE PIOGGIA: the circle 40% wider; FULMINI STORDENTI: they are stunned.
+  for (int card = 0; card < 2; ++card) {
+    fresh(m1, 1, "5");
+    const Vec3 cc = bare_middle(9, 6);
+    Player& p = g.pl[0];
+    if (card) p.cards |= card_bit(CA_FULMINI_STORDENTI);
+    hold(0, cc - v3(7.0f, 0.0f, 0.0f));
+    const int kin = monster_at(MO_BALENA, cc + v3(0.5f, 0.0f, 0.5f), false), kfly = monster_at(MO_MEDUSA, cc - v3(1.0f, 0.0f, 0.0f), false),
+              kout = monster_at(MO_BALENA, cc + v3(0.0f, 0.0f, 4.5f), false);
+    const float h_in = g.mo[kin].hp, h_fly = g.mo[kfly].hp, h_out = g.mo[kout].hp;
+    g.mo[kin].speed = g.mo[kfly].speed = g.mo[kout].speed = 0.0f;
+    g.mo[kfly].hp = g.mo[kfly].hp_max = 1000.0f;
+    p.charge = 1000.0f;
+    p.aim_yaw = D_HALF_PI;
+    memset(g_pads, 0, sizeof(g_pads));
+    g_pads[0].rx = 1.0f;
+    for (int f = 0; f < 5; ++f) {
+      hold(0, cc - v3(7.0f, 0.0f, 0.0f));
+      step();
+    }
+    g_pads[0].btn = 1u << PAD_L;
+    step();
+    memset(g_pads, 0, sizeof(g_pads));
+    const Vec3 at = p.rain_at;
+    int stunned = 0;
+    for (int f = 0; f < 80; ++f) {
+      step();
+      stunned += g.mo[kin].stun_t > 0;
+    }
+    snprintf(buf, sizeof(buf), "%s: la pioggia a %.1f m davanti, toglie %.0f al mostro nel cerchio, %.0f alla medusa che vola, %.0f a quello fuori; storditi %d "
+             "fotogrammi", card ? "FULMINI STORDENTI" : "la pioggia", (double)dist2d(at, cc - v3(7.0f, 0.0f, 0.0f)), (double)(h_in - g.mo[kin].hp),
+             (double)(1000.0f - g.mo[kfly].hp), (double)(h_out - g.mo[kout].hp), stunned);
+    EXPECT(fabsf(dist2d(at, cc - v3(7.0f, 0.0f, 0.0f)) - 7.0f) < 0.3f && fabsf((h_in - g.mo[kin].hp) - 6.0f * NEMBO_RAIN_DMG) < 0.5f &&
+               fabsf((1000.0f - g.mo[kfly].hp) - 6.0f * NEMBO_RAIN_DMG) < 0.5f && h_out == g.mo[kout].hp && (card ? stunned > 30 : stunned == 0),
+           buf);
+    (void)h_fly;
+  }
+  Player& q = g.pl[0];
+  q.cards = 0;
+  const float w0 = pl_sp_w(q);
+  q.cards |= card_bit(CA_GRANDE_PIOGGIA);
+  EXPECT(fabsf(w0 - 3.0f) < 1e-4f && fabsf(pl_sp_w(q) - 4.2f) < 1e-4f, "GRANDE PIOGGIA: il cerchio da 3 m a 4,2 m");
+  EXPECT(level_card(CH_NEMBO, 3) == CA_CATENA_LUNGA && level_card(CH_NEMBO, 6) == CA_GRANDE_PIOGGIA && level_card(CH_NEMBO, 9) == CA_FULMINI_STORDENTI &&
+             card_hero(CA_CATENA_LUNGA) == CH_NEMBO,
+         "le carte di livello di Nembo: catena lunga (3), grande pioggia (6), fulmini storditi (9)");
+  // c) The automatic players: with three monsters in the circle Nembo calls the rain.
+  fresh(m1, 1, "5");
+  const Vec3 cb = bare_middle(9, 6);
+  hold(0, cb - v3(5.0f, 0.0f, 0.0f));
+  for (int i = 0; i < 3; ++i) {
+    const int km = monster_at(MO_BALENA, cb + v3(0.6f * (float)i, 0.0f, -0.6f + 0.6f * (float)i), false);
+    if (km >= 0) g.mo[km].speed = 0.0f;
+  }
+  g.pl[0].charge = 1000.0f;
+  bot_reset(g);
+  bool rained = false;
+  for (int f = 0; f < 240 && !rained; ++f) {
+    game_bot_pads(g, g_pads, 1);
+    step();
+    rained = g.pl[0].rain_t > 0;
+  }
+  memset(g_pads, 0, sizeof(g_pads));
+  EXPECT(rained, "Nembo automatico con tre mostri nel cerchio usa la pioggia di fulmini");
 }
 
 int main(int argc, char** argv) {
