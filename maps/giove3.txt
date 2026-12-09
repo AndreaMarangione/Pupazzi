@@ -1,4 +1,15 @@
 # Giove, mappa 3: L'Ovale Bianco. Legenda dei caratteri in LEGGIMI.txt
+# Le isole di nuvola grigio ardesia attorno all'Ovale Bianco, la grande tempesta bianca: qui il vuoto
+# (O) e' chiaro, il bianco della tempesta con le braccia della sua spirale, e le isole piu' scure.
+# Zona 1: lo sbarco a sud della tempesta, i ponti (,) ai due lati e tre correnti (^) che la saltano.
+# Zona 2: la sonda (k) parte dall'isola a sud e va a nord sui binari (:) lungo il ponte largo a est,
+# tre caselle per parte, poi verso ovest fino all'arrivo; a ovest il vuoto della coda della
+# tempesta, con due correnti. Zona 3: l'occhio bianco della tempesta in mezzo alla piana dove vola
+# la Balena del Temporale (larga quasi 3 m: niente angoli stretti); tre correnti dal sud verso nord.
+# La capsula e' nell'angolo a nord-est.
+# La raffica arriva ogni 35 secondi (piu' o meno 5) e soffia per 4: al riparo dietro le rocce e i
+# banchi di nubi, a meno di 7 m da ogni casella da qualunque parte soffi. Arrivano tutti i mostri di
+# Giove, con le balene.
 nome: L'Ovale Bianco
 mondo: giove
 stile: ovale

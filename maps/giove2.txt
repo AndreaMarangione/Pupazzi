@@ -1,4 +1,14 @@
 # Giove, mappa 2: Le Aurore. Legenda dei caratteri in LEGGIMI.txt
+# Il polo di Giove: isole di ghiaccio pallido, piu' piccole, sotto il cielo quasi nero con le aurore
+# verdi e azzurre; il vuoto (O) entra dai bordi della mappa e si apre nei laghi del polo, dove nuotano
+# le anguille. Zona 1: lo sbarco sull'isola stretta tra il vuoto a ovest e a est; a nord un lago di
+# vuoto con un ponte (,) per lato e la corrente (^) che lo salta. Zona 2 (resistere 60 secondi: dentro
+# arriva sempre una raffica intera): tre isole in fila tra i laghi, legate dai ponti larghi 4 caselle,
+# due correnti dalla piu' a sud verso i lati. Zona 3: il grande buco del polo in mezzo alla piana del
+# Re delle Anguille, con due istmi di ghiaccio ai lati; due correnti lo saltano. La capsula e' a
+# nord-est.
+# La raffica arriva ogni 25 secondi (piu' o meno 5: al polo piu' spesso) e soffia per 4: al riparo
+# dietro le rocce e i banchi di nubi, a meno di 7 m da ogni casella da qualunque parte soffi.
 nome: Le Aurore
 mondo: giove
 stile: aurore

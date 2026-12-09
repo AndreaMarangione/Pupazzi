@@ -1,4 +1,15 @@
 # Giove, mappa 1: Le Fasce. Legenda dei caratteri in LEGGIMI.txt
+# Le fasce di Giove: isole larghe di nuvola compatta, crema e ocra, sospese sopra il mare di nubi a
+# strisce; tra un'isola e l'altra le fasce del vuoto (O), attraversate dai ponti di ghiaccio (,) e
+# saltate dalle prime correnti ascensionali (^). Zona 1: lo sbarco sull'isola a sud, con due mulinelli
+# di vuoto ai lati; una fascia di vuoto da ovest a est, due ponti (uno per lato) e in mezzo la prima
+# corrente, che porta di la' in volo. Zona 2: due fasce e tre isole, ognuna con il suo nido delle
+# meduse (K): a ovest, a est e a nord, lontani tra loro; due correnti in fila nel mezzo. Zona 3: la
+# piana larga dell'Ariete del Tuono, la fascia con due ponti larghi 4 caselle e la corrente che la
+# salta; la capsula e' nell'angolo a nord-est.
+# La raffica arriva ogni 30 secondi (piu' o meno 5) e soffia per 4: al riparo dietro le rocce di
+# ghiaccio, i blocchi e i banchi di nubi. In ogni zona un riparo a meno di 7 m da ogni casella, da
+# qualunque parte soffi; i ponti sono larghi 3 caselle (4 nell'ultima zona, dove passa l'ariete).
 nome: Le Fasce
 mondo: giove
 stile: fasce

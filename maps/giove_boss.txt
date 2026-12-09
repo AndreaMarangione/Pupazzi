@@ -1,4 +1,11 @@
 # Giove, arena del boss: La Grande Macchia Rossa. Legenda in LEGGIMI.txt
+# L'uragano di Giove: un anello di isole di roccia grigio-rosata attorno all'occhio, sopra il vuoto
+# rosso (O); la macchia (B) sta sopra il vuoto in mezzo. Quattro bracci di vuoto girano dall'occhio
+# fino ai banchi di nubi rosse (# a ovale), ognuno con il suo ponte (,): le isole sono quattro, tutte
+# collegate. Da ogni posto ci si sposta di lato e verso l'esterno senza trovare subito il vuoto (le
+# braccia della tempesta girano, il vortice tira verso la macchia, i fulmini cadono dove sono gli
+# eroi), niente vicoli ciechi; le rocce di ghiaccio riparano dalla raffica che chiama la macchia, a
+# meno di 7 m da ogni casella. Si parte a sud; la capsula e' a nord, contro i banchi di nubi.
 nome: La Grande Macchia Rossa
 mondo: giove
 stile: macchia
