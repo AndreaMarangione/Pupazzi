@@ -28,7 +28,9 @@ const uint32_t PARTICLE_RGB[NPCOL] = { 0xE8463C, 0x3C82E8, 0x3FC04A, 0xF2C230, 0
                                        // (0.9) Venus: the lava, the acid, the dark ash of its rock
                                        0xFF7A1A, 0x8EE03C, 0x4E4440,
                                        // (0.10) Mercury: quicksilver, iron, molten iron, the glow of the crystals, crater dust
-                                       0xD8E0EA, 0x5C6068, 0xFFB050, 0xBFE8FF, 0x9A968E };
+                                       0xD8E0EA, 0x5C6068, 0xFFB050, 0xBFE8FF, 0x9A968E,
+                                       // (0.11) Jupiter: the cream of the clouds, the blue of the lightning, the red of the hurricane
+                                       0xF2E6CC, 0x9AD8FF, 0xD8462E };
 
 uint32_t rgb_mix(uint32_t a, uint32_t b, float t) {
   uint32_t o = 0;
@@ -1581,6 +1583,88 @@ void build_mercury(void) {
   for (int k = 0; k < 4; ++k) M.shadow_night[k] = flat_disc(R[k], SEG[k], 0x141A2C);
 }
 
+// (0.11) NEMBO, the storm cloud of Jupiter: the heap of puffs of the closed shape of 0.6 turned into a hero: blue-grey puffs,
+// lighter on top and darker below, big eyes under a frown, short puffy arms, short dark legs; a lightning that crackles inside
+// him (his part that moves by itself); his ring and gem in the player's colour round the waist.
+void build_nembo(CharMesh& m) {
+  const uint32_t top = 0xD2DAF0, mid = 0xA2AEDC, low = 0x7682B8, edge = 0x262C4A, leg = 0x4A5278, dark = 0x1C2240;
+  m.sh_x = 0.47f; m.sh_y = 0.74f; m.hip_x = 0.15f; m.hip_y = 0.4f; m.arm_len = 0.28f; m.top = 1.55f;
+  m.rest_r = 0.0f; m.swing_r = 0.9f;
+  begin();
+  ell(0, 0.72f, 0, 0.44f, 0.27f, 0.32f, low, 10, 5);
+  ball(-0.37f, 0.76f, 0.02f, 0.24f, mid, 8, 5);
+  ball(0.38f, 0.78f, 0.02f, 0.25f, mid, 8, 5);
+  ball(-0.17f, 1.02f, 0.0f, 0.26f, top, 8, 5);
+  ball(0.17f, 1.08f, 0.0f, 0.28f, top, 8, 5);
+  ball(0.0f, 0.88f, 0.12f, 0.3f, mid, 8, 5);
+  outline(OL, edge);
+  eye(-0.12f, 0.92f, 0.4f, 0.075f, 0.042f);
+  eye(0.12f, 0.92f, 0.4f, 0.075f, 0.042f);
+  ell_rot(v3(-0.13f, 1.03f, 0.38f), v3(0.06f, 0.014f, 0.02f), xf_rot_z(0.3f), dark, 4, 2);    // the frown
+  ell_rot(v3(0.13f, 1.03f, 0.38f), v3(0.06f, 0.014f, 0.02f), xf_rot_z(-0.3f), dark, 4, 2);
+  ell(0, 0.78f, 0.41f, 0.06f, 0.022f, 0.02f, dark, 6, 2);                 // the mouth
+  skip_outline();
+  m.body = end();
+  for (int s = 0; s < 2; ++s) {
+    begin();
+    ell(0, -0.12f, 0.02f, 0.1f, 0.13f, 0.1f, mid, 6, 4);
+    ball(0, -0.26f, 0.04f, 0.08f, top, 6, 4);
+    outline(OL, edge);
+    (s ? m.arm_r : m.arm_l) = end();
+  }
+  m.tip = v3(0, -0.3f, 0.08f);
+  begin();
+  cyl(v3(0, -0.3f, 0), v3(0, 1, 0), 0.07f, 0.08f, 0.3f, leg, 6);
+  ell(0, -0.34f, 0.04f, 0.1f, 0.07f, 0.13f, leg, 6, 3);
+  outline(OL, edge);
+  m.leg = end();
+  for (int i = 0; i < 4; ++i) {
+    const uint32_t c = PLAYER_RGB[i];
+    begin();
+    torus(xf_translate(v3(0, 0.56f, 0.0f)), 0.4f, 0.04f, 14, 4, c);       // ring round the waist
+    ell(0, 0.56f, 0.41f, 0.055f, 0.055f, 0.035f, rgb_mix(c, 0xFFFFFF, 0.4f), 5, 3);   // gem
+    outline(0.022f);
+    m.accent[i] = end();
+  }
+  // The lightning inside the cloud, below the eyes on one side: it flickers (fx_motion).
+  begin();
+  unlit(true);
+  static const float Z[5][2] = { { 0.3f, 0.62f }, { 0.4f, 0.5f }, { 0.3f, 0.44f }, { 0.42f, 0.3f }, { 0.36f, 0.2f } };
+  for (int k = 0; k < 4; ++k) tube(v3(Z[k][0], Z[k][1], 0.2f), v3(Z[k + 1][0], Z[k + 1][1], 0.2f), 0.025f, 0xFFE14D, 4);
+  unlit(false);
+  m.fx = end();
+  m.fx_at = v3(0.36f, 0.45f, 0.2f);
+}
+
+// (0.11) Jupiter, last (the meshes before it keep their ids): Nembo, the flash of lightning (SK_BOLT), the streak of the wind of
+// a gust, the pieces of an updraft (its wisps, the dots of its arc, the ring where it lands), the circle of Nembo's rain.
+void build_jupiter(void) {
+  build_nembo(M.ch[CH_NEMBO]);
+  begin();
+  unlit(true);
+  static const float Z[7][2] = { { 0.0f, 0.0f }, { 0.1f, 0.16f }, { -0.07f, 0.34f }, { 0.09f, 0.52f }, { -0.06f, 0.7f }, { 0.07f, 0.86f },
+                                 { 0.0f, 1.0f } };
+  for (int k = 0; k < 6; ++k) tube(v3(Z[k][0], Z[k][1], 0.0f), v3(Z[k + 1][0], Z[k + 1][1], 0.0f), 0.07f, 0xBFE4FF, 4);
+  for (int k = 0; k < 6; ++k) tube(v3(Z[k][0], Z[k][1], 0.02f), v3(Z[k + 1][0], Z[k + 1][1], 0.02f), 0.03f, 0xFFFFFF, 4);
+  M.bolt = end();
+  begin();
+  unlit(true);
+  bbox(-0.02f, -0.015f, -0.5f, 0.02f, 0.015f, 0.5f, 0.0f, 0xF4F8FF);
+  M.gust_streak = end();
+  begin();
+  unlit(true);
+  ball(0, 0, 0, 0.22f, 0xF2F6FF, 6, 4);
+  ball(0.15f, 0.05f, 0.05f, 0.15f, 0xE2EAFA, 5, 3);
+  ball(-0.14f, 0.04f, -0.04f, 0.14f, 0xE8EEFA, 5, 3);
+  M.draft_wisp = end();
+  begin();
+  unlit(true);
+  ball(0, 0, 0, 0.07f, 0xFFFFFF, 5, 3);
+  M.draft_dot = end();
+  M.draft_ring = flat_ring(0.82f, 1.0f, 20, 0xE8F2FF, 0.035f);
+  M.rain_ring = flat_ring(0.9f, 1.0f, 24, 0xFFE14D, 0.04f);
+}
+
 }  // namespace
 
 void models_build(void) {
@@ -1605,7 +1689,8 @@ void models_build(void) {
   build_particles();
   build_tasks();
   build_venus();          // (0.9) the meshes before it keep their ids
-  build_mercury();        // (0.10) last: the meshes before it keep their ids
+  build_mercury();        // (0.10) the meshes before it keep their ids
+  build_jupiter();        // (0.11) last: the meshes before it keep their ids
 }
 
 void models_free(void) {
@@ -1623,7 +1708,8 @@ void models_free(void) {
                    &M.cart, &M.cart_wheel, &M.idol, &M.task_mark, &M.task_ring, &M.cart_ring[0], &M.cart_ring[1], &M.cart_ring[2],
                    &M.crown, &M.mark_half, &M.mark_half_fill, &M.mark_half_hit,
                    &M.lava_blob, &M.acid_bubble, &M.crust_glow, &M.crust_lava,
-                   &M.crust_lava_round, &M.drop, &M.trail };
+                   &M.crust_lava_round, &M.drop, &M.trail,
+                   &M.bolt, &M.gust_streak, &M.draft_wisp, &M.draft_dot, &M.draft_ring, &M.rain_ring };
   for (Mesh& m : M.pool) mesh_free(&m);
   for (Mesh* m : rest) mesh_free(m);
   for (int s = 0; s < NSWEEP_SPANS; ++s) {

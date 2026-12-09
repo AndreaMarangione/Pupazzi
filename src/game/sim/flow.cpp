@@ -12,6 +12,9 @@ const float CELL = 0.5f;
 // (0.9) FLOW_HOT_COST: the price of a half-metre of lava, acid or crust, over the 10 of a step (with the 14 of
 // a diagonal step it stays under the 64 values the queue holds: see flow_build).
 const int HOT_COST = 48;
+// (0.11) The flight of an updraft in a field of the bots: about its second of flight (5 m of walking), under the 64 values the
+// queue holds.
+const int DRAFT_COST = 50;
 
 inline float fx0(Game& g) { return -(float)g.L.W * 0.5f; }
 inline float fz0(Game& g) { return -(float)g.L.H; }
@@ -62,13 +65,27 @@ inline bool free_cell(Game& g, int c) { return g.session.flow_blk[c] != 1; }
 // Bucketed Dijkstra: steps of 10 horizontally and vertically, 14 diagonally, +6 for the cells
 // next to the obstacles. The starts go up to 20 and a step adds at most 20, so the queue never
 // holds more than 41 different values: 64 buckets are enough. (0.9) A step onto lava, acid or crust that
-// costs (FLOW_HOT_COST) adds 14 + HOT_COST = 62 at most: still fewer than 64 values from the current one.
-void flow_build(Game& g, uint16_t* field, const Vec3* goals, int ngoals, int zone, int hot) {
+// costs (FLOW_HOT_COST) adds 14 + HOT_COST = 62 at most: still fewer than 64 values from the current one. (0.11) The flight
+// of an updraft adds DRAFT_COST = 50.
+// (0.11) With drafts (the bots, on a map with updrafts) the half-metre cells of every updraft (4: the flow_blk of build_blocks)
+// get their value only from where it lands (its value + DRAFT_COST: whoever enters is carried there), and no step goes from
+// one into them (one does not walk across an updraft); from them the steps go out as from any other cell: the cells round an
+// updraft lead into it when the flight is the shorter way.
+void flow_build(Game& g, uint16_t* field, const Vec3* goals, int ngoals, int zone, int hot, bool drafts) {
   enum { NB = 64, CAP = 4096 };   // cells at the same distance: at most one wavefront
   static uint16_t qb[NB][CAP];
   int qn[NB];
   memset(qn, 0, sizeof(qn));
   build_blocks(g, hot);
+  const bool arcs = drafts && g.L.ndrafts > 0;
+  int land[LV_MAX_DRAFTS];                        // (0.11) the half-metre cell where each updraft lands
+  if (arcs) {
+    for (int k = 0; k < g.L.ndrafts; ++k) land[k] = cell_of(g, g.L.drafts[k].to.x, g.L.drafts[k].to.z);
+    for (int c = 0; c < g.session.flow_w * g.session.flow_h; ++c) {
+      uint8_t& b = g.session.flow_blk[c];
+      if (b != 1 && g.L.draft_at[(c / g.session.flow_w) / 2][(c % g.session.flow_w) / 2]) b = 4;
+    }
+  }
   int bx0 = 0, bz0 = 0, bx1 = g.session.flow_w - 1, bz1 = g.session.flow_h - 1;
   if (zone >= 0 && zone < g.L.nzones) {
     const ZoneDef& zd = g.L.zones[zone];
@@ -122,9 +139,22 @@ void flow_build(Game& g, uint16_t* field, const Vec3* goals, int ngoals, int zon
         const int n = z * g.session.flow_w + x;
         if (!free_cell(g, n)) continue;
         if (j >= 4 && (!free_cell(g, cz * g.session.flow_w + x) || !free_cell(g, z * g.session.flow_w + cx))) continue;   // no cut corners
+        if (arcs && g.session.flow_blk[n] == 4) continue;   // (0.11) an updraft: its value only from where it lands
         const int nd = d + (j < 4 ? 10 : 14) + (g.session.flow_blk[n] == 2 ? 6 : (g.session.flow_blk[n] == 3 ? HOT_COST : 0));
         FLOW_PUSH(n, nd);
       }
+      if (arcs)                                         // (0.11) where updrafts land: their cells, one flight away
+        for (int k = 0; k < g.L.ndrafts; ++k) {
+          if (land[k] != c) continue;
+          const Draft& dr = g.L.drafts[k];
+          for (int e = 0; e < dr.ncells; ++e)
+            for (int q = 0; q < 4; ++q) {
+              const int hx = dr.cell[e][0] * 2 + (q & 1), hz = dr.cell[e][1] * 2 + (q >> 1);
+              if (hx < bx0 || hz < bz0 || hx > bx1 || hz > bz1) continue;
+              const int n = hz * g.session.flow_w + hx;
+              if (g.session.flow_blk[n] == 4) FLOW_PUSH(n, d + DRAFT_COST);
+            }
+        }
     }
     pending -= qn[b];
     qn[b] = 0;

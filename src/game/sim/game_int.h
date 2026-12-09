@@ -132,8 +132,13 @@ enum ShotKind {
   // them out of the lane); a feather of the winged messenger (a straight shot of the boss along its spoke, marked first,
   // like the splinters of Deimos); Lesto's drop of quicksilver (his straight shot).
   SK_FIST, SK_FEATHER, SK_DROP,
+  // (0.11) Jupiter: a flash of lightning from pos to Shot::dest, seen for a few frames (BOLT_FRAMES; the damage is done when
+  // it is fired: Nembo's bolt and his rain, the eel's and the eel king's, the boss's); a block of ice lobbed by the Great Red
+  // Spot (as SK_STONE: Shot::r the radius of its red circle, whoever is in it when it lands is hurt).
+  SK_BOLT, SK_ICE,
   NSHOTKINDS
 };
+const int BOLT_FRAMES = 8;           // (0.11) how long a flash of lightning (SK_BOLT) is seen
 struct Shot;
 // What the rules know of each kind of shot (0.7; the table is in combat.cpp, next to the ways a
 // shot moves): a new kind is an id here, its row there and, if none of those ways will do, a
@@ -231,6 +236,15 @@ struct Player {
   // lasts): the monsters it has already gone through (bit k) and whether it has gone through the boss.
   uint64_t dash_hit;
   uint8_t dash_boss;
+  // (0.11) Jupiter: the updraft carrying them now (its index in Level::drafts plus one; 0 none), along leap_a .. leap_b over
+  // leap_n frames as Mochi's leap (nothing hits them, no wind pushes them); the updraft that carried them last (plus one) and the
+  // frames before that one can take them again (draft_cd).
+  uint8_t draft, draft_last;
+  int draft_cd;
+  // (0.11) Nembo's rain of lightning (the special): frames still to come (0: none), where its circle is and how wide.
+  int rain_t;
+  Vec3 rain_at;
+  float rain_r;
 };
 
 struct Monster {
@@ -268,6 +282,12 @@ struct Monster {
   // (0.8) In this step it holds its ground against the wind of a storm (mon::brace: a move marked on the
   // ground, which must stay on its mark): cleared before every step of the monster (monsters_update).
   uint8_t braced;
+  // (0.11) The lightning that jumps (mon::chain_plan: the eel king of Jupiter): the points of its lanes marked on the ground,
+  // from where it starts to the heroes it hops to (nchain of them after the first; 0: none), as they were when marked.
+  Vec3 chain[4];
+  uint8_t nchain;
+  // (0.11) Stunned (monster_stun: Nembo's rain with FULMINI STORDENTI): frames still standing still, its step skipped.
+  int stun_t;
 };
 // Extra moves of the mini-bosses (Monster::el_act): tail slam of the royal scorpion (ring around it),
 // dive of the golden scarab (lane). The charge of the royal scorpion and the swing of the terracotta
@@ -338,6 +358,10 @@ struct Boss {
   // (0.10) The spokes of its fan of blows, how long each one was marked on the ground (the feathers of the winged messenger
   // fly no farther, also if a crate on one breaks meanwhile). 0: none. Cleared by boss_start.
   float fan_len[MAX_FAN];
+  // (0.11) Its eye is shut (the Great Red Spot of Jupiter): the hits reach it but are lost in the wind (damage_boss: grey
+  // numbers, no damage, no charge of the special, nothing to its aggro). 0: they pass (every other boss). Unlike Boss::under
+  // the shots stop on it. Cleared by boss_start.
+  uint8_t shut;
 };
 
 struct Shot {
@@ -464,6 +488,7 @@ enum CardId {
   CA_GELO_PROFONDO, CA_GRANDE_TEMPESTA, CA_QUARTA_PALLA,     // Marzio
   CA_SERBATOIO, CA_SETTE_BOLLE, CA_FIAMMA_LUNGA,             // Zolfo
   CA_GOCCE_RIMBALZO, CA_SCATTO_LUNGO, CA_SCIA_ARGENTO,       // (0.10) Lesto
+  CA_CATENA_LUNGA, CA_GRANDE_PIOGGIA, CA_FULMINI_STORDENTI,  // (0.11) Nembo
   NCARDS
 };
 const int CA_LEVEL_FIRST = CA_RAFFICA;
@@ -550,6 +575,14 @@ struct GameSession {
   int sun_field_zone;
   int sun_field_crates;
   uint8_t sun_field_shade[LV_MAX_H][(LV_MAX_W + 7) / 8];
+  // (0.11) The same towards the lee of the gust that is coming (Game::gust_lee), with the updrafts as shortcuts: built again
+  // for another map or zone, another lee, other crates and targets standing.
+  uint16_t gust_field[FLOW_W * FLOW_H];
+  bool gust_field_ok;
+  unsigned gust_field_at;
+  int gust_field_zone;
+  int gust_field_crates;
+  uint8_t gust_field_lee[LV_MAX_H][(LV_MAX_W + 7) / 8];
   // flow.cpp: blocked cells (1 blocked, 2 free but next to an obstacle, 0 free) and grid size
   uint8_t flow_blk[FLOW_W * FLOW_H];
   int flow_w, flow_h;
@@ -750,6 +783,16 @@ struct Game {
   float sun_yaw;
   uint8_t sun_shade[LV_MAX_H][(LV_MAX_W + 7) / 8];
 
+  // --- 0.11: Jupiter, the gusts (storm.cpp) ------------------------------------------------------------
+  // On the maps with them (Level::gust_every > 0) and when the boss calls one (gust_call; elsewhere all of this stays zero):
+  // the phase (GUST_*), frames since it began, frames before the next announcement of the map's calendar (it counts down in
+  // every phase), how many frames the wind blows this time, where it pushes (a yaw: one of the 8 directions on the ground)
+  // and, worked out when it is announced, the cells in the lee of a windbreak (bit cx of row cz: up to STORM_LEE cells behind
+  // whatever stands at least 1 m high, as the lee of a sand storm of Mars).
+  int gust, gust_t, gust_next, gust_len;
+  float gust_yaw;
+  uint8_t gust_lee[LV_MAX_H][(LV_MAX_W + 7) / 8];
+
   GameSession session;          // keep it last: game_init clears everything before it
 };
 
@@ -806,9 +849,19 @@ const int TRAIL_FRAMES = 180;                               // how long the silv
 const float TRAIL_SLOW = 0.5f;                              // ...and the speed it leaves to the monsters on it
 const float FROST_SLOW = 0.6f, FROST_SLOW_DEEP = 0.4f;    // Marzio's ice: speed left to the monster (GELO PROFONDO: -60%)
 const float BLAST_SHOT_K = 0.4f, BLAST_SHOT_R = 1.2f;     // COLPI ESPLOSIVI: share of the shot's damage, within this many metres
-// Width of the special's aim: for Mochi the radius of the blast where the leap lands (GRANDE BALZO: +40%).
+// (0.11) Nembo, the storm cloud of Jupiter. His bolt: on the monster (or the boss, a target of the task, a crate) nearest within
+// his range in the cone of the aim (NEMBO_CONE on each side; none: straight along the aim, to the first wall), NEMBO_DMG_FIRST,
+// then it hops to the nearest one within NEMBO_HOP of the last, never twice on the same, NEMBO_DMG_HOP each, as many in all as
+// pl_chain_n (CATENA LUNGA: 4 instead of 3). His rain of lightning (the special): NEMBO_RAIN_BOLTS bolts, one every
+// NEMBO_RAIN_EVERY frames, on the circle of the aim (pl_sp_w: GRANDE PIOGGIA +40%), each NEMBO_RAIN_DMG to whoever is in it
+// (FULMINI STORDENTI: the monsters stunned NEMBO_STUN frames, monster_stun). The gusts never push him (pl_gustproof).
+static inline int pl_chain_n(const Player& p) { return has_card(p, CA_CATENA_LUNGA) ? 4 : 3; }
+const float NEMBO_CONE = 0.8f, NEMBO_HOP = 4.0f, NEMBO_DMG_FIRST = 14.0f, NEMBO_DMG_HOP = 10.0f, NEMBO_RAIN_DMG = 30.0f;
+const int NEMBO_RAIN_BOLTS = 6, NEMBO_RAIN_EVERY = 12, NEMBO_STUN = 60;
+// Width of the special's aim: for Mochi the radius of the blast where the leap lands (GRANDE BALZO: +40%); (0.11) for Nembo the
+// radius of his rain of lightning (GRANDE PIOGGIA: +40%).
 static inline float pl_sp_w(const Player& p) {
-  return has_card(p, CA_GRANDE_BALZO) ? CHARS[p.ch].sp_w * 1.4f : CHARS[p.ch].sp_w;
+  return has_card(p, CA_GRANDE_BALZO) || has_card(p, CA_GRANDE_PIOGGIA) ? CHARS[p.ch].sp_w * 1.4f : CHARS[p.ch].sp_w;
 }
 // Range of the special: for Marzio the radius of the storm (GRANDE TEMPESTA: +30%).
 static inline float pl_sp_range(const Player& p) {
@@ -952,6 +1005,23 @@ void push_player(Game& g, int i, float vx, float vz, int frames);
 // every step of the pull): through their normal movement, so never into a wall (Player::pull_x, pull_z);
 // never past c, and never into a ravine on the way (it stops half a metre short of its edge).
 void pull_players(Game& g, Vec3 c, float r, float speed);
+// (0.11) Jupiter, the updrafts ('^', Level::drafts): whoever enters one (on the ground, in a jump, coming down from a platform:
+// feet below DRAFT_TOP) is carried along its arc to where it lands in DRAFT_FRAMES frames, DRAFT_PEAK higher than where it
+// starts or lands, untouchable (as in Mochi's leap: Player::leap_*, Player::draft) and out of the wind; the same updraft takes
+// them again only after DRAFT_CD frames. The monsters do not use them. Where it lands: draft_landing.
+const int DRAFT_FRAMES = 60, DRAFT_CD = 40;
+const float DRAFT_PEAK = 2.6f, DRAFT_TOP = 2.4f;
+// Where the flight of an updraft from a to b is at f (0..1): straight over the ground, and up along a parabola whose top is
+// DRAFT_PEAK over the middle of its two ends (the view draws the arc marked on the updraft with it: what is seen is the flight).
+static inline Vec3 draft_arc(Vec3 a, Vec3 b, float f) {
+  const float h = DRAFT_PEAK + 0.5f * fabsf(b.y - a.y);
+  return v3(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f + 4.0f * h * f * (1.0f - f), a.z + (b.z - a.z) * f);
+}
+// Where updraft k lands whoever it takes now: its point (Draft::to), or, with something there that hurts or holds (a pool, the
+// mark of a blow still to come, the body of the boss or of a mini-boss, another updraft), the nearest safe spot round it on
+// the same ground, within DRAFT_NEAR. Always ground one walks away from, never a hole.
+const float DRAFT_NEAR = 2.5f;
+Vec3 draft_landing(const Game& g, int k);
 // (0.10) The same for hero i alone, wherever they are (on the ground): pulled towards c at `speed` m/s in this step, never
 // closer to c than `stop` metres (the body of whoever pulls), never into a wall (their movement), a hole on the way
 // (half a metre short of its edge), onto ground that burns or into a pool (push_burns, their movement). The tongue of
@@ -1057,6 +1127,10 @@ int miniboss_spawn(Game& g, int type);           // it arrives at the spawn poin
 int miniboss_find(const Game& g);                // index of the living mini-boss, -1 if there is none
 bool miniboss_force(Game& g, int k);             // tests: mini-boss k starts its marked move towards the nearest player right away
 void monster_flee(Game& g, int k, int frames);   // monster k runs away and vanishes in a puff after this many frames (no kill)
+// (0.11) Monster k is stunned for `frames` frames (Nembo's rain with FULMINI STORDENTI): it stands still and its step is
+// skipped; whatever move it had begun is dropped (it starts again from its first state, as one just come out: never a blow
+// without its mark). Not a mini-boss (too big), nor one under the ground or running away.
+void monster_stun(Game& g, int k, int frames);
 // --- tasks.cpp (0.6): zone tasks and mini-boss of the map ---
 // Targets to destroy ("abbatti"): the first call TARGET_CALL_FIRST frames after the zone starts,
 // then every TARGET_CALL_EVERY, while fewer than TARGET_CAP_BASE + TARGET_CAP_PLAYER per player are alive.
@@ -1191,6 +1265,39 @@ static inline bool pl_sunproof(const Player& p) { return p.ch == CH_LESTO; }
 // standing targets and crates), for something that goes towards yaw (the wind of a storm, the light of the sun), as bits
 // (cx of row cz); how many (storm.cpp: the lee of the storms of Mars, and the shade of the sun).
 int lee_cells(const Level* L, float yaw, int depth, uint8_t out[LV_MAX_H][(LV_MAX_W + 7) / 8]);
+// --- storm.cpp (0.11, Jupiter): the gusts ---
+// The sand storm of Mars, short and strong, without the sand (the same calendar and the same lee, with the numbers of the
+// style): on the maps with gusts (Level::gust_every > 0) one every gust_every seconds (+-5: one number of the game's generator,
+// in a statement of its own, when it is announced, and one more for where it blows; the first one of a map after half of it;
+// with another big message on the screen, after that): GUST_WARN for GUST_WARN_FRAMES ("ARRIVA UNA RAFFICA!", the arrows on the
+// edge of the screen, the lee drawn on the ground: worked out now, as the shade of the sun, and kept until the wind stops),
+// then GUST_BLOW for gust_len seconds. The wind pushes the heroes GUST_PUSH_K times as fast as they run (against it they still
+// advance, slowly; the void is a fall: that is why it is announced and the lee is there), except Nembo (pl_gustproof), whoever
+// stands in the lee (up to STORM_LEE cells behind whatever stands at least 1 m high), whoever an updraft or a blow has thrown in
+// the air (they fly their flight, and land where it was worked out); it carries at GUST_CARRY m/s the flyers that go with the
+// wind (MonDef::windborne: the jellyfish), never out over the void; it leaves the walkers, the mini-bosses and the boss alone.
+// Its announcement keeps its place as the lava's and the sun's (Game::msg_hold): no other big message covers it. With the map
+// won, or its boss just beaten (boss_waits), the wind drops and no other comes.
+enum { GUST_NONE = 0, GUST_WARN, GUST_BLOW };
+const int GUST_WARN_FRAMES = 120;
+const float GUST_PUSH_K = 0.6f, GUST_CARRY = 2.0f;
+void gust_reset(Game& g);                        // no gust at all (map preview, LAN game from scratch)
+void gust_start(Game& g);                        // a map starts or a zone is replayed: no gust, the next one after half the period
+void gust_update(Game& g);                       // every step of play
+static inline bool gust_on(const Game& g) { return g.gust == GUST_BLOW; }      // the wind blows
+Vec3 gust_dir(const Game& g);                    // where the wind pushes (on the ground, length 1)
+bool gust_lee_at(const Game& g, float x, float z);   // announced or blowing: is (x, z) in the lee? (Outside a gust: false.)
+// The push of the wind on hero p, who runs at `run` m/s now (after a cobweb, the acid): false (and nothing) without the wind,
+// in the lee, for Nembo, for whoever is thrown in the air (Player::tramp_t) or flies an updraft or a leap.
+bool gust_push(const Game& g, const Player& p, float run, float* wx, float* wz);
+// What the wind does to monster m in this step (m/s): only to those that fly with it (MonDef::windborne), never towards a hole.
+bool gust_carries(const Game& g, const Monster& m, float* wx, float* wz);
+// The boss calls a gust now (even where the map says no), the wind blowing `frames` frames: announced as the others (it waits
+// for the big message on the screen). If one is announced or blowing already, that one lasts at least as asked from now
+// (never lost); false only with frames <= 0.
+bool gust_call(Game& g, int frames);
+// Nembo, the storm cloud of Jupiter, rides the wind: the gusts never push him.
+static inline bool pl_gustproof(const Player& p) { return p.ch == CH_NEMBO; }
 
 // --- flow.cpp ---
 // Distance field on a grid of half-metre cells: the monsters follow it to reach the players
@@ -1201,7 +1308,11 @@ int lee_cells(const Level* L, float yaw, int depth, uint8_t out[LV_MAX_H][(LV_MA
 // bots), ground that costs much more (FLOW_HOT_COST: the bots, where there is no way without it; the crust a
 // wall while the lava rises, as above).
 enum { FLOW_HOT_FREE = 0, FLOW_HOT_BLOCK, FLOW_HOT_COST, FLOW_HOT_AVOID };
-void flow_build(Game& g, uint16_t* field, const Vec3* goals, int ngoals, int zone, int hot = FLOW_HOT_FREE);   // zone < 0: the whole map
+void flow_build(Game& g, uint16_t* field, const Vec3* goals, int ngoals, int zone, int hot = FLOW_HOT_FREE,
+                bool drafts = false);   // zone < 0: the whole map
+// (0.11) drafts: the updrafts of Jupiter are in the field as what they are (the bots): one enters an updraft cell only to be
+// carried to where it lands, a step of DRAFT_COST (about the time of the flight) from there; one never walks across it. Without
+// them (the monsters, which do not use them) the updrafts are floor.
 bool flow_dir(Game& g, const uint16_t* field, float x, float z, float* dx, float* dz);
 // (0.9) Does the field get to (x, z): from its half-metre cell, or from one next to it if that one is blocked?
 bool flow_reaches(Game& g, const uint16_t* field, float x, float z);

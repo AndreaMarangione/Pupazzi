@@ -36,6 +36,12 @@ const MonsterLook MONSTER_LOOKS[] = {   // (one row less or more than MO_NTYPES:
   { build_crystal,  build_crystal_elite,  draw_crystal,   1.3f,  24.0f, 1,      2 },   // MO_CRISTALLO (prism)
   { build_spark,    0,                    draw_spark,     0.5f,  20.0f, 0,      0 },   // MO_SCINTILLA
   { build_iron_golem, build_iron_golem_elite, draw_iron_golem, 2.1f, 40.0f, 2,  2 },   // MO_GOLEM_FERRO (glowing golem)
+  // Jupiter (0.11): the jellyfish and the whale fly (their bars follow them); under the clouds the eel shows only its wake; the
+  // thunder ram calls at half health, the eel king and the storm whale at 2/3 and 1/3.
+  { build_ram,      build_ram_elite,      draw_ram,       1.2f,  24.0f, 1,      1 },   // MO_ARIETE (thunder ram)
+  { build_eel,      build_eel_elite,      draw_eel,       0.9f,  24.0f, 1,      2 },   // MO_ANGUILLA (eel king)
+  { build_jelly,    0,                    draw_jelly,     0.5f,  20.0f, 0,      0 },   // MO_MEDUSA
+  { build_whale,    build_whale_elite,    draw_whale,     1.9f,  40.0f, 2,      2 },   // MO_BALENA (storm whale)
 };
 
 static_assert(sizeof(MONSTER_LOOKS) / sizeof(MONSTER_LOOKS[0]) == MO_NTYPES, "a row for every MO_* id of game/sim/level.h");
@@ -53,6 +59,8 @@ const BossLook BOSS_LOOKS[] = {
   { build_messenger, draw_messenger, 100,         2,           0,             0.8f },    // BOSS_MESSAGGERO (0.10): it falls and
                                                                                          // vanishes in a burst of quicksilver; in
                                                                                          // the air its body at 1.45 + 0.8 fly_h
+  { build_spot,      draw_spot,      100,         2,           0,             0.0f },    // BOSS_MACCHIA (0.11): it sinks into the
+                                                                                         // clouds and fades
 };
 const int NBOSS_LOOKS = (int)(sizeof(BOSS_LOOKS) / sizeof(BOSS_LOOKS[0]));
 static_assert(sizeof(BOSS_LOOKS) / sizeof(BOSS_LOOKS[0]) == NBOSSES, "a row for every BOSS_* id of game/sim/level.h");
@@ -75,6 +83,8 @@ const ShotLook SHOT_LOOKS[] = {
   { build_fist,     draw_fist,    0.6f },   // SK_FIST     (0.10, Mercury: the rocket fist of the iron golems)
   { build_feather,  draw_feather, 0.4f },   // SK_FEATHER  (0.10, Mercury: the messenger's feathers)
   { 0,              draw_drop,    0.0f },   // SK_DROP     (0.10, Lesto: his drop of quicksilver, built with the heroes')
+  { 0,              draw_bolt,    0.0f },   // SK_BOLT     (0.11, Jupiter: a flash of lightning, common: built with Nembo)
+  { build_ice,      draw_ice,     0.5f },   // SK_ICE      (0.11, Jupiter: a block of ice of the Great Red Spot)
 };
 static_assert(sizeof(SHOT_LOOKS) / sizeof(SHOT_LOOKS[0]) == NSHOTKINDS, "a row for every SK_* id of game/sim/game_int.h");
 

@@ -437,12 +437,78 @@ void sun_field_update(Game& g) {
       if (level_blocks(&g.L, cx, cz, 0.0f, PL_STEP, BODY_WALK | BODY_PIT)) continue;
       g_shade_goals[n++] = cell_center(&g.L, cx, cz);
     }
-  flow_build(g, S.sun_field, g_shade_goals, n, g.zone, g.L.hot_cells > 0 ? FLOW_HOT_AVOID : FLOW_HOT_FREE);
+  flow_build(g, S.sun_field, g_shade_goals, n, g.zone, g.L.hot_cells > 0 ? FLOW_HOT_AVOID : FLOW_HOT_FREE, true);
   S.sun_field_ok = n > 0;
   S.sun_field_zone = g.zone;
   S.sun_field_at = S.level_serial;
   S.sun_field_crates = crates;
   memcpy(S.sun_field_shade, g.sun_shade, sizeof(g.sun_shade));
+}
+
+// (0.11) Jupiter: the way into the lee of the gust that is coming, in the current zone (GameSession::gust_field: a field towards
+// every cell of the zone in the lee one stands on, with the updrafts as shortcuts), built again for another map or zone,
+// another lee (each gust works out its own when it is announced), other crates and targets standing (as the shade of the sun).
+void gust_field_update(Game& g) {
+  GameSession& S = g.session;
+  const int crates = mon::crates_whole(g);
+  if (S.gust_field_ok && S.gust_field_zone == g.zone && S.gust_field_at == S.level_serial && S.gust_field_crates == crates &&
+      memcmp(S.gust_field_lee, g.gust_lee, sizeof(g.gust_lee)) == 0)
+    return;
+  int n = 0;
+  for (int cz = 0; cz < g.L.H; ++cz)
+    for (int cx = 0; cx < g.L.W; ++cx) {
+      if (g.L.zone[cz][cx] != g.zone || !((g.gust_lee[cz][cx >> 3] >> (cx & 7)) & 1u) || g.L.draft_at[cz][cx]) continue;
+      if (level_blocks(&g.L, cx, cz, 0.0f, PL_STEP, BODY_WALK | BODY_PIT)) continue;
+      g_shade_goals[n++] = cell_center(&g.L, cx, cz);
+    }
+  flow_build(g, S.gust_field, g_shade_goals, n, g.zone, g.L.hot_cells > 0 ? FLOW_HOT_AVOID : FLOW_HOT_FREE, true);
+  S.gust_field_ok = n > 0;
+  S.gust_field_zone = g.zone;
+  S.gust_field_at = S.level_serial;
+  S.gust_field_crates = crates;
+  memcpy(S.gust_field_lee, g.gust_lee, sizeof(g.gust_lee));
+}
+
+// (0.11) Jupiter: the updraft the step from p towards (mx, mz) (length 1) enters within `ahead` metres (its centre: what takes
+// them), -1 none.
+int draft_ahead(const Game& g, Vec3 p, float mx, float mz, float ahead) {
+  for (float s = 0.15f; s <= ahead + 1e-3f; s += 0.15f) {
+    const int k = level_draft_at(&g.L, p.x + mx * s, p.z + mz * s);
+    if (k >= 0) return k;
+  }
+  return -1;
+}
+
+// (0.11) ...an updraft on the straight way from a to b (every 25 cm)?
+bool drafts_between(const Game& g, Vec3 a, Vec3 b) {
+  const float dx = b.x - a.x, dz = b.z - a.z;
+  const int n = (int)(sqrtf(dx * dx + dz * dz) / 0.25f) + 1;
+  for (int k = 1; k <= n; ++k) {
+    const float t = (float)k / (float)n;
+    if (level_draft_at(&g.L, a.x + dx * t, a.z + dz * t) >= 0) return true;
+  }
+  return false;
+}
+
+// (0.11) A goal on an updraft (the middle of a zone...) moved to the nearest cell of the zone the bot can stand on that is not
+// one (within 4 cells; it stays where it is if there is none): going there it would be carried away again and again.
+void draft_goal(const Game& g, Vec3* goal) {
+  int gx, gz;
+  if (!level_cell(&g.L, goal->x, goal->z, &gx, &gz) || !g.L.draft_at[gz][gx]) return;
+  float bd = 1e30f;
+  Vec3 best = *goal;
+  for (int cz = gz - 4; cz <= gz + 4; ++cz)
+    for (int cx = gx - 4; cx <= gx + 4; ++cx) {
+      if (cx < 0 || cz < 0 || cx >= g.L.W || cz >= g.L.H || g.L.zone[cz][cx] != g.zone || g.L.draft_at[cz][cx]) continue;
+      if (level_blocks(&g.L, cx, cz, 0.0f, PL_STEP, BODY_WALK | BODY_PIT)) continue;
+      const Vec3 c = cell_center(&g.L, cx, cz);
+      const float d = dist2d(c, *goal);
+      if (d < bd) {
+        bd = d;
+        best = c;
+      }
+    }
+  *goal = best;
 }
 
 // (0.10) Lesto: how many monsters stand in the lane of his dash towards yaw (as far as it really goes, dash_target: a wall,
@@ -468,6 +534,18 @@ int dash_row(Game& g, int i, float yaw) {
     const float vx = b.pos.x - p.pos.x, vz = b.pos.z - p.pos.z, along = vx * d.x + vz * d.z, across = vx * d.z - vz * d.x;
     const float past = along > len ? along - len : 0.0f, reach = boss_r(g) + PL_R - 0.1f;   // (from the end of the dash, if it stops short)
     if (along > 0.3f && past * past + across * across < reach * reach) n += 2;
+  }
+  return n;
+}
+
+// (0.11) Nembo: how many monsters (risen, not under the ground or the clouds) stand in the circle of his rain, if it fell on
+// the target t (a little narrower than it: its edge is a near miss).
+int rain_count(const Game& g, const Player& p, Vec3 t) {
+  const float r = pl_sp_w(p) - 0.3f;
+  int n = 0;
+  for (int k = 0; k < MAX_MONSTERS; ++k) {
+    const Monster& m = g.mo[k];
+    n += m.alive && m.rise == 0 && !m.under && m.flee == 0 && dist2d(m.pos, t) < r;
   }
   return n;
 }
@@ -615,16 +693,18 @@ void bot_one(Game& g, int i, Pad& pad) {
     // more than the ground); not for Zolfo.
     const int avoid = hot_avoid(g, p);
     bool by_field = false;
+    int want_draft = -1;                              // (0.11) the updraft its field takes it into (the shorter way), -1 none
     if (have_goal && avoid) cool_goal(g, &goal);      // never a goal on the lava, the acid or the crust that burns
+    if (have_goal && g.L.ndrafts > 0) draft_goal(g, &goal);   // (0.11) nor on an updraft
     if (have_goal && dist2d(goal, p.pos) > 0.5f) {
-      if (walk_clear(g, p.pos, goal, PL_R, false, avoid)) {
+      if (walk_clear(g, p.pos, goal, PL_R, false, avoid) && !(g.L.ndrafts > 0 && drafts_between(g, p.pos, goal))) {
         mx = goal.x - p.pos.x;
         mz = goal.z - p.pos.z;
       } else {
         if (!b.field_ok || --b.field_t <= 0 || dist2d(goal, b.goal) > 1.5f || (avoid && b.flood_seen != g.flood)) {
-          flow_build(g, b.field, &goal, 1, -1, avoid ? FLOW_HOT_AVOID : FLOW_HOT_FREE);
+          flow_build(g, b.field, &goal, 1, -1, avoid ? FLOW_HOT_AVOID : FLOW_HOT_FREE, true);
           b.field_cost = avoid && !flow_reaches(g, b.field, p.pos.x, p.pos.z);
-          if (b.field_cost) flow_build(g, b.field, &goal, 1, -1, FLOW_HOT_COST);
+          if (b.field_cost) flow_build(g, b.field, &goal, 1, -1, FLOW_HOT_COST, true);
           b.field_ok = true;
           b.field_t = 30;
           b.goal = goal;
@@ -635,6 +715,7 @@ void bot_one(Game& g, int i, Pad& pad) {
           mz = goal.z - p.pos.z;
         } else {
           by_field = true;
+          if (g.L.ndrafts > 0) want_draft = draft_ahead(g, p.pos, mx, mz, 0.7f);
         }
       }
     }
@@ -653,6 +734,28 @@ void bot_one(Game& g, int i, Pad& pad) {
       } else if (mx != 0.0f || mz != 0.0f) {
         const float ml = sqrtf(mx * mx + mz * mz);
         if (!sun_shade_at(g, p.pos.x + mx / ml * 0.6f, p.pos.z + mz / ml * 0.6f)) mx = mz = 0.0f;   // it stays in the shade
+      }
+    }
+    // (0.11) Jupiter: while a gust is announced or blows, into the nearest lee (along the field of the lee, with the updrafts as
+    // shortcuts), and from there they fight without leaving it; with no lee to reach, upwind, away from the edge of the void
+    // (wind_lean, below). Not Nembo: the gusts do not push him.
+    if (g.gust != GUST_NONE && !pl_gustproof(p) && p.grounded) {
+      gust_field_update(g);
+      if (!gust_lee_at(g, p.pos.x, p.pos.z)) {
+        float sx, sz;
+        if (g.session.gust_field_ok && flow_dir(g, g.session.gust_field, p.pos.x, p.pos.z, &sx, &sz)) {
+          mx = sx;
+          mz = sz;
+          by_field = true;
+          want_draft = g.L.ndrafts > 0 ? draft_ahead(g, p.pos, mx, mz, 0.7f) : -1;
+        } else {
+          const Vec3 w = gust_dir(g);
+          mx = -w.x;
+          mz = -w.z;
+        }
+      } else if (mx != 0.0f || mz != 0.0f) {
+        const float ml = sqrtf(mx * mx + mz * mz);
+        if (!gust_lee_at(g, p.pos.x + mx / ml * 0.6f, p.pos.z + mz / ml * 0.6f)) mx = mz = 0.0f;   // it stays in the lee
       }
     }
     // Dangers marked on the ground: the gladiator's sweep and charge first of all, then incoming
@@ -780,8 +883,30 @@ void bot_one(Game& g, int i, Pad& pad) {
     }
     // (0.8) Mars, in a storm's wind: away from the edges of the ravines (within 1.8 m), and the stick
     // leaning into the wind so that they go where they want (or stay where they are).
+    // (0.11) Jupiter: onto an updraft only where its field takes it (the flight is the shorter way, and the field knows it);
+    // otherwise, as at the edge of a hole, the step ahead turns away from it (to a side, or back).
+    if (g.L.ndrafts > 0 && (mx != 0.0f || mz != 0.0f)) {
+      const int k = draft_ahead(g, p.pos, mx, mz, 0.7f);
+      if (k >= 0 && k != want_draft) {
+        const float dirs[3][2] = { { -mz, mx }, { mz, -mx }, { -mx, -mz } };
+        bool turned = false;
+        for (int t = 0; t < 3 && !turned; ++t) {
+          if (draft_ahead(g, p.pos, dirs[t][0], dirs[t][1], 0.7f) >= 0 ||
+              level_pit_near(&g.L, p.pos.x + dirs[t][0] * 0.6f, p.pos.z + dirs[t][1] * 0.6f, PL_R))
+            continue;
+          mx = dirs[t][0];
+          mz = dirs[t][1];
+          turned = true;
+        }
+        if (!turned) mx = mz = 0.0f;
+      }
+    }
     float wx, wz;
     if (storm_push(g, p.pos, &wx, &wz)) wind_lean(g, p, wx, wz, &mx, &mz);
+    // (0.11) ...and in the wind of a gust the same: away from the edges of the void, leaning into it.
+    float run = pl_speed(p);
+    if (p.grounded && (web_at(g, p.pos) || acid_slows(g, p))) run *= 0.5f;
+    if (gust_push(g, p, run, &wx, &wz)) wind_lean(g, p, wx, wz, &mx, &mz);
     pad.lx = mx;
     pad.ly = mz;
 
@@ -808,6 +933,8 @@ void bot_one(Game& g, int i, Pad& pad) {
           case CH_MARZIO: sp = monsters_near(g, p.pos, 3.5f) >= 2; break;
           case CH_MOCHI: sp = td > 1.5f && td < 6.0f; break;
           case CH_LESTO: sp = dl > 1e-3f && dash_row(g, i, yaw_of(dx, dz)) >= 2; break;   // (0.10) a row of monsters ahead
+          // (0.11) the rain: at least 3 monsters in its circle, or the boss that can be hit (its eye open)
+          case CH_NEMBO: sp = rain_count(g, p, tp) >= 3 || (ttype == BOT_BOSS && !g.boss.shut && td < cd.sp_range); break;
           default: sp = td < cd.sp_range && (los || p.ch != CH_ASTRO || !at_target); break;
         }
       }

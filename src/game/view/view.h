@@ -36,6 +36,10 @@ struct View {
   // (sun_key: the load, the direction and the shade; 0 none).
   Mesh sun_shade[3][VIEW_SUN_CHUNKS];
   uint32_t sun_key;
+  // (0.11) Jupiter: the lee of the gust on the ground (Game::gust_lee: what protects is what is drawn), in the same blocks,
+  // built again when the lee of the game changes (gust_key: the load, the direction and the lee; 0 none).
+  Mesh gust_lee[VIEW_SUN_CHUNKS];
+  uint32_t gust_key;
 };
 
 // The first view also builds the models (shared, built once), the last one frees them.

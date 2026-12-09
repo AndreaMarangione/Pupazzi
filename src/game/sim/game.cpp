@@ -114,6 +114,7 @@ void restart_zone(Game& g) {
   storm_start(g);     // (0.8) no storm in progress: the next one after half the period (only on the maps with storms)
   lava_start(g);      // (0.9) the lava down: the next one after half the period (only on the maps where it rises)
   sun_start(g);       // (0.10) no sun: the next one after half the period (only on the maps with the sun)
+  gust_start(g);      // (0.11) no gust: the next one after half the period (only on the maps with the gusts)
   plat_log("si riparte dalla zona %d della mappa %d (vite %d)", g.zone + 1, g.map_idx + 1, lives);
   ev_camera(g, CAM_CUT);
 }
@@ -483,6 +484,7 @@ void begin_map(Game& g, bool again) {
   storm_start(g);     // (0.8) the sand storms of the map (only where it has them: one number of the generator)
   lava_start(g);      // (0.9) the lava that rises on the map (only where it does: one number of the generator)
   sun_start(g);       // (0.10) the sun that burns on the map (only where it does: one number of the generator)
+  gust_start(g);      // (0.11) the gusts of the map (only where it has them: one number of the generator)
   map_start_msg(g, again);
   ev_camera(g, CAM_CUT_PLAY);
   cards_offer(g);     // before the first wave; the map's message is shown after the cards
@@ -526,6 +528,7 @@ void play_update(Game& g, const Pad pads[MAX_PLAYERS]) {
   storm_update(g);    // (0.8) the sand storms (only on the maps that have them)
   lava_update(g);     // (0.9) the lava that rises (only on the maps where it does, or when the boss wants it)
   sun_update(g);      // (0.10) the sun that burns (only on the maps where it does, or when the boss calls it)
+  gust_update(g);     // (0.11) the gusts (only on the maps that have them, or when the boss calls one)
   for (int i = 0; i < MAX_PLAYERS; ++i) player_update(g, i, pads[i]);
   monsters_update(g);
   cracks_update(g);   // (0.7 review) the cracks of every planet, where the gladiator's step had them
@@ -773,6 +776,7 @@ bool load_map_preview(Game& g, int idx) {
   storm_reset(g);     // (0.8) the menus' preview: no storm
   lava_reset(g);      // (0.9) ...and no lava rising
   sun_reset(g);       // (0.10) ...and no sun
+  gust_reset(g);      // (0.11) ...and no gust
   return true;
 }
 
@@ -1173,6 +1177,33 @@ uint64_t game_state_hash(Game& g) {
     if (g.boss.alive && fan) mix(g.boss.fan_len, sizeof(g.boss.fan_len));
   }
   if (boss_waits(g)) mix(&g.boss.dead_t, sizeof(int));   // the boss just beaten waits before "MAPPA COMPLETATA!" (BossDef::done_wait)
+
+  // --- 0.11: Jupiter. Only what is not zero: on the Earth, the Moon, Mars, Venus and Mercury (no gust, nobody carried by an
+  // updraft, no rain of lightning, no lightning that jumps marked, nobody stunned, no eye shut) the hash is the one of 0.10. ---
+  if (g.gust != 0 || g.gust_t != 0 || g.gust_next != 0 || g.gust_len != 0) {
+    const int gi[4] = { g.gust, g.gust_t, g.gust_next, g.gust_len };
+    mix(gi, sizeof(gi));
+    mix(&g.gust_yaw, sizeof(float));
+    if (g.gust != GUST_NONE) mix(g.gust_lee, sizeof(g.gust_lee));
+  }
+  for (int i = 0; i < MAX_PLAYERS; ++i) {
+    const Player& p = g.pl[i];
+    if (p.draft == 0 && p.draft_last == 0 && p.draft_cd == 0 && p.rain_t == 0) continue;
+    const int di[5] = { i, (int)p.draft, (int)p.draft_last, p.draft_cd, p.rain_t };
+    mix(di, sizeof(di));
+    if (p.rain_t != 0) {
+      mix(&p.rain_at, sizeof(Vec3));
+      mix(&p.rain_r, sizeof(float));
+    }
+  }
+  for (int k = 0; k < MAX_MONSTERS; ++k) {
+    const Monster& m = g.mo[k];
+    if (!m.alive || (m.nchain == 0 && m.stun_t == 0)) continue;
+    const int ci[3] = { k, (int)m.nchain, m.stun_t };
+    mix(ci, sizeof(ci));
+    if (m.nchain != 0) mix(m.chain, sizeof(Vec3) * (size_t)(m.nchain + 1));
+  }
+  if (g.boss.alive && g.boss.shut != 0) mix(&g.boss.shut, sizeof(uint8_t));
 
   // The explorer of the capsule.
   const uint8_t pf = g.explorer_free;

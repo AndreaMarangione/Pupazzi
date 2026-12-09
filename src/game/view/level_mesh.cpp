@@ -464,7 +464,10 @@ void setup_keys(void) {
         c = tone == 3 ? style_night(B.L->style) : lighten(c, (float)(tone - 1) * S.floor_var);
         break;
       case TK_OUT: prio = 1; c = lighten(c, (float)(tone - 1) * S.out_var); break;
-      case TK_PIT: y = PIT_WATER_Y; prio = 7; rr = 0.18f; c = tone ? 0x1E4234 : 0x24493A; break;   // cenote water, down at the bottom
+      case TK_PIT:                 // cenote water, down at the bottom; (0.11) the sea of clouds in its three stripes (Jupiter)
+        y = PIT_WATER_Y; prio = 7; rr = 0.18f;
+        c = map_style(B.L->style).pit_clouds ? style_sea(B.L->style, tone > 2 ? 2 : tone) : (tone ? 0x1E4234 : 0x24493A);
+        break;
       case TK_PAVE: prio = 3; c = lighten(c, (float)(tone - 1) * 0.04f); break;
       case TK_PATH: prio = 5; c = lighten(c, tone ? -0.035f : 0.0f); break;
       case TK_BED: prio = 4; break;
@@ -531,6 +534,16 @@ void find_blocks(void) {
       }
 }
 
+// (0.11) The stripe of the sea of clouds a cell 'O' shows at the world point (wx, wz): 0, 1, 2 (the colours of style_sea), in
+// bands from west to east that wave a little, as the belts of Jupiter; 0 on the styles whose holes are not the clouds (the
+// cenote: one water).
+int cloud_stripe(float wx, float wz) {
+  if (!map_style(B.L->style).pit_clouds) return 0;
+  const float z = wz + 1.4f * vnoise(wx * 0.16f, wz * 0.05f, 517);
+  const int k = (int)floorf(z / 2.2f) % 3;
+  return k < 0 ? k + 3 : k;
+}
+
 // Key of every cell of the extended grid.
 void compute_keys(void) {
   find_blocks();
@@ -549,7 +562,7 @@ void compute_keys(void) {
           if (B.S->out_paved) { kind = TK_PAVE; tone = 1; }
           break;
         }
-        case C_PIT: kind = TK_PIT; tone = 0; break;
+        case C_PIT: kind = TK_PIT; tone = cloud_stripe(wx, wz); break;   // (0.11) the stripes of the clouds (0 elsewhere)
         case C_FLOOR: case C_BUSH: {
           // rim of light limestone around the cenote; (0.10) the perpetual shade 'n' (Mercury) first: the night is drawn as
           // the night also by a crack (it was the light rim there: 95 of the 564 cells 'n' of the Terminator)
@@ -1575,6 +1588,16 @@ uint32_t style_shade_soft(int style) {
 uint32_t style_sun_sky(int style) {
   const uint32_t c = style_of(style).info.air.sun_sky;
   return c ? c : 0xF4F2EA;
+}
+uint32_t style_sea(int style, int k) {
+  const StyleAir& a = style_of(style).info.air;
+  const uint32_t c = k == 0 ? a.sea0 : (k == 1 ? a.sea1 : a.sea2);
+  static const uint32_t DEF[3] = { 0xF2E2C4, 0xD8A866, 0xB8643A };   // cream, ochre, rust
+  return c ? c : DEF[k < 0 || k > 2 ? 0 : k];
+}
+uint32_t style_lee(int style) {
+  const Style& S = style_of(style);
+  return S.info.air.lee ? S.info.air.lee : mix(lighten(S.floor, -0.45f), 0x2A4A6A, 0.45f);
 }
 int crust_turn(int cx, int cz) { return (int)(hash2(cx, cz, 91) & 3u); }
 

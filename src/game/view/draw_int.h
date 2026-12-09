@@ -178,6 +178,7 @@ void draw_frost(const Game& g, const Shot& s);
 void draw_flame(const Game& g, const Shot& s);
 void draw_lava(const Game& g, const Shot& s);
 void draw_drop(const Game& g, const Shot& s);   // (0.10) Lesto's drop of quicksilver (SK_DROP)
+void draw_bolt(const Game& g, const Shot& s);   // (0.11) a flash of lightning (SK_BOLT: Nembo's, the eels', the boss's)
 
 // --- Terra (worlds/terra.cpp) ------------------------------------------------------------------
 void build_scorpion(void);
@@ -274,5 +275,23 @@ void build_messenger(void);
 void draw_messenger(const Game& g, const Boss& b, uint8_t flash, uint8_t dim);
 void build_feather(void);
 void draw_feather(const Game& g, const Shot& s);
+
+// --- Giove (0.11): worlds/giove.cpp (monsters, slice G1), worlds/giove_macchia.cpp (the Great Red Spot and its blocks of ice
+// SK_ICE, slice G2) -----------------------------------------------------------------------------------------------------------
+void build_ram(void);
+void build_ram_elite(void);
+void draw_ram(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_eel(void);
+void build_eel_elite(void);
+void draw_eel(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_jelly(void);
+void draw_jelly(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_whale(void);
+void build_whale_elite(void);
+void draw_whale(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_spot(void);
+void draw_spot(const Game& g, const Boss& b, uint8_t flash, uint8_t dim);
+void build_ice(void);
+void draw_ice(const Game& g, const Shot& s);
 
 }  // namespace look

@@ -49,6 +49,7 @@ void view_destroy(View* v) {
   level_meshes_free(&v->lm);
   for (auto& layer : v->sun_shade)              // (0.10) the shade of the sun of Mercury
     for (Mesh& m : layer) mesh_free(&m);
+  for (Mesh& m : v->gust_lee) mesh_free(&m);     // (0.11) the lee of the gusts of Jupiter
   free(v);
   if (--g_views == 0) models_free();
 }

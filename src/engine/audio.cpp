@@ -212,7 +212,7 @@ static Player g_pl[NPLAYER];
 
 // The content files (sounds/*.cpp, see audio_int.h), called in this order by audio_init: a new planet
 // adds its own at the end. Each one defines its sounds, instruments and tunes and keeps their calibration.
-static void (*const SOUND_FILES[])(SoundFile&) = { sounds_comune, sounds_terra, sounds_luna, sounds_marte, sounds_venere, sounds_mercurio };
+static void (*const SOUND_FILES[])(SoundFile&) = { sounds_comune, sounds_terra, sounds_luna, sounds_marte, sounds_venere, sounds_mercurio, sounds_giove };
 #define NFILES ((int)(sizeof(SOUND_FILES) / sizeof(SOUND_FILES[0])))
 static SoundFile g_files[NFILES];
 static SongFn g_songfn[NMUSIC];

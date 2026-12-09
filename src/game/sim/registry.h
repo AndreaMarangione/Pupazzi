@@ -79,6 +79,13 @@ struct MapStyleDef {
   // the body of the boss that shoves whoever is in it (boss_shove in player.cpp); false: as before (on the Moon a shock wave
   // can push a hero into a crevasse, and everywhere the body of a boss: docs/PIANO.md, with a new reference).
   bool pit_guard;
+  // (0.11) The gusts of Jupiter on the maps of this style that have no "raffica:" line (Level::gust_every, gust_len): one
+  // every gust_every seconds (+-5), the wind blowing gust_len seconds; 0: none (the other planets; on Jupiter the belts, the
+  // auroras and the white oval have them, the arena does not: there the Great Red Spot calls them, gust_call).
+  int gust_every, gust_len;
+  // (0.11) The holes 'O' of this style are the void of the clouds of Jupiter: one swims in it as in the lava (Monster::under,
+  // Boss::under: mon::swim and the attrezzi of the lava, monsters_int.h), the view draws the sea of clouds under the islands.
+  bool pit_clouds;
 };
 extern const MapStyleDef MAP_STYLES[NSTYLES];
 int style_by_word(const char* s);          // STYLE_* of that word, -1 if there is none
@@ -129,6 +136,9 @@ struct MonDef {
   // (0.9) What it leaves when it is defeated (0: nothing; the gnats of Venus their cloud of sulfur). Called
   // by the common code when it falls (shots, bombs, burns, a pit), not when it runs away.
   void (*defeated)(Game& g, const Monster& m);
+  // (0.11) It flies with the wind: the gusts of Jupiter carry it (the jellyfish), never out over the void (gust_carries in
+  // storm.cpp, through mon::move). false: the gusts leave it alone (the walkers, the other flyers).
+  bool windborne;
 };
 extern const MonDef MONS[MO_NTYPES];
 int monster_by_word(const char* s);        // MO_* of that word (singular, plural or old), -1 if there is none

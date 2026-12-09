@@ -367,6 +367,21 @@ void push_player(const View& v, const Game& g, int i) {
         push(&M.glow[p.ch == CH_MOCHI ? PC_MOON : PC_SNOW], scaled(at(tip[0], 0.0f), k, k, k));
       }
       break;
+    case CH_NEMBO:   // (0.11) a crackle of light at the hand for every bolt just fired; the circle of his rain of lightning
+      for (int k = 0; k < MAX_SHOTS; ++k) {
+        const Shot& s = g.sh[k];
+        if (s.alive && s.owner == i && s.kind == SK_BOLT && s.life <= 2) push(&M.glow[PC_LIGHTNING], scaled(at(tip[0], 0.0f), 1.3f, 1.3f, 1.3f));
+      }
+      if (p.rain_t > 0) {
+        const float k = clampf((float)p.rain_t / 10.0f, 0.0f, 1.0f);
+        push(&M.rain_ring, xf_mul(at(p.rain_at.x, p.rain_at.y, p.rain_at.z, (float)g.tick * 0.05f), xf_scale(p.rain_r * k, 1.0f, p.rain_r * k)));
+        for (int j = 0; j < 3; ++j) {
+          const float a = (float)g.tick * 0.03f + 2.1f * (float)j;
+          push(&M.glow[PC_CLOUD], scaled(at(p.rain_at.x + 0.6f * p.rain_r * d_cos(a), p.rain_at.y + 7.0f, p.rain_at.z + 0.6f * p.rain_r * d_sin(a), 0.0f),
+                                         3.0f, 1.6f, 3.0f));
+        }
+      }
+      break;
     case CH_LESTO:   // (0.10) a gleam of quicksilver at the hand for every drop just fired; the streak of the dash
       for (int k = 0; k < MAX_SHOTS; ++k) {
         const Shot& s = g.sh[k];
@@ -410,6 +425,10 @@ void draw_monster(const Game& g, const Monster& m, int k) {
   }
   const float sy = (1.0f + m.sq) * es, sxz = (1.0f - 0.5f * m.sq) * es;
   MONSTER_LOOKS[m.type].draw(g, m, k, flash, rise, sy, sxz);
+  if (m.stun_t > 0 && m.rise == 0 && !m.under) {   // (0.11) stunned (Nembo's rain): the little stars turn over its head
+    const float top = MONS[m.type].flying ? m.fly + 0.5f : monster_draw_top(m) + 0.1f;
+    push(&M.stars, at(m.pos.x, top, m.pos.z, (float)g.tick * 0.2f));
+  }
   if (m.slow_t > 0 && m.rise == 0 && !m.under) {
     const float r = monster_r(m) * 1.6f;
     push(&M.snow_ring, xf_mul(at(m.pos.x, MONS[m.type].flying ? 0.02f : 0.04f, m.pos.z, (float)g.tick * 0.1f), xf_scale(r, 1.0f, r)));
@@ -687,6 +706,17 @@ void draw_flame(const Game& g, const Shot& s) {
 }
 void draw_lava(const Game& g, const Shot& s) { push(&M.lava, xf_mul(at(s.pos, s.yaw), xf_rot_x((float)s.life * 0.25f))); }
 void draw_drop(const Game& g, const Shot& s) { push(&M.drop, xf_mul(at(s.pos, s.yaw), xf_scale(s.r, s.r, s.r * 1.3f))); }   // (0.10) Lesto
+// (0.11) A flash of lightning from where it starts to where it strikes (Shot::dest), turned half a turn every other frame (it
+// crackles), and the light where it strikes.
+void draw_bolt(const Game& g, const Shot& s) {
+  const Vec3 d = s.dest - s.pos;
+  const float len = length(d);
+  if (len < 1e-3f) return;
+  const Xform turn = xf_rot_y((s.life & 1) ? D_PI : 0.0f);
+  push(&M.bolt, xf_mul(xf_mul(xf_mul(xf_translate(s.pos), xf_align_y(d * (1.0f / len))), turn), xf_scale(1.0f, len, 1.0f)));
+  const float k = 1.4f + 0.4f * (float)(BOLT_FRAMES - s.life) / (float)BOLT_FRAMES;
+  push(&M.glow[PC_LIGHTNING], scaled(at(s.dest, 0.0f), k, k, k));
+}
 void draw_rocket(const Game& g, const Shot& s) {
   const Xform root = xf_mul(at(s.pos, s.yaw), xf_rot_z((float)s.life * 0.3f));
   push(&M.rocket, root);
@@ -1010,6 +1040,64 @@ void push_sand(const View& v, const Game& g, float k) {
     const Vec3 p = v3(g_view.x + x, 0.15f + 2.2f * y * y, g_view.z + z - 3.0f);
     const float len = 0.8f + 1.4f * (1.0f - y);
     push(&M.sand_streak, scaled(at(p, yaw), 1.0f, 1.0f, len * (0.6f + 0.4f * k)));
+  }
+}
+
+// (0.11) Jupiter: how strong the gust looks now, from 0 (none) to 1 (the wind at full): while it is announced a few streaks
+// come, the wind brings them to full in 20 frames and they die down in its last half second.
+float gust_look(const Game& g) {
+  if (g.screen != SC_PLAY || g.gust == GUST_NONE) return 0.0f;
+  if (g.gust == GUST_WARN) return 0.25f * clampf((float)g.gust_t / (float)GUST_WARN_FRAMES, 0.0f, 1.0f);
+  return clampf(0.25f + 0.75f * (float)g.gust_t / 20.0f, 0.0f, 1.0f) * clampf((float)(g.gust_len - g.gust_t) / 30.0f, 0.0f, 1.0f);
+}
+
+// (0.11) The streaks of the wind of a gust over the islands, going where it pushes (k: how strong, gust_look); as the sand of
+// Mars, from their number and the time of the game, never from the game's generator.
+void push_gust(const Game& g, float k) {
+  if (k <= 0.0f) return;
+  const Vec3 d = dir_yaw(g.gust_yaw);
+  const float yaw = g.gust_yaw, t = (float)g.tick / 60.0f;
+  const int n = (int)((g_low ? 30.0f : 60.0f) * k);
+  const float SX = 32.0f, SZ = 26.0f;
+  for (int i = 0; i < n; ++i) {
+    uint32_t h = (uint32_t)i * 2246822519u + 0x7F4A7C15u;
+    h ^= h >> 15;
+    h *= 2654435761u;
+    h ^= h >> 13;
+    const float u = (float)(h & 1023u) / 1023.0f, w = (float)((h >> 10) & 1023u) / 1023.0f, y = (float)((h >> 20) & 255u) / 255.0f;
+    const float speed = 13.0f + 6.0f * y, run = t * speed;
+    float x = (u - 0.5f) * SX + d.x * run, z = (w - 0.5f) * SZ + d.z * run;
+    x -= SX * floorf(x / SX + 0.5f);
+    z -= SZ * floorf(z / SZ + 0.5f);
+    const Vec3 p = v3(g_view.x + x, 0.3f + 2.4f * y, g_view.z + z - 3.0f);
+    push(&M.gust_streak, scaled(at(p, yaw), 1.0f, 1.0f, (1.2f + 1.6f * (1.0f - y)) * (0.5f + 0.5f * k)));
+  }
+}
+
+// (0.11) Jupiter: the updrafts near the framing: wisps of cloud that rise from their cells, the arc of their flight marked with
+// dots (draft_arc: the flight itself) and a light that runs along it, the ring where they land; everything moves with the time
+// of the game.
+void push_drafts(const View& v, const Game& g) {
+  const float tk = (float)g.tick;
+  for (int k = 0; k < g.L.ndrafts; ++k) {
+    const Draft& d = g.L.drafts[k];
+    if (!near_view(v, g, d.from, 12.0f)) continue;
+    for (int c = 0; c < d.ncells; ++c) {
+      const Vec3 ctr = cell_center(&g.L, d.cell[c][0], d.cell[c][1]);
+      for (int j = 0; j < 3; ++j) {
+        const float u = fmodf(tk * 0.018f + 0.33f * (float)j + 0.17f * (float)c, 1.0f);
+        const float s = 1.2f * (1.0f - 0.7f * u) + 0.2f;
+        push(&M.draft_wisp, scaled(at(ctr.x + 0.25f * d_sin(tk * 0.04f + (float)(j + c)), 0.1f + 2.6f * u, ctr.z + 0.2f * d_cos(tk * 0.05f + (float)j),
+                                      tk * 0.02f),
+                                   s, s * 0.7f, s));
+      }
+    }
+    const Vec3 a = v3(d.from.x, 0.3f, d.from.z), b = v3(d.to.x, 0.3f, d.to.z);
+    for (int j = 1; j < 12; ++j) push(&M.draft_dot, xf_translate(draft_arc(a, b, (float)j / 12.0f)));
+    const float run = fmodf(tk * 0.012f, 1.0f);
+    push(&M.glow[PC_CLOUD], scaled(at(draft_arc(a, b, run), 0.0f), 1.1f, 1.1f, 1.1f));
+    const float r = 0.55f + 0.05f * d_sin(tk * 0.1f + (float)k);
+    push(&M.draft_ring, xf_mul(xf_translate(v3(d.to.x, ground_under(g, v3(d.to.x, 0.5f, d.to.z)), d.to.z)), xf_scale(r, 1.0f, r)));
   }
 }
 
@@ -1510,6 +1598,13 @@ void wind_arrows(const Game& g, Hud* h, const Camera& cam) {
   edge_pair(g, h, cam, g.storm_yaw, 0xFFB060);
 }
 
+// (0.11) A gust announced or blowing (Jupiter): the same two arrows where the wind comes from, pointing where it pushes (they
+// blink while it is announced).
+void gust_arrows(const Game& g, Hud* h, const Camera& cam) {
+  if (g.gust == GUST_NONE || (g.gust == GUST_WARN && blink(g, 8))) return;
+  edge_pair(g, h, cam, g.gust_yaw, 0xBFE8FF);
+}
+
 // (0.10) The sun announced or burning (Mercury): the same two arrows where its light comes from, pointing where it goes
 // (towards the shade: it falls on the far side of the walls).
 void sun_arrows(const Game& g, Hud* h, const Camera& cam) {
@@ -1625,6 +1720,7 @@ void build_play_hud(const Game& g, Hud* h, const Camera& cam) {
     mate_arrows(g, h, cam);
     wind_arrows(g, h, cam);      // (0.8) a storm
     sun_arrows(g, h, cam);       // (0.10) the sun
+    gust_arrows(g, h, cam);      // (0.11) a gust
     net_wait_badge(g, h);
   }
   if (g.cards_open) cards_hud(g, h);      // card choice instead of the pause and the windows for joining
@@ -1789,6 +1885,56 @@ void sun_shade_build(View& v, const Game& g) {
     }
 }
 
+// (0.11) Jupiter: the lee of the gust on the ground, as View::gust_lee: what the game protects (Game::gust_lee), on every cell of
+// it one stands on (whole cells: the hero whose middle is in one is out of the wind), in the colour of style_lee (any style: a
+// map with "raffica:"); in the blocks of the shade of the sun. Built again when the lee of the game changes or another map is
+// loaded (View::gust_key).
+uint32_t gust_lee_key(const View& v, const Game& g) {
+  if (!g.level_ok || g.gust == GUST_NONE) return 0;
+  uint32_t bits;
+  memcpy(&bits, &g.gust_yaw, sizeof(bits));
+  uint32_t h = ((v.lm_serial * 2654435761u) ^ (bits * 40503u) ^ 0x6A09E667u) * 16777619u;
+  const uint8_t* s = &g.gust_lee[0][0];
+  for (size_t i = 0; i < sizeof(g.gust_lee); ++i) h = (h ^ s[i]) * 16777619u;
+  return h | 1u;
+}
+
+bool lee_ground(const Game& g, int cx, int cz) {
+  const Level& L = g.L;
+  if (!shade_bit(g.gust_lee, L, cx, cz)) return false;
+  const int c = L.cell[cz][cx];
+  return c == C_FLOOR || c == C_PATH || c == C_BUSH || c == C_GRASS || c == C_PLATFORM || c == C_CRUST || c == C_TRAMP ||
+         (c == C_GATE && level_stand_top(&L, cx, cz) <= 0.01f) || ((c == C_BREAK || c == C_TARGET) && level_walk_top(&L, cx, cz) <= 0.01f);
+}
+
+void gust_lee_build(View& v, const Game& g) {
+  const uint32_t key = gust_lee_key(v, g);
+  if (key == v.gust_key) return;
+  for (Mesh& m : v.gust_lee) mesh_free(&m);
+  v.gust_key = key;
+  if (!key) return;
+  const uint32_t rgb = style_lee(g.L.style);
+  const Level& L = g.L;
+  for (int k = 0; k < VIEW_SUN_CHUNKS; ++k) {
+    const int bx0 = (k % VIEW_SUN_COLS) * LV_CHUNK, bz0 = (k / VIEW_SUN_COLS) * LV_CHUNK;
+    bool any = false;
+    for (int cz = bz0; cz < bz0 + LV_CHUNK && cz < L.H && !any; ++cz)
+      for (int cx = bx0; cx < bx0 + LV_CHUNK && cx < L.W && !any; ++cx) any = lee_ground(g, cx, cz);
+    if (!any) continue;
+    begin();
+    unlit(true);
+    for (int cz = bz0; cz < bz0 + LV_CHUNK && cz < L.H; ++cz)
+      for (int cx = bx0; cx < bx0 + LV_CHUNK && cx < L.W; ++cx) {
+        if (!lee_ground(g, cx, cz)) continue;
+        const Vec3 ctr = cell_center(&L, cx, cz);
+        const float y = level_stand_top(&L, cx, cz) + 0.016f;
+        flat_quad(v3(ctr.x - 0.5f, y, ctr.z - 0.5f), v3(ctr.x + 0.5f, y, ctr.z - 0.5f), v3(ctr.x + 0.5f, y, ctr.z + 0.5f),
+                  v3(ctr.x - 0.5f, y, ctr.z + 0.5f), rgb);
+      }
+    v.gust_lee[k] = end();
+  }
+}
+
 // How many layers of the shade show now: while the sun is announced it grows from the walls, in the flare all of it.
 int sun_shade_layers(const Game& g) {
   if (g.sun == SUN_FLARE) return 3;
@@ -1827,18 +1973,23 @@ void view_build_frame(View& v, const Game& g, FrameDesc* fd, int w, int h, Hud* 
   fd->haze_top = fd->haze_bot = 0;
   fd->haze_from = 0;
   if (g.level_ok) sun_shade_build(v, g);   // (0.10) Mercury: the shade of the sun, when it comes from another side
+  if (g.level_ok) gust_lee_build(v, g);    // (0.11) Jupiter: the lee of the gust, when it comes
   if (g.level_ok) {
     push_world(v, g);
     push_hot(v, g);           // (0.9) Venus: what moves on the ground that burns
     if (g.screen == SC_PLAY && v.sun_key)    // (0.10) Mercury: the shade of the sun, above the ground, below the marks
       for (int d = 0; d < sun_shade_layers(g); ++d)
         for (int k = 0; k < VIEW_SUN_CHUNKS; ++k) push(&v.sun_shade[d][k], xf_identity());   // (the empty blocks: not pushed)
+    if (g.screen == SC_PLAY && v.gust_key)   // (0.11) Jupiter: the lee of the gust, above the ground, below the marks
+      for (int k = 0; k < VIEW_SUN_CHUNKS; ++k) push(&v.gust_lee[k], xf_identity());
+    if (g.screen == SC_PLAY && g.L.ndrafts > 0) push_drafts(v, g);   // (0.11) the updrafts
     if (g.screen == SC_PLAY) {
       for (int i = 0; i < MAX_PLAYERS; ++i) push_player(v, g, i);
       for (int k = 0; k < MAX_MONSTERS; ++k) push_monster(v, g, k);
       push_explorer(v, g);
       push_boss(g);
       push_shots(v, g);
+      push_gust(g, gust_look(g));   // (0.11) Jupiter: the wind of a gust
       if (storm > 0.0f || gloom > 0.0f || veil != 0) {
         push_particles(g);
         fd->haze_from = g_n;

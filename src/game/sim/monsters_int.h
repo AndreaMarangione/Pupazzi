@@ -100,7 +100,12 @@ void lane_marks_off(Game& g);                   // the lanes marked on the groun
 // into nobody and hurts nobody by touching. A swimmer moves only over the lava cells 'L' of the current zone
 // (8 neighbours, no corner of the shore cut), its centre always on the lava; it comes out where the lava touches
 // free ground (the shore). The view draws its crest or its wake of bubbles (draw_int.h: push_lava_wake).
-bool lava_under(const Game& g, Vec3 p);                          // is p over a lava cell of the current zone?
+// (0.11) Jupiter: the same in the void of the clouds. On the maps whose style has its holes as the void of the clouds
+// (MapStyleDef::pit_clouds) the cells 'O' are cells one swims in as in the lava (and the lava, if any, too): every function
+// here takes them; the shore is the free ground of an island beside them. A swimmer that comes out of the clouds must step
+// onto that ground (swim_land) before Monster::under goes back to 0: out of the clouds, over the void, a walker falls.
+bool swim_cell(const Game& g, int cx, int cz);                   // a cell of the current zone one swims in (lava; with pit_clouds the void)
+bool lava_under(const Game& g, Vec3 p);                          // is p over a cell one swims in, of the current zone?
 // The centre of the lava cell nearest to p, within max; with fit_r, only where a body that wide is not in a wall (the
 // boss that comes out of the lava there, or comes down into it).
 bool lava_nearest(const Game& g, Vec3 p, float max, Vec3* out, float fit_r = 0.0f);
@@ -114,6 +119,36 @@ Vec3 swim_step(Game& g, Vec3 pos, Vec3 way, float step);         // step metres 
 // One step of monster m swimming towards `to` at spd (the way recomputed every few frames in Monster::way);
 // it turns where it goes. Returns how far it moved.
 float swim(Game& g, Monster& m, Vec3 to, float spd);
+// (0.11) Where a swimmer at `at` (over a cell one swims in) steps out onto the shore: the centre of the free ground cell of the
+// zone beside its cell (4 sides) nearest to `toward`, where a body of radius r stands with no hole under its centre and nothing
+// in the way (level_body_ok for a walker that keeps away from the holes). False if its cell touches no such ground.
+bool swim_land(const Game& g, Vec3 at, Vec3 toward, float r, Vec3* out);
+
+// --- (0.11) Jupiter: the charge along a lane, the lightning that jumps, the blow in a sector ---------------------------
+// The charge of a walker along its lane (the rams): charge_len says how far it can go from where it stands towards yaw (its
+// body, the walkers' way: the first wall, a hole, the edge of the zone stop it), at most max; *wall: it ends against one of
+// them. charge_begin marks the lane (MK_LANE, `wind` frames to fill, as lane_begin) and sets Monster::el_yaw, el_len, el_run
+// and hitmask; charge_run runs it at `speed` every step: whoever it finds (feet below top) takes dmg once and is thrown aside,
+// out of the lane, on the side they were on (never into a hole on the maps that guard them: push_falls); it returns
+// CHARGE_RUN while it runs, CHARGE_DONE at the end of its lane, CHARGE_WALL if something stopped it first (the caller stuns
+// it: a ram dazed against a wall). Its lane mark fades when it ends (only its own).
+enum { CHARGE_RUN = 0, CHARGE_DONE, CHARGE_WALL };
+float charge_len(Game& g, const Monster& m, float yaw, float max, bool* wall);
+void charge_begin(Game& g, Monster& m, float yaw, float len, float speed, int wind, bool wall);
+int charge_run(Game& g, Monster& m, float speed, float dmg, float top, float side);
+// The lightning that jumps, of a monster (the eel king): chain_plan picks the nearest hero within `range` of `from`, then the
+// nearest other one within `hop` of the last, up to `hops` heroes in all, never twice the same; it keeps their feet in
+// Monster::chain (chain[0]: `from` on the ground, then the heroes: nchain of them) and marks every stretch on the ground (MK_LANE
+// 2 * half wide, filling in `wind` frames). chain_fire, when the marks are full: whoever stands on one of the stretches now
+// (feet on the ground, as lane_blow; whoever left them is not hit) takes dmg once; the flashes along the stretches (SK_BOLT);
+// Monster::nchain back to 0. A stretch goes only as far as it was marked. They return how many heroes.
+int chain_plan(Game& g, Monster& m, Vec3 from, float range, float hop, int hops, float half, int wind);
+int chain_fire(Game& g, Monster& m, float half, float dmg, float knock);
+// A blow in a sector (the whales): whoever has the feet below `top` within r of `from` and within `half` radians of yaw takes dmg
+// once and is pushed away from `from` (knock, as in hurt_player; never into a hole on the maps that guard them). Mark the
+// sector first (MK_SWEEP with marker len = half: one of the spans the view draws, SWEEP_SPANS in view/models.cpp). Returns
+// how many it hit.
+int sector_blow(Game& g, Vec3 from, float yaw, float r, float half, float dmg, float knock, float top);
 
 // --- (0.10) Mercury: the beam along a lane, the flyers that bounce off the walls ----------------------------
 // A beam (the crystals'): how far it goes from `from` towards yaw before the first wall (what stops the straight shots,

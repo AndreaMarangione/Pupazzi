@@ -93,6 +93,12 @@ struct Models {
   // shadows on the cells 'n' of perpetual shade (Level::night): cold and dark blue, in the sizes of `shadow`.
   Mesh drop, trail;
   Mesh shadow_night[4];
+  // (0.11) Jupiter (build_jupiter, after Mercury): a flash of lightning (SK_BOLT: a zigzag 1 long along +Y, unlit: it is stretched
+  // from where it starts to where it strikes), a streak of the wind of a gust (1 long along +Z, light, unlit: the view puts them
+  // over the islands, as the sand of Mars), a wisp of an updraft (a small cloud that rises from its cells), a dot of the arc
+  // marked on it, the ring where it lands (radius 1), the circle of Nembo's rain of lightning (radius 1: it is scaled). The lee
+  // of a gust on the ground is the view's (View::gust_lee).
+  Mesh bolt, gust_streak, draft_wisp, draft_dot, draft_ring, rain_ring;
 };
 // (0.9) The half spans (radians) of the narrow sectors with meshes of their own (Models::mark_span): the breaths
 // of the monsters and of the boss of Venus (game/sim/worlds/venere.h). sweep_span: the index of a half span in

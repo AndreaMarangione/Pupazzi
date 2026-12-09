@@ -1124,7 +1124,7 @@ namespace mapstyle {
 // The air of Mercury (StyleAir): the black sky (not 0: that is the blue one) that whitens towards the white of the flare,
 // no veil, the common colours of what burns, dark shadows (the stone tone of the common code is lighter than the floor of
 // the night), the dark blue shade of the sun with its softer edge, the floor of the perpetual shade.
-#define MERCURIO_AIR(SKY_BOT, SHADE, SOFT, NIGHT) { 0x05060A, SKY_BOT, 0, 0, 0, 0, 0, 0, true, SHADE, SOFT, NIGHT, 0xF4F2EA }
+#define MERCURIO_AIR(SKY_BOT, SHADE, SOFT, NIGHT) { 0x05060A, SKY_BOT, 0, 0, 0, 0, 0, 0, true, SHADE, SOFT, NIGHT, 0xF4F2EA, 0, 0, 0, 0, 0 }
 
 const Style LOOK_RUPI = {
   { MUS_RUPI, 2.6f, N_("BOBINE %d/%d"), N_("TRIVELLA"), MERCURIO_AIR(0x16181E, 0x1C2846, 0x36425C, 0) },

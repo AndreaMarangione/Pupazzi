@@ -22,6 +22,11 @@ const CharDef CHARS[NCHARS] = {
   // the dash, 6 m forward through the monsters (60 each), nothing hits him while it lasts. Never burns in the sun.
   { N_("LESTO"), N_("goccia d'argento vivo"), N_("veloce"), N_("raffica di 4 gocce d'argento"), N_("scatto che attraversa i mostri"), 0xC9D3E0,
     90.0f, 5.6f, 5.0f, 1.0f, 22, 30, 96, 7.5f, AIM_LINE, 0.0f, 150.0f, AIM_LINE, 6.0f, 0.6f },
+  // (0.11) Nembo, the storm cloud of Jupiter (docs/pianeti/giove.md): his bolt strikes the nearest monster within 7 m in the
+  // fan of the aim (14) and jumps to 2 more, each within 4 m of the one before (10 each: nembo_bolt); the rain of lightning,
+  // 6 bolts in 1.2 s on a circle of 3 m up to 7 m ahead, 30 each to whoever is in it (update_rain). The gusts never push him.
+  { N_("NEMBO"), N_("nuvola di tempesta"), N_("ad area"), N_("fulmine che salta su 3 mostri"), N_("pioggia di fulmini"), 0x8E9CD8,
+    100.0f, 4.8f, 8.0f, 1.0f, 14, 30, 96, 7.0f, AIM_FAN, 2.0f * NEMBO_CONE, 160.0f, AIM_LOB, 7.0f, 3.0f },
 };
 
 // Name, name in the pause menu, threshold, minimum filter cutoff (Hz), beta (Hz per rad/s).
@@ -64,6 +69,9 @@ void reset_body(Player& p, Vec3 pos) {
   p.burn_cd = 0;
   p.dash_hit = 0;                // (0.10) no dash of Lesto in progress
   p.dash_boss = 0;
+  p.draft = p.draft_last = 0;    // (0.11) no updraft carrying them, none to wait for
+  p.draft_cd = 0;
+  p.rain_t = 0;                  // (0.11) no rain of lightning of Nembo
 }
 
 // Does the player's circle fit at (x, z) without touching obstacles, in the right zone (and not
@@ -74,6 +82,7 @@ bool spot_ok(Game& g, Vec3 c, int zone, float feet) {
   if (zone >= 0 && g.L.zone[cz][cx] != zone) return false;
   if (g.L.cell[cz][cx] == C_WATER || g.L.cell[cz][cx] == C_PIT) return false;
   if (cell_hot(g.L.cell[cz][cx])) return false;      // (0.9) never on the lava, the acid or the crust
+  if (g.L.draft_at[cz][cx]) return false;            // (0.11) nor on an updraft (it would launch them at once)
   const float top = level_stand_top(&g.L, cx, cz);
   if (top > feet + PL_STEP + 0.01f) return false;
   if (!level_body_ok(&g.L, c.x, c.z, top, PL_R, PL_STEP, BODY_WALK)) return false;
@@ -205,6 +214,134 @@ Shot* fire_shot(Game& g, int i, int kind, float yaw, float speed, float range, f
   return s;
 }
 
+// (0.11) A flash of Nembo's lightning from a to b (SK_BOLT: seen for BOLT_FRAMES frames, the damage is done already).
+void bolt_flash(Game& g, int owner, Vec3 a, Vec3 b) {
+  Shot* s = shot_new(g, SK_BOLT, owner, a, v3(0.0f, 0.0f, 0.0f));
+  if (s) s->dest = b;
+}
+
+// (0.11) Nembo's bolt (the normal shot). The first one it strikes: the nearest monster (or the boss) whose body is within his
+// range in the fan of the aim (half its width on each side), with no wall between his hand and it; then it jumps to the nearest
+// other one within NEMBO_HOP of the last (body to body, no wall between them), never twice the same, as many in all as
+// pl_chain_n (CATENA LUNGA: 4). NEMBO_DMG_FIRST to the first, NEMBO_DMG_HOP to the others (COLPI PESANTI +25%, more at every
+// level: pl_dmg), charging the special as the shots do; the boss with its eye shut loses them (damage_boss). With nobody in the
+// fan it goes straight along the aim to the first wall within his range: a crate, a target of the task it meets there takes
+// the first hit. The flashes (SK_BOLT): from his hand to the first, from each to the next.
+void nembo_bolt(Game& g, int i, float yaw) {
+  Player& p = g.pl[i];
+  const float range = pl_range(p), half = CHARS[p.ch].aim_w * 0.5f, heavy = has_card(p, CA_PESANTI) ? 1.25f : 1.0f;
+  const Vec3 hand = muzzle(p, yaw);
+  const int BOSS_T = MAX_MONSTERS;                 // the boss among the candidates: after the monsters
+  auto alive_t = [&](int t) {
+    if (t == BOSS_T) return g.boss.alive && !g.boss.under;
+    const Monster& m = g.mo[t];
+    return m.alive && m.rise == 0 && !m.under && m.flee == 0;
+  };
+  auto at_t = [&](int t) { return t == BOSS_T ? g.boss.pos + v3(0.0f, 1.4f, 0.0f) : monster_center(g.mo[t]); };
+  auto r_t = [&](int t) { return t == BOSS_T ? boss_r(g) : monster_r(g.mo[t]); };
+  // The first: in the fan, within range of the body's edge, in sight.
+  int first = -1;
+  float bd = 1e30f;
+  for (int t = 0; t <= BOSS_T; ++t) {
+    if (!alive_t(t)) continue;
+    const Vec3 c = at_t(t);
+    const float dx = c.x - p.pos.x, dz = c.z - p.pos.z, d = sqrtf(dx * dx + dz * dz), r = r_t(t);
+    if (d - r > range || d >= bd) continue;
+    if (d > r + 0.3f && fabsf(d_wrap_pi(yaw_of(dx, dz) - yaw)) > half + r / d) continue;
+    if (level_blocked(&g.L, hand, c)) continue;
+    bd = d;
+    first = t;
+  }
+  if (first < 0) {
+    // Nobody: straight along the aim, to the first wall within range (a crate or a target there takes the hit).
+    const Vec3 d = dir_yaw(yaw);
+    Vec3 end = hand + d * range;
+    float t;
+    int hx, hz;
+    if (level_trace(&g.L, hand, end, &t, &hx, &hz)) {
+      end = hand + (end - hand) * t;
+      const int dc = hx >= 0 && hz >= 0 && hx < g.L.W && hz < g.L.H ? g.L.dyn_at[hz][hx] : -1;
+      const float dmg = pl_dmg(g, p, NEMBO_DMG_FIRST * heavy);
+      if (dc >= 0 && g.L.dyn[dc].type == C_BREAK) crate_damage(g, dc, dmg, hand);
+      if (dc >= 0 && g.L.dyn[dc].type == C_TARGET) task_target_damage(g, dc, dmg, i, true);
+    }
+    bolt_flash(g, i, hand, end);
+    burst(g, end, 3, PC_LIGHTNING, 1.5f);
+    return;
+  }
+  uint64_t used = 0;
+  bool used_boss = false;
+  int cur = first, n = 0;
+  Vec3 from = hand;
+  const int chain = pl_chain_n(p);
+  while (cur >= 0) {
+    const Vec3 c = at_t(cur);
+    const Vec3 dir = dist2d(from, c) > 1e-3f ? normalize(v3(c.x - from.x, 0.0f, c.z - from.z)) : dir_yaw(yaw);
+    const float dmg = pl_dmg(g, p, (n == 0 ? NEMBO_DMG_FIRST : NEMBO_DMG_HOP) * heavy);
+    bolt_flash(g, i, from, c);
+    if (cur == BOSS_T) {
+      used_boss = true;
+      damage_boss(g, dmg, i, true);
+    } else {
+      used |= 1ull << cur;
+      damage_monster(g, cur, dmg, i, dir, 0.4f, true);
+    }
+    burst(g, c, 3, PC_LIGHTNING, 2.0f);
+    if (++n >= chain) break;
+    // The next: the nearest other one within NEMBO_HOP of this one (body to body), in sight of it.
+    int next = -1;
+    float nd = 1e30f;
+    for (int t = 0; t <= BOSS_T; ++t) {
+      if (!alive_t(t) || (t == BOSS_T ? used_boss : ((used >> t) & 1u) != 0)) continue;
+      const Vec3 q = at_t(t);
+      const float d = dist2d(q, c) - r_t(t) - (cur == BOSS_T ? boss_r(g) : 0.0f);
+      if (d > NEMBO_HOP || d >= nd || level_blocked(&g.L, c, q)) continue;
+      nd = d;
+      next = t;
+    }
+    from = c;
+    cur = next;
+  }
+}
+
+// (0.11) Nembo's rain of lightning (the special), while Player::rain_t runs: a bolt every NEMBO_RAIN_EVERY frames
+// (NEMBO_RAIN_BOLTS in all, the first at once) on the circle of rain_r at rain_at: every monster whose body is in it (flying
+// too, not under the ground or the clouds), the boss, the targets of the task take NEMBO_RAIN_DMG each (more at every level;
+// it does not charge the special); with FULMINI STORDENTI the monsters stand stunned NEMBO_STUN frames (monster_stun: not the
+// mini-bosses). The flash falls from the sky on a point of the circle (the same points every time: no number of the
+// generator).
+void update_rain(Game& g, int i) {
+  Player& p = g.pl[i];
+  const bool strike = p.rain_t % NEMBO_RAIN_EVERY == 0;
+  const int n = NEMBO_RAIN_BOLTS - p.rain_t / NEMBO_RAIN_EVERY;      // which bolt (0 the first) when it strikes
+  p.rain_t--;
+  if (!strike) return;
+  const Vec3 c = p.rain_at;
+  const float r = p.rain_r, dmg = pl_dmg(g, p, NEMBO_RAIN_DMG);
+  const bool stun = has_card(p, CA_FULMINI_STORDENTI);
+  for (int k = 0; k < MAX_MONSTERS; ++k) {
+    Monster& m = g.mo[k];
+    if (!m.alive || m.rise > 0 || m.under || dist2d(m.pos, c) > r + monster_r(m)) continue;
+    Vec3 dir = v3(m.pos.x - c.x, 0.0f, m.pos.z - c.z);
+    dir = length(dir) > 1e-3f ? normalize(dir) : v3(0.0f, 0.0f, 0.0f);
+    damage_monster(g, k, dmg, i, dir, 0.5f, false);
+    if (stun && m.alive) monster_stun(g, k, NEMBO_STUN);
+  }
+  if (g.boss.alive && !g.boss.under && dist2d(g.boss.pos, c) <= r + boss_r(g)) damage_boss(g, dmg, i, false);
+  const ZoneDef& zd = g.L.zones[g.zone];
+  for (int k = 0; k < zd.ntargets; ++k) {
+    const DynCell& dc = g.L.dyn[zd.target[k]];
+    if (dc.hp > 0.0f && dist2d(cell_center(&g.L, dc.cx, dc.cz), c) <= r + 0.5f) task_target_damage(g, zd.target[k], dmg, i, false);
+  }
+  const float a = 2.4f * (float)n, rr = r * 0.25f * (float)(n % 3);
+  const Vec3 hit = v3(c.x + d_cos(a) * rr, c.y + 0.1f, c.z + d_sin(a) * rr);
+  bolt_flash(g, i, hit + v3(0.4f, 9.0f, -0.6f), hit);
+  burst(g, hit, 6, PC_LIGHTNING, 3.0f);
+  puff(g, hit, PK_PUFF, PC_CLOUD, v3(0.0f, 1.2f, 0.0f), 1.0f, 18);
+  add_shake(g, 0.05f);
+  ev_sound(g, SND_THUNDER, hit);
+}
+
 void attack_normal(Game& g, int i, float yaw) {
   Player& p = g.pl[i];
   const CharDef& cd = CHARS[p.ch];
@@ -261,6 +398,12 @@ void attack_normal(Game& g, int i, float yaw) {
       p.burst_yaw = yaw;
       p.sq_v -= 0.4f;
       ev_sound(g, SND_LESTO_SHOT, p.pos);
+      break;
+    case CH_NEMBO:
+      // (0.11) The bolt that jumps from monster to monster (nembo_bolt), at once.
+      nembo_bolt(g, i, yaw);
+      p.sq_v -= 0.5f;
+      ev_sound(g, SND_NEMBO_SHOT, p.pos);
       break;
   }
 }
@@ -428,8 +571,104 @@ void special(Game& g, int i, float yaw) {
       ev_sound(g, SND_LESTO_DASH, p.pos);
       plat_log("giocatore %d: scatto di %.1f m", i + 1, (double)dist2d(p.leap_a, p.leap_b));
       break;
+    case CH_NEMBO: {
+      // (0.11) The rain of lightning on the circle of the aim (as far as the stick says, as the lava of Zolfo; GRANDE PIOGGIA:
+      // +40% wider): its bolts in update_rain, the first at once.
+      const float dist = p.aiming ? fmaxf(2.0f, p.aim_k * cd.sp_range) : 5.0f;
+      Vec3 c = p.pos + dir_yaw(yaw) * dist;
+      c.y = level_ground(&g.L, c.x, c.z, 9.0f, 0.0f);
+      p.rain_at = c;
+      p.rain_r = pl_sp_w(p);
+      p.rain_t = NEMBO_RAIN_BOLTS * NEMBO_RAIN_EVERY;
+      ev_sound(g, SND_NEMBO_RAIN, c);
+      plat_log("giocatore %d: pioggia di fulmini a %.1f m, cerchio di %.1f m", i + 1, (double)dist, (double)p.rain_r);
+      break;
+    }
   }
   card_special_used(g, i);         // SPECIALE GENEROSO
+}
+
+// (0.11) Jupiter: is p (where a hero carried by an updraft lands) safe ground of the zone? Their whole body on cells of the
+// zone one stands on at ground level (no hole within half a metre, nothing that burns, no trampoline, no updraft, no block,
+// no wall), no pool, cobweb or circle of a blow still to come, no lane or sector marked, not in the body of the boss nor of a
+// mini-boss.
+bool land_safe(const Game& g, Vec3 p, int zone) {
+  static const float OFF[5][2] = { { 0.0f, 0.0f }, { PL_R, 0.0f }, { -PL_R, 0.0f }, { 0.0f, PL_R }, { 0.0f, -PL_R } };
+  for (const auto& o : OFF) {
+    int cx, cz;
+    if (!level_cell(&g.L, p.x + o[0], p.z + o[1], &cx, &cz) || g.L.zone[cz][cx] != zone) return false;
+    const uint8_t c = g.L.cell[cz][cx];
+    if (g.L.draft_at[cz][cx] || c == C_TRAMP || c == C_PIT || c == C_WATER || c == C_DEN || cell_hot(c)) return false;
+  }
+  if (!level_body_ok(&g.L, p.x, p.z, 0.0f, PL_R, PL_STEP, BODY_WALK | BODY_PIT) || level_pit_near(&g.L, p.x, p.z, PL_R + 0.5f)) return false;
+  const Boss& b = g.boss;
+  if (b.alive && !b.under && dist2d(p, b.pos) < boss_r(g) + PL_R + 0.3f) return false;
+  for (int k = 0; k < MAX_MONSTERS; ++k) {
+    const Monster& m = g.mo[k];
+    if (m.alive && m.elite && !m.under && dist2d(p, m.pos) < monster_r(m) + PL_R + 0.3f) return false;
+  }
+  for (int k = 0; k < MAX_MARKERS; ++k) {
+    const Marker& m = g.mk[k];
+    if (!m.alive) continue;
+    const float d = dist2d(p, m.pos);
+    if ((m.kind == MK_LOB || m.kind == MK_POOL || m.kind == MK_WEB) && d < m.r + PL_R + 0.2f) return false;
+    if (m.kind == MK_SWEEP && d < m.r + PL_R + 0.3f) {
+      const float half = marker_sweep_half(m) + 0.2f;
+      if (d < 0.5f || fabsf(d_wrap_pi(yaw_of(p.x - m.pos.x, p.z - m.pos.z) - m.yaw)) < half + PL_R / d) return false;
+    }
+    if (m.kind == MK_LANE) {
+      const Vec3 u = dir_yaw(m.yaw);
+      const float vx = p.x - m.pos.x, vz = p.z - m.pos.z, along = vx * u.x + vz * u.z, across = vx * u.z - vz * u.x;
+      if (along > -PL_R - 0.2f && along < m.len + PL_R + 0.2f && fabsf(across) < m.r + PL_R + 0.2f) return false;
+    }
+  }
+  return true;
+}
+
+// (0.11) The updraft k takes hero i: its flight from where they are to where it lands (draft_landing) in DRAFT_FRAMES frames,
+// from the next step (update_draft: as Mochi's leap, nothing hits them, no wind pushes them).
+void draft_take(Game& g, int i, int k) {
+  Player& p = g.pl[i];
+  p.leap_a = p.pos;
+  p.leap_b = draft_landing(g, k);
+  p.leap_t = 0;
+  p.leap_n = DRAFT_FRAMES;
+  p.draft = (uint8_t)(k + 1);
+  p.grounded = false;
+  p.tramp_t = 0;
+  p.vy = 0.0f;
+  p.kx = p.kz = 0.0f;
+  p.pull_x = p.pull_z = 0.0f;
+  if (dist2d(p.leap_a, p.leap_b) > 0.1f) p.yaw = yaw_of(p.leap_b.x - p.leap_a.x, p.leap_b.z - p.leap_a.z);
+  p.sq_v += 3.0f;
+  for (int j = 0; j < 6; ++j) {
+    const float a = D_TWO_PI * (float)j / 6.0f;
+    puff(g, p.pos + v3(0.0f, 0.2f, 0.0f), PK_PUFF, PC_CLOUD, v3(d_cos(a) * 1.2f, 2.5f, d_sin(a) * 1.2f), 0.9f, 22);
+  }
+  ev_sound(g, SND_UPDRAFT, p.pos);
+  plat_log("giocatore %d preso dalla corrente %d: atterra a %.1f %.1f (fotogramma %u)", i + 1, k + 1, (double)p.leap_b.x, (double)p.leap_b.z,
+           g.tick);
+}
+
+// (0.11) The flight of an updraft: along draft_arc from leap_a to leap_b; at the end on the ground where it lands, and the same
+// updraft takes them again only after DRAFT_CD frames.
+void update_draft(Game& g, int i) {
+  Player& p = g.pl[i];
+  p.leap_t++;
+  const float f = (float)p.leap_t / (float)p.leap_n;
+  p.pos = draft_arc(p.leap_a, p.leap_b, f);
+  if (p.leap_t < p.leap_n) return;
+  p.pos = p.leap_b;
+  p.leap_n = p.leap_t = 0;
+  p.draft_last = p.draft;
+  p.draft = 0;
+  p.draft_cd = DRAFT_CD;
+  p.grounded = true;
+  p.vy = 0.0f;
+  p.land = 8;
+  p.sq_v -= 3.0f;
+  puff(g, v3(p.pos.x, p.pos.y + 0.05f, p.pos.z), PK_PUFF, PC_CLOUD, v3(0, 0.3f, 0), 0.8f, 14);
+  ev_sound(g, SND_LAND, p.pos);
 }
 
 // (0.10) Lesto's dash: along the ground from leap_a to leap_b; every monster (and the boss) his body goes through takes
@@ -472,6 +711,10 @@ void update_dash(Game& g, int i) {
 // Mochi in the air: arc up to the chosen point, then the ground slam with the ring of shards. (0.10) Lesto: his dash.
 void update_leap(Game& g, int i) {
   Player& p = g.pl[i];
+  if (p.draft) {                         // (0.11) the flight of an updraft (whoever the hero)
+    update_draft(g, i);
+    return;
+  }
   if (p.ch == CH_LESTO) {
     update_dash(g, i);
     return;
@@ -613,6 +856,21 @@ void update_aim(Game& g, int i, const Pad& pad) {
 }
 
 }  // namespace
+
+Vec3 draft_landing(const Game& g, int k) {
+  const Draft& d = g.L.drafts[k];
+  if (land_safe(g, d.to, d.zone)) return d.to;
+  // Something there: the nearest safe spot round it, every half metre out to DRAFT_NEAR, 12 directions each time.
+  for (float r = 0.5f; r <= DRAFT_NEAR + 1e-3f; r += 0.5f)
+    for (int a = 0; a < 12; ++a) {
+      const float ang = D_TWO_PI * (float)a / 12.0f;
+      Vec3 c = v3(d.to.x + d_cos(ang) * r, 0.0f, d.to.z + d_sin(ang) * r);
+      if (!land_safe(g, c, d.zone)) continue;
+      c.y = level_ground(&g.L, c.x, c.z, 0.0f, PL_STEP);
+      return c;
+    }
+  return d.to;                                     // (nowhere better: its point, ground of the island all the same)
+}
 
 void game_set_aim_level(Game& g, int player, int level) {
   if (player < 0 || player >= MAX_PLAYERS || level < 0 || level >= NAIMLEVELS) return;
@@ -782,6 +1040,7 @@ static void player_down(Game& g, int i, bool pit) {
   p.vy = 0.0f;
   p.down = 0;
   p.blizzard_t = p.burst_left = p.tramp_t = 0;
+  p.rain_t = 0;                                         // (0.11) Nembo's rain stops with him
   p.hot = 0;                                            // (0.9) nothing burns whoever is down
   p.burn_cd = 0;
   for (int k = 0; k < NPW_TIMED; ++k) p.pw_t[k] = 0;   // power-ups end with the fall
@@ -961,11 +1220,13 @@ void player_update(Game& g, int i, const Pad& raw) {
   if (p.land > 0) p.land--;
   if (p.flame_t > 0) p.flame_t--;
   if (p.tramp_t < 0) p.tramp_t++;
+  if (p.draft_cd > 0 && --p.draft_cd == 0) p.draft_last = 0;   // (0.11) the updraft that carried them can take them again
   // Squash & stretch: a damped spring around the normal shape.
   p.sq_v += (-320.0f * p.sq - 16.0f * p.sq_v) * DT;
   p.sq += p.sq_v * DT;
   p.sq = clampf(p.sq, -0.4f, 0.4f);
   if (p.blizzard_t > 0) update_blizzard(g, i);
+  if (p.rain_t > 0) update_rain(g, i);           // (0.11) Nembo's rain of lightning (also while he flies an updraft)
 
   if (p.leap_n > 0) {
     update_leap(g, i);
@@ -1014,6 +1275,15 @@ void player_update(Game& g, int i, const Pad& raw) {
     p.pull_x = p.pull_z = 0.0f;
     pushed = true;
   }
+  // (0.11) Jupiter: the wind of a gust (out of the lee; never Nembo, nor whoever flies), GUST_PUSH_K times their own run: against
+  // it they still advance. Unlike the other pushes it carries them into the void, which is a fall (it was announced, and the
+  // lee is there); never onto what burns.
+  float gx = 0.0f, gz = 0.0f;
+  const bool gusted = gust_push(g, p, run, &gx, &gz);
+  if (gusted) {
+    mvx += gx * DT;
+    mvz += gz * DT;
+  }
   const float mv = sqrtf(mvx * mvx + mvz * mvz);
   if (mv > 0.22f) { mvx *= 0.22f / mv; mvz *= 0.22f / mv; }
   p.kx *= 0.82f;
@@ -1030,8 +1300,14 @@ void player_update(Game& g, int i, const Pad& raw) {
   // (0.9) Venus: a push (a blow, a wave, a bomb, the wind) never carries a hero onto ground that burns more than the one
   // they are on, nor into a pool (push_burns, lava.cpp): there it stops, spent, and only their own step counts. (On the
   // Earth, the Moon and Mars nothing burns: never.)
-  if (pushed && (push_burns(g, p.pos.x, p.pos.z, nx, nz) || push_falls(g, p.pos.x, p.pos.z, nx, nz))) {   // (0.10) nor into a crack
+  if ((pushed || gusted) &&
+      (push_burns(g, p.pos.x, p.pos.z, nx, nz) || (pushed && push_falls(g, p.pos.x, p.pos.z, nx, nz)))) {   // (0.10) nor into a crack
     float sx = p.vx * DT, sz = p.vz * DT;
+    // (0.11) The gust still blows (into the void too), not onto what burns.
+    if (gusted && !push_burns(g, p.pos.x, p.pos.z, p.pos.x + sx + gx * DT, p.pos.z + sz + gz * DT)) {
+      sx += gx * DT;
+      sz += gz * DT;
+    }
     const float sv = sqrtf(sx * sx + sz * sz);
     if (sv > 0.22f) { sx *= 0.22f / sv; sz *= 0.22f / sv; }
     nx = p.pos.x + sx;
@@ -1086,6 +1362,12 @@ void player_update(Game& g, int i, const Pad& raw) {
   if (g.phase != PH_MAP_DONE && p.grounded && p.pos.y < 0.05f && level_pit_at(&g.L, p.pos.x, p.pos.z)) {
     player_fall(g, i);
     return;
+  }
+  // (0.11) Jupiter: an updraft takes whoever enters it (on the ground, in a jump, coming down from a platform: feet below
+  // DRAFT_TOP), not the same one again before DRAFT_CD frames after it carried them; its flight from the next step.
+  if (g.L.ndrafts > 0 && g.phase != PH_MAP_DONE && p.pos.y < DRAFT_TOP) {
+    const int k = level_draft_at(&g.L, p.pos.x, p.pos.z);
+    if (k >= 0 && !(p.draft_cd > 0 && p.draft_last == k + 1)) draft_take(g, i, k);
   }
   // (0.9) Venus: the lava, the acid, the crust while the lava is up, the pools (lava.cpp).
   hot_step(g, i);

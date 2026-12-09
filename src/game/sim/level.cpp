@@ -555,6 +555,134 @@ bool find_dens(Level* L, const int* grid_line, char* err, int errlen) {
   return true;
 }
 
+// (0.11) The updrafts '^' of Jupiter: every group of '^' cells that touch by a side is an updraft, of 1 to LV_MAX_DRAFT_CELLS
+// cells, at most LV_MAX_DRAFTS of them, in the order of their first cell (row by row from the north-west), each with its
+// "corrente:" line in the same order. Where it lands must be: in the grid and in the zone of the updraft; ground one walks on
+// (floor or path: not another updraft, a block, a hole, the lava...), with no hole in the 8 cells round it; across the void
+// (the straight way from the middle of the updraft to it passes over at least one hole 'O': it takes whoever enters it to
+// another island), from DRAFT_MIN to DRAFT_MAX metres away; with nothing on the way that stops a body as wide as a hero (a
+// wall, a rock, a tree, a gate, a target: the flight passes over the low ones, the crates and the platforms). Whoever lands
+// there walks back on foot: every cell of a zone one stands on is reached on foot (check_leaks). Fills Level::drafts and
+// Level::draft_at (index plus one); the cells '^' come marked 0xFF from the grid.
+const float DRAFT_MIN = 3.0f, DRAFT_MAX = 12.0f;
+const float DRAFT_WAY_R = 0.35f;                         // half the width of the way of the flight (a hero's body, and a little)
+
+bool draft_way_blocked(const Level* L, Vec3 a, Vec3 b) {
+  const float dx = b.x - a.x, dz = b.z - a.z, len = sqrtf(dx * dx + dz * dz);
+  if (len < 1e-3f) return false;
+  const float ux = dx / len, uz = dz / len;
+  const int n = (int)(len / 0.2f) + 1;
+  for (int k = 0; k <= n; ++k) {
+    const float t = len * (float)k / (float)n;
+    for (int s = -1; s <= 1; ++s) {
+      const float x = a.x + ux * t - uz * DRAFT_WAY_R * (float)s, z = a.z + uz * t + ux * DRAFT_WAY_R * (float)s;
+      int cx, cz;
+      if (!level_cell(L, x, z, &cx, &cz)) return true;
+      const uint8_t c = L->cell[cz][cx];
+      if (c == C_VOID || c == C_WALL || c == C_TREE || c == C_ROCK || c == C_GATE || c == C_TARGET) return true;
+    }
+  }
+  return false;
+}
+
+bool find_drafts(Level* L, const int* grid_line, const int (*corr)[3], int ncorr, char* err, int errlen) {
+  static uint8_t seen[LV_MAX_H][LV_MAX_W];
+  static int16_t q[LV_MAX_W * LV_MAX_H][2];
+  memset(seen, 0, sizeof(seen));
+  L->ndrafts = 0;
+  for (int cz = 0; cz < L->H; ++cz)
+    for (int cx = 0; cx < L->W; ++cx) {
+      if (L->draft_at[cz][cx] != 0xFF || seen[cz][cx]) continue;
+      if (L->ndrafts >= LV_MAX_DRAFTS) {
+        fail(err, errlen, "riga %d, colonna %d: troppe correnti ^ (al massimo %d)", grid_line[cz], cx + 1, LV_MAX_DRAFTS);
+        return false;
+      }
+      int qn = 0, qh = 0;
+      seen[cz][cx] = 1;
+      q[qn][0] = (int16_t)cx;
+      q[qn][1] = (int16_t)cz;
+      qn++;
+      while (qh < qn) {
+        const int x = q[qh][0], z = q[qh][1];
+        qh++;
+        for (int d = 0; d < 4; ++d) {
+          const int nx = x + D4[d][0], nz = z + D4[d][1];
+          if (nx < 0 || nz < 0 || nx >= L->W || nz >= L->H || seen[nz][nx] || L->draft_at[nz][nx] != 0xFF) continue;
+          seen[nz][nx] = 1;
+          q[qn][0] = (int16_t)nx;
+          q[qn][1] = (int16_t)nz;
+          qn++;
+        }
+      }
+      if (qn > LV_MAX_DRAFT_CELLS) {
+        fail(err, errlen, "riga %d, colonna %d: corrente ^ troppo grande (%d caselle, al massimo %d)", grid_line[cz], cx + 1, qn,
+             LV_MAX_DRAFT_CELLS);
+        return false;
+      }
+      Draft& dr = L->drafts[L->ndrafts++];
+      float sx = 0.0f, sz = 0.0f;
+      for (int k = 0; k < qn; ++k) {
+        dr.cell[k][0] = q[k][0];
+        dr.cell[k][1] = q[k][1];
+        const Vec3 c = cell_center(L, q[k][0], q[k][1]);
+        sx += c.x;
+        sz += c.z;
+      }
+      dr.ncells = qn;
+      dr.from = v3(sx / (float)qn, 0.0f, sz / (float)qn);
+      dr.zone = L->zone[cz][cx];
+    }
+  if (ncorr != L->ndrafts) {
+    fail(err, errlen, "ci sono %d correnti ^ e %d righe \"corrente:\": una riga per ogni corrente, nell'ordine (riga per riga da nord-ovest)",
+         L->ndrafts, ncorr);
+    return false;
+  }
+  for (int k = 0; k < L->ndrafts; ++k) {
+    Draft& dr = L->drafts[k];
+    const int x = corr[k][0], z = corr[k][1], line = corr[k][2];
+    if (x >= L->W || z >= L->H) {
+      fail(err, errlen, "riga %d: la corrente %d atterra fuori dalla griglia (colonna %d, riga %d)", line, k + 1, x + 1, z + 1);
+      return false;
+    }
+    if (dr.zone < 0 || L->zone[z][x] != dr.zone) {
+      fail(err, errlen, "riga %d: la corrente %d atterra fuori dalla sua zona (la corrente e' nella zona %d)", line, k + 1, dr.zone + 1);
+      return false;
+    }
+    if (!walkable_floor(L->cell[z][x]) || L->draft_at[z][x] != 0) {
+      fail(err, errlen, "riga %d: la corrente %d atterra dove non si sta (serve terreno . o , e non un'altra corrente ^)", line, k + 1);
+      return false;
+    }
+    if (pit_within(L, x, z, 1)) {
+      fail(err, errlen, "riga %d: la corrente %d atterra accanto al vuoto O (attorno all'arrivo niente buchi)", line, k + 1);
+      return false;
+    }
+    dr.to = cell_center(L, x, z);
+    const float len = sqrtf((dr.to.x - dr.from.x) * (dr.to.x - dr.from.x) + (dr.to.z - dr.from.z) * (dr.to.z - dr.from.z));
+    if (len < DRAFT_MIN || len > DRAFT_MAX) {
+      fail(err, errlen, "riga %d: la corrente %d atterra a %.1f m (da %.0f a %.0f)", line, k + 1, (double)len, (double)DRAFT_MIN, (double)DRAFT_MAX);
+      return false;
+    }
+    bool over_void = false;
+    const int n = (int)(len / 0.25f) + 1;
+    for (int s = 1; s < n && !over_void; ++s) {
+      const float t = (float)s / (float)n;
+      over_void = level_pit_at(L, dr.from.x + (dr.to.x - dr.from.x) * t, dr.from.z + (dr.to.z - dr.from.z) * t);
+    }
+    if (!over_void) {
+      fail(err, errlen, "riga %d: la corrente %d non passa sopra il vuoto O (porta a un'altra isola)", line, k + 1);
+      return false;
+    }
+    if (draft_way_blocked(L, dr.from, dr.to)) {
+      fail(err, errlen, "riga %d: sulla strada della corrente %d c'e' un muro, una roccia, un albero o un cancello (il volo va libero)", line,
+           k + 1);
+      return false;
+    }
+  }
+  for (int k = 0; k < L->ndrafts; ++k)
+    for (int c = 0; c < L->drafts[k].ncells; ++c) L->draft_at[L->drafts[k].cell[c][1]][L->drafts[k].cell[c][0]] = (uint8_t)(k + 1);
+  return true;
+}
+
 // Fills zone z starting from the cells in the queue (4 neighbours, does not cross walls and gates).
 int flood_zone(Level* L, int z, int16_t (*queue)[2], int qn) {
   int head = 0, n = 0;
@@ -600,6 +728,8 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
   bool storm_given = false;                              // (0.8) a "tempesta:" line
   bool flood_given = false;                              // (0.9) a "piena:" line
   bool sun_given = false;                                // (0.10) a "sole:" line
+  bool gust_given = false;                               // (0.11) a "raffica:" line
+  int ncorr = 0, corr[LV_MAX_DRAFTS][3];                 // (0.11) the "corrente: X Z" lines: column, row, line of the file
   const int words = header_world(text);                  // the planet whose words the messages list
   const char* p = text;
   while (*p) {
@@ -777,9 +907,45 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         L->sun_every = every;
         L->sun_len = len;
         sun_given = true;
+      } else if (!strcmp(key, "raffica")) {
+        // (0.11) The gusts of Jupiter: "raffica: OGNI DURATA" (seconds: one every OGNI, +-5, the wind blowing for DURATA after
+        // the 2 seconds of the announcement) or "raffica: no". Without the line, those of the style (MapStyleDef::gust_every,
+        // gust_len).
+        lower(val);
+        int every = 0, len = 0;
+        char extra[32] = "";
+        const int nw = sscanf(val, "%d %d %31s", &every, &len, extra);
+        if (!strcmp(val, "no")) {
+          every = len = 0;
+        } else if (nw != 2 || every < 15 || every > 120 || len < 2 || len > 12 || every < len + 12) {
+          fail(err, errlen, "riga %d: raffica vuole ogni quanti secondi (da 15 a 120) e quanto soffia il vento (da 2 a 12; ogni almeno 12 "
+               "piu' della durata), oppure no (per esempio: raffica: 30 4)", line);
+          return false;
+        }
+        L->gust_every = every;
+        L->gust_len = len;
+        gust_given = true;
+      } else if (!strcmp(key, "corrente")) {
+        // (0.11) Where an updraft '^' takes whoever enters it: "corrente: X Z", the column (1: the first character of a row of
+        // the grid) and the row (1: the first row after ---) of the cell where it lands; one line for every updraft, in the
+        // order of their first cell (row by row from the north-west). Checked with the grid (find_drafts).
+        int x = 0, z = 0;
+        char extra[32] = "";
+        if (sscanf(val, "%d %d %31s", &x, &z, extra) != 2 || x < 1 || z < 1) {
+          fail(err, errlen, "riga %d: corrente vuole la colonna e la riga della griglia dove atterra (da 1; per esempio: corrente: 12 5)", line);
+          return false;
+        }
+        if (ncorr >= LV_MAX_DRAFTS) {
+          fail(err, errlen, "riga %d: troppe righe \"corrente:\" (al massimo %d correnti per mappa)", line, LV_MAX_DRAFTS);
+          return false;
+        }
+        corr[ncorr][0] = x - 1;
+        corr[ncorr][1] = z - 1;
+        corr[ncorr][2] = line;
+        ncorr++;
       } else {
-        fail(err, errlen, "riga %d: voce sconosciuta \"%s\" (nome, mondo, stile, boss, miniboss, zona N, compito N, tempesta, piena, sole)", line,
-             key);
+        fail(err, errlen, "riga %d: voce sconosciuta \"%s\" (nome, mondo, stile, boss, miniboss, zona N, compito N, tempesta, piena, sole, "
+             "raffica, corrente)", line, key);
         return false;
       }
       continue;
@@ -847,6 +1013,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         case 'A': t = C_ACID; break;
         case 'l': t = C_CRUST; break;
         case 'n': t = C_FLOOR; break;                  // (0.10) Mercury: floor in the shade for ever (Level::night)
+        case '^': t = C_FLOOR; break;                  // (0.11) Jupiter: an updraft (Level::drafts, find_drafts): floor for the rest
         case 'k': case ':': t = C_PATH; break;         // (0.6) the cart's start and its track: paved ground
         case '+': case 'b': case 'm': case 'B': t = C_FLOOR; break;
         case '1': case '2': case '3': case '4': t = C_PATH; break;     // starts: a patch of ground
@@ -860,6 +1027,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         L->night[cz][cx >> 3] |= (uint8_t)(1u << (cx & 7));
         L->night_cells++;
       }
+      if (ch == '^') L->draft_at[cz][cx] = 0xFF;      // (0.11) an updraft: its index once the groups are known (find_drafts)
       if (ch >= '1' && ch <= '4') {
         const int i = ch - '1';
         if (have_start[i]) {
@@ -1224,6 +1392,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
   if (!check_leaks(L, grid, grid_line, start_c[0], err, errlen)) return false;
   if (!check_tasks(L, grid, grid_line, err, errlen)) return false;
   if (!find_dens(L, grid_line, err, errlen)) return false;
+  if (!find_drafts(L, grid_line, corr, ncorr, err, errlen)) return false;
 
   // --- items, spawns ---
   // Two passes: first talismans, bombs and monster spawns, then the power-ups in the 'x' crates
@@ -1287,7 +1456,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
       while (qh < qn && !found) {
         const int x = queue[qh][0], y = queue[qh][1];
         qh++;
-        if (!taken[y][x] && walkable_floor(L->cell[y][x]) && !pit_within(L, x, y, 1)) {   // never next to the cenote
+        if (!taken[y][x] && walkable_floor(L->cell[y][x]) && !pit_within(L, x, y, 1) && !L->draft_at[y][x]) {   // never next to the cenote, (0.11) nor on an updraft
           z0.start[i] = cell_center(L, x, y);
           taken[y][x] = true;
           found = true;
@@ -1343,7 +1512,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         float bd = 1e30f;
         for (int q = 0; q < qn; ++q) {
           const int x = queue[q][0], y = queue[q][1];
-          if (dist[y][x] != layer || !walkable_floor(L->cell[y][x]) || pit_within(L, x, y, 1)) continue;
+          if (dist[y][x] != layer || !walkable_floor(L->cell[y][x]) || pit_within(L, x, y, 1) || L->draft_at[y][x]) continue;
           bool used = false;
           for (int u = 0; u < got; ++u) {
             const Vec3 c = cell_center(L, x, y);
@@ -1414,6 +1583,10 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
   if (!sun_given) {                                      // (0.10) without a "sole:" line, the style's
     L->sun_every = MAP_STYLES[L->style].sun_every;
     L->sun_len = MAP_STYLES[L->style].sun_len;
+  }
+  if (!gust_given) {                                     // (0.11) without a "raffica:" line, the style's
+    L->gust_every = MAP_STYLES[L->style].gust_every;
+    L->gust_len = MAP_STYLES[L->style].gust_len;
   }
   for (int gi = 0; gi < L->ngates; ++gi) {
     Gate& gt = L->gates[gi];
@@ -1792,6 +1965,12 @@ bool level_body_guard(const Level* L, float ox, float oz, float* x, float* z, fl
   *x = ox;
   *z = oz;
   return false;
+}
+
+int level_draft_at(const Level* L, float x, float z) {
+  int cx, cz;
+  if (!level_cell(L, x, z, &cx, &cz)) return -1;
+  return (int)L->draft_at[cz][cx] - 1;
 }
 
 bool level_pit_at(const Level* L, float x, float z) {

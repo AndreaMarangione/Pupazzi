@@ -68,6 +68,13 @@ enum SoundId {
   SND_SUN_RISE, SND_SUN_BURN, SND_LIZARD_TONGUE, SND_LIZARD_RUN, SND_CRYSTAL_CHARGE, SND_CRYSTAL_BEAM,           // mercurio
   SND_SPARK_BOUNCE, SND_SPARK_ZAP, SND_FIST_LAUNCH, SND_FIST_RETURN, SND_IRON_STEP, SND_MOLTEN,                  // mercurio
   SND_MESSENGER_CRY, SND_MESSENGER_DIVE, SND_FEATHERS, SND_LESTO_SHOT, SND_LESTO_DASH,                           // mercurio
+  // 0.11, Jupiter (sounds/giove.cpp). The gust: its announcement, the wind that blows (it repeats while it lasts); the updraft
+  // that launches a hero. Storm ram: pawing the ground, the charge; lightning eel: rising out of the clouds, its bolt;
+  // jellyfish: the sting; cloud whale: its blow, its dive into the clouds. The Great Red Spot: the thunder of its lightning,
+  // the blocks of ice, its roar, its eye that opens. Nembo: his lightning, his rain of lightning
+  SND_GUST_RISE, SND_GUST_BLOW, SND_UPDRAFT, SND_RAM_PAW, SND_RAM_CHARGE, SND_EEL_RISE, SND_EEL_BOLT,            // giove
+  SND_JELLY_STING, SND_WHALE_BLOW, SND_WHALE_DIVE, SND_THUNDER, SND_ICE_DEBRIS, SND_SPOT_ROAR, SND_SPOT_EYE,     // giove
+  SND_NEMBO_SHOT, SND_NEMBO_RAIN,                                                                                 // giove
   NSOUNDS
 };
 // Tunes: title and menus, one for each map of the Earth (map style), the Colosseo boss, the victory.
@@ -82,6 +89,7 @@ enum MusicId {
   MUS_DUNE, MUS_CANYON, MUS_POLO, MUS_OLIMPO,                   // marte (0.8)
   MUS_CUPOLE, MUS_VALLIS, MUS_MAXWELL, MUS_MAAT,                // venere (0.9)
   MUS_RUPI, MUS_TERMINATORE, MUS_CAVITA, MUS_CALORIS,           // mercurio (0.10)
+  MUS_FASCE, MUS_AURORE, MUS_OVALE, MUS_MACCHIA,                // giove (0.11)
   NMUSIC
 };
 void audio_init(int rate);                       // once at startup (48000)

@@ -509,6 +509,47 @@ void update_fist(Game& g, Shot& s, int) {
   ev_sound(g, SND_FIST_RETURN, s.pos);
 }
 
+// (0.11) Jupiter: a flash of lightning from pos to Shot::dest, seen for BOLT_FRAMES frames (its damage was done when it was
+// fired: Nembo's bolt and rain, the lightning of the eels, of the eel king, of the boss). It stands still and hits nothing.
+void update_bolt(Game& g, Shot& s, int) {
+  (void)g;
+  if (s.life >= BOLT_FRAMES) s.alive = false;
+}
+
+// (0.11) Jupiter: a block of ice lobbed by the Great Red Spot, as the stones of the Moon: where it lands it hurts whoever is
+// in its red circle (radius s.r) and bursts into splinters of ice; into the void it falls without hurting anybody.
+void update_ice(Game& g, Shot& s, int) {
+  s.vel.y -= grav(g) * DT;
+  s.pos = s.pos + s.vel * DT;
+  int cx, cz;
+  float top = 0.0f;
+  if (level_cell(&g.L, s.pos.x, s.pos.z, &cx, &cz)) top = fmaxf(0.0f, level_solid_top(&g.L, cx, cz));
+  if (s.pos.y > top) {
+    if ((s.life & 3) == 0) puff(g, s.pos, PK_SNOW, PC_SNOW, v3(0, 0, 0), 0.25f + 0.15f * s.r, 14);
+    return;
+  }
+  s.alive = false;
+  const Vec3 p = v3(s.pos.x, top, s.pos.z);
+  if (level_hole_at(&g.L, p.x, p.z)) {
+    puff(g, p + v3(0, 0.2f, 0), PK_PUFF, PC_CLOUD, v3(0, 1.2f, 0), 0.8f, 20);
+    return;
+  }
+  for (int j = 0; j < MAX_PLAYERS; ++j) {
+    const Player& q = g.pl[j];
+    if (!q.active || !q.alive) continue;
+    if (dist2d(q.pos, p) > s.r + PL_R || q.pos.y > p.y + 1.2f) continue;
+    hurt_player(g, j, s.dmg, p, 3.0f + 1.5f * s.r);
+  }
+  burst(g, p + v3(0, 0.2f, 0), 4 + (int)(4.0f * s.r), PC_SNOW, 2.5f + s.r);
+  for (int k = 0; k < 4; ++k) {
+    const float a = D_TWO_PI * (float)k / 4.0f + 0.4f;
+    puff(g, p + v3(0, 0.2f, 0), PK_SNOW, PC_SNOW, v3(d_cos(a) * 1.5f * s.r, 0.8f, d_sin(a) * 1.5f * s.r), 0.7f + 0.3f * s.r, 26);
+  }
+  marker_new(g, MK_BLAST, p, s.r, 12);
+  add_shake(g, 0.04f * s.r);
+  ev_sound(g, SND_ICE_DEBRIS, p);
+}
+
 }  // namespace
 
 float fist_reach(const Game& g, Vec3 from, float yaw, float len) {
@@ -553,6 +594,8 @@ const ShotDef SHOTS[NSHOTKINDS] = {
   { 0.0f,  PC_IRON,   update_fist },        // SK_FIST (0.10, Mercury: the rocket fist of the iron golems)
   { 0.0f,  PC_STONE,  update_straight },    // SK_FEATHER (0.10, Mercury: a feather of the winged messenger)
   { 0.5f,  PC_QUICKSILVER, update_straight },   // SK_DROP (0.10: Lesto's drop of quicksilver)
+  { 0.0f,  PC_LIGHTNING, update_bolt },     // SK_BOLT (0.11, Jupiter: a flash of lightning)
+  { 0.0f,  PC_SNOW,   update_ice },         // SK_ICE (0.11, Jupiter: a block of ice of the Great Red Spot)
 };
 
 // --- effects --------------------------------------------------------------------
@@ -929,6 +972,12 @@ void damage_boss(Game& g, float dmg, int owner, bool charges) {
   if (!b.alive || g.phase == PH_WIPE) return;   // everyone down: restarting, shots in flight don't count
   if (b.under) return;                          // (0.7) under the ground nothing reaches it
   dmg = fury(g, dmg, owner);
+  if (b.shut) {
+    // (0.11) Its eye is shut (the Great Red Spot): the hit is lost in the wind. Its grey numbers (not the white or the yellow
+    // ones of a hit that counts, nor added to them), nothing to its health, to the special, to its aggro.
+    if (dmg > 0.0f) add_float(g, v3(b.pos.x, 4.8f, b.pos.z + 1.0f), 0x9A9A9A, 91, (int)(dmg + 0.5f), 0);
+    return;
+  }
   dmg = boss_hurt(g, dmg);           // what it really takes now (the gladiator: little while roaring, more when stunned)
   b.hp -= dmg;
   if (owner >= 0 && owner < MAX_PLAYERS) b.aggro[owner] += dmg;   // whoever hits him hard gets chased

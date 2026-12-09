@@ -292,8 +292,26 @@ def lesto_3(d, P):
     d.arc([P(0.4, 0.7), P(0.6, 0.86)], start=35, end=145, fill=255, width=int(round(0.04 * P.scale)))
 
 
+# Nembo, storm cloud from Jupiter (0.11): the cloud of round puffs, the lightning under it, the eyes.
+def nembo_1(d, P):
+    circle(d, P, 0.3, 0.5, 0.2)
+    circle(d, P, 0.52, 0.38, 0.26)
+    circle(d, P, 0.74, 0.52, 0.19)
+    d.rounded_rectangle([P(0.1, 0.48), P(0.92, 0.74)], radius=0.12 * P.scale, fill=255)
+
+
+def nembo_2(d, P):
+    d.polygon([P(0.5, 0.7), P(0.64, 0.7), P(0.56, 0.82), P(0.68, 0.82), P(0.42, 0.99), P(0.5, 0.86), P(0.38, 0.86)], fill=255)
+
+
+def nembo_3(d, P):
+    ellipse(d, P, 0.42, 0.54, 0.045, 0.065)
+    ellipse(d, P, 0.62, 0.54, 0.045, 0.065)
+    d.arc([P(0.43, 0.56), P(0.61, 0.7)], start=35, end=145, fill=255, width=int(round(0.035 * P.scale)))
+
+
 FACE_LAYERS = [astro_1, astro_2, astro_3, mochi_1, mochi_2, mochi_3, marzio_1, marzio_2, marzio_3, zolfo_1, zolfo_2, zolfo_3,
-               lesto_1, lesto_2, lesto_3]
+               lesto_1, lesto_2, lesto_3, nembo_1, nembo_2, nembo_3]
 
 # 5-pointed star (as in the mockups: box 24).
 STAR = [(12, 2.6), (14.9, 8.6), (21.5, 9.5), (16.7, 14.1), (17.9, 20.6), (12, 17.4), (6.1, 20.6), (7.3, 14.1), (2.5, 9.5), (9.1, 8.6)]

@@ -37,6 +37,8 @@
 #define LV_MAX_DENS 8           // (0.7) dens 'V' of a map (the worm's arena on the Moon)...
 #define LV_MAX_DEN_CELLS 12     // ...each of 1 to this many cells
 #define LV_MAX_SPIRES 8         // (0.10) spires of an arena (Mercury's: where the winged messenger lands)
+#define LV_MAX_DRAFTS 16        // (0.11) updrafts of a map (Jupiter: '^', each with its "corrente:" line)...
+#define LV_MAX_DRAFT_CELLS 9    // ...each of 1 to this many cells
 
 // Cells of the grid. What they look like depends on the map's style (level_mesh.cpp):
 // for example the wall is sandstone in Piramidi and grey bricks in Muraglia.
@@ -91,6 +93,7 @@ enum { STYLE_PIRAMIDI = 0, STYLE_CHICHENITZA, STYLE_MURAGLIA, STYLE_COLOSSEO,
        STYLE_DUNE, STYLE_CANYON, STYLE_POLO, STYLE_OLIMPO,                      // 0.8, Mars
        STYLE_CUPOLE, STYLE_VALLIS, STYLE_MAXWELL, STYLE_MAAT,                   // 0.9, Venus
        STYLE_RUPI, STYLE_TERMINATORE, STYLE_CAVITA, STYLE_CALORIS,              // 0.10, Mercury
+       STYLE_FASCE, STYLE_AURORE, STYLE_OVALE, STYLE_MACCHIA,                   // 0.11, Jupiter
        NSTYLES };
 // Map items: talisman (heals), bomb to pick up, power-up hidden in an 'x' crate (0.5.4: which one
 // is decided when the crate breaks, see PW_* in game_int.h).
@@ -106,12 +109,14 @@ enum { MO_SCORPIONE = 0, MO_ARCIERE, MO_SCARABEO, MO_GUERRIERO,
        MO_RAGNO, MO_SPUTASABBIA, MO_DIAVOLETTO, MO_ROVER,                        // 0.8, Mars
        MO_SALAMANDRA, MO_SPUTACIDO, MO_MOSCERINO, MO_TARTARUGA,                  // 0.9, Venus
        MO_LUCERTOLA, MO_CRISTALLO, MO_SCINTILLA, MO_GOLEM_FERRO,                 // 0.10, Mercury
+       MO_ARIETE, MO_ANGUILLA, MO_MEDUSA, MO_BALENA,                             // 0.11, Jupiter
        MO_NTYPES };
 enum { BOSS_NONE = -1, BOSS_GLADIATORE = 0,
        BOSS_VERME,                                                               // 0.7, the Moon: the worm of the craters
        BOSS_FOBOS_DEIMOS,                                                        // 0.8, Mars: Phobos and Deimos, one boss with two bodies
        BOSS_DRAGO,                                                               // 0.9, Venus: the lava dragon, it swims in the lava and flies
        BOSS_MESSAGGERO,                                                          // 0.10, Mercury: the winged messenger, it flies and lands on the spires
+       BOSS_MACCHIA,                                                             // 0.11, Jupiter: the Great Red Spot, a hurricane with an eye that opens
        NBOSSES };
 // The step whoever walks climbs without jumping (PL_STEP in the game).
 constexpr float LV_WALK_STEP = 0.36f;
@@ -191,6 +196,16 @@ struct DynCell { uint8_t type, zone, capsule; int16_t cx, cz; float hp; };
 // circle as big as its cells (sqrt(cells / pi)), how many cells.
 struct Den { Vec3 c; float r; int n; };
 static inline float dyn_hp_max(const DynCell& d) { return d.type == C_TARGET ? TARGET_HP : (d.capsule ? CAPSULE_HP : CRATE_HP); }
+// (0.11) An updraft of Jupiter: a group of cells '^' (floor for everything else) that touch by a side, 1 to
+// LV_MAX_DRAFT_CELLS of them, in the order of their first cell (row by row from the north-west), and where it takes whoever
+// enters it: the "corrente: X Z" line of the same order (level_parse checks it: on safe ground of another island across the
+// void, in its zone, the way free). from: the middle of its cells on the ground; to: the landing point (the centre of that
+// cell, on the ground); its cells.
+struct Draft {
+  Vec3 from, to;
+  int zone, ncells;
+  int16_t cell[LV_MAX_DRAFT_CELLS][2];
+};
 
 struct Level {
   char name[40];                       // name shown in the menus
@@ -239,10 +254,23 @@ struct Level {
   int nspires;
   Vec3 spire[LV_MAX_SPIRES];
   float spire_r[LV_MAX_SPIRES];
+  // (0.11) The gusts of Jupiter on the map ("raffica: OGNI DURATA" line, or the default of its style): one every gust_every
+  // seconds (+-5, the first one after half of it), the wind blowing gust_len seconds after the 2 seconds of the announcement;
+  // 0: none (the other planets, the arena of Jupiter, where the boss calls them: gust_call).
+  int gust_every, gust_len;
+  // (0.11) The updrafts of the map ('^' and their "corrente:" lines; Draft above): how many, each one, and the updraft of every
+  // cell (its index plus one, 0 none: a Level cleared to zero has none).
+  int ndrafts;
+  Draft drafts[LV_MAX_DRAFTS];
+  uint8_t draft_at[LV_MAX_H][LV_MAX_W];
 };
 // (0.10) Is the cell (cx, cz) in the shade for ever (a cell 'n')? Outside the grid no.
 static inline bool level_night(const Level* L, int cx, int cz) {
   return cx >= 0 && cz >= 0 && cx < L->W && cz < L->H && ((L->night[cz][cx >> 3] >> (cx & 7)) & 1u) != 0u;
+}
+// (0.11) The updraft of the cell (cx, cz): its index in Level::drafts, -1 none (and outside the grid).
+static inline int level_draft(const Level* L, int cx, int cz) {
+  return cx >= 0 && cz >= 0 && cx < L->W && cz < L->H ? (int)L->draft_at[cz][cx] - 1 : -1;
 }
 
 // Reads a map from the text. false (with the reason in err) if the text is not valid.
@@ -296,6 +324,8 @@ bool level_pit_near(const Level* L, float x, float z, float r);
 int level_den_at(const Level* L, float x, float z);
 // (0.7) A hole in the ground under (x, z): a pit 'O' or a den 'V' (what lands there falls in).
 static inline bool level_hole_at(const Level* L, float x, float z) { return level_pit_at(L, x, z) || level_den_at(L, x, z) >= 0; }
+// (0.11) The updraft whose cells contain (x, z): its index in Level::drafts, -1 none.
+int level_draft_at(const Level* L, float x, float z);
 // First obstacle for a straight shot from a to b: true if there is one, with the fraction of the
 // path and the cell.
 bool level_trace(const Level* L, Vec3 a, Vec3 b, float* t, int* hcx, int* hcz);

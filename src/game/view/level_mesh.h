@@ -35,11 +35,17 @@ void level_meshes_free(LevelMeshes* m);
 // perpetual shade 'n' (night: 0, a darker and bluer floor) and of the sky in the flare of the sun (sun_sky: the black sky
 // whitens towards it and the hard light comes from the sun); 0: the colours of style_shade, style_shade_soft and
 // style_sun_sky (a hand-made map with the sun on a style of another planet).
+// (0.11) Jupiter: the three colours of the sea of clouds in stripes under the islands (sea0, sea1, sea2: drawn at the bottom of
+// the void 'O' of the styles whose holes are the clouds, MapStyleDef::pit_clouds), the colour of the auroras in the sky of the
+// pole (aurora: 0 none; the landscape of the style draws them) and of the lee of a gust on the ground (lee: 0, style_lee: a
+// darker, colder floor); 0: the colours of style_sea and style_lee (a hand-made map with "raffica:" on a style of another
+// planet).
 struct StyleAir {
   uint32_t sky_top, sky_bot, veil;
   uint32_t lava, lava_glow, acid, crust, crack;
   bool dark_shadows;
   uint32_t shade, shade_soft, night, sun_sky;
+  uint32_t sea0, sea1, sea2, aurora, lee;
 };
 // (0.7) What the rest of the view reads from a map style (the styles: level_look.h, worlds/*_styles.cpp).
 struct StyleInfo {
@@ -66,4 +72,8 @@ uint32_t style_night(int style);   // (0.10) the colour of the cells in perpetua
 uint32_t style_shade(int style);
 uint32_t style_shade_soft(int style);
 uint32_t style_sun_sky(int style);
+// (0.11) Jupiter: the colour k (0, 1, 2) of the stripes of the sea of clouds (cream, ochre, rust where 0), of the lee of a gust
+// on the ground (a darker, colder floor where 0, so that a map with "raffica:" on a style of another planet shows it too).
+uint32_t style_sea(int style, int k);
+uint32_t style_lee(int style);
 const StyleInfo& level_style_info(int style);   // out of range: the first style

@@ -5,12 +5,12 @@
 #include <stdio.h>
 #include <string.h>
 
-// The heroes still to come, in the order of their planets (Giove, Saturno, Urano, Nettuno): only what
-// the menu shows. When a planet arrives its hero moves from here (the first of the table) into CHARS,
-// and hero_playable decides when it can be played. (0.10) Lesto, of Mercury, is in CHARS: until the boss
-// of Mercury is beaten the menu shows him closed as before, with the same name and the same line.
+// The heroes still to come, in the order of their planets (Saturno, Urano, Nettuno): only what the menu
+// shows. When a planet arrives its hero moves from here (the first of the table) into CHARS, and
+// hero_playable decides when it can be played. (0.10) Lesto, of Mercury, is in CHARS: until the boss of
+// Mercury is beaten the menu shows him closed as before, with the same name and the same line. (0.11) Nembo,
+// of Jupiter, the same: closed until the Great Red Spot is beaten.
 const HeroSoon HEROES_SOON[NHEROES - NCHARS] = {
-  { N_("NEMBO"), N_("nuvola di tempesta") },
   { N_("ANELLO"), N_("folletto degli anelli di ghiaccio") },
   { N_("ROTOLO"), N_("palla di ghiaccio che rotola") },
   { N_("MAREA"), N_("creatura marina col tridente") },

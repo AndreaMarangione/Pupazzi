@@ -100,6 +100,13 @@ float move(Game& g, Monster& m, float dvx, float dvz, float accel, bool face) {
     mvx += wx * DT;
     mvz += wz * DT;
   }
+  // (0.11) Jupiter: a gust carries the flyers that go with the wind (the jellyfish: MonDef::windborne), never out over the void
+  // (gust_carries); not in a marked move (braced). Through the same movement: never into a wall.
+  float gx, gz;
+  if (!m.braced && gust_carries(g, m, &gx, &gz)) {
+    mvx += gx * DT;
+    mvz += gz * DT;
+  }
   const float mv = sqrtf(mvx * mvx + mvz * mvz);
   if (mv > 0.2f) { mvx *= 0.2f / mv; mvz *= 0.2f / mv; }
   const int body = body_of(m);
@@ -417,6 +424,11 @@ void monsters_update(Game& g) {
     m.sq += m.sq_v * DT;
     m.sq = clampf(m.sq, -0.4f, 0.4f);
     if (m.target >= 0) m.last_seen = g.pl[m.target].pos;
+    if (m.stun_t > 0) {                 // (0.11) stunned (monster_stun): it stands still, its step skipped; only the pushes move it
+      m.stun_t--;
+      move(g, m, 0.0f, 0.0f, 0.3f, false);
+      continue;
+    }
     const MonDef& d = MONS[m.type];
     if (m.elite && d.elite_update) d.elite_update(g, m, k);     // (0.6) mini-boss
     else d.update(g, m, k);
@@ -944,10 +956,148 @@ int lane_blow(Game& g, Vec3 from, float yaw, float len, float half_w, float dmg,
   return n;
 }
 
+// --- (0.11) Jupiter: the charge along a lane, the lightning that jumps, the blow in a sector -------------------------
+
+float charge_len(Game& g, const Monster& m, float yaw, float max, bool* wall) {
+  const Vec3 d = dir_yaw(yaw);
+  const float r = monster_r(m);
+  const int body = monster_walk_body(m.type);
+  float s = 0.0f;
+  *wall = false;
+  while (s < max) {
+    const float x = m.pos.x + d.x * (s + 0.2f), z = m.pos.z + d.z * (s + 0.2f);
+    if (!level_fits(&g.L, g.zone, x, z, r - 0.02f, body)) {
+      *wall = true;
+      break;
+    }
+    s += 0.2f;
+  }
+  return fminf(s, max);
+}
+
+void charge_begin(Game& g, Monster& m, float yaw, float len, float speed, int wind, bool wall) { lane_begin(g, m, yaw, len, speed, wind, wall); }
+
+int charge_run(Game& g, Monster& m, float speed, float dmg, float top, float side) {
+  const float r = monster_r(m);
+  const Vec3 d = dir_yaw(m.el_yaw);
+  brace(m);                                        // on its mark: no wind takes it off it
+  m.vx = d.x * speed;
+  m.vz = d.z * speed;
+  const float want = fminf(speed * DT, fmaxf(0.0f, m.el_len - m.el_run));   // never past the end of its lane
+  const float moved = move(g, m, d.x * want / DT, d.z * want / DT, 1.0f, false);
+  m.el_run += moved;
+  for (int j = 0; j < MAX_PLAYERS; ++j) {
+    const Player& p = g.pl[j];
+    if (!p.active || !p.alive || ((m.hitmask >> j) & 1u) || p.pos.y > top) continue;
+    if (dist2d(p.pos, m.pos) > r + PL_R + 0.15f) continue;
+    m.hitmask |= (uint8_t)(1u << j);
+    // Thrown aside, out of the lane, on the side they were on (the push of the hit: never into a hole where they are guarded).
+    const float s = (p.pos.x - m.pos.x) * d.z - (p.pos.z - m.pos.z) * d.x;
+    const Vec3 n = s >= 0.0f ? v3(d.z, 0.0f, -d.x) : v3(-d.z, 0.0f, d.x);
+    hurt_player(g, j, dmg, p.pos - n, side);
+    add_shake(g, 0.08f);
+  }
+  const bool stopped = want > 1e-4f && moved < want * 0.4f;
+  if (!stopped && m.el_run < m.el_len - 1e-3f) return CHARGE_RUN;
+  m.vx = m.vz = 0.0f;
+  // Its own lane mark fades (the one with its direction: another charging at the same time keeps its own).
+  for (int i = 0; i < MAX_MARKERS; ++i) {
+    Marker& mk = g.mk[i];
+    if (mk.alive && mk.kind == MK_LANE && mk.yaw == m.el_yaw && mk.life > mk.t + 4) mk.life = mk.t + 4;
+  }
+  if (stopped) {
+    burst(g, m.pos + v3(d.x * r, 0.6f, d.z * r), 8, PC_CLOUD, 3.0f);
+    add_shake(g, 0.1f);
+    return CHARGE_WALL;
+  }
+  return CHARGE_DONE;
+}
+
+namespace {
+
+// A lane of the lightning from a to b (on the ground), marked: MK_LANE 2 * half wide, filling in `wind` frames.
+void chain_mark(Game& g, Vec3 a, Vec3 b, float half, int wind) {
+  const float len = dist2d(a, b);
+  Marker* mk = marker_new(g, MK_LANE, v3(a.x, 0.0f, a.z), half, wind + 8);
+  if (!mk) return;
+  mk->yaw = len > 1e-3f ? yaw_of(b.x - a.x, b.z - a.z) : 0.0f;
+  mk->len = len;
+  mk->fire_at = wind;
+}
+
+}  // namespace
+
+int chain_plan(Game& g, Monster& m, Vec3 from, float range, float hop, int hops, float half, int wind) {
+  if (hops > 3) hops = 3;                          // (Monster::chain: the start and three heroes)
+  m.nchain = 0;
+  m.chain[0] = v3(from.x, 0.0f, from.z);
+  uint8_t used = 0;
+  Vec3 last = m.chain[0];
+  for (int n = 0; n < hops; ++n) {
+    int best = -1;
+    float bd = n == 0 ? range : hop;
+    for (int j = 0; j < MAX_PLAYERS; ++j) {
+      const Player& p = g.pl[j];
+      if (!p.active || !p.alive || ((used >> j) & 1u)) continue;
+      const float d = dist2d(p.pos, last);
+      if (d < bd) {
+        bd = d;
+        best = j;
+      }
+    }
+    if (best < 0) break;
+    used |= (uint8_t)(1u << best);
+    const Vec3 to = v3(g.pl[best].pos.x, 0.0f, g.pl[best].pos.z);
+    chain_mark(g, last, to, half, wind);
+    m.chain[++m.nchain] = to;
+    last = to;
+  }
+  return m.nchain;
+}
+
+int chain_fire(Game& g, Monster& m, float half, float dmg, float knock) {
+  uint8_t hit = 0;
+  int n = 0;
+  for (int s = 0; s < m.nchain; ++s) {
+    const Vec3 a = m.chain[s], b = m.chain[s + 1];
+    const float len = dist2d(a, b);
+    const Vec3 d = len > 1e-3f ? v3((b.x - a.x) / len, 0.0f, (b.z - a.z) / len) : v3(0.0f, 0.0f, 1.0f);
+    for (int j = 0; j < MAX_PLAYERS; ++j) {
+      const Player& p = g.pl[j];
+      if (!p.active || !p.alive || ((hit >> j) & 1u) || p.pos.y > 0.5f) continue;   // in the air it passes below
+      const float vx = p.pos.x - a.x, vz = p.pos.z - a.z, along = vx * d.x + vz * d.z, across = vx * d.z - vz * d.x;
+      if (along < -PL_R || along > len + PL_R || fabsf(across) > half + PL_R) continue;
+      hit |= (uint8_t)(1u << j);
+      if (!hurt_player(g, j, dmg, p.pos - d, 0.0f)) continue;
+      push_player(g, j, d.x * knock, d.z * knock, 0);
+      n++;
+    }
+    Shot* sh = shot_new(g, SK_BOLT, -1, v3(a.x, 0.9f, a.z), v3(0.0f, 0.0f, 0.0f));
+    if (sh) sh->dest = v3(b.x, 0.9f, b.z);
+  }
+  m.nchain = 0;
+  return n;
+}
+
+int sector_blow(Game& g, Vec3 from, float yaw, float r, float half, float dmg, float knock, float top) {
+  int n = 0;
+  for (int j = 0; j < MAX_PLAYERS; ++j) {
+    const Player& p = g.pl[j];
+    if (!p.active || !p.alive || p.pos.y > top) continue;
+    const float dx = p.pos.x - from.x, dz = p.pos.z - from.z, d = sqrtf(dx * dx + dz * dz);
+    if (d > r + PL_R) continue;
+    if (d > 0.5f && fabsf(d_wrap_pi(yaw_of(dx, dz) - yaw)) > half + PL_R / d) continue;
+    if (hurt_player(g, j, dmg, from, knock)) n++;
+  }
+  return n;
+}
+
 // --- (0.9) swimming in the lava ---------------------------------------------------------------------
 // A swimmer (a monster or the boss under the lava: Monster::under, Boss::under) moves only over the lava
 // cells 'L' of the current zone: from cell to cell (8 neighbours, never cutting the corner of a cell that is
 // not lava), its centre always on the lava. It comes out where the lava touches free ground (the shore).
+// (0.11) On the maps whose holes are the void of the clouds (MapStyleDef::pit_clouds: Jupiter) the cells 'O' too: what is
+// said here of the lava is said of them (lava_cell).
 
 namespace {
 
@@ -955,24 +1105,52 @@ int16_t g_swim[LV_MAX_H][LV_MAX_W];   // (scratch of swim_way: steps over the la
 uint8_t g_lake[LV_MAX_H][LV_MAX_W];   // (scratch of lava_shore: the cells of one lake)
 
 bool lava_cell(const Game& g, int cx, int cz) {
-  return cx >= 0 && cz >= 0 && cx < g.L.W && cz < g.L.H && g.L.cell[cz][cx] == C_LAVA && g.L.zone[cz][cx] == g.zone;
+  if (cx < 0 || cz < 0 || cx >= g.L.W || cz >= g.L.H || g.L.zone[cz][cx] != g.zone) return false;
+  const uint8_t c = g.L.cell[cz][cx];
+  return c == C_LAVA || (c == C_PIT && map_style(g.L.style).pit_clouds);     // (0.11) the void of the clouds
 }
 
 // Free ground beside a lava cell: a cell of the zone that is not lava and stops nobody who walks.
 bool shore_ground(const Game& g, int cx, int cz) {
-  return cx >= 0 && cz >= 0 && cx < g.L.W && cz < g.L.H && g.L.zone[cz][cx] == g.zone && g.L.cell[cz][cx] != C_LAVA &&
+  return cx >= 0 && cz >= 0 && cx < g.L.W && cz < g.L.H && g.L.zone[cz][cx] == g.zone && !lava_cell(g, cx, cz) &&
          !level_blocks(&g.L, cx, cz, 0.0f, PL_STEP, BODY_WALK | BODY_PIT);
 }
 
 }  // namespace
+
+bool swim_cell(const Game& g, int cx, int cz) { return lava_cell(g, cx, cz); }
 
 bool lava_under(const Game& g, Vec3 p) {
   int cx, cz;
   return level_cell(&g.L, p.x, p.z, &cx, &cz) && lava_cell(g, cx, cz);
 }
 
-// Is there room at c for a body of radius r (walls, rocks... not the lava)?
-static bool lava_room(const Game& g, Vec3 c, float r) { return r <= 0.0f || level_body_ok(&g.L, c.x, c.z, 0.0f, r, PL_STEP, BODY_WALK | BODY_PIT); }
+// Is there room at c for a body of radius r (walls, rocks... not the lava; (0.11) nor the void of the clouds, where it swims)?
+static bool lava_room(const Game& g, Vec3 c, float r) {
+  const int body = map_style(g.L.style).pit_clouds ? BODY_WALK : BODY_WALK | BODY_PIT;
+  return r <= 0.0f || level_body_ok(&g.L, c.x, c.z, 0.0f, r, PL_STEP, body);
+}
+
+bool swim_land(const Game& g, Vec3 at, Vec3 toward, float r, Vec3* out) {
+  int cx, cz;
+  if (!level_cell(&g.L, at.x, at.z, &cx, &cz)) return false;
+  static const int D4[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+  float bd = 1e30f;
+  bool found = false;
+  for (int k = 0; k < 4; ++k) {
+    const int x = cx + D4[k][0], z = cz + D4[k][1];
+    if (!shore_ground(g, x, z)) continue;
+    const Vec3 c = cell_center(&g.L, x, z);
+    if (!level_body_ok(&g.L, c.x, c.z, 0.0f, r, PL_STEP, BODY_WALK | BODY_PIT)) continue;
+    const float d = dist2d(c, toward);
+    if (d < bd) {
+      bd = d;
+      *out = c;
+      found = true;
+    }
+  }
+  return found;
+}
 
 bool lava_nearest(const Game& g, Vec3 p, float max, Vec3* out, float fit_r) {
   const ZoneDef& zd = g.L.zones[g.zone];
@@ -1253,6 +1431,21 @@ void monster_flee(Game& g, int k, int frames) {
   if (!m.alive || m.elite) return;
   if (frames < 1) frames = 1;
   if (m.flee == 0 || frames < m.flee) m.flee = frames;
+}
+
+void monster_stun(Game& g, int k, int frames) {
+  Monster& m = g.mo[k];
+  if (!m.alive || m.elite || m.under || m.flee > 0 || m.rise > 0 || frames <= 0) return;
+  if (m.stun_t < frames) m.stun_t = frames;
+  // Whatever move it had begun is dropped: it starts again from its first state, as one just come out (never a blow without
+  // its mark; a mark left on the ground fades on its own).
+  m.state = 0;
+  m.state_t = 20;
+  m.windup = 0;
+  m.hitmask = 0;
+  m.nchain = 0;
+  m.vx = m.vz = 0.0f;
+  if (m.cd < 20) m.cd = 20;
 }
 
 // --- the boss of the map ----------------------------------------------------------------------------

@@ -154,3 +154,158 @@ bool storm_push(const Game& g, Vec3 p, float* wx, float* wz) {
   *wz = d.z * STORM_PUSH;
   return true;
 }
+
+// --- (0.11) Jupiter: the gusts -------------------------------------------------------------------------------------
+// The sand storm above made short and strong, without the sand and with its own state (Game::gust*: the storms of Mars
+// do not change): on the maps with gusts (Level::gust_every > 0: the "raffica:" line of the map, or the default of its
+// style) one every gust_every seconds, +-5 (the first one of a map, or of a zone played again, after half of it):
+//  - GUST_WARN, 2 seconds: "ARRIVA UNA RAFFICA!" (small line "al riparo!"), the arrows on the edge of the screen that show
+//    where the wind will push, the lee drawn on the ground (the view). The lee is worked out now, as the shade of the sun
+//    of Mercury, and kept until the wind stops (a crate broken meanwhile still shelters): what the view draws is what
+//    shelters. Its big message keeps its place as the lava's and the sun's (Game::msg_hold): another big message that
+//    comes meanwhile waits for its end, and if one is on the screen when it is due, the announcement waits for its end;
+//  - GUST_BLOW, gust_len seconds: the wind pushes the heroes out of the lee GUST_PUSH_K times as fast as they run
+//    (player.cpp: against it they still advance, slowly; it carries whoever lets it towards the void, which is a fall);
+//    never Nembo, nor whoever flies an updraft, a leap or a throw. It carries the flyers that go with it (the jellyfish:
+//    MonDef::windborne) at GUST_CARRY m/s, never out over the void, and leaves the walkers, the mini-bosses and the boss
+//    alone (mon::move).
+// The boss calls a gust when it wants (gust_call), also where the map says no: announced as the others; asked while one
+// is announced or blowing, that one lasts as long as asked from then on. With the map won, or its boss just beaten
+// (boss_waits), the wind drops and no other comes. Everything is game state (Game::gust*), in the hash only when it is not
+// zero; on the maps without gusts nothing here moves, costs a number of the generator or changes the hash: the Earth, the
+// Moon, Mars, Venus and Mercury stay as they were.
+namespace {
+
+const int GUST_JITTER = 5;             // seconds, either way, around Level::gust_every
+const int GUST_MSG_T = 140;            // frames of the big message of the announcement (its 2 seconds, and a moment of the wind)
+const int GUST_MSG_GAP = 20;           // frames between the end of another big message and the announcement (and back)
+const int GUST_BLOW_EVERY = 30;        // frames between two requests of the sound of the wind (one voice that keeps going)
+
+bool has_gusts(const Game& g) { return g.L.gust_every > 0 && g.L.gust_len > 0; }
+
+// Frames to the next announcement, from now: gust_every seconds +-GUST_JITTER (one number of the game's generator, in a
+// statement of its own); the first one of a map after half of it. Never before the current gust is over and a few
+// seconds of calm.
+int gust_wait(Game& g, bool first) {
+  const uint32_t r = rng_next(g) % (uint32_t)(2 * GUST_JITTER + 1);
+  int secs = (first ? g.L.gust_every / 2 : g.L.gust_every) - GUST_JITTER + (int)r;
+  const int least = first ? 8 : GUST_WARN_FRAMES / 60 + g.L.gust_len + 5;
+  if (secs < least) secs = least;
+  return secs * 60;
+}
+
+void gust_announce(Game& g) {
+  g.gust = GUST_WARN;
+  g.gust_t = 0;
+  const uint32_t k = rng_next(g) % 8u;                    // where it will push: one of the 8 directions
+  g.gust_yaw = (float)k * (D_PI * 0.25f);
+  if (g.gust_len <= 0) g.gust_len = g.L.gust_len * 60;   // the map's (the boss's, if it asked: gust_call)
+  g.gust_next = has_gusts(g) ? gust_wait(g, false) : 0;
+  const int n = lee_cells(&g.L, g.gust_yaw, STORM_LEE, g.gust_lee);
+  show_msg(g, tr("ARRIVA UNA RAFFICA!"), tr("al riparo!"), 0xBFE8FF, 2, GUST_MSG_T);
+  g.msg_hold = GUST_MSG_T + GUST_MSG_GAP;  // (no other big message covers it: they wait, show_msg; lava_update counts it down)
+  ev_sound_ui(g, SND_GUST_RISE);
+  int dx, dz;
+  yaw_step(g.gust_yaw, &dx, &dz);
+  plat_log("raffica: annunciata (mappa %d, zona %d: il vento spinge verso %d,%d per %d fotogrammi, %d caselle al riparo; fotogramma %u)",
+           g.map_idx + 1, g.zone + 1, dx, dz, g.gust_len, n, g.tick);
+}
+
+}  // namespace
+
+void gust_reset(Game& g) {
+  g.gust = GUST_NONE;
+  g.gust_t = g.gust_next = g.gust_len = 0;
+  g.gust_yaw = 0.0f;
+  memset(g.gust_lee, 0, sizeof(g.gust_lee));
+}
+
+void gust_start(Game& g) {
+  gust_reset(g);
+  if (has_gusts(g)) g.gust_next = gust_wait(g, true);
+}
+
+bool gust_call(Game& g, int frames) {
+  if (frames <= 0) return false;
+  if (g.gust == GUST_WARN || g.gust == GUST_BLOW) {
+    // Announced or blowing already: that one lasts at least as asked, from now (never lost).
+    const int want = g.gust == GUST_BLOW ? g.gust_t + 1 + frames : frames;
+    if (g.gust_len < want) g.gust_len = want;
+    plat_log("raffica: il boss la chiama per %d fotogrammi: quella in corso dura %d fotogrammi (fotogramma %u)", frames, g.gust_len, g.tick);
+    return true;
+  }
+  if (g.gust_len < frames) g.gust_len = frames;   // asked: announced at the next step (after the big message on the screen, if any)
+  g.gust_next = 1;
+  plat_log("raffica: il boss la chiama per %d fotogrammi (fotogramma %u)", frames, g.tick);
+  return true;
+}
+
+void gust_update(Game& g) {
+  if (g.gust == GUST_NONE && g.gust_next == 0) return;   // (the other planets: nothing here)
+  // The map is won, or its boss has just been beaten (boss_waits): the wind drops and no other comes.
+  if (g.phase == PH_MAP_DONE || boss_waits(g)) {
+    if (g.gust != GUST_NONE)
+      plat_log("raffica: il vento cala, %s (fotogramma %u)", g.phase == PH_MAP_DONE ? "la mappa e' vinta" : "il boss e' sconfitto", g.tick);
+    g.gust = GUST_NONE;
+    g.gust_t = g.gust_next = g.gust_len = 0;
+    return;
+  }
+  g.gust_t++;
+  if (g.gust == GUST_WARN) {
+    if (g.gust_t >= GUST_WARN_FRAMES) {
+      g.gust = GUST_BLOW;
+      g.gust_t = 0;
+      ev_sound_ui(g, SND_GUST_BLOW);
+      plat_log("raffica: il vento soffia (fotogramma %u)", g.tick);
+    }
+  } else if (g.gust == GUST_BLOW) {
+    if (g.gust_t % GUST_BLOW_EVERY == 0) ev_sound_ui(g, SND_GUST_BLOW);
+    if (g.gust_t >= g.gust_len) {
+      g.gust = GUST_NONE;
+      g.gust_t = g.gust_len = 0;
+      plat_log("raffica: finita (fotogramma %u)", g.tick);
+    }
+  } else {
+    g.gust_t = 0;
+  }
+  if (g.gust_next > 0 && --g.gust_next == 0) {
+    if (g.gust != GUST_NONE) {
+      g.gust_next = 60;                        // (it does not happen with the calendar: the wait is longer than a gust)
+    } else if (g.msg_t > 0) {                  // another big message on the screen: the announcement after it
+      g.gust_next = g.msg_t + GUST_MSG_GAP;
+      plat_log("raffica: l'annuncio aspetta la fine del messaggio grande sullo schermo (%d fotogrammi, fotogramma %u)", g.gust_next, g.tick);
+    } else {
+      gust_announce(g);
+    }
+  }
+}
+
+Vec3 gust_dir(const Game& g) { return dir_yaw(g.gust_yaw); }
+
+bool gust_lee_at(const Game& g, float x, float z) {
+  if (g.gust == GUST_NONE) return false;
+  int cx, cz;
+  if (!level_cell(&g.L, x, z, &cx, &cz)) return false;
+  return ((g.gust_lee[cz][cx >> 3] >> (cx & 7)) & 1u) != 0u;
+}
+
+bool gust_push(const Game& g, const Player& p, float run, float* wx, float* wz) {
+  if (!gust_on(g) || pl_gustproof(p) || p.tramp_t > 0 || p.leap_n > 0 || p.draft != 0) return false;
+  if (gust_lee_at(g, p.pos.x, p.pos.z)) return false;
+  const Vec3 d = gust_dir(g);
+  const float v = GUST_PUSH_K * run;
+  *wx = d.x * v;
+  *wz = d.z * v;
+  return true;
+}
+
+bool gust_carries(const Game& g, const Monster& m, float* wx, float* wz) {
+  if (!gust_on(g) || !MONS[m.type].windborne || m.elite || m.under || m.flee > 0) return false;
+  const Vec3 d = gust_dir(g);
+  // Never out over the void: the point on the ground one second ahead must not be a hole (the jellyfish stop at the edge).
+  if (level_hole_at(&g.L, m.pos.x + d.x * GUST_CARRY, m.pos.z + d.z * GUST_CARRY) || level_hole_at(&g.L, m.pos.x + d.x * 0.6f, m.pos.z + d.z * 0.6f))
+    return false;
+  *wx = d.x * GUST_CARRY;
+  *wz = d.z * GUST_CARRY;
+  return true;
+}

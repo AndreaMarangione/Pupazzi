@@ -156,3 +156,4 @@ void sounds_luna(SoundFile& f);       // (0.7) the Moon: monsters, mini-bosses, 
 void sounds_marte(SoundFile& f);      // (0.8) Mars: monsters, mini-bosses, Phobos and Deimos, the storms, its four tunes
 void sounds_venere(SoundFile& f);     // (0.9) Venus: monsters, mini-bosses, the lava dragon, the lava, its four tunes
 void sounds_mercurio(SoundFile& f);   // (0.10) Mercury: the sun, monsters, mini-bosses, the winged messenger, Lesto, its four tunes
+void sounds_giove(SoundFile& f);      // (0.11) Jupiter: the gusts, the updrafts, monsters, mini-bosses, the Great Red Spot, Nembo, its four tunes

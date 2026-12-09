@@ -56,6 +56,10 @@ const CardDef CARDS[NCARDS] = {
   { N_("GOCCE A RIMBALZO"), N_("le gocce rimbalzano una volta su muri, massi e alberi"), N_("le gocce rimbalzano una volta sui muri"), false },
   { N_("SCATTO LUNGO"), N_("lo scatto va il 50% più lontano"), NULL, false },
   { N_("SCIA D'ARGENTO"), N_("lo scatto lascia una scia d'argento che rallenta i mostri"), N_("lo scatto lascia una scia che rallenta"), false },
+  // (0.11) Nembo's (levels 3, 6 and 9).
+  { N_("CATENA LUNGA"), N_("il fulmine salta su 4 mostri invece di 3"), N_("il fulmine salta su 4 mostri"), false },
+  { N_("GRANDE PIOGGIA"), N_("il cerchio della pioggia di fulmini è più grande del 40%"), N_("la pioggia è più larga del 40%"), false },
+  { N_("FULMINI STORDENTI"), N_("i fulmini della pioggia stordiscono i mostri per 1 secondo"), N_("la pioggia stordisce per 1 secondo"), false },
 };
 
 namespace {
@@ -94,7 +98,7 @@ bool eligible(Game& g, int i, int c) {
   if (card_is_level(c)) return p.ch == card_hero(c) && lv_in_use(g, p.ch) >= card_level(c);
   switch (c) {
     case CA_GENEROSO: return count_in_play(g) >= 2;
-    case CA_PERFORANTE: case CA_RIMBALZO: return p.ch != CH_ZOLFO;   // flame already goes through
+    case CA_PERFORANTE: case CA_RIMBALZO: return p.ch != CH_ZOLFO && p.ch != CH_NEMBO;   // flame already goes through, (0.11) lightning jumps
     case CA_COLPI_FUOCO: return p.ch == CH_ASTRO && partner(g, i, CH_ZOLFO);
     case CA_COLPI_GELO: return p.ch == CH_ASTRO && partner(g, i, CH_MARZIO);
     case CA_SCHEGGE_FUOCO: return p.ch == CH_MOCHI && partner(g, i, CH_ZOLFO);

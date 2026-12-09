@@ -41,6 +41,9 @@ const char* card_label(int c, float w, int face) {
     case CA_GOCCE_RIMBALZO: return tr("RIMBALZO");   // (0.10) Lesto
     case CA_SCATTO_LUNGO: return tr("SCATTO");
     case CA_SCIA_ARGENTO: return tr("SCIA");
+    case CA_CATENA_LUNGA: return tr("CATENA");       // (0.11) Nembo
+    case CA_GRANDE_PIOGGIA: return tr("PIOGGIA");
+    case CA_FULMINI_STORDENTI: return tr("STORDENTI");
     default: return full;
   }
 }
