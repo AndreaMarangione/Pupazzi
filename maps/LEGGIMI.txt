@@ -123,7 +123,8 @@ CARATTERI DELLA GRIGLIA
       conta); i mostri che camminano non ci entrano da soli, ma una spinta (bombe, colpi forti)
       ce li butta dentro; i colpi e gli scarabei ci passano sopra. Su Marte e' un burrone di
       polvere rossa (stesse regole del crepaccio), su Mercurio una crepa nella roccia (stesse
-      regole, ma nessuna spinta ci butta dentro un eroe: si ferma sul bordo). Sulla Luna e' un crepaccio
+      regole, ma nessuna spinta ci butta dentro un eroe, nemmeno il corpo del messaggero: si
+      ferma sul bordo). Sulla Luna e' un crepaccio
       (senz'acqua): stesse regole, le pulci ci passano sopra, le talpe sottoterra no
   V   tana del verme (solo nell'arena della Luna, boss: verme): come l'acqua per chi cammina,
       nemmeno saltando; da 1 a 12 caselle vicine fanno una tana (meglio 5 a croce: .V. VVV .V.,

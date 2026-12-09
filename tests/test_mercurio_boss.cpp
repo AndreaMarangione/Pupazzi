@@ -1755,6 +1755,57 @@ TEST_CASE("23) vinta l'arena, sulla mappa 17 (Le Rupi) il sole torna come prima:
   EXPECT(r.done_at > 0 && stats && m17 >= 0 && clean && g.L.sun_every > 0 && first >= 10 * 60 && warn > 0 && warn <= 26 * 60 && flare > warn, buf);
 }
 
+TEST_CASE("24) il corpo del messaggero posato non porta un eroe in una crepa: la spinta si ferma e l'eroe resta dov'e', poi ne esce a piedi; senza la "
+          "crepa lo sposta come prima") {
+  arena(1, "0");
+  Boss& b = g.boss;
+  put(0, arena_mid());
+  perch_near(0);
+  // An open cell of the arena far from the messenger and from the spires, a crack on its east side; its body over the hero
+  // from the west: it would shove them east, into the crack.
+  int cx = -1, cz = -1;
+  float bd = 1e30f;
+  for (int z = 0; z < g.L.H; ++z)
+    for (int x = 0; x + 1 < g.L.W; ++x) {
+      const Vec3 q = cell_center(&g.L, x, z);
+      if (!room(q, 3.0f) || dist2d(q, b.pos) < 7.0f) continue;
+      const float d = dist2d(q, arena_mid());
+      if (d < bd) {
+        bd = d;
+        cx = x;
+        cz = z;
+      }
+    }
+  const Vec3 c = cell_center(&g.L, cx, cz);
+  g.L.cell[cz][cx + 1] = C_PIT;
+  put(0, c);
+  b.pos = b.aim = v3(c.x - (MESSENGER_R + PL_R - 0.7f), 0.0f, c.z);
+  int falls = 0;
+  for (int f = 0; f < 60; ++f) {
+    keep_alive();
+    step();
+    falls += !g.pl[0].alive || level_hole_at(&g.L, g.pl[0].pos.x, g.pl[0].pos.z);
+  }
+  const float stayed = dist2d(g.pl[0].pos, c);
+  pad_to(0, 0.0f, -1.0f);                          // (then north, on foot: out of its body)
+  for (int f = 0; f < 40; ++f) {
+    keep_alive();
+    step();
+    falls += !g.pl[0].alive || level_hole_at(&g.L, g.pl[0].pos.x, g.pl[0].pos.z);
+  }
+  memset(g_pads, 0, sizeof(g_pads));
+  const float out = dist2d(g.pl[0].pos, b.pos);
+  // Without the crack: its body shoves them out at once, as before.
+  g.L.cell[cz][cx + 1] = C_FLOOR;
+  put(0, c);
+  step();
+  const float shoved = dist2d(g.pl[0].pos, b.pos);
+  snprintf(buf, sizeof(buf), "il messaggero posato con il corpo sopra un eroe a mezzo metro da una crepa: cadute %d (vite perse %d), l'eroe si e' mosso di %.2f m; "
+           "camminando a nord e' fuori dal suo corpo (%.2f m dal centro, il corpo %.2f); senza la crepa spinto fuori in un passo (%.2f m)", falls, g.deaths,
+           (double)stayed, (double)out, (double)(MESSENGER_R + PL_R), (double)shoved);
+  EXPECT(cx >= 0 && falls == 0 && g.deaths == 0 && stayed < 0.01f && out >= MESSENGER_R + PL_R - 0.01f && shoved >= MESSENGER_R + PL_R - 0.01f, buf);
+}
+
 // --- screens ------------------------------------------------------------------------------------------------------------------
 
 // The game screen as a player sees it (640x480, software renderer), in g_shots/NAME.ppm.

@@ -167,6 +167,18 @@ void boss_push(Game& g, float* x, float* z, float r) {
   *z = g.boss.pos.z + dz / d * min;
 }
 
+// The body of the boss shoves a hero at (*x, *z) out of it (boss_push). (0.10) On the maps whose style guards its holes
+// (MapStyleDef::pit_guard: Mercury) never into one, as the other pushes (push_falls): the shove stops there, and the hero
+// stays where their own step takes them (they walk out of its body). Elsewhere as before (docs/PIANO.md: at 1.0 everywhere,
+// with a new reference).
+void boss_shove(Game& g, float* x, float* z) {
+  float nx = *x, nz = *z;
+  boss_push(g, &nx, &nz, PL_R);
+  if (push_falls(g, *x, *z, nx, nz)) return;
+  *x = nx;
+  *z = nz;
+}
+
 Shot* fire_shot(Game& g, int i, int kind, float yaw, float speed, float range, float dmg, float r, bool special) {
   Player& p = g.pl[i];
   Vec3 m = muzzle(p, yaw);
@@ -985,7 +997,7 @@ void player_update(Game& g, int i, const Pad& raw) {
   // Map finished: celebration, and the cenotes stop you like walls (no more falling in).
   const int body = g.phase == PH_MAP_DONE ? (BODY_WALK | BODY_PIT) : BODY_WALK;
   level_push_out(&g.L, &nx, &nz, p.pos.y, PL_R, PL_STEP, body);
-  boss_push(g, &nx, &nz, PL_R);
+  boss_shove(g, &nx, &nz);                             // (0.10) on Mercury never into a crack
   level_body_guard(&g.L, p.pos.x, p.pos.z, &nx, &nz, p.pos.y, PL_R, PL_STEP, body);   // 0.5.1: never inside an obstacle
   // (0.9) Venus: a push (a blow, a wave, a bomb, the wind) never carries a hero onto ground that burns more than the one
   // they are on, nor into a pool (push_burns, lava.cpp): there it stops, spent, and only their own step counts. (On the
@@ -998,7 +1010,7 @@ void player_update(Game& g, int i, const Pad& raw) {
     nz = p.pos.z + sz;
     span_clamp(g, i, &nx, &nz);
     level_push_out(&g.L, &nx, &nz, p.pos.y, PL_R, PL_STEP, body);
-    boss_push(g, &nx, &nz, PL_R);
+    boss_shove(g, &nx, &nz);
     level_body_guard(&g.L, p.pos.x, p.pos.z, &nx, &nz, p.pos.y, PL_R, PL_STEP, body);
     p.kx = p.kz = 0.0f;
   }

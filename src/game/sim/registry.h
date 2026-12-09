@@ -75,8 +75,9 @@ struct MapStyleDef {
   // every sun_every seconds (+-5), lasting sun_len seconds; 0: none (the Earth, the Moon, Mars, Venus; on Mercury the
   // cliffs, the terminator and the hollows, not the arena: there the messenger calls it, sun_flare).
   int sun_every, sun_len;
-  // (0.10) No push carries a hero into a hole ('O', 'V') on the maps of this style (push_falls: Mercury, its cracks); false:
-  // as before (on the Moon a shock wave can push a hero into a crevasse: docs/PIANO.md, with a new reference).
+  // (0.10) No push carries a hero into a hole ('O', 'V') on the maps of this style (push_falls: Mercury, its cracks), not even
+  // the body of the boss that shoves whoever is in it (boss_shove in player.cpp); false: as before (on the Moon a shock wave
+  // can push a hero into a crevasse, and everywhere the body of a boss: docs/PIANO.md, with a new reference).
   bool pit_guard;
 };
 extern const MapStyleDef MAP_STYLES[NSTYLES];

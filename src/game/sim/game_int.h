@@ -1145,7 +1145,7 @@ int hot_ground(const Game& g, float x, float z);
 bool push_burns(const Game& g, float x0, float z0, float x1, float z1);
 // (0.10) Would that push carry the hero into a hole (a crack, a ravine, a den) they are not over, on a map whose style
 // guards them (MapStyleDef::pit_guard: Mercury)? Elsewhere always false (player.cpp; as push_burns: the blows, the waves,
-// the bodies that shove stop there).
+// the bodies that shove stop there; on Mercury also the body of the boss, boss_shove in player.cpp).
 bool push_falls(const Game& g, float x0, float z0, float x1, float z1);
 // --- sun.cpp (0.10, Mercury): the sun that burns ---
 // On the maps with the sun (Level::sun_every > 0) one flare every sun_every seconds (+-5: one number of the game's
