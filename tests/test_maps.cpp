@@ -2043,8 +2043,8 @@ static bool gust_line(const char* text, int* every, int* len) {
   return sscanf(p, "%d %d", every, len) == 2;
 }
 
-TEST_CASE("6c) (0.11) le mappe di Giove: isole e vuoto, a piedi, correnti che accorciano la strada, giganti, compiti, le raffiche e il riparo in ogni "
-          "zona, l'arena ad anello, triangoli") {
+TEST_CASE("6c) (0.11) le mappe di Giove: isole e vuoto, a piedi, correnti che accorciano la strada, giganti, oggetti lontani dall'orlo, il posto "
+          "per le anguille e le balene, compiti, le raffiche e il riparo in ogni zona, l'arena ad anello, triangoli") {
   char buf[800];
   int jup = 0;
   for (int i = 0; i < MAP_TEXT_COUNT; ++i) {
@@ -2178,6 +2178,128 @@ TEST_CASE("6c) (0.11) le mappe di Giove: isole e vuoto, a piedi, correnti che ac
         for (int k2 = 0; k2 < 25; ++k2) near_track += cell_type(&L, L.zones[z].track[t][0] + k2 % 5 - 2, L.zones[z].track[t][1] + k2 / 5 - 2) == C_PIT;
     snprintf(buf, sizeof(buf), "%s: vuoto a 2 caselle dal tracciato della sonda %d", id, near_track);
     EXPECT(near_track == 0, buf);
+    // What the bots and the gusts ask of the maps of the contract (maps/LEGGIMI.txt, REGOLE): the crates, the talismans and the
+    // bombs at least 3 cells from the void (the bots keep off the brink and would not go and take them), a cell of ground all
+    // round the updrafts, no tongue of ground one cell wide between two pieces of void (the gust throws down whoever crosses
+    // it); at least 6 crates, 2 talismans and 3 bombs (the arena 3, 1 and 2) and the explorer's capsule.
+    int crates = 0, tals = 0, bombs = 0, near_items = 0, near_drafts = 0, necks = 0, ix = -1, iz = -1, nx = -1, nz = -1;
+    for (int d = 0; d < L.ndyn; ++d) {
+      const DynCell& dc = L.dyn[d];
+      if (dc.type != C_BREAK || dc.capsule) continue;
+      crates++;
+      for (int k2 = 0; k2 < 25; ++k2)
+        if (cell_type(&L, dc.cx + k2 % 5 - 2, dc.cz + k2 / 5 - 2) == C_PIT) {
+          if (!near_items++) {
+            ix = dc.cx;
+            iz = dc.cz;
+          }
+          break;
+        }
+    }
+    for (int it = 0; it < L.nitems; ++it) {
+      const MapItem& mi = L.items[it];
+      tals += mi.kind == IT_TALISMAN;
+      bombs += mi.kind == IT_BOMB;
+      if (mi.crate >= 0) continue;   // inside a crate: counted with it
+      for (int k2 = 0; k2 < 25; ++k2)
+        if (cell_type(&L, mi.cx + k2 % 5 - 2, mi.cz + k2 / 5 - 2) == C_PIT) {
+          if (!near_items++) {
+            ix = mi.cx;
+            iz = mi.cz;
+          }
+          break;
+        }
+    }
+    for (int d = 0; d < L.ndrafts; ++d)
+      for (int c = 0; c < L.drafts[d].ncells; ++c)
+        for (int k2 = 0; k2 < 9; ++k2) near_drafts += cell_type(&L, L.drafts[d].cell[c][0] + k2 % 3 - 1, L.drafts[d].cell[c][1] + k2 / 3 - 1) == C_PIT;
+    for (int cz = 0; cz < L.H; ++cz)
+      for (int cx = 0; cx < L.W; ++cx)
+        if (L.zone[cz][cx] >= 0 && ground_free(&L, cx, cz) &&
+            ((cell_type(&L, cx - 1, cz) == C_PIT && cell_type(&L, cx + 1, cz) == C_PIT) ||
+             (cell_type(&L, cx, cz - 1) == C_PIT && cell_type(&L, cx, cz + 1) == C_PIT)) &&
+            !necks++) {
+          nx = cx;
+          nz = cz;
+        }
+    snprintf(buf, sizeof(buf), "%s: casse %d, talismani %d, bombe %d, capsula %s; oggetti a meno di 3 caselle dal vuoto %d (il primo %d,%d), vuoto accanto "
+             "alle correnti %d, lingue di terra larghe una casella tra due vuoti %d (la prima %d,%d)", id, crates, tals, bombs,
+             L.capsule_dyn >= 0 ? "si" : "NO", near_items, ix, iz, near_drafts, necks, nx, nz);
+    EXPECT(crates >= (arena ? 3 : 6) && tals >= (arena ? 1 : 2) && bombs >= (arena ? 2 : 3) && L.capsule_dyn >= 0 && near_items == 0 &&
+               near_drafts == 0 && necks == 0,
+           buf);
+    // The eels swim in the void: in a zone where they come out (its waves, or the eel king in the last zone), every piece of its
+    // void (cells that touch by a side, or by a corner between two of them) at least 12 cells, so that none is shut in a pool
+    // far from the heroes. The whales fly over the void, not through walls, rocks and trees: a whale (5 cm of radius more) gets
+    // within 2 m of every cell one walks on in the zones where they come out, the storm whale (the mini-boss) within 3 m in the
+    // last zone of its map.
+    for (int z = 0; z < L.nzones; ++z) {
+      const ZoneDef& zd = L.zones[z];
+      bool eels = L.miniboss == MO_ANGUILLA && z == L.nzones - 1, whales = false;
+      for (int w = 0; w < zd.nwaves; ++w)
+        for (int q = 0; q < zd.wave[w].nkinds; ++q) {
+          eels |= zd.wave[w].kind[q] == MO_ANGUILLA;
+          whales |= zd.wave[w].kind[q] == MO_BALENA;
+        }
+      if (eels) {
+        static int16_t lake[LV_MAX_H][LV_MAX_W];
+        static int16_t queue[LV_MAX_W * LV_MAX_H][2];
+        memset(lake, 0, sizeof(lake));
+        int pools = 0, smallest = 1 << 30, px = -1, pz = -1;
+        for (int cz = zd.z0; cz <= zd.z1; ++cz)
+          for (int cx = zd.x0; cx <= zd.x1; ++cx) {
+            if (L.cell[cz][cx] != C_PIT || L.zone[cz][cx] != z || lake[cz][cx]) continue;
+            int head = 0, tail = 0;
+            lake[cz][cx] = 1;
+            queue[tail][0] = (int16_t)cx;
+            queue[tail++][1] = (int16_t)cz;
+            while (head < tail) {
+              const int x = queue[head][0], y = queue[head++][1];
+              for (int dz = -1; dz <= 1; ++dz)
+                for (int dx = -1; dx <= 1; ++dx) {
+                  const int ax = x + dx, az = y + dz;
+                  if ((!dx && !dz) || cell_type(&L, ax, az) != C_PIT || L.zone[az][ax] != z || lake[az][ax]) continue;
+                  if (dx && dz && (cell_type(&L, x + dx, y) != C_PIT || cell_type(&L, x, y + dz) != C_PIT)) continue;
+                  lake[az][ax] = 1;
+                  queue[tail][0] = (int16_t)ax;
+                  queue[tail++][1] = (int16_t)az;
+                }
+            }
+            pools++;
+            if (tail < smallest) {
+              smallest = tail;
+              px = cx;
+              pz = cz;
+            }
+          }
+        snprintf(buf, sizeof(buf), "%s, zona %d: le anguille, %d pezzi di vuoto, il piu' piccolo di %d caselle (da %d,%d; almeno 12)", id, z + 1, pools,
+                 smallest, px, pz);
+        EXPECT(pools > 0 && smallest >= 12, buf);
+      }
+      const bool storm = L.miniboss == MO_BALENA && z == L.nzones - 1;
+      for (int kind = 0; kind < 2; ++kind) {
+        if (kind == 0 ? !whales : !storm) continue;
+        static uint8_t fit[LV_MAX_W * 2 * LV_MAX_H * 2];
+        static uint16_t queue[LV_MAX_W * 2 * LV_MAX_H * 2];
+        const float r = (kind == 0 ? MONS[MO_BALENA].r : level_miniboss_r(MO_BALENA)) + 0.05f, reach = kind == 0 ? 2.0f : 3.0f;
+        level_fit_grid(&L, z, r, FIT_EDGE, fit, BODY_FLY);
+        level_fit_part(&L, fit, -1, queue);
+        int bad = 0, cells = 0, bx = -1, bz = -1;
+        for (int cz = zd.z0; cz <= zd.z1; ++cz)
+          for (int cx = zd.x0; cx <= zd.x1; ++cx) {
+            if (L.zone[cz][cx] != z || !ground_free(&L, cx, cz)) continue;
+            cells++;
+            const Vec3 c = cell_center(&L, cx, cz);
+            if (!level_fit_near(&L, fit, FIT_EDGE, c.x, c.z, reach) && !bad++) {
+              bx = cx;
+              bz = cz;
+            }
+          }
+        snprintf(buf, sizeof(buf), "%s, zona %d: %s larga %.2f m (5 cm di raggio in piu') arriva a %.0f m da %d caselle su %d (la prima lontana %d,%d)", id,
+                 z + 1, kind == 0 ? "la balena" : "la balena del temporale", (double)(2.0f * r), (double)reach, cells - bad, cells, bx, bz);
+        EXPECT(bad == 0 && cells > 0, buf);
+      }
+    }
     // The giant of the last zone: the loader's check redone with 5 cm more of radius (room to spare).
     if (L.miniboss >= 0 && !MONS[L.miniboss].flying) {
       static uint8_t fit[LV_MAX_W * 2 * LV_MAX_H * 2];

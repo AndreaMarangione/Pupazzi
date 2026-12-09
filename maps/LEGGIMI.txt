@@ -353,21 +353,46 @@ COME SI VEDONO NEGLI STILI
                con due caselle d'arena tutto attorno, meglio 2x2, dove il messaggero alato si
                posa: almeno 4, lontane tra loro, vedi REGOLE): pinnacoli di roccia a strati.
                Fuori: l'orlo del bacino a gradoni, basso a sud.
-  Su Giove, in tutti gli stili: le isole di nuvola compatta e di roccia di ghiaccio sopra il
-  mare di nubi a strisce (crema, ocra, ruggine): O e' il vuoto delle nubi tra un'isola e
-  l'altra, che si muove piano; # banchi di nuvole alte; o rocce di ghiaccio (riparano dalle
-  raffiche); ^ la corrente ascensionale, con l'arco del volo segnato fino all'arrivo; K il nido
-  delle meduse; k la sonda; x X casse. Nelle raffiche le strisce del vento corrono sopra le isole
-  nella direzione in cui soffia, e il riparo dietro le rocce e i muri si vede per terra.
-  fasce        isole larghe color crema e ocra, sotto il cielo chiaro, con il mare di nubi a
-               strisce. Fuori: il mare di nubi.
-  aurore       il polo di Giove: isole piu' piccole e scure, sotto il cielo scuro con le aurore
-               verdi e azzurre. Fuori: il mare di nubi del polo.
-  ovale        le isole attorno alla tempesta bianca: il vuoto chiaro che gira. Fuori: il mare
-               di nubi con la tempesta.
-  macchia      l'arena dell'uragano: un anello di isole attorno all'occhio, sopra il vuoto rosso
-               che gira; # banchi di nubi rosse (meglio a ovale, come in giove_boss.txt). Fuori:
-               le nubi rosse dell'uragano.
+  Su Giove, in tutti gli stili: le isole di nuvola compatta e di ghiaccio sospese sopra il mare
+  di nubi a strisce. O e' il vuoto tra un'isola e l'altra: l'orlo dell'isola, il fianco che
+  scende sotto l'isola a strati sempre piu' scuri, in fondo la sua ombra e gli sbuffi delle
+  nubi, e giu' le strisce del mare di nubi con i suoi sbuffi; # banchi di nubi alte a rotoli
+  (dove stanno sopra il vuoto scendono nelle nubi); o massi di ghiaccio con la cima brinata e
+  una scheggia appoggiata, alti piu' di un metro (riparano dalle raffiche); t guglie di
+  ghiaccio; = creste di nuvola compatta; c blocchi di ghiaccio; P sporgenze di ghiaccio;
+  , i ponti e i sentieri di ghiaccio; ^ la corrente ascensionale, una bocca nel terreno con
+  l'anello di ghiaccio e il vortice dell'aria che sale; * sbuffi bassi di nuvola, " ciuffi di
+  nuvola alti (nascondono); x X capsule di rifornimenti cadute dall'orbita, bianche con la
+  fascia arancione e l'antenna (la fascia verde con il talismano dentro); T una bocca che
+  lancia in aria; K il nido delle meduse, una coppa di nuvola intrecciata sul suo stelo, con
+  le uova che brillano (ne escono le meduse); k la sonda con lo scudo termico, sul carrello
+  che corre sui binari; G un pannello di ghiaccio brinato tra due parafulmini; m un buco
+  nella nuvola che fa il vortice. Blocchi di muro: torri di cumuli (sulle Aurore guglie di
+  ghiaccio). Fuori: il mare di nubi con i suoi sbuffi; lontano, a sud (dal menu CHI GIOCA?) e
+  a nord (alla fine della mappa), le torri di cumuli e le fasce del cielo di Giove. Nelle
+  raffiche le strisce del vento corrono sopra le isole nella direzione in cui soffia, e il
+  riparo dietro le rocce e i muri si vede per terra, di un colore che non e' quello del vuoto
+  ne' quello dei ponti.
+  fasce        isole larghe di nuvola crema e ocra, l'orlo piu' chiaro; i ponti di ghiaccio
+               azzurro pallido; massi di ghiaccio azzurri; giu' il mare di nubi a strisce crema,
+               ocra e ruggine, piu' scuro delle isole; il riparo dalle raffiche color pervinca.
+               Fuori: il mare di nubi; lontano, sotto il cielo chiaro, le fasce crema, ocra e
+               ruggine con il piccolo sole bianco.
+  aurore       il polo di Giove: isole di ghiaccio pallido, piu' fredde, sotto il cielo quasi
+               nero; i ponti di ghiaccio vetroso, piu' azzurri; blocchi di muro: guglie di
+               ghiaccio; giu' il mare di nubi blu notte, con le luci delle aurore, verdi e
+               azzurre, che ci si posano sopra; il riparo pervinca chiaro. Fuori: il mare di nubi
+               del polo; nel cielo le tende delle aurore, verdi in basso e azzurre in alto.
+  ovale        le isole di nuvola grigio ardesia attorno alla tempesta bianca: qui il vuoto e'
+               chiaro (il bianco della tempesta, con le braccia della sua spirale) e le isole
+               piu' scure, con l'orlo ancora piu' scuro; i ponti di ghiaccio blu scuro (niente
+               su cui si cammina e' bianco come il vuoto); # banchi della tempesta bianchi e
+               grigi. Fuori: il mare di nubi grigio-azzurro.
+  macchia      l'arena dell'uragano: un anello di isole di roccia grigio-rosata attorno
+               all'occhio (i segni rossi si vedono bene), sopra il vuoto rosso con le braccia
+               della spirale dell'uragano; o rocce scure con la cresta di ghiaccio; # banchi di
+               nubi rosse e arancioni (meglio a ovale, come in giove_boss.txt). Fuori: le nubi
+               rosse dell'uragano sotto il cielo scuro.
 
 REGOLE
   - La zona 1 e' quella con le partenze. Ogni cancello G porta alla zona successiva: le zone
@@ -402,16 +427,43 @@ REGOLE
     meno.
   - Su Giove le isole: ogni isola si raggiunge a piedi, con i ponti (caselle di terreno tra un
     pezzo di vuoto e l'altro, larghi almeno 2 caselle, 3 nell'ultima zona dove arriva un
-    mini-boss che cammina); le correnti ^ sono scorciatoie. Il vuoto O sta ad almeno 3 caselle
-    dai cancelli e dalle partenze (come il cenote). In ogni zona ripari (rocce, blocchi, muri:
-    alti almeno 1 m) per ogni direzione della raffica: le mappe di serie hanno un riparo entro
-    7 m da ogni casella, per ognuna delle 8 direzioni (le controlla test_maps), anche
-    nell'arena (la raffica la chiama la macchia). Il tracciato : della sonda passa sui ponti
-    larghi, ad almeno 3 caselle dal vuoto.
+    mini-boss che cammina); le correnti ^ sono scorciatoie (a piedi si fa almeno 2 m di
+    strada in piu' del volo). Il vuoto O sta ad almeno 3 caselle dai cancelli e dalle partenze
+    (come il cenote). In ogni zona ripari (rocce, blocchi, muri: alti almeno 1 m) per ogni
+    direzione della raffica: le mappe di serie hanno un riparo entro 7 m da ogni casella, per
+    ognuna delle 8 direzioni, anche nell'arena (la raffica la chiama la macchia). Il tracciato
+    : della sonda passa sui ponti larghi, ad almeno 3 caselle dal vuoto. Le mappe di serie
+    tengono anche queste regole (le controlla test_maps, il gioco no: una mappa fatta a mano
+    che non le tiene si gioca lo stesso, ma peggio):
+      * casse x X, talismani + e bombe b ad almeno 3 caselle dal vuoto: i giocatori automatici
+        non camminano sull'orlo e non andrebbero a prenderli;
+      * attorno alle caselle ^ di una corrente una casella di terra, niente vuoto accanto alla
+        bocca (chi ci arriva di corsa non deve sfiorare l'orlo);
+      * niente lingue di terra larghe una casella tra due pezzi di vuoto (la raffica butta
+        giu' chi ci passa);
+      * dove escono le anguille (le righe "zona N:" con anguille o anguilla) ogni pezzo di
+        vuoto della zona e' grande, almeno 12 caselle: le anguille nuotano nel vuoto e in una
+        pozza piccola restano chiuse lontano dagli eroi;
+      * le balene volano sopra il vuoto ma non attraverso muri, rocce e alberi: niente angoli
+        stretti dove non girano (la balena e' larga 1,6 m, la balena del temporale, il
+        mini-boss dell'Ovale Bianco, quasi 3 m: nell'ultima zona di quella mappa da ogni
+        casella deve arrivare a meno di 3 m);
+      * almeno 6 casse x X, 2 talismani + e 3 bombe b per mappa (l'arena meno: 3 casse, un
+        talismano, 2 bombe) e la capsula p dell'esploratore, nascosta in un angolo.
   - Nell'arena di Giove (boss: macchia) la casella B sta in mezzo al vuoto: il vuoto O tutto
     attorno fino a 3,5 m da B, e attorno al vuoto l'anello di isole, con il terreno a meno di
     6 m da B in tutte le 8 direzioni (da li' i colpi di tutti gli eroi la raggiungono). Il
-    gioco lo controlla e rifiuta l'arena che non e' cosi'.
+    gioco lo controlla e rifiuta l'arena che non e' cosi'. In giove_boss.txt l'anello e'
+    tagliato da quattro bracci di vuoto che girano attorno all'occhio, con un ponte largo 2-3
+    caselle su ognuno; niente vicoli ciechi (ogni casella libera con almeno due lati liberi):
+    il vortice tira verso la macchia, le braccia della tempesta girano attorno e i fulmini
+    cadono dove sono gli eroi, e da ogni posto ci si deve poter spostare di lato e verso
+    l'esterno senza trovare il vuoto subito accanto.
+  - Consigli per le mappe di Giove fatte a mano: disegnare prima il vuoto (le isole vengono da
+    se'), poi i ponti, poi le correnti (scorciatoie sopra il vuoto, da 3 a 12 m, che atterrano
+    lontano dall'orlo); le rocce sparse, a gruppi di due o tre, fanno il riparo per tutte le
+    direzioni senza chiudere la strada; i punti m lontani dalle partenze e dall'orlo; nella
+    zona dei nidi K i nidi lontani tra loro (almeno 12 m) e raggiungibili a piedi.
   - Il messaggero si posa ai piedi di una guglia, dove su almeno un lato ci sono circa 3,5 m
     di terreno libero (largo quasi 3 m: posto per il suo corpo) e nessuna crepa O entro 4 m;
     una guglia senza un posto cosi' la lascia stare (fa ombra, ma li' non si posa; se non ne
