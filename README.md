@@ -8,10 +8,9 @@ Grande Muraglia**, **Chichén Itzá** e il boss nel **Colosseo**, la **Luna** (d
 **Mare della Tranquillità**, **I Crateri**, **Il Lato Nascosto** e il verme nella **Tana del
 Verme**, **Marte** (dalla 0.8), con **Le Dune Rosse**, **Valles Marineris**, **Il Polo Nord** e
 **Fobos e Deimos** sul **Monte Olimpo**, **Venere** (dalla 0.9), con **Le Cupole**, **Baltis
-Vallis**, **Maxwell Montes** e il **Drago di lava** su **Maat Mons**, e **Mercurio** (dalla 0.10, ancora
-in costruzione), con **Le Rupi**, **Il Terminatore**, **Le Cavità** e il **Messaggero alato** su
-**Caloris**; gli eroi sono **Astro**, **Mochi**, **Marzio** e **Zolfo**, e **Lesto** quando si batte il
-messaggero.
+Vallis**, **Maxwell Montes** e il **Drago di lava** su **Maat Mons**, e **Mercurio** (dalla 0.10), con
+**Le Rupi**, **Il Terminatore**, **Le Cavità** e il **Messaggero alato** su **Caloris**; gli eroi sono
+**Astro**, **Mochi**, **Marzio** e **Zolfo**, e **Lesto** quando si batte il messaggero.
 
 - Le novità di ogni versione sono in `CHANGELOG.md`.
 - La specifica completa, decisa insieme, è in `SPECIFICA.md`.
@@ -171,7 +170,8 @@ comandi, A o B lo chiudono), scegliere la sua mira, regolare la grafica di quest
   crepaccio, dentro un cratere basso, tra i cristalli, contro l'orlo della conca; su Marte dietro
   una cresta di sabbia, su una terrazza del canyon, tra le guglie di ghiaccio, contro la parete
   della caldera; su Venere dietro una cupola, dietro un tumulo sulla riva del canale, dietro una
-  vetta, contro la parete della caldera): quando ci si
+  vetta, contro la parete della caldera; su Mercurio dietro una rupe, dietro un colle, dietro la
+  cresta del bacino): quando ci si
   passa vicino lui chiama "AIUTO!". La capsula si apre a colpi o con una bomba (regge tre volte una
   cassa).
 - **Giri**: ogni pianeta ha il suo giro, sempre scritto in alto in partita, nei menu e a fine
@@ -195,12 +195,15 @@ comandi, A o B lo chiudono), scegliere la sua mira, regolare la grafica di quest
   0.8): *Abbattete i nidi* dei ragni (Le Dune Rosse), *Resistete* con una tempesta in mezzo (Valles
   Marineris), *Scortate la sonda*, un piccolo robot che cammina (Il Polo Nord). Su Venere (dalla
   0.9): *Abbattete i camini* di zolfo, da cui escono i moscerini (Le Cupole), *Resistete* (Baltis
-  Vallis), *Scortate il pallone* sonda lungo i binari (Maxwell Montes).
+  Vallis), *Scortate il pallone* sonda lungo i binari (Maxwell Montes). Su Mercurio (dalla 0.10):
+  *Abbattete le bobine* aliene, che caricano le scintille (Le Rupi), *Resistete* con almeno una vampata
+  del sole in mezzo (Il Terminatore), *Scortate la trivella* lungo i binari fino al cratere in ombra
+  (Le Cavità).
   Rifacendo la zona il compito riparte da capo.
 - **Mini-boss** (dalla 0.6): finita l'ultima zona di una mappa arriva la versione gigante di un
   mostro, con il suo nome e la sua barra in alto; la mappa è completata quando cade (vedi **Mostri
-  della Terra**, **Mostri della Luna**, **Mostri di Marte** e **Mostri di Venere**). Chi gioca da solo e cade ritrova
-  solo lui, non le ondate.
+  della Terra**, **Mostri della Luna**, **Mostri di Marte**, **Mostri di Venere** e **Mostri di
+  Mercurio**). Chi gioca da solo e cade ritrova solo lui, non le ondate.
 - **Livelli degli eroi** (dalla 0.6): la squadra guadagna esperienza con i mostri sconfitti, i
   mini-boss, il boss, la mappa finita e le stelle; a fine tentativo va a ogni eroe in partita e
   resta nel salvataggio. Ogni eroe sale fino al livello 10: ogni livello dà il 4% di vita e il 3%
@@ -266,16 +269,17 @@ comandi, A o B lo chiudono), scegliere la sua mira, regolare la grafica di quest
     suo terreno (5 secondi l'acido, 3 la lava); la **nuvoletta di zolfo** dei moscerini abbattuti
     brucia anche chi salta;
   - **voragini** di cenere: come i burroni di Marte.
-- **Mercurio** (dalla 0.10, ancora in costruzione: mostri, boss, mappe e suoni sono provvisori), si apre
-  battendo il drago di lava; la gravità è quella della Terra:
-  - **il sole**: ogni 30–45 secondi, secondo la mappa, "ARRIVA IL SOLE!" e le frecce sul bordo da dove
-    viene la luce; dopo 3 secondi la vampata, per 8 secondi: chi è al sole brucia (6 al secondo, anche
-    saltando), chi è all'ombra no. L'ombra è dietro i muri, le rocce e quello che è alto almeno 1 m,
-    dalla parte opposta al sole, e sul lato della notte del Terminatore (più scuro e azzurro), dove il
+- **Mercurio** (dalla 0.10), si apre battendo il drago di lava; la gravità è quella della Terra:
+  - **il sole**: ogni 25–50 secondi, secondo la mappa (nell'arena lo chiama il messaggero), "ARRIVA IL
+    SOLE!" e le frecce sul bordo da dove viene la luce; dopo 3 secondi la vampata, per 8 secondi: chi è
+    al sole brucia (6 al secondo, anche saltando), chi è all'ombra no. L'ombra è dietro i muri, le rocce
+    e quello che è alto almeno 1 m, dalla parte opposta al sole, e si vede a terra già durante
+    l'annuncio; sul lato della notte del Terminatore e nel cratere delle Cavità (più scuri e azzurri) il
     sole non arriva mai. **Lesto** non brucia;
   - **crepe**: chi ci finisce sopra coi piedi a terra cade e perde una vita, ma nessuna spinta ci butta
     dentro un eroe;
-  - **pozze di ferro fuso** dove pesta il golem rovente: bruciano come la lava.
+  - **pozze di ferro fuso** dove pesta il golem rovente e la **scia di luce** del messaggero: bruciano
+    come la lava.
 
 ### Eroi
 
@@ -482,6 +486,48 @@ di Venere.
     telecamera: lassù non si colpisce (si vede l'ombra a terra), poi **piomba** su un cerchio segnato
     con l'onda d'urto da saltare e resta **stordito** due secondi, prendendo più danni.
 
+### Mostri di Mercurio
+
+Dalla 0.10. Ogni colpo è segnato a terra prima che arrivi; il sole non brucia i mostri, e nessuna
+spinta porta un eroe in una crepa.
+
+- **Lucertole** (da Le Rupi): corrono a scatti, più veloci nella vampata del sole. Da vicino tirano
+  fuori la **lingua** lungo una corsia corta segnata mezzo secondo prima: chi ci resta prende il colpo
+  ed è tirato verso di loro (mai in una crepa o dentro un ostacolo); una lingua alla volta sullo
+  stesso eroe.
+- **Scintille** (da Le Rupi): rimbalzano come biglie e a ogni rimbalzo puntano l'eroe più vicino;
+  pungono toccando (una alla volta sullo stesso eroe) e rimbalzano via. Su Le Rupi le **bobine** le
+  caricano (*Abbattete le bobine*).
+- **Cristalli** (da Il Terminatore): restano a 7–10 m e dietro un muro girano finché vedono l'eroe;
+  segnano una corsia di 10 m e sparano il **raggio** (un muro lo ferma); un raggio alla volta sullo
+  stesso eroe.
+- **Golem di ferro** (da Le Cavità): lenti e robustissimi; lanciano il **pugno a razzo** lungo una
+  corsia segnata, fino a poco oltre il bersaglio, e il pugno torna indietro (tra andata e ritorno c'è
+  il tempo per uscirne). Toccarli fa male; dopo si fanno indietro, così nessuno resta chiuso in un
+  angolo.
+- **Mini-boss**, grandi e con la corona:
+  - **Varano del sole** (Le Rupi): la lingua lunga 6 m che tira, segnata un secondo prima; la **coda**
+    che gira tutto attorno, su un cerchio segnato; a metà vita chiama tre lucertole.
+  - **Prisma** (Il Terminatore): un **ventaglio** di tre raggi (cinque nella vampata), ognuno con la sua
+    corsia; ogni tre attacchi un raggio lungo 8 m che **gira** piano, con il settore segnato; a due
+    terzi e a un terzo della vita chiama le scintille.
+  - **Golem rovente** (Le Cavità): due pugni a razzo di fila; poi per 4 secondi si **arroventa** e
+    lascia **pozze di ferro fuso** che bruciano per 3 secondi (mai sotto un eroe); a due terzi e a un
+    terzo della vita chiama un golem di ferro.
+- **Messaggero alato** (boss di Caloris): vola sopra l'arena, dalla parte lontana dalla telecamera, e
+  lassù non si colpisce (si vede l'ombra a terra).
+  - **si posa** ai piedi di una delle quattro guglie, vicino a chi gli ha fatto più danno (altrimenti
+    agli eroi a turno), mai tre volte di fila alla stessa: il cerchio è segnato un secondo prima e lui
+    scende solo alla fine. A terra, dove si colpisce, fa due attacchi: le cinque **piume**, ognuna
+    lungo la sua linea segnata fino al primo muro, e la **picchiata** lungo una corsia segnata, che
+    colpisce e spinge fuori chi ci resta;
+  - a due terzi e a un terzo della vita si scelgono le carte, poi **accelera** ("IL MESSAGGERO
+    ACCELERA!") e chiama la **vampata** del sole per 8 secondi: si posa vicino agli eroi, mai
+    all'ombra, e dall'ombra si colpisce;
+  - nell'ultima fase la picchiata lascia una **scia di luce** che brucia per 2 secondi (mai sotto un
+    eroe), e dopo la seconda picchiata resta **stordito** due secondi, prendendo più danni.
+  - Battuto, il sole tramonta e "Lesto si unisce a voi!" si legge prima di "MAPPA COMPLETATA!".
+
 ## Cosa si vede a schermo
 
 La telecamera va da 15 a 30 m sullo schermo della console e da 22 a 30 m con l'HDMI collegato
@@ -508,11 +554,12 @@ in rete anche il tempo di andata e ritorno e, su chi si è unito, la scorta di f
 ## Sonoro
 
 Effetti per colpi, speciali, esplosioni, salti, raccolte, mostri, capsula, cancelli, tempesta,
-lava e menu; diciotto musiche: titolo e menu, una per ogni mappa della Terra (Egitto, Cina, i Maya,
+lava, sole e menu; ventidue musiche: titolo e menu, una per ogni mappa della Terra (Egitto, Cina, i Maya,
 l'arena di Roma per il boss), della Luna (dalla 0.7: la Tranquillità, i Crateri, il Lato Nascosto,
 la tana del verme), di Marte (dalla 0.8: le dune, il canyon, il polo, la lotta con le due lune) e
-di Venere (dalla 0.9: le cupole, la valle di lava, i monti, la lotta con il drago) e la vittoria a
-fine mappa, tutto generato dal gioco mentre gira. I suoni lontani dal
+di Venere (dalla 0.9: le cupole, la valle di lava, i monti, la lotta con il drago), di Mercurio
+(dalla 0.10: le rupi, il terminatore tra giorno e notte, le cavità, il volo del messaggero) e la
+vittoria a fine mappa, tutto generato dal gioco mentre gira. I suoni lontani dal
 centro dello schermo si sentono più a sinistra o a destra e più piano. In pausa e durante la scelta
 delle carte la musica si abbassa. Volumi da 0 a 10 nella pausa, voci **MUSICA** (di partenza 6) e
 **EFFETTI** (8): ← → cambiano di uno, A sale e dopo 10 torna a 0.
@@ -577,7 +624,7 @@ Ogni mappa è un file di testo con una griglia di caratteri: le istruzioni sono 
 `maps/LEGGIMI.txt` (e sulla console in `pupazzi/mappe/LEGGIMI.txt`), compresa la riga `stile:`
 che sceglie l'aspetto (piramidi, muraglia, chichenitza, colosseo; sulla Luna tranquillita, crateri,
 lato_nascosto, tana; su Marte dune, canyon, polo, olimpo; su Venere cupole, vallis, maxwell,
-maat). Per provarne una modificata:
+maat; su Mercurio rupi, terminatore, cavita, caloris). Per provarne una modificata:
 
     ./deploy.sh mappa terra1.txt        # la mette sulla console, al posto di quella di serie
     ./deploy.sh togli-mappa terra1      # torna quella di serie
@@ -608,6 +655,14 @@ Dalla 0.9 la riga `mondo: venere` fa una mappa di Venere: le caselle `L` lava, `
 e `tartaruga` (mini-boss `salamandra`, `sputacido` o `tartaruga`), il boss `drago` (nell'arena con il
 lago di lava), e la lava che sale con la riga `piena: OGNI DURATA` (in secondi; di serie quella dello
 stile, `piena: no` per toglierla).
+
+Dalla 0.10 la riga `mondo: mercurio` fa una mappa di Mercurio: le caselle `n` lato della notte
+(ombra che non se ne va mai), `O` crepe, i mostri `lucertola`, `cristallo`, `scintilla` e
+`golem_ferro` (mini-boss `lucertola`, `cristallo` o `golem_ferro`), il boss `messaggero` (l'arena
+deve avere almeno quattro guglie di muro, con due caselle di arena libera attorno: il gioco lo
+controlla), e il sole con la riga `sole: OGNI DURATA` (in secondi; di serie quello dello stile,
+`sole: no` per toglierlo). La riga `sole:` va anche sulle mappe degli altri pianeti, che allora
+hanno un'ombra e un cielo di ripiego.
 
 ## Gioco in rete
 
@@ -798,6 +853,7 @@ Le cartelle, i livelli e gli schemi usati (Model-View, Observer, State, Strategy
 | `src/game/sim/worlds/luna.cpp`, `luna_verme.cpp` | (0.7) mostri e mini-boss della Luna, il verme dei crateri (contratto: `docs/pianeti/luna.md`) |
 | `src/game/sim/worlds/marte.cpp`, `marte_lune.cpp`, `sim/storm.cpp` | (0.8) mostri e mini-boss di Marte, Fobos e Deimos; le tempeste di sabbia (contratto: `docs/pianeti/marte.md`) |
 | `src/game/sim/worlds/venere.cpp`, `venere_drago.cpp`, `sim/lava.cpp` | (0.9) mostri e mini-boss di Venere, il drago di lava; lava, acido e crosta che bruciano, la lava che sale, le pozze (contratto: `docs/pianeti/venere.md`) |
+| `src/game/sim/worlds/mercurio.cpp`, `mercurio_messaggero.cpp`, `sim/sun.cpp` | (0.10) mostri e mini-boss di Mercurio, il Messaggero alato; il sole che brucia fuori dall'ombra e la sua ombra (contratto: `docs/pianeti/mercurio.md`) |
 | `src/game/sim/cards.cpp` | carte: proposte ed effetti (scudo, vita extra, bruciature, vapore) |
 | `src/game/sim/flow.cpp` | percorsi dei mostri attorno agli ostacoli |
 | `src/game/sim/level.cpp`, `maps.cpp` | mappe: lettura del testo, zone, collisioni, elenco delle mappe |
@@ -807,7 +863,7 @@ Le cartelle, i livelli e gli schemi usati (Model-View, Observer, State, Strategy
 | `src/game/view/game_draw.cpp` | animazioni, oggetti da disegnare, HUD con le tessere dei giocatori |
 | `src/game/view/models.cpp` | modelli in stile cartone con il contorno scuro: eroi, colpi, oggetti, segni a terra |
 | `src/game/view/level_mesh.cpp` | geometria comune delle mappe: terreno morbido, bordi, acqua, cancelli, paesaggio attorno |
-| `src/game/view/worlds/` | l'aspetto di ogni pianeta: tabelle (`looks.cpp` creature e colpi, `styles.cpp` stili delle mappe); `terra.cpp` mostri e Gladiatore della Terra, `terra_styles.cpp` i suoi quattro stili; `luna.cpp`, `luna_verme.cpp`, `luna_styles.cpp`, `luna_sasso.cpp` la Luna (0.7); `marte.cpp`, `marte_lune.cpp`, `marte_styles.cpp` Marte (0.8); `venere.cpp`, `venere_drago.cpp`, `venere_styles.cpp` Venere (0.9) |
+| `src/game/view/worlds/` | l'aspetto di ogni pianeta: tabelle (`looks.cpp` creature e colpi, `styles.cpp` stili delle mappe); `terra.cpp` mostri e Gladiatore della Terra, `terra_styles.cpp` i suoi quattro stili; `luna.cpp`, `luna_verme.cpp`, `luna_styles.cpp`, `luna_sasso.cpp` la Luna (0.7); `marte.cpp`, `marte_lune.cpp`, `marte_styles.cpp` Marte (0.8); `venere.cpp`, `venere_drago.cpp`, `venere_styles.cpp` Venere (0.9); `mercurio.cpp`, `mercurio_messaggero.cpp`, `mercurio_styles.cpp` Mercurio (0.10) |
 | `src/engine/glr.cpp`, `swr.cpp` | renderer OpenGL ES 2 con antialias (console) e software (riserva e prove) |
 | `src/engine/hud.cpp`, `font_hud.h` | testi (latino, cinese, giapponese, hindi), disegni (cuori, facce degli eroi, stelle) e forme (pannelli con gli angoli tagliati, aloni, sfumature) sopra l'immagine, uguali nei due renderer; caratteri generati da `tools/make_font.py` in `font_hud_data.h` |
 | `src/engine/ui.cpp` | stile dell'interfaccia (Orbita, colori Tramonto): pannelli, voce scelta, titoli, tasti, piede dei menu, margine per i televisori |
