@@ -50,6 +50,19 @@ wait_all() {
 
 log() { cat "$1/pupazzi_log.txt" 2>/dev/null; }
 
+# The last frame of the game in the network of a copy (its "rete traccia N" lines), and the lines of its log that match the
+# extended regular expression $2 and were written while it played the frames of the network game up to $3 (each one after the
+# "rete traccia N" of the frame before). The copies stop at different frames, and the one that stays goes on alone: two logs
+# are compared only as far as both have played together. nlines: how many lines in a list of them.
+last_net() { log "$1" | sed -n 's/.*rete traccia \([0-9]*\) .*/\1/p' | sort -n | tail -n 1; }
+lines_upto() {
+  log "$1" | grep -a -E -- "rete traccia [0-9]+|$2" | awk -v n="$3" '
+    match($0, /rete traccia [0-9]+/) { cur = substr($0, RSTART + 13, RLENGTH - 13) + 0; next }
+    { if (cur + 1 <= n) print }'
+}
+nlines() { printf '%s\n' "$1" | grep -c .; }
+both_upto() { la=$(last_net "$1"); lb=$(last_net "$2"); la=${la:-0}; lb=${lb:-0}; echo $((la < lb ? la : lb)); }
+
 # Hashes of two copies: frames in common and how many differ; at least MIN in common.
 same() {
   a=$1; b=$2; min=$3
@@ -405,9 +418,11 @@ if want mercurio; then
   for x in a b; do has "$D/$x" "=== mappa 17: Le Rupi (MERCURIO" "si gioca su Le Rupi ($x)"; done
   for x in a b; do has "$D/$x" "sole: la vampata" "il sole arriva e brucia ($x)"; done
   # (only the lines of the sun: "comandi dalle altre console: ..." differs from console to console)
-  sa=$(log "$D/a" | grep -a "^sole: " | tr '\n' ';'); sb=$(log "$D/b" | grep -a "^sole: " | tr '\n' ';')
-  if [ -n "$sa" ] && [ "$sa" = "$sb" ]; then ok "il sole uguale sulle due console ($(log "$D/a" | grep -a -c "^sole: ") righe)"
-  else bad "il sole diverso: '$sa' e '$sb'"; fi
+  # (as far as both have played: they stop at different frames)
+  nb=$(both_upto "$D/a" "$D/b")
+  sa=$(lines_upto "$D/a" "^sole: " "$nb"); sb=$(lines_upto "$D/b" "^sole: " "$nb")
+  if [ -n "$sa" ] && [ "$sa" = "$sb" ]; then ok "il sole uguale sulle due console fino al fotogramma $nb ($(nlines "$sa") righe)"
+  else bad "il sole diverso: '$(printf '%s' "$sa" | tr '\n' '/')' e '$(printf '%s' "$sb" | tr '\n' '/')'"; fi
   same "$D/a" "$D/b" 3000
   for x in a b; do hasnt "$D/$x" "ERRORE" "nessun errore ($x)"; done
   xl=$(cat "$D/b"/partita?.sav 2>/dev/null | sed -n 's/^esperienza.lesto=//p' | head -1)
@@ -429,12 +444,14 @@ if want giove; then
   for x in a b; do has "$D/$x" "=== mappa 21: Le Fasce (GIOVE" "si gioca sulle Fasce ($x)"; done
   for x in a b; do has "$D/$x" "raffica: il vento soffia" "la raffica arriva e soffia ($x)"; done
   # (only the lines of the gusts: "comandi dalle altre console: ..." differs from console to console)
-  ra=$(log "$D/a" | grep -a "^raffica: " | tr '\n' ';'); rb=$(log "$D/b" | grep -a "^raffica: " | tr '\n' ';')
-  if [ -n "$ra" ] && [ "$ra" = "$rb" ]; then ok "le raffiche uguali sulle due console ($(log "$D/a" | grep -a -c "^raffica: ") righe)"
-  else bad "le raffiche diverse: '$ra' e '$rb'"; fi
-  ca=$(log "$D/a" | grep -a "preso dalla corrente" | tr '\n' ';'); cb=$(log "$D/b" | grep -a "preso dalla corrente" | tr '\n' ';')
-  if [ "$ca" = "$cb" ]; then ok "le correnti uguali sulle due console ($(log "$D/a" | grep -a -c "preso dalla corrente") voli)"
-  else bad "le correnti diverse: '$ca' e '$cb'"; fi
+  # (as far as both have played: they stop at different frames)
+  nb=$(both_upto "$D/a" "$D/b")
+  ra=$(lines_upto "$D/a" "^raffica: " "$nb"); rb=$(lines_upto "$D/b" "^raffica: " "$nb")
+  if [ -n "$ra" ] && [ "$ra" = "$rb" ]; then ok "le raffiche uguali sulle due console fino al fotogramma $nb ($(nlines "$ra") righe)"
+  else bad "le raffiche diverse: '$(printf '%s' "$ra" | tr '\n' '/')' e '$(printf '%s' "$rb" | tr '\n' '/')'"; fi
+  ca=$(lines_upto "$D/a" "preso dalla corrente" "$nb"); cb=$(lines_upto "$D/b" "preso dalla corrente" "$nb")
+  if [ "$ca" = "$cb" ]; then ok "le correnti uguali sulle due console fino al fotogramma $nb ($(nlines "$ca") voli)"
+  else bad "le correnti diverse: '$(printf '%s' "$ca" | tr '\n' '/')' e '$(printf '%s' "$cb" | tr '\n' '/')'"; fi
   same "$D/a" "$D/b" 3000
   for x in a b; do hasnt "$D/$x" "ERRORE" "nessun errore ($x)"; done
   xn=$(cat "$D/b"/partita?.sav 2>/dev/null | sed -n 's/^esperienza.nembo=//p' | head -1)
