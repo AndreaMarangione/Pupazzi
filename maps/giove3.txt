@@ -1,10 +1,4 @@
 # Giove, mappa 3: L'Ovale Bianco. Legenda dei caratteri in LEGGIMI.txt
-# SEGNAPOSTO del contratto (fetta G3, docs/pianeti/giove.md): isole attorno alla tempesta bianca, molte correnti.
-# Zona 1: lo sbarco a sud, l'ovale di vuoto della tempesta in mezzo, i canali con i ponti ai lati; tre correnti (^).
-# Zona 2: la fascia di vuoto con il ponte largo dei binari (:) e due ponti stretti; la sonda (k) va scortata lungo i
-# binari fino all'isola a nord; due correnti. Zona 3: le isole attorno alla tempesta, dove arriva la balena del
-# temporale; tre correnti. Le rocce (o) riparano dalle raffiche: in ogni zona un riparo a meno di 7 m da ogni
-# casella, da qualunque parte soffi.
 nome: L'Ovale Bianco
 mondo: giove
 stile: ovale
@@ -14,79 +8,79 @@ zona 2: arieti 2, meduse 4 | anguille 3, balene 1 | arieti 3, meduse 5, anguille
 zona 3: balene 1, meduse 5 | arieti 3, anguille 3 | balene 2, meduse 6, arieti 2
 compito 2: scorta
 miniboss: balena
-corrente: 25 14
-corrente: 9 6
-corrente: 17 5
-corrente: 9 29
-corrente: 25 29
-corrente: 26 57
-corrente: 9 50
-corrente: 17 48
+corrente: 8 5
+corrente: 26 5
+corrente: 16 4
+corrente: 7 27
+corrente: 19 29
+corrente: 10 47
+corrente: 23 47
+corrente: 16 47
 ---
 #################################
-#m..........m........m.........m#
-#........o......o.b....o........#
-#..o.........................o..#
+#m..........m.......m..........p#
+#...o.......................o...#
+#.........o..........o..........#
 #...............................#
-#..........................o....#
-#.....o.......OOOOO.............#
-#p..........OOOOOOOOO...^......x#
-#..........OOOOOOOOOOO..........#
-#OOO..OOOOOOOOOOOOOOOOOOOOO..OOO#
-#OOO..OOOOOOOOOOOOOOOOOOOOO..OOO#
-#OOO..OOOOOOOOOOOOOOOOOOOOO..OOO#
-#..........OOOOOOOOOOO..........#
-#.o.....^...OOOOOOOOO..........m#
-#..........o..OOOOO...o.......o.#
-#...............^...............#
-#m..............................#
-#.....o...................o.....#
-#...+........o......o...........#
-#........x......................#
+#.........OOOOOOOOOOOO..........#
+#....o..OOOOOOOOOOOOOOOO...o....#
+#.....OOOOOOOOOOOOOOOOOOOO......#
+#OO,,,OOOOOOOOOOOOOOOOOOOO......#
+#OO,,,OOOOOOOOOOOOOOOOOOOOO,,,OO#
+#OO,,,OOOOOOOOOOOOOOOOOOOOO,,,OO#
+#.....OOOOOOOOOOOOOOOOOOOOO,,,OO#
+#.o.....OOOOOOOOOOOOOOOO........#
+#.....^...OOOOOOOOOOOO....^...o.#
+#..............^^...............#
+#m.................b............#
+#.....o...................o....m#
 #...............................#
+#...x......o.........o......+...#
+#...............o...............#
+#..o....m....x...............o..#
 #...............................#
-#########################GGGG####
-#m............m................m#
-#..o................o...........#
-#........o...................o..#
-#..............:::::::..........#
-#.x............:................#
-#.....o.....o..:.........o....o.#
-#..............:...o............#
-#OO..OOOOOOOO..:..OOOOOOOOOO..OO#
-#OO..OOOOOOOO..:..OOOOOOOOOO..OO#
-#OO..OOOOOOOO..:..OOOOOOOOOO..OO#
-#OO..OOOOOOOO..:..OOOOOOOOOO..OO#
-#OO..OOOOOOOO..:..OOOOOOOOOO..OO#
-#..............:...............x#
-#m......^..o...:...o....^.......#
-#.o............:...........o....#
-#........b.....:...............m#
-#..............:..o.............#
-#.......k:::::::................#
-#.....................o......o..#
-#....o......o...........m.......#
+######################GGGG#######
 #...............................#
-####GGGG#########################
-#m......m...............m......m#
-#..............o......o.........#
-#.........o.........b.......o...#
+#........+....m..............o..#
+#....o......o..................m#
+#..................:::::::......#
+#.o......................:......#
+#....m...OOO........o....:....o.#
+#....OOOOOOOOOOO......,,,:,,,...#
+#...OOOOOOOOOOOOO.....,,,:,,,..b#
+#OOOOOOOOOOOOOOOOOOOOO,,,:,,,OOO#
+#OOOOOOOOOOOOOOOOOOOOO,,,:,,,OOO#
+#OOOOOOOOOOOOOOOOOOOOO,,,:,,,OOO#
+#OOOOOOOOOOOOOOOOO....,,,:,,,...#
+#OOOOOOOOOOOOOOOO.m.o.,,,:,,,...#
+#....OOOOOOOOOOOo........:....o.#
+#...^....OOO.............:......#
+#.o..............^.......:....x.#
+#...........o............:......#
+#........................:...o..#
+#m..................o....:......#
+#...o...x....o...........k.....m#
 #...............................#
-#..........o.OOOOOOO............#
-#.....o....OOOOOOOOOOO...^....o.#
-#.o.......OOOOOOOOOOOOO....o....#
-#........OOOOOOOOOOOOOOO........#
-#OO..OOOOOOOOOOOOOOOOOOOOOOO..OO#
-#OO..OOOOOOOOOOOOOOOOOOOOOOO..OO#
-#.........OOOOOOOOOOOOO.........#
-#.o........OOOOOOOOOOO........o.#
-#....o.^.....OOOOOOO.......o....#
-#...............^...............#
-#..............................x#
-#.....+....o.........o..........#
-#.............,,,,..............#
-#.............,12,...........o..#
-#..o..........,34,..............#
-#.m.....o...x.,,,,......o.....m.#
+##############GGGG###############
+#m.............m...............m#
+#....o.....o........o......o....#
+#...............................#
+#..........OOOOOOOOOO.........o.#
+#.o.....OOOOOOOOOOOOOOOO........#
+#......OOOOOOOOOOOOOOOOOOOO,,,OO#
+#OO,,,OOOOOOOOOOOOOOOOOOOOO,,,OO#
+#OO,,,OOOOOOOOOOOOOOOOOOOOO,,,OO#
+#OO,,,OOOOOOOOOOOOOOOOOOO.......#
+#.......OOOOOOOOOOOOOOOO......b.#
+#.......^..OOOOOOOOOO..^........#
+#....o.....................o....#
+#..............^^...............#
+#m.........o........o..........m#
+#...............o...............#
+#...............................#
+#..o....x.....,,,,......x....o..#
+#.............,12,..............#
+#.............,34,..............#
+#........o....,,,,....o.........#
 #...............................#
 #################################
