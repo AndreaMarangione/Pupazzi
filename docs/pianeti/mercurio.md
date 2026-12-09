@@ -1,10 +1,19 @@
 # Mercurio (0.10): il contratto
 
-Il commit del contratto mette Mercurio nel gioco **con dei segnaposto**: identificativi, righe delle
+Il commit del contratto mise Mercurio nel gioco **con dei segnaposto**: identificativi, righe delle
 tabelle, file da riempire, le meccaniche comuni già finite (il sole che brucia e la sua ombra prima di
-tutto) e **Lesto finito**, quattro mappe giocabili da capo a fine. Da qui quattro lavori in parallelo (le
-"fette" M1–M4) che **non toccano file comuni**: ognuna scrive solo nei suoi file (elenco in fondo). Le
-regole di lavoro restano quelle di `docs/LAVORARE.md`; il progetto di Mercurio è in `docs/PIANO.md`
+tutto) e **Lesto finito**, quattro mappe giocabili da capo a fine. Da lì quattro lavori in parallelo (le
+"fette" M1–M4) che **non toccavano file comuni**: ognuna scriveva solo nei suoi file (elenco in fondo).
+Ora le quattro fette sono fatte (sotto, "Segnaposto e chi li ha sostituiti"), le loro richieste nei file
+comuni sono fatte, solo su Mercurio (il messaggio del messaggero sconfitto prima di "MAPPA COMPLETATA!",
+la scia di luce, il corpo del boss che non spinge in una crepa, la telecamera sul messaggero in volo,
+l'ombra fredda sulle `n`, le guglie controllate, il pugno che salta chi è lanciato), e la revisione
+indipendente è corretta: il messaggero sceglie dove posarsi al sole senza leggere caselle non
+inizializzate (lo stesso su ogni compilatore, mai sull'ombra), lo scatto di Lesto parte da terrazze e
+blocchi, ventaglio e piume non vanno oltre i loro segni, i giocatori automatici seguono l'ombra di
+adesso, le scintille pungono una alla volta, l'ombra disegnata è quella che protegge, il sole ha
+un'ombra e un cielo di ripiego sugli stili degli altri pianeti, l'ombra del sole è a blocchi. Le regole
+di lavoro restano quelle di `docs/LAVORARE.md`; il progetto di Mercurio è in `docs/PIANO.md`
 (Mercurio). Il modello è il contratto di Venere (`docs/pianeti/venere.md`), con le lezioni delle
 revisioni di Marte e di Venere (prove delle meccaniche insieme, la vista che segue il tempo della partita,
 i messaggi grandi che non si coprono, righe del registro al più 140 caratteri, mostri e boss mai bloccati,
@@ -65,10 +74,14 @@ versioni le tiene già separate l'impronta delle mappe.
     cielo nero che si sbianca e la luce dura che viene dal sole (`StyleAir::sun_sky`), le ombre a terra
     blu scuro con il bordo più chiaro (`StyleAir::shade`, `shade_soft`), sopra il terreno e sotto i segni
     rossi, che si allungano dai muri durante l'annuncio (tre strati: `View::sun_shade`), al tempo della
-    partita;
+    partita; disegnate dall'ombra della partita (`Game::sun_shade`: quello che si vede è quello che
+    protegge, con il bordo morbido dentro la casella che protegge), a blocchi di 8×8 caselle come la
+    geometria fissa, tagliati fuori quadro; con la riga `sole:` su uno stile di un altro pianeta, che non
+    ha i colori del sole, quelli di ripiego (`style_shade`, `style_shade_soft`, `style_sun_sky`);
   - i giocatori automatici durante l'annuncio e la vampata vanno all'ombra più vicina (un campo di
-    percorso verso le caselle in ombra della zona: `GameSession::sun_field`) e combattono da lì senza
-    uscirne; i segni a terra vengono prima; Lesto no.
+    percorso verso le caselle in ombra della zona: `GameSession::sun_field`, rifatto quando l'ombra
+    cambia, per esempio con le casse e le bobine abbattute) e combattono da lì senza uscirne; i segni a
+    terra vengono prima; Lesto no.
 - **Il raggio** (`mon::beam_len`, `mon::beam_blow`): la corsia segnata (`MK_LANE`) lunga fin dove i muri
   la lasciano, poi il colpo istantaneo lungo la corsia (come il getto degli sputasabbia): chi è uscito
   dalla corsia prima che il segno finisca non è colpito, chi è in salto nemmeno.
@@ -106,6 +119,9 @@ versioni le tiene già separate l'impronta delle mappe.
 - **Lesto** (finito): vita 90, 5,6 m/s (`CHARS`); colpo: raffica di 4 gocce d'argento dritte (8 ciascuna,
   7,5 m, `SK_DROP`); speciale: lo scatto di 6 m lungo la mira, attraverso i mostri (60 a ognuno, una
   volta), niente colpi presi durante lo scatto, mai in una buca o fuori dalla zona (si ferma prima);
+  parte anche da terrazze e blocchi (la strada segue l'altezza dei suoi piedi: scende come camminando,
+  sale al più un gradino; in salto parte dal terreno sotto di lui); più corto di `DASH_MIN` (0,5 m) non
+  parte e la carica resta;
   sopra quello che brucia passa (niente lo tocca) e si ferma dove si sta senza bruciare; carte: al
   livello 3 le gocce rimbalzano una volta (GOCCE A RIMBALZO), al 6 lo
   scatto va il 50% più lontano (SCATTO LUNGO), al 9 lo scatto lascia una scia d'argento che rallenta i
@@ -115,19 +131,19 @@ versioni le tiene già separate l'impronta delle mappe.
   menu degli altri pianeti restano identici. Salvataggio: `esperienza.lesto` (quelli della 0.9 si
   leggono, Lesto a zero). I giocatori automatici lo usano (lo scatto quando hanno una fila di mostri
   davanti; dalle richieste delle fette anche quando lo scatto attraversa il boss posato, che conta come due:
-  `dash_row` in `bot.cpp`). `PUPAZZI_PERSONAGGI=4...` lo mette in partita anche chiuso (prove).
+  `dash_row` in `bot.cpp`, che conta fin dove lo scatto arriva davvero, `dash_target`). `PUPAZZI_PERSONAGGI=4...` lo mette in partita anche chiuso (prove).
 - **Testi dei compiti**: "ABBATTETE LE BOBINE!" / "le bobine caricano le scintille" / "BOBINE %d/%d";
   "SCORTATE LA TRIVELLA!", "LA TRIVELLA È ARRIVATA!", "TRIVELLA"; la caduta "G%d È CADUTO NELLA CREPA!"
   e nel registro "nella crepa"; la bruciatura "al sole".
 
-## Segnaposto (quello che le fette sostituiscono)
+## Segnaposto e chi li ha sostituiti
 
 | fetta | cosa | segnaposto di adesso |
 |---|---|---|
-| **M1** mostri e mini-boss | lucertola, cristallo, scintilla, golem di ferro; varano del sole, prisma, golem rovente | la lucertola corre a scatti (più veloce nella vampata), a 3 m la corsia della lingua segnata 0,5 s, poi la lingua: chi c'è è colpito e tirato di 1,2 m; il cristallo tiene 7–10 m, carica 0,8 s (0,5 nella vampata) con la corsia segnata, poi il raggio (un cristallo alla volta sullo stesso eroe); le scintille volano dritte e rimbalzano, a ogni rimbalzo verso il bersaglio, pungono toccando; il golem di ferro a 2–8 m tira il pugno a razzo lungo la corsia segnata 0,7 s e lo aspetta. Varano del sole: lingua lunga (6 m, segnata 1 s, tira di 1,8 m) e colpo di coda tutto attorno (cerchio segnato 0,8 s), tre lucertole a metà vita; prisma: tre raggi a ventaglio (cinque nella vampata), quattro scintille a 2/3 e a 1/3; golem rovente: due pugni uno dopo l'altro, poi si arroventa e per 4 s lascia pozze di ferro fuso dove pesta, un golem di ferro a 2/3 e a 1/3. Forme semplici |
-| **M2** il messaggero | `mercurio::messenger_*`, la riga del boss | vola in tondo sopra l'arena (lassù non si colpisce, la sua ombra a terra), si posa ai piedi di una guglia (il cerchio segnato), lì si colpisce e fa due mosse: il ventaglio di cinque piume (ognuna sul suo raggio segnato) e la picchiata lungo la corsia segnata 1 s fino alla guglia di fronte (chi c'è è colpito e spinto di lato); poi torna in volo. A 2/3 e a 1/3 le carte, "IL MESSAGGERO ACCELERA!" e la vampata del sole (`sun_flare`, 8 s), più veloce. Uccello d'argento e d'oro con l'elmo alato |
-| **M3** mappe e stili | `maps/mercurio*.txt`, stili | le mappe di Marte copiate con le righe giuste (il sole, le parole dei mostri e dei mini-boss), il lato della notte `n` a est del Terminatore, due guglie in più nell'arena di Marte; quattro tavolozze grigie sotto il cielo nero, la bobina e la trivella semplici, le crepe scure |
-| **M4** suoni e testi | `engine/sounds/mercurio.cpp`, `lang/mercurio.txt` | un suono semplice per ogni id, quattro musiche da 8 battute; i testi in 7 lingue (da rivedere) |
+| **M1** mostri e mini-boss | lucertola, cristallo, scintilla, golem di ferro; varano del sole, prisma, golem rovente | fatta (non più segnaposto): la lucertola corre a scatti (più veloce nella vampata), la lingua lungo una corsia corta segnata 0,5 s: chi resta prende 12 ed è tirato di 1,2 m (mai in una crepa o dentro un ostacolo), una lingua alla volta sullo stesso eroe; il cristallo tiene 7–10 m e dietro un muro gira finché vede l'eroe, la corsia di 10 m segnata 0,8 s (0,5 nella vampata), poi il raggio da 16 (un muro lo ferma; un raggio alla volta sullo stesso eroe); la scintilla rimbalza come una biglia e a ogni rimbalzo va verso l'eroe più vicino se ha 2,5 m di strada libera, dopo tre rimbalzi veloci di fila esce dalla prima strada libera, resta nella sua zona, punge toccando e rimbalza via (dalla revisione una alla volta: per 20 fotogrammi dopo una puntura nessun'altra punge lo stesso eroe); il golem di ferro lancia il pugno a razzo (corsia segnata 0,7 s, fino a 2,5 m oltre il bersaglio, almeno 25 fotogrammi tra andata e ritorno), toccarlo costa la metà del danno, dopo il tocco si fa indietro e aspetta (`GOLEM_BACK`). Varano del sole: lingua di 6 m segnata 1 s che tira di 1,8 m, la coda tutto attorno (cerchio di 2,8 m segnato), tre lucertole a metà vita. Prisma: ventaglio di 3 raggi (5 nella vampata), ogni corsia segnata (al colpo vale la lunghezza segnata, `Monster::el_fan`: una cassa rotta durante l'attesa non allunga il raggio), ogni tre attacchi il raggio che gira piano, lungo 8 m, con il settore segnato; scintille a 2/3 e a 1/3. Golem rovente: due pugni di fila a 0,6 del suo danno, poi per 4 s le pozze di ferro fuso di 3 s (mai sotto un eroe), un golem di ferro a 2/3 e uno a 1/3; si infila in una nicchia solo se accanto all'eroe non c'è posto. La coda del varano suona `SND_SCORPION` quando si alza e `SND_BOSS_SWEEP` quando frusta |
+| **M2** il messaggero | `mercurio::messenger_*`, la riga del boss | fatto (non più segnaposto): in volo gira attorno agli eroi dalla parte lontana dalla telecamera (lassù niente lo colpisce, l'ombra si vede sempre); si posa ai piedi di una guglia vicino a chi l'ha colpito di più, altrimenti agli eroi a turno, mai tre volte di fila alla stessa, preferendo i punti con una corsia libera e da cui vede l'eroe: il cerchio segnato 1 s mentre resta sospeso a nord, scende negli ultimi 0,3 s; a terra (4–5 s, colpibile) le cinque piume sui raggi segnati fino al primo muro (al colpo vale la lunghezza segnata, `Boss::fan_len`, `MAX_FAN`) o la picchiata a 2 m lungo la corsia segnata 1 s (nessuna spinta del corpo: colpisce e spinge fuori chi c'è); le spinte seguono il movimento vero, mai contro muri o crepe; a 2/3 e a 1/3 le carte, "IL MESSAGGERO ACCELERA!" e la vampata di 8 s (una seconda chiamata allunga quella in corso); nel sole si posa vicino agli eroi, mai sull'ombra (dalla revisione il riquadro attorno al cerchio è tagliato ai bordi della griglia, `cells_round`: lo stesso su ogni compilatore), si scalda una volta per 4,5 s, poi vola finché il sole finisce; nell'ultima fase la picchiata lascia la scia di luce (`POOL_LIGHT`, 2 s, mai sotto un eroe) e dopo la seconda resta stordito 2 s e prende il 50% in più. Un grande uccello di metallo lucido, ali a lame che si aprono e si chiudono, occhi accesi, coda a ventaglio, i riflessi del sole |
+| **M3** mappe e stili | `maps/mercurio*.txt`, stili | fatta: Le Rupi (`sole: 40 8`: le rupi a gradoni, la vecchia sonda con il parasole, le bobine), Il Terminatore (`sole: 30 8`: a est di ogni zona il lato della notte `n`, il 30–34% del terreno, con le crepe del gelo; i rifornimenti tutti nel giorno; si resiste 60 s, con una vampata intera), Le Cavità (`sole: 45 8`: le cavità luccicanti, i cristalli, la trivella lungo i binari fino al cratere in ombra, 17 caselle `n`), Caloris (4 guglie 2×2 alte circa 3,1 m, nel mondo a (±8, −20) e (±8, −8), corsie in diagonale di 13,97 m libere, 28 caselle di creste, nessun vicolo cieco); in ogni zona un'ombra a meno di 7 m da ogni casella per ognuna delle 8 direzioni del sole; sul Terminatore e sulle Cavità 6 casse con bonus, 2 talismani e 3 bombe; i quattro stili grigi sotto il cielo nero con il sole enorme |
+| **M4** suoni e testi | `engine/sounds/mercurio.cpp`, `lang/mercurio.txt` | fatta: i 17 effetti (la vampata resta accesa finché dura, piano; il sole che arriva dura l'annuncio), le quattro musiche da 40 battute (Le Rupi mi misolidio 112, Il Terminatore re 90, Le Cavità do# minore armonico 84, Caloris mi minore frigio 168; 4,8–6,1 LU sotto gli effetti), i testi rivisti nelle 7 lingue (atlante 2048×2560, 2539 righe usate) |
 
 Numeri di adesso (righe di `MONS`/`BOSSES`): lucertola vita 55, danno 12 (raggio 0,42, 4,6 m/s);
 cristallo 50/16 (1,4 m/s); scintilla 10/4 (vola, 4 m/s); golem di ferro 300/25 (raggio 0,48, 1,6 m/s).
@@ -135,18 +151,24 @@ Mini-boss: varano del sole ×16 (880), prisma ×16 (800), golem rovente ×3 (900
 Messaggero raggio 1,3, altezza 3,6, vita 4800; vola a 4,5 m. Il sole ogni 40 s ±5 per 8 su Le Rupi, ogni
 30 sul Terminatore, ogni 45 sulle Cavità; nell'arena lo chiama il messaggero.
 
-Durate con i giocatori automatici e i segnaposto (da soli, in 2 e in 4: `PUPAZZI_BOT=N PUPAZZI_GIOCATORI=N
-PUPAZZI_MAPPA=M` dai salvataggi di `salva_mercurio`): Le Rupi 3,1/2,2/2,0 minuti (mini-boss 18/15/11 s),
-Il Terminatore 4,2/3,1/3,1 (60/24/25 s; da solo una caduta in una crepa e una zona rifatta), Le Cavità
-4,1/3,4/3,0 (49/33/32 s; in 2 una caduta), il messaggero su Caloris 2,3/2,4/2,0 minuti; nessuna mappa
-ricominciata da capo. Le fette li rifanno con i mostri e le mappe vere.
+Durate con i giocatori automatici (da soli, in 2 e in 4: `PUPAZZI_BOT=N PUPAZZI_GIOCATORI=N
+PUPAZZI_MAPPA=M` dai salvataggi di `salva_mercurio`): Le Rupi 3,1/2,5/2,4 minuti (mini-boss 23/19/11 s),
+Il Terminatore 3,5/2,8/2,7 (39/16/14 s), Le Cavità 3,9/2,5/2,7 (43/19/18 s); da soli con gli altri eroi
+da 3,1 a 4,3 minuti (Marzio e Lesto i più lenti), in 2 e in 4 da 2,4 a 3,2; nessuna caduta, nessuna
+zona rifatta, nessuna mappa da capo. Il messaggero, fino alla sconfitta: in 4 2,3 minuti, in 2 2,0, da
+solo 2,6, Lesto da solo 2,2 (nelle lotte della prova 17 da 1,7 a 2,6 minuti, 0–8 colpi presi), poi 150
+fotogrammi fino a "MAPPA COMPLETATA!".
 
-Triangoli dei segnaposto: geometria fissa 15.658 (Le Rupi), 17.250 (Il Terminatore), 16.836 (Le Cavità),
-11.958 (Caloris), paesaggio lontano quasi niente (`test_maps` 6b controlla solo il tetto di 27.000: il
-pavimento di 18.000 è della fetta M3); in una scena i mostri 510–690 (la scintilla 116), i mini-boss
-740–900, il messaggero 1.030; Lesto (finito) circa 1.210, il più leggero degli eroi.
+Triangoli: geometria fissa 25.927 (Le Rupi), 26.216 (Il Terminatore), 26.439 (Le Cavità), 21.227
+(Caloris), paesaggio lontano 6.911, 6.364, 9.063 e 3.954 (`test_maps` 6b: tra 18.000 e 27.000); i
+mostri da 494 (la scintilla) a 884, i mini-boss da 806 a 1.178 (al più 304 più del loro mostro), il
+messaggero 1.552–1.656, il pugno circa 180; Lesto circa 1.210; l'ombra del sole da 760 a 3.258 per
+direzione, a blocchi di 8×8 caselle tagliati fuori quadro (nella vampata ne entrano nel disegno in media
+da 1.109 a 1.451). Fotogramma peggiore nella vampata in 4: Le Rupi 38.186, Il Terminatore 40.660, Le
+Cavità 40.105 triangoli inviati; il picco delle Cavità è 47.576, fuori dalla vampata (Venere fino a 43
+mila).
 
-## File di ogni fetta (gli unici che tocca)
+## File di ogni fetta (gli unici che toccava)
 
 - **M1**: `src/game/sim/worlds/mercurio.cpp`, `src/game/view/worlds/mercurio.cpp` (con l'aspetto di
   `SK_FIST`), `tests/test_mercurio_mostri.cpp`, le righe di Mercurio di `MONS` (`worlds/registry.cpp`) e
