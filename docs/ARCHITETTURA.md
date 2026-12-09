@@ -180,7 +180,7 @@ stessi file.
   `luna_verme.cpp` (0.7), quelli di Marte in `sim/worlds/marte.cpp` e `marte_lune.cpp` (0.8), quelli di
   Venere in `sim/worlds/venere.cpp` e `venere_drago.cpp` (0.9; dove atterra chi i loro colpi lanciano in
   aria in `venere_lancio.cpp`), quelli di Mercurio in `sim/worlds/mercurio.cpp` e `mercurio_messaggero.cpp`
-  (0.10), con gli aiuti comuni di
+  (0.10), quelli di Giove in `sim/worlds/giove.cpp` e `giove_macchia.cpp` (0.11), con gli aiuti comuni di
   `sim/monsters_int.h` (namespace `mon`). `grav(g)` è la gravità del pianeta della mappa.
 - Vista: `view/draw_int.h` e le tabelle di `view/worlds/looks.cpp` (`MONSTER_LOOKS`, `BOSS_LOOKS`,
   `SHOT_LOOKS`: costruzione delle mesh, pose, barre); `view/level_look.h` e la tabella degli stili di
@@ -190,17 +190,22 @@ stessi file.
   `view/worlds/marte.cpp`, `marte_lune.cpp` (con la meteorite e la scheggia), `marte_styles.cpp`; Venere
   (0.9): `view/worlds/venere.cpp` (con la goccia d'acido e la bolla di lava), `venere_drago.cpp`,
   `venere_styles.cpp`; Mercurio (0.10): `view/worlds/mercurio.cpp` (con il pugno a razzo),
-  `mercurio_messaggero.cpp` (con le piume), `mercurio_styles.cpp`. Lesto (0.10) è un eroe come gli altri
-  (`models.cpp`: `build_lesto`, costruito per ultimo con la sua goccia e la scia).
+  `mercurio_messaggero.cpp` (con le piume), `mercurio_styles.cpp`; Giove (0.11): `view/worlds/giove.cpp`,
+  `giove_macchia.cpp` (con i blocchi di ghiaccio), `giove_styles.cpp`. Lesto (0.10) è un eroe come gli altri
+  (`models.cpp`: `build_lesto`, costruito in `build_mercury` con la sua goccia e la scia), e Nembo (0.11) anche
+  (`build_nembo`, costruito per ultimo in `build_jupiter` con il lampo, le strisce del vento e i pezzi
+  delle correnti).
 - Sonoro: il motore in `engine/audio.cpp`, gli effetti e le musiche in `engine/sounds/` (`comune.cpp`
   e un file per pianeta, ognuno con la sua tabella di taratura `CAL`).
 - Testi: `lang/testi.txt` e un file per pianeta (`lang/terra.txt`, `lang/luna.txt`, `lang/marte.txt`,
-  `lang/venere.txt`, `lang/mercurio.txt`); `make_lang.py` e `make_font.py` leggono tutti i `lang/*.txt`.
-  L'atlante dei caratteri cresce a passi di 64 righe (al massimo 4096; con la Luna 2048×2176, con Marte
-  2048×2304, con Venere 2048×2432, con Mercurio 2048×2560, 2539 righe usate).
+  `lang/venere.txt`, `lang/mercurio.txt`, `lang/giove.txt`); `make_lang.py` e `make_font.py` leggono tutti
+  i `lang/*.txt`. L'atlante dei caratteri cresce a passi di 64 righe (al massimo 4096; con la Luna
+  2048×2176, con Marte 2048×2304, con Venere 2048×2432, con Mercurio 2048×2560, con Giove 2048×2688, 2636
+  righe usate).
 - Come si aggiunge un pianeta: `docs/pianeti/`; il contratto della Luna, con i file di ognuno dei
   quattro lavori in parallelo, in `docs/pianeti/luna.md`; quello di Marte in `docs/pianeti/marte.md`;
-  quello di Venere in `docs/pianeti/venere.md`; quello di Mercurio in `docs/pianeti/mercurio.md`.
+  quello di Venere in `docs/pianeti/venere.md`; quello di Mercurio in `docs/pianeti/mercurio.md`; quello di
+  Giove in `docs/pianeti/giove.md`.
 
 Meccaniche comuni nate con la Luna, a disposizione di ogni pianeta (nei file comuni):
 - gravità della mappa (`grav(g)`) e tiri ad arco che salgono alla stessa altezza in un tempo che
@@ -278,6 +283,35 @@ Meccaniche comuni nate con Mercurio (0.10):
 - il quinto eroe, Lesto (`CH_LESTO`, `NHEROES_START` gli eroi di sempre; `hero_playable` lo apre battendo il
   messaggero); lo scatto finisce dove dice `dash_target` (seguendo l'altezza dei piedi; sotto `DASH_MIN` non
   parte), che anche i giocatori automatici usano per contare la fila davanti (`dash_row`).
+
+Meccaniche comuni nate con Giove (0.11):
+- le raffiche (`sim/storm.cpp`: la tempesta di Marte corta e forte, senza la sabbia, con il suo stato
+  `Game::gust*`, nell'impronta solo quando non è zero; Marte non cambia): calendario (riga `raffica:` della
+  mappa o dello stile), annuncio che aspetta i messaggi grandi e tiene lontani gli altri (`Game::msg_hold`),
+  il vento che spinge gli eroi fuori dal riparo (`gust_push`; Nembo no, `pl_gustproof`) e porta chi vola
+  con lui (`MonDef::windborne`, `gust_carries`: mai sopra un buco), il riparo con `lee_cells` (`Game::gust_lee`),
+  `gust_call` per il boss (allunga quella in corso); nella vista le frecce al bordo, le strisce del vento
+  al tempo della partita (`push_gust`) e il riparo a terra uguale a quello della partita (`View::gust_lee`,
+  a blocchi come l'ombra del sole; `StyleAir::lee`, con un ripiego sugli stili degli altri pianeti); i
+  giocatori automatici al riparo (`GameSession::gust_field`, con le correnti come scorciatoie, rifatto
+  quando il riparo cambia) o controvento lontano dal bordo (`wind_lean`);
+- le correnti ascensionali (caselle `^`, la riga `corrente: X Z` controllata da `level_parse`;
+  `Level::drafts`, `draft_at`): il volo lungo l'arco (`draft_arc`, lo stesso che la vista disegna), senza
+  colpi né vento, l'atterraggio su terra sicura (`draft_landing`), l'attesa prima che la stessa corrente
+  riprenda (`Player::draft`, `draft_last`, `draft_cd`); i giocatori automatici le usano quando accorciano
+  la strada (`flow_build` con `drafts`: archi nel campo dei percorsi);
+- il vuoto delle nubi (`MapStyleDef::pit_clouds`, con `pit_guard`): il mare di nubi a strisce in fondo
+  (`StyleAir::sea0..2`), il nuoto sotto la lava generalizzato alle caselle `O` (`mon::swim_cell`,
+  `swim_land`);
+- la carica lungo una corsia (`mon::charge_*`), il fulmine che salta (`mon::chain_plan`, `chain_fire`;
+  `Monster::chain`), il soffio in un settore (`mon::sector_blow`), il lampo (`SK_BOLT`), i blocchi di ghiaccio
+  (`SK_ICE`), i mostri storditi (`Monster::stun_t`, `monster_stun`);
+- l'occhio del boss (`Boss::shut`: i colpi si fermano sul boss e si perdono, numeri grigi) e il boss
+  sopra il vuoto in mezzo all'arena con l'anello di terra attorno (`BossDef::ring`, `LV_RING_NEAR`:
+  `level_parse` lo controlla);
+- il sesto eroe, Nembo (`CH_NEMBO`; `hero_playable` lo apre battendo la Grande Macchia Rossa): il fulmine
+  che salta (`nembo_bolt`), la pioggia di fulmini (`Player::rain_*`), le sue carte; nel menu delle mappe
+  un nome troppo lungo per la riga si scrive più piccolo (`row_name_face`).
 
 ## Stile del codice
 

@@ -1545,7 +1545,7 @@ void build_lesto(CharMesh& m) {
   }
 }
 
-// (0.10) Mercury, last (the meshes before it keep their ids): Lesto, his drop of quicksilver (SK_DROP) and his silver
+// (0.10) Mercury, after Venus (the meshes before it keep their ids): Lesto, his drop of quicksilver (SK_DROP) and his silver
 // trail (MK_TRAIL), the pool of molten iron (POOL_IRON), the pool of the trail of light (POOL_LIGHT), the shadows at night.
 static_assert(sizeof(Models::pool) / sizeof(Models::pool[0]) == NPOOLS, "a pool mesh for every POOL_* of game_int.h");
 void build_mercury(void) {
@@ -1591,11 +1591,11 @@ void build_nembo(CharMesh& m) {
   m.sh_x = 0.47f; m.sh_y = 0.74f; m.hip_x = 0.15f; m.hip_y = 0.4f; m.arm_len = 0.28f; m.top = 1.55f;
   m.rest_r = 0.0f; m.swing_r = 0.9f;
   begin();
-  ell(0, 0.72f, 0, 0.44f, 0.27f, 0.32f, low, 10, 5);
-  ball(-0.37f, 0.76f, 0.02f, 0.24f, mid, 8, 5);
-  ball(0.38f, 0.78f, 0.02f, 0.25f, mid, 8, 5);
-  ball(-0.17f, 1.02f, 0.0f, 0.26f, top, 8, 5);
-  ball(0.17f, 1.08f, 0.0f, 0.28f, top, 8, 5);
+  ell(0, 0.72f, 0, 0.44f, 0.27f, 0.32f, low, 9, 4);
+  ball(-0.37f, 0.76f, 0.02f, 0.24f, mid, 7, 4);
+  ball(0.38f, 0.78f, 0.02f, 0.25f, mid, 7, 4);
+  ball(-0.17f, 1.02f, 0.0f, 0.26f, top, 8, 4);
+  ball(0.17f, 1.08f, 0.0f, 0.28f, top, 8, 4);
   ball(0.0f, 0.88f, 0.12f, 0.3f, mid, 8, 5);
   outline(OL, edge);
   eye(-0.12f, 0.92f, 0.4f, 0.075f, 0.042f);
@@ -1608,7 +1608,7 @@ void build_nembo(CharMesh& m) {
   for (int s = 0; s < 2; ++s) {
     begin();
     ell(0, -0.12f, 0.02f, 0.1f, 0.13f, 0.1f, mid, 6, 4);
-    ball(0, -0.26f, 0.04f, 0.08f, top, 6, 4);
+    ball(0, -0.26f, 0.04f, 0.08f, top, 5, 3);
     outline(OL, edge);
     (s ? m.arm_r : m.arm_l) = end();
   }

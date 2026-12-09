@@ -90,10 +90,11 @@ const int EEL_AIM_T = 48, EEL_OUT_T = 150;
 // JELLY_LOCK frames (one at a time).
 const float JELLY_HOVER = 1.3f;
 const int JELLY_LOCK = 20;
-// The whale floats WHALE_HOVER above the ground; its blow: a sector WHALE_BLOW_R long, 2 * WHALE_BLOW_HALF wide (the half
-// span of the salamander's breath of Venus: the common drawing of the narrow sectors fits it, SWEEP_SPANS in models.cpp),
-// marked WHALE_BLOW_T frames, pushing back WHALE_BACK.
-const float WHALE_HOVER = 1.6f, WHALE_NEAR = 3.0f, WHALE_FAR = 8.0f, WHALE_BLOW_R = 5.0f, WHALE_BLOW_HALF = 0.55f, WHALE_BACK = 2.0f;
+// The whale floats WHALE_HOVER above the ground (low enough for the heroes' straight shots, which fly 0.85 m high: a flyer is hit
+// from Monster::fly - 0.6 up, combat.cpp); its blow: a sector WHALE_BLOW_R long, 2 * WHALE_BLOW_HALF wide (the half span of the
+// salamander's breath of Venus: the common drawing of the narrow sectors fits it, SWEEP_SPANS in models.cpp), marked
+// WHALE_BLOW_T frames, pushing back WHALE_BACK.
+const float WHALE_HOVER = 1.3f, WHALE_NEAR = 3.0f, WHALE_FAR = 8.0f, WHALE_BLOW_R = 5.0f, WHALE_BLOW_HALF = 0.55f, WHALE_BACK = 2.0f;
 const int WHALE_BLOW_T = 60;
 // The thunder ram's stomp: a circle STOMP_R round itself, marked STOMP_T frames. The eel king's chain: its lanes marked CHAIN_T
 // frames, CHAIN_HALF wide on each side, from the nearest hero within CHAIN_RANGE to the next within CHAIN_HOP. The storm whale's

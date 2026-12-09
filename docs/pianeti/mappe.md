@@ -136,6 +136,21 @@ caso 6b, come il riparo dalle tempeste di Marte); nell'arena le guglie del messa
 gruppi di muro liberi tutto attorno, almeno 4, `level_parse` li conta). Sugli stili di Mercurio
 (`MapStyleDef::pit_guard`) nessuna spinta butta un eroe in una crepa.
 
+Su Giove (0.11) le mappe sono isole sopra il vuoto delle nubi (`O`, con `MapStyleDef::pit_clouds` e
+`pit_guard`: il mare di nubi a strisce in fondo, `StyleAir::sea0`, `sea1`, `sea2`; sulle Aurore
+`aurora`, le aurore nel cielo; `lee` il riparo a terra). Uno stile sceglie il calendario delle raffiche
+(`MapStyleDef::gust_every`, `gust_len`: fasce 30 4, aurore 25 4, ovale 35 4, macchia niente) o la riga
+`raffica: OGNI DURATA`; `raffica: no` le toglie. In ogni zona un riparo entro 7 m da ogni casella, per
+ognuna delle 8 direzioni del vento (`tests/test_maps.cpp`, caso 6c); il vuoto, come ogni buca `O`, ad
+almeno 3 caselle (diagonali comprese) da cancelli e partenze (`level_parse`). Le zone di serie sono di
+31×21 caselle (caso 1). Le correnti ascensionali `^` vogliono ognuna la sua riga
+`corrente: X Z` (nell'ordine della loro prima casella, riga per riga da nord-ovest): l'arrivo nella zona
+della corrente, su terreno senza buchi attorno, da 3 a 12 m, oltre il vuoto, con la strada del volo
+libera; sono scorciatoie, a ogni casella si arriva anche a piedi (`level_parse` le controlla, il caso 6c
+che accorcino la strada). L'arena della macchia è un anello di isole attorno al vuoto in mezzo
+(`BossDef::ring`: la `B` nel vuoto, il vuoto attorno fino a 3,5 m, terreno entro 6 m in tutte le 8
+direzioni; `level_parse` lo controlla) senza vicoli ciechi.
+
 ## Limiti (da `docs/LAVORARE.md`)
 
 - geometria fissa di una mappa (`LevelMeshes::chunk`) attorno a **20–27 mila triangoli**: oggi la

@@ -104,6 +104,17 @@ Il Makefile compila da solo ogni `src/game/sim/worlds/*.cpp`. Esempio completo: 
   (`POOL_IRON`), la scia che rallenta (`MK_TRAIL`); le spinte mai in una buca sugli stili con
   `MapStyleDef::pit_guard` (`push_falls`); le guglie dell'arena (`Level::spire`, `BossDef::spires`).
   Dettagli in `docs/pianeti/mercurio.md`.
+- (0.11, Giove) le raffiche (`storm.cpp`: la riga `raffica:` delle mappe e `MapStyleDef::gust_every`,
+  `gust_len`; il riparo fino a 3 caselle dietro quello che è alto almeno 1 m, con `lee_cells`;
+  `gust_call` per il boss; `MonDef::windborne` per chi vola con il vento, `pl_gustproof` per Nembo); le
+  correnti ascensionali (caselle `^` con la riga `corrente: X Z`, `Level::drafts`, `draft_landing`,
+  `draft_arc`); il vuoto delle nubi in cui si nuota (`MapStyleDef::pit_clouds`: `mon::swim` e gli altri
+  del nuoto nella lava valgono anche sulle caselle `O`; `mon::swim_land` per uscirne); la carica lungo una
+  corsia (`mon::charge_len`, `charge_begin`, `charge_run`); il fulmine che salta (`mon::chain_plan`,
+  `chain_fire`, il lampo `SK_BOLT`); il soffio in un settore (`mon::sector_blow`); i blocchi di ghiaccio
+  (`SK_ICE`); l'occhio del boss (`Boss::shut`: i colpi si perdono); i mostri storditi (`monster_stun`);
+  il boss sopra il vuoto in mezzo all'arena con l'anello di terra attorno (`BossDef::ring`). Dettagli in
+  `docs/pianeti/giove.md`.
 - Crepe (`MK_ROOT`, con `marker_new`): `open_at` quando si apre, `fire_at` quando spuntano le pietre,
   `dmg` il danno che porta. Le fa scattare `cracks_update` (`combat.cpp`, a ogni passo, prima del boss)
   su ogni pianeta: chi ci sta sopra (piedi sotto 1 m) prende `dmg` una volta per mossa (le crepe fatte
@@ -144,7 +155,9 @@ come si muove (dritto, a parabola, freccia, razzo; oppure una funzione nuova).
   valori, funzioni, messaggi, stili e boss, gravità); 14f le meccaniche della Luna, 14h quelle di
   Marte (tempeste, ragnatele, risucchio, colpo lungo una corsia, boss a due corpi), 14i quelle di
   Venere (terreno che brucia, lava che sale, pozze, nuoto nella lava, boss che vola), 14j quelle di
-  Mercurio (il sole e l'ombra, raggio, rimbalzi, lingua che tira, Lesto, spinte mai in una crepa).
+  Mercurio (il sole e l'ombra, raggio, rimbalzi, lingua che tira, Lesto, spinte mai in una crepa), 14r,
+  14s e 14t quelle di Giove (le raffiche e il riparo, il vuoto, il nuoto nelle nubi, la carica, il
+  fulmine che salta, l'occhio; le correnti ascensionali; Nembo).
 - `tests/test_tasks.cpp`, caso 14: i messaggi delle righe (bersagli, mini-boss) stanno al loro
   posto in tutte le lingue.
 - Una prova per ogni mossa di mostri e mini-boss (come `test_tasks` per i mini-boss della Terra) e

@@ -9,7 +9,9 @@
 //  - jellyfish: they sting one at a time; the gusts carry them, never out over the void;
 //  - whale: the fan of its blow marked first; whoever stays is hit and pushed back (never into the void), whoever leaves not;
 //  - mini-bosses (thunder ram, eel king, storm whale): each arrives and makes its own moves, calls its reinforcements, and two
-//    automatic players beat it at the end of its map.
+//    automatic players beat it at the end of its map;
+//  - the automatic players finish the three maps from their start, by 1, 2 and 4, also with Nembo (the eels never stay in a
+//    pocket of void far from the heroes, the whales never wedged between a wall and a rock).
 // The game without a frontend (like test_rules) and a save in a temporary directory.
 //   make build/native/test_giove_mostri && ./build/native/test_giove_mostri
 #include "game/sim/game_int.h"
@@ -520,6 +522,51 @@ TEST_CASE("7) due giocatori automatici battono ogni mini-boss di Giove alla fine
              (double)seen / 3600.0, g.deaths - deaths0);
     EXPECT(g.phase == PH_MAP_DONE && seen > 0 && g.deaths - deaths0 <= 4, buf);
   }
+}
+
+// --- 8) whole maps ------------------------------------------------------------------------------------------------------
+
+// A map of Jupiter from its start, played by n automatic players (`chars`) with the cards of the levels, until it is won or for
+// `limit` frames at most.
+struct MapRun { bool won; int frames, deaths, wipes, restarts; };
+static MapRun map_run(int idx, int n, const char* chars, int limit) {
+  MapRun r = { false, 0, 0, 0, 0 };
+  save_slot_new(0);
+  game_init(g);
+  memset(g_pads, 0, sizeof(g_pads));
+  game_quick_start(g, idx, n, chars);
+  bot_reset(g);
+  for (int f = 0; f < limit; ++f) {
+    game_bot_pads(g, g_pads, n);
+    game_update(g, g_pads);
+    r.frames = f + 1;
+    if (g.screen == SC_PLAY && g.phase == PH_MAP_DONE) {
+      r.won = true;
+      break;
+    }
+    if (g.screen != SC_PLAY) break;
+  }
+  memset(g_pads, 0, sizeof(g_pads));
+  r.deaths = g.deaths;
+  r.wipes = g.wipes;
+  r.restarts = g.restarts;
+  return r;
+}
+
+TEST_CASE("8) i giocatori automatici finiscono le tre mappe di Giove in 1, 2 e 4, anche con Nembo, senza cadere mai tutti insieme, entro 24000 "
+          "fotogrammi (come su Mercurio)") {
+  static const char* const CH[2][3] = { { "0", "01", "0123" }, { "5", "50", "5012" } };
+  static const int N[3] = { 1, 2, 4 };
+  game_set_cards_enabled(g, true);
+  for (int nembo = 0; nembo < 2; ++nembo)
+    for (int k = 0; k < 3; ++k)
+      for (int p = 0; p < 3; ++p) {
+        const MapRun r = map_run(giove_map(k), N[p], CH[nembo][p], 40000);
+        snprintf(buf, sizeof(buf), "%s con %d giocatori automatici (%s): %s in %d fotogrammi (%.1f minuti), cadute %d, zone rifatte %d, mappe da capo %d",
+                 g.L.name, N[p], CH[nembo][p], r.won ? "finita" : "NON finita", r.frames, (double)r.frames / 3600.0, r.deaths, r.wipes, r.restarts);
+        EXPECT(r.won && r.wipes == 0 && r.restarts == 0 && r.frames < 24000, buf);
+      }
+  game_set_cards_enabled(g, false);
 }
 
 int main(int argc, char** argv) {

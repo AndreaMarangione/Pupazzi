@@ -8,9 +8,11 @@ Grande Muraglia**, **Chichén Itzá** e il boss nel **Colosseo**, la **Luna** (d
 **Mare della Tranquillità**, **I Crateri**, **Il Lato Nascosto** e il verme nella **Tana del
 Verme**, **Marte** (dalla 0.8), con **Le Dune Rosse**, **Valles Marineris**, **Il Polo Nord** e
 **Fobos e Deimos** sul **Monte Olimpo**, **Venere** (dalla 0.9), con **Le Cupole**, **Baltis
-Vallis**, **Maxwell Montes** e il **Drago di lava** su **Maat Mons**, e **Mercurio** (dalla 0.10), con
-**Le Rupi**, **Il Terminatore**, **Le Cavità** e il **Messaggero alato** su **Caloris**; gli eroi sono
-**Astro**, **Mochi**, **Marzio** e **Zolfo**, e **Lesto** quando si batte il messaggero.
+Vallis**, **Maxwell Montes** e il **Drago di lava** su **Maat Mons**, **Mercurio** (dalla 0.10), con
+**Le Rupi**, **Il Terminatore**, **Le Cavità** e il **Messaggero alato** su **Caloris**, e **Giove**
+(dalla 0.11, ancora in costruzione), con **Le Fasce**, **Le Aurore**, **L'Ovale Bianco** e la **Grande
+Macchia Rossa**; gli eroi sono **Astro**, **Mochi**, **Marzio** e **Zolfo**, **Lesto** quando si batte il
+messaggero e **Nembo** quando si batte la Grande Macchia Rossa.
 
 - Le novità di ogni versione sono in `CHANGELOG.md`.
 - La specifica completa, decisa insieme, è in `SPECIFICA.md`.
@@ -130,7 +132,8 @@ boss di un pianeta apre il successivo).
 Nella scelta degli eroi, dopo Astro, Mochi, Marzio e Zolfo il giro continua con gli **eroi ancora
 chiusi** (Lesto, Nembo, Anello, Rotolo, Marea): una sagoma scura con il punto di domanda, chi è e
 quale boss lo sblocca; non si possono scegliere. **Lesto** (dalla 0.10) si apre battendo il messaggero
-alato di Mercurio: da lì la sua scheda è aperta e si sceglie come gli altri. Accanto al nome di ogni eroe c'è il suo **livello**.
+alato di Mercurio, **Nembo** (dalla 0.11) battendo la Grande Macchia Rossa di Giove: da lì la sua scheda
+è aperta e si sceglie come gli altri. Accanto al nome di ogni eroe c'è il suo **livello**.
 
 Durante la partita chi preme un tasto entra con una piccola finestra per scegliere l'eroe, mentre
 gli altri continuano a giocare. Dalla pausa (RIPRENDI, COMANDI, MIRA, GRAFICA, MUSICA, EFFETTI,
@@ -280,6 +283,18 @@ comandi, A o B lo chiudono), scegliere la sua mira, regolare la grafica di quest
     dentro un eroe;
   - **pozze di ferro fuso** dove pesta il golem rovente e la **scia di luce** del messaggero: bruciano
     come la lava.
+- **Giove** (dalla 0.11, ancora in costruzione: mostri, boss, mappe e suoni sono provvisori), si apre
+  battendo il messaggero alato; la gravità è quella della Terra:
+  - **isole** sopra il **vuoto delle nubi**: chi ci finisce coi piedi a terra cade e perde una vita, ma
+    nessuna spinta di mostri o boss ci butta dentro un eroe;
+  - **le raffiche** (non nell'arena, dove le chiama la Grande Macchia Rossa): ogni 25–35 secondi, secondo
+    la mappa, "ARRIVA UNA RAFFICA!" e le frecce sul bordo da dove soffierà; dopo 2 secondi il vento spinge
+    forte per 4 secondi, verso il vuoto se ci si lascia portare (controvento si avanza piano). Dietro muri,
+    rocce e quello che è alto almeno 1 m si è al riparo (si vede a terra già durante l'annuncio). Le
+    meduse volano con il vento, ma mai sopra il vuoto; **Nembo** non è spinto;
+  - **le correnti ascensionali**: chi entra nella casella è lanciato lungo l'arco segnato fino a un'altra
+    isola, in volo per un secondo senza prendere colpi né vento, e atterra sempre su terra sicura. Sono
+    scorciatoie: a ogni isola si arriva anche a piedi.
 
 ### Eroi
 
@@ -290,6 +305,7 @@ comandi, A o B lo chiudono), scegliere la sua mira, regolare la grafica di quest
 | **Marzio**, marziano di ghiaccio secco | 95 | 3 palle di ghiaccio insieme sul ventaglio: ognuna rallenta | tempesta gelata di 4 m attorno a sé: rallenta molto e fa danno |
 | **Zolfo**, fiamma delle nubi di Venere | 120 | fiamma continua che attraversa i mostri, ventaglio stretto e corto | eruzione: 5 bolle di lava che esplodono dove cadono |
 | **Lesto**, goccia d'argento vivo di Mercurio (il più veloce: 5,6 m/s) | 90 | raffica di 4 gocce d'argento dritte (8 l'una, 7,5 m) | scatto di 6 m dove si mira, attraverso i mostri (60 a ognuno), senza prendere colpi; non entra in crepe e burroni; il sole non lo brucia |
+| **Nembo**, nuvola di tempesta di Giove | 100 | fulmine sul mostro più vicino entro 7 m (14), che salta su altri 2 entro 4 m l'uno dall'altro (10 l'uno) | pioggia di fulmini in un cerchio di 3 m fino a 7 m davanti: 6 fulmini in 1,2 secondi, 30 l'uno a chi è dentro; le raffiche non lo spingono |
 
 La barra arancione è il colpo normale: si ricarica da sola poco dopo l'ultimo colpo, ma se la si
 svuota del tutto si spara di nuovo solo quando è piena (diventa rossa). La barra gialla si
@@ -335,6 +351,7 @@ ha raggiunto il livello.
 | Marzio | Gelo profondo: le palle di ghiaccio rallentano del 60% | Grande tempesta: raggio +30% | Quarta palla di ghiaccio |
 | Zolfo | Serbatoio grande: +50% di fiamma | Sette bolle di lava nell'eruzione | Fiamma lunga: gittata +30% |
 | Lesto | Gocce a rimbalzo: le gocce rimbalzano una volta su muri, massi e alberi | Scatto lungo: lo scatto va il 50% più lontano | Scia d'argento: lo scatto lascia una scia che rallenta i mostri |
+| Nembo | Catena lunga: il fulmine salta su 4 mostri | Grande pioggia: il cerchio della pioggia è il 40% più grande | Fulmini stordenti: i fulmini della pioggia stordiscono i mostri per 1 secondo |
 
 ### Mostri della Terra
 
@@ -892,7 +909,7 @@ Le cartelle, i livelli e gli schemi usati (Model-View, Observer, State, Strategy
 
 Variabili d'ambiente del core, per le prove: `PUPAZZI_RENDERER` (`gpu`, `software`), `PUPAZZI_RES`
 (`320`, `640`, `960`, `1280`: fissa la risoluzione al posto di quella della GRAFICA), `PUPAZZI_BOT=n` (i primi n giocatori li guida il computer),
-`PUPAZZI_MAPPA=n` (si parte subito dalla mappa n, 1-20: da 5 a 8 la Luna, da 9 a 12 Marte, da 13 a 16 Venere, da 17 a 20 Mercurio), `PUPAZZI_GIOCATORI`, `PUPAZZI_PERSONAGGI` (una cifra per giocatore: 0 Astro ... 4 Lesto)
+`PUPAZZI_MAPPA=n` (si parte subito dalla mappa n, 1-24: da 5 a 8 la Luna, da 9 a 12 Marte, da 13 a 16 Venere, da 17 a 20 Mercurio, da 21 a 24 Giove), `PUPAZZI_GIOCATORI`, `PUPAZZI_PERSONAGGI` (una cifra per giocatore: 0 Astro ... 4 Lesto, 5 Nembo)
 (per esempio `0123`), `PUPAZZI_FRAMES=n`, `PUPAZZI_PERF=1`, `PUPAZZI_HUD` (`0`, `fisso`),
 `PUPAZZI_TRACE` (stato della partita a ogni fotogramma), `PUPAZZI_MAPS` (cartella delle mappe
 personalizzate), `PUPAZZI_OUT` (cartella del registro), `PUPAZZI_MIRA` (`0` extra morbida,

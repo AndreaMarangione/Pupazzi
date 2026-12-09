@@ -84,6 +84,15 @@ un lampo lungo la corsia nei primi `BEAM_SHOW_T` fotogrammi dopo il colpo; per i
 ombre del sole, la scia d'argento di Lesto e la pozza di ferro fuso sono comuni (`game_draw.cpp`,
 `models.cpp`); l'ombra a terra del messaggero in volo è `push_air_shadow`, come per il drago.
 
+Su Giove (0.11) il lampo di ogni fulmine è comune (`SK_BOLT`: `draw_bolt` in `game_draw.cpp` allunga la
+mesh `M.bolt` da `Shot::pos` a `Shot::dest`): le anguille, il re delle anguille e la macchia lo lanciano
+con il loro colpo (`mon::beam_blow`, `chain_fire`), non lo disegnano. Chi nuota nelle nubi
+(`Monster::under` sopra il vuoto) mostra solo la sua scia (`push_cloud_wake`, in `view/worlds/giove.cpp`).
+I soffi della balena e della balena del temporale e le braccia della macchia hanno le aperture che ci
+sono già in `SWEEP_SPANS` (0,55, 0,85 e 0,42: le costanti di `giove.h`). Le stelline sopra un mostro
+stordito (`Monster::stun_t`), la pioggia di fulmini di Nembo, le strisce del vento, il riparo a terra e
+le correnti ascensionali sono comuni (`game_draw.cpp`, `models.cpp`).
+
 ## Limiti (docs/LAVORARE.md)
 
 Un mostro 400–1.000 triangoli (tutti i pezzi insieme, contorno compreso), un personaggio

@@ -26,6 +26,9 @@ const float SIDE_KNOCK = RAM_SIDE * 9.0f;
 // The eel: a pause in the clouds before it comes out again; its bolt pushes EEL_KNOCK along its lane.
 const int EEL_CD = 150, EEL_BACK_T = 30;
 const float EEL_KNOCK = 2.0f, EEL_RANGE = 8.0f, EEL_DIVE_NEAR = 1.3f, EEL_LEAP = 3.5f, EEL_BORN_LEAP = 12.0f;
+// Out of clouds that do not take it near its target (a pocket of void far from the heroes), it goes after it on foot this many
+// frames before it leaps into the clouds again (Monster::el_cd): it never stays out of their reach.
+const int EEL_WALK_T = 240;
 // The jellyfish: a sting every JELLY_CD frames (no other one stings the same hero for JELLY_LOCK frames after a sting: giove.h).
 const int JELLY_CD = 50, JELLY_BACK_T = 24;
 const float JELLY_KNOCK = 1.5f;
@@ -174,6 +177,54 @@ bool swim_to_target(Game& g, Monster& m, float spd) {
   return dist2d(m.pos, shore) < 0.3f;
 }
 
+// The way of a whale (a flyer wider than a cell) towards `to`: straight while its body passes; else, every few frames, the one of
+// 16 directions whose free stretch (lane_free, flying: walls, rocks and the edge of the zone stop it, the void does not) takes it
+// nearest to `to`, kept in Monster::cdx, cdz. The walkers' field of the common steer does not know its size: between a rock and
+// a wall, where a walker passes, a whale would stay stuck.
+void float_steer(Game& g, Monster& m, Vec3 to, float spd, float* dvx, float* dvz) {
+  const float r = monster_r(m);
+  const float ex = to.x - m.pos.x, ez = to.z - m.pos.z, d = sqrtf(ex * ex + ez * ez);
+  *dvx = *dvz = 0.0f;
+  if (d < 1e-4f) return;
+  if (--m.repath <= 0) {
+    m.repath = 6;
+    m.direct = walk_clear(g, m.pos, to, r, true);
+    m.cdx = m.cdz = 0.0f;
+    if (!m.direct) {
+      float best = 1e30f;
+      for (int a = 0; a < 16; ++a) {
+        const float yaw = (float)a * (D_PI / 8.0f);
+        bool wall;
+        const float s = lane_free(g, m.pos, yaw, r, 2.0f, true, &wall);
+        if (s < 0.4f) continue;
+        const Vec3 dir = dir_yaw(yaw);
+        const float score = dist2d(m.pos + dir * s, to);
+        if (score < best) {
+          best = score;
+          m.cdx = dir.x;
+          m.cdz = dir.z;
+        }
+      }
+    }
+  }
+  if (m.direct) {
+    *dvx = ex / d * spd;
+    *dvz = ez / d * spd;
+  } else {
+    *dvx = m.cdx * spd;
+    *dvz = m.cdz * spd;
+  }
+}
+
+// A whale wedged where its wide body does not fit (born at a spawn point m between a wall and a rock, where the walkers fit): out
+// to the nearest place where it does (fit_near), or no step of it would ever be free.
+void unwedge(Game& g, Monster& m) {
+  if (m.under || level_body_ok(&g.L, m.pos.x, m.pos.z, 0.0f, monster_r(m), PL_STEP, BODY_FLY)) return;
+  const Vec3 p = fit_near(g, m.pos, monster_r(m), BODY_FLY);
+  m.pos.x = p.x;
+  m.pos.z = p.z;
+}
+
 }  // namespace
 
 // --- monsters ---------------------------------------------------------------------------------------
@@ -235,9 +286,15 @@ void eel(Game& g, Monster& m, int k) {
   pick_target(g, m, k);
   if (m.state_t > 0) m.state_t--;
   const float spd = m.speed * slow_of(m);
+  if (m.el_cd > 0) m.el_cd--;
   if (m.under) {
     m.state = EEL_SWIM;
     const bool there = swim_to_target(g, m, spd);
+    // At the shore of its clouds nearest to its target and still far from it (they do not go near it): out, after it on foot.
+    if (there && m.target >= 0 && dist2d(m.pos, goal_of(g, m)) > EEL_RANGE && surface(g, m, goal_of(g, m))) {
+      m.el_cd = EEL_WALK_T;
+      return;
+    }
     if (there && m.cd <= 0 && m.target >= 0 && !bolt_busy(g, m, m.target) && surface(g, m, goal_of(g, m))) {
       const Vec3 to = goal_of(g, m);
       m.el_yaw = m.yaw = yaw_to(m, to);
@@ -256,27 +313,28 @@ void eel(Game& g, Monster& m, int k) {
       phase(m, EEL_BOLT, EEL_BACK_T);
       m.cd = (int)((float)EEL_CD / shoot_scale(g));
       return;
-    case EEL_BOLT:
+    case EEL_BOLT: {
       move(g, m, 0.0f, 0.0f, 0.3f, false);
       if (m.state_t > 0) return;
-      if (dive(g, m, EEL_DIVE_NEAR + 0.6f)) {
-        m.state = EEL_SWIM;
-        return;
-      }
       m.state = EEL_SWIM;
+      if (m.el_cd <= 0 && dive(g, m, EEL_DIVE_NEAR + 0.6f)) return;
       break;
+    }
     default:
       break;
   }
   // On an island: with the void within EEL_LEAP (and nothing in the way), a leap into it; farther, after its target (the islands
   // are small: the void comes near) and, in range, a shooter on foot.
-  // Just born (state 0, out of its hole) it slithers into the void of its zone from farther: EEL_BORN_LEAP.
+  // Just born (state 0, out of its hole) it slithers into the void of its zone from farther: EEL_BORN_LEAP. Out of clouds that
+  // did not take it near its target, on foot for a while first (Monster::el_cd).
   const bool born = m.state == 0;
   m.state = EEL_SWIM;
+  const Vec3 to = goal_of(g, m);
   Vec3 c;
   if (born && dive(g, m, EEL_BORN_LEAP)) return;
-  if (lava_nearest(g, m.pos, EEL_LEAP, &c) && !level_blocked(&g.L, m.pos + v3(0, 0.5f, 0), c + v3(0, 0.5f, 0)) && dive(g, m, EEL_LEAP)) return;
-  const Vec3 to = goal_of(g, m);
+  if (m.el_cd <= 0 && lava_nearest(g, m.pos, EEL_LEAP, &c) && !level_blocked(&g.L, m.pos + v3(0, 0.5f, 0), c + v3(0, 0.5f, 0)) &&
+      dive(g, m, EEL_LEAP))
+    return;
   if (m.target >= 0 && m.cd <= 0 && dist2d(to, m.pos) <= EEL_RANGE && !bolt_busy(g, m, m.target) && !level_blocked(&g.L, m.pos + v3(0, 0.9f, 0), to + v3(0, 0.9f, 0))) {
     m.el_yaw = m.yaw = yaw_to(m, to);
     m.el_len = beam_len(g, m.pos, m.el_yaw, EEL_BOLT_LEN, EEL_BOLT_Y);
@@ -328,6 +386,7 @@ void jelly(Game& g, Monster& m, int k) {
 // marked in front of it (1 s), then whoever is in it is hit and pushed back; whoever touches it takes half its damage.
 void whale(Game& g, Monster& m, int k) {
   pick_target(g, m, k);
+  unwedge(g, m);
   if (m.state_t > 0) m.state_t--;
   m.fly += (WHALE_HOVER - m.fly) * 0.1f;
   if (m.state == WHALE_BLOW) {
@@ -358,7 +417,7 @@ void whale(Game& g, Monster& m, int k) {
     return;
   }
   float dvx = 0.0f, dvz = 0.0f;
-  if (m.target >= 0 && d > WHALE_NEAR) steer(g, m, to, m.speed * slow_of(m), &dvx, &dvz);
+  if (m.target >= 0 && d > WHALE_NEAR) float_steer(g, m, to, m.speed * slow_of(m), &dvx, &dvz);
   move(g, m, dvx, dvz, 0.1f, true);
   touch_damage(g, m, m.dmg * WHALE_TOUCH_K, 4.0f, 60);
 }
@@ -488,6 +547,7 @@ void eel_king(Game& g, Monster& m, int k) {
 // jellyfish at 2/3 and 1/3 of its health.
 void storm_whale(Game& g, Monster& m, int k) {
   elite_target(g, m, k);
+  unwedge(g, m);
   elite_thirds(g, m, MO_MEDUSA, 3, false);
   if (m.el_cd > 0) m.el_cd--;
   m.el_t++;
@@ -552,7 +612,7 @@ void storm_whale(Game& g, Monster& m, int k) {
   }
   float dvx = 0.0f, dvz = 0.0f;
   if (d > WHALE_NEAR) {
-    steer(g, m, to, m.speed * slow_of(m), &dvx, &dvz);
+    float_steer(g, m, to, m.speed * slow_of(m), &dvx, &dvz);
   }
   move(g, m, dvx, dvz, 0.1f, true);
   touch_damage(g, m, m.dmg * WHALE_TOUCH_K, 5.0f, 60);
