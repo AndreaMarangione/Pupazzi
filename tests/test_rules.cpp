@@ -3266,6 +3266,48 @@ TEST_CASE("14o) (0.10, la revisione) quello che si vede e' quello che protegge: 
   EXPECT(maps == 4 && rubble > 10 && astray == 0 && missing == 0 && nights > 500 && by_crack > 50 && wrong == 0, buf);
 }
 
+TEST_CASE("14p) (0.10, la revisione) il sole su una mappa fatta a mano con lo stile di un altro pianeta (\"sole: 40 8\" sulla Terra): l'ombra si vede, "
+          "blu scuro dal colore del suo terreno, e il cielo si sbianca") {
+  open_game(save_dir("mercurio"));
+  game_init(g);
+  static Level lv;
+  char err[200] = "";
+  const char* text =
+      "nome: Prova\nmondo: terra\nstile: piramidi\nsole: 40 8\nzona 1: scorpioni 2\n---\n"
+      "############\n#m.........#\n#..##......#\n#..........#\n#.....o....#\n#..........#\n#..12......#\n#..34......#\n#..........#\n"
+      "############\n";
+  const bool parsed = level_parse(&lv, text, err, sizeof(err)) && lv.sun_every == 40 && lv.sun_len == 8;
+  // The first map of the Earth with the sun on, as such a map has it: a wall in the middle, the light going east.
+  fresh(0, 1, "0");
+  const Vec3 c = bare_middle(8, 6);
+  cell_at(c, C_WALL);
+  static Hud hud;
+  view_camera(v, g, CAM_CUT);
+  FrameDesc fd{};
+  view_build_frame(v, g, &fd, 640, 480, &hud);
+  const uint32_t sky0 = fd.sky_top;
+  sun_now(2);
+  g.sun = SUN_FLARE;
+  g.sun_t = 0;
+  fd = FrameDesc{};
+  view_build_frame(v, g, &fd, 640, 480, &hud);
+  const uint32_t core = style_shade(g.L.style), floor_rgb = style_shade_soft(g.L.style);
+  int tris = 0, cores = 0;
+  for (int d = 0; d < 3; ++d) {
+    const Mesh& m = v.sun_shade[d];
+    tris += m.nt;
+    for (int t = 0; t < m.nt; ++t) cores += ((uint32_t)m.t[t].r << 16 | (uint32_t)m.t[t].g << 8 | m.t[t].bl) == core;
+  }
+  const bool behind = sun_shade_at(g, c.x + 1.5f, c.z);
+  g.msg_t = 0;
+  shot("sole_terra_vampata");
+  sun_reset(g);
+  snprintf(buf, sizeof(buf), "la riga sole: su uno stile della Terra %s (%s); %s nella vampata: %d triangoli dell'ombra (%d del colore %06X, l'orlo %06X), "
+           "dietro il muro all'ombra %s; il cielo %06X, nella vampata %06X", parsed ? "accettata" : "RIFIUTATA", err, g.L.name, tris, cores, core, floor_rgb,
+           behind ? "si'" : "NO", sky0, fd.sky_top);
+  EXPECT(parsed && behind && tris > 0 && cores > 0 && core != 0 && fd.sky_top != sky0, buf);
+}
+
 int main(int argc, char** argv) {
   game_set_events(g, view_events(&v));
   plat_log_open("/dev/null");

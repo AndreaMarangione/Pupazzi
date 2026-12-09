@@ -1706,7 +1706,7 @@ bool to_screen(const Camera& c, Vec3 p, int* sx, int* sy) {
 namespace {
 
 uint32_t sun_shade_key(const View& v, const Game& g) {
-  if (!g.level_ok || g.sun == SUN_NONE || !level_style_info(g.L.style).air.shade) return 0;
+  if (!g.level_ok || g.sun == SUN_NONE) return 0;
   uint32_t bits;
   memcpy(&bits, &g.sun_yaw, sizeof(bits));
   uint32_t h = ((v.lm_serial * 2654435761u) ^ (bits * 40503u)) * 16777619u;
@@ -1740,7 +1740,7 @@ void sun_shade_build(View& v, const Game& g) {
   for (Mesh& m : v.sun_shade) mesh_free(&m);
   v.sun_key = key;
   if (!key) return;
-  const StyleAir& air = level_style_info(g.L.style).air;
+  const uint32_t core_rgb = style_shade(g.L.style), edge_rgb = style_shade_soft(g.L.style);   // (any style: a map with "sole:")
   const Level& L = g.L;
   memset(g_lee[0], 0, sizeof(g_lee[0]));
   for (int d = 1; d <= 3; ++d) lee_cells(&L, g.sun_yaw, d, g_lee[d]);
@@ -1762,17 +1762,17 @@ void sun_shade_build(View& v, const Game& g) {
           const int nx = cx + SIDE[s][0], nz = cz + SIDE[s][1];
           soft[s] = !shade_bit(g.sun_shade, L, nx, nz) && level_solid_top(&L, nx, nz) < CRATE_H - 0.01f;
           if (soft[s] || shade_layer(g, nx, nz) <= d) continue;
-          if (s == 0) flat_quad(v3(x0 - EDGE, ye, z0), v3(x0, ye, z0), v3(x0, ye, z1), v3(x0 - EDGE, ye, z1), air.shade_soft);
-          if (s == 1) flat_quad(v3(x1, ye, z0), v3(x1 + EDGE, ye, z0), v3(x1 + EDGE, ye, z1), v3(x1, ye, z1), air.shade_soft);
-          if (s == 2) flat_quad(v3(x0, ye, z0 - EDGE), v3(x1, ye, z0 - EDGE), v3(x1, ye, z0), v3(x0, ye, z0), air.shade_soft);
-          if (s == 3) flat_quad(v3(x0, ye, z1), v3(x1, ye, z1), v3(x1, ye, z1 + EDGE), v3(x0, ye, z1 + EDGE), air.shade_soft);
+          if (s == 0) flat_quad(v3(x0 - EDGE, ye, z0), v3(x0, ye, z0), v3(x0, ye, z1), v3(x0 - EDGE, ye, z1), edge_rgb);
+          if (s == 1) flat_quad(v3(x1, ye, z0), v3(x1 + EDGE, ye, z0), v3(x1 + EDGE, ye, z1), v3(x1, ye, z1), edge_rgb);
+          if (s == 2) flat_quad(v3(x0, ye, z0 - EDGE), v3(x1, ye, z0 - EDGE), v3(x1, ye, z0), v3(x0, ye, z0), edge_rgb);
+          if (s == 3) flat_quad(v3(x0, ye, z1), v3(x1, ye, z1), v3(x1, ye, z1 + EDGE), v3(x0, ye, z1 + EDGE), edge_rgb);
         }
         const float a0 = soft[0] ? x0 + EDGE : x0, a1 = soft[1] ? x1 - EDGE : x1, b0 = soft[2] ? z0 + EDGE : z0, b1 = soft[3] ? z1 - EDGE : z1;
-        flat_quad(v3(a0, yc, b0), v3(a1, yc, b0), v3(a1, yc, b1), v3(a0, yc, b1), air.shade);
-        if (soft[0]) flat_quad(v3(x0, ye, z0), v3(a0, ye, z0), v3(a0, ye, z1), v3(x0, ye, z1), air.shade_soft);
-        if (soft[1]) flat_quad(v3(a1, ye, z0), v3(x1, ye, z0), v3(x1, ye, z1), v3(a1, ye, z1), air.shade_soft);
-        if (soft[2]) flat_quad(v3(a0, ye, z0), v3(a1, ye, z0), v3(a1, ye, b0), v3(a0, ye, b0), air.shade_soft);
-        if (soft[3]) flat_quad(v3(a0, ye, b1), v3(a1, ye, b1), v3(a1, ye, z1), v3(a0, ye, z1), air.shade_soft);
+        flat_quad(v3(a0, yc, b0), v3(a1, yc, b0), v3(a1, yc, b1), v3(a0, yc, b1), core_rgb);
+        if (soft[0]) flat_quad(v3(x0, ye, z0), v3(a0, ye, z0), v3(a0, ye, z1), v3(x0, ye, z1), edge_rgb);
+        if (soft[1]) flat_quad(v3(a1, ye, z0), v3(x1, ye, z0), v3(x1, ye, z1), v3(a1, ye, z1), edge_rgb);
+        if (soft[2]) flat_quad(v3(a0, ye, z0), v3(a1, ye, z0), v3(a1, ye, b0), v3(a0, ye, b0), edge_rgb);
+        if (soft[3]) flat_quad(v3(a0, ye, b1), v3(a1, ye, b1), v3(a1, ye, z1), v3(a0, ye, z1), edge_rgb);
       }
     v.sun_shade[d - 1] = end();
   }
@@ -1878,10 +1878,13 @@ void view_build_frame(View& v, const Game& g, FrameDesc* fd, int w, int h, Hud* 
     fd->sky_top = mix_rgb(fd->sky_top, GLOOM_SKY_TOP, gloom);
     fd->sky_bot = mix_rgb(fd->sky_bot, GLOOM_SKY_BOT, gloom);
   }
-  const float sun = g.level_ok && g.screen == SC_PLAY && air.sun_sky ? sun_look(g) : 0.0f;
-  if (sun > 0.0f) {                         // (0.10) Mercury: the black sky whitens, the hard light comes from the sun
-    fd->sky_top = mix_rgb(fd->sky_top, air.sun_sky, 0.35f * sun);
-    fd->sky_bot = mix_rgb(fd->sky_bot, air.sun_sky, 0.8f * sun);
+  // (0.10) Mercury: the black sky whitens, the hard light comes from the sun (on a hand-made map with "sole:" and the style
+  // of another planet its sky whitens towards Mercury's: style_sun_sky).
+  const float sun = g.level_ok && g.screen == SC_PLAY ? sun_look(g) : 0.0f;
+  if (sun > 0.0f) {
+    const uint32_t white = style_sun_sky(g.L.style);
+    fd->sky_top = mix_rgb(fd->sky_top, white, 0.35f * sun);
+    fd->sky_bot = mix_rgb(fd->sky_bot, white, 0.8f * sun);
     const Vec3 d = dir_yaw(g.sun_yaw);
     fd->light = normalize(fd->light + (v3(-d.x * 0.62f, 0.78f, -d.z * 0.62f) - fd->light) * sun);
   }

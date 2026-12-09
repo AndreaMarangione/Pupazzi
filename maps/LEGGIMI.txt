@@ -106,7 +106,9 @@ INTESTAZIONE
                                30 8, cavita 45 8, gli altri niente. All'ombra, fino a 3 caselle
                                dietro quello che e' alto almeno 1 m, dalla parte opposta al sole
                                (come il riparo dalle tempeste), e sulle caselle n, non si brucia.
-                               Nell'arena di Mercurio il sole lo chiama il messaggero
+                               Nell'arena di Mercurio il sole lo chiama il messaggero. Va con
+                               ogni stile: dove lo stile non ha i colori di Mercurio l'ombra e'
+                               blu scuro dal colore del suo terreno e il cielo si sbianca lo stesso
   # commento                 le righe che cominciano con # nell'intestazione si ignorano
 
 CARATTERI DELLA GRIGLIA

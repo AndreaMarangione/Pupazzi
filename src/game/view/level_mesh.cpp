@@ -1561,6 +1561,21 @@ uint32_t style_night(int style) {
   const Style& S = style_of(style);
   return S.info.air.night ? S.info.air.night : mix(lighten(S.floor, -0.35f), 0x1A2A4A, 0.35f);
 }
+// (0.10) The sun on a map of a style that has no colours for it (a hand-made map with "sole:" and a style of the Earth, the
+// Moon, Mars or Venus): a dark blue shade from its floor, its softer edge a quarter of the way back to the floor, the sky
+// whitening towards Mercury's.
+uint32_t style_shade(int style) {
+  const Style& S = style_of(style);
+  return S.info.air.shade ? S.info.air.shade : mix(lighten(S.floor, -0.7f), 0x18244A, 0.6f);
+}
+uint32_t style_shade_soft(int style) {
+  const Style& S = style_of(style);
+  return S.info.air.shade_soft ? S.info.air.shade_soft : mix(style_shade(style), S.floor, 0.25f);
+}
+uint32_t style_sun_sky(int style) {
+  const uint32_t c = style_of(style).info.air.sun_sky;
+  return c ? c : 0xF4F2EA;
+}
 int crust_turn(int cx, int cz) { return (int)(hash2(cx, cz, 91) & 3u); }
 
 void level_meshes_free(LevelMeshes* m) {
