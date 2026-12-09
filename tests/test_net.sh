@@ -7,7 +7,7 @@
 #   sh tests/test_net.sh            all the tests (a few minutes)
 #   sh tests/test_net.sh perdite    only that one (tre_console perdite scollegamento caduta
 #                                   chi_crea_esce rifiuto fine_al_titolo quattro_console progressi
-#                                   mappa_intera menu storia_prima salva_anche_qui livelli mercurio)
+#                                   mappa_intera menu storia_prima salva_anche_qui livelli mercurio giove)
 #   TEMPO=60 sh tests/test_net.sh   frames per second of each copy (120: twice the real rate)
 #   BASE=57010 sh tests/test_net.sh first UDP port, to run two of these at the same time on one machine
 set -u
@@ -413,6 +413,33 @@ if want mercurio; then
   xl=$(cat "$D/b"/partita?.sav 2>/dev/null | sed -n 's/^esperienza.lesto=//p' | head -1)
   if [ "${xl:-0}" -ge 2100 ]; then ok "b: nella partita salvata anche qui l'esperienza di Lesto di chi l'ha creata ($xl)"
   else bad "b: esperienza di Lesto '${xl:-}' (attesa 2100)"; fi
+fi
+
+# 16) (0.11) Jupiter: the gusts (their calendar from the game's generator, their wind on every hero) and the updrafts the same on
+# both consoles; Nembo's experience (and Nembo played by the bots: PUPAZZI_PERSONAGGI) from whoever creates the game.
+if want giove; then
+  say "16) Giove in rete: le raffiche, le correnti e l'esperienza di Nembo"
+  D=$OUT/giove; P=PUPAZZI_RETE_PORTA=$((BASE + 150))
+  start "$D/a" 4200 $P $BOT PUPAZZI_MAPPA=21 PUPAZZI_PERSONAGGI=51 PUPAZZI_RETE=crea:1 PUPAZZI_RETE_DOPO=60
+  printf 'versione=2\nnome=CASA\nmappe.terra=4\nmappe.luna=4\nmappe.marte=4\nmappe.venere=4\nmappe.mercurio=4\nmappe.giove=4\nesperienza.nembo=2100\n' > "$D/a/partita1.sav"
+  sleep 0.3
+  start "$D/b" 4100 $P $BOT PUPAZZI_RETE=unisciti+salva
+  wait_all
+  has "$D/a" "si comincia con 2 console" "si comincia in due"
+  for x in a b; do has "$D/$x" "=== mappa 21: Le Fasce (GIOVE" "si gioca sulle Fasce ($x)"; done
+  for x in a b; do has "$D/$x" "raffica: il vento soffia" "la raffica arriva e soffia ($x)"; done
+  # (only the lines of the gusts: "comandi dalle altre console: ..." differs from console to console)
+  ra=$(log "$D/a" | grep -a "^raffica: " | tr '\n' ';'); rb=$(log "$D/b" | grep -a "^raffica: " | tr '\n' ';')
+  if [ -n "$ra" ] && [ "$ra" = "$rb" ]; then ok "le raffiche uguali sulle due console ($(log "$D/a" | grep -a -c "^raffica: ") righe)"
+  else bad "le raffiche diverse: '$ra' e '$rb'"; fi
+  ca=$(log "$D/a" | grep -a "preso dalla corrente" | tr '\n' ';'); cb=$(log "$D/b" | grep -a "preso dalla corrente" | tr '\n' ';')
+  if [ "$ca" = "$cb" ]; then ok "le correnti uguali sulle due console ($(log "$D/a" | grep -a -c "preso dalla corrente") voli)"
+  else bad "le correnti diverse: '$ca' e '$cb'"; fi
+  same "$D/a" "$D/b" 3000
+  for x in a b; do hasnt "$D/$x" "ERRORE" "nessun errore ($x)"; done
+  xn=$(cat "$D/b"/partita?.sav 2>/dev/null | sed -n 's/^esperienza.nembo=//p' | head -1)
+  if [ "${xn:-0}" -ge 2100 ]; then ok "b: nella partita salvata anche qui l'esperienza di Nembo di chi l'ha creata ($xn)"
+  else bad "b: esperienza di Nembo '${xn:-}' (attesa 2100)"; fi
 fi
 
 if [ "$FAILS" -eq 0 ]; then say "tutto bene"; exit 0; fi
