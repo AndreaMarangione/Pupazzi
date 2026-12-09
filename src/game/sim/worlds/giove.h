@@ -11,29 +11,36 @@
 namespace giove {
 
 // --- monsters: one step of monster k (MonDef::update) ----------------------------------------------
-// ram (the charger): it walks with purpose; at RAM_NEAR..RAM_FAR from its target it paws the ground with the lane of its
-// charge marked (RAM_LANE long as far as it is free, RAM_PAW_T frames), then it charges along it at RAM_SPEED (charge_run):
-// whoever it meets takes its damage and is pushed aside RAM_SIDE (never into the void); against a wall, or at the edge of the
-// void, it stands stunned RAM_DAZED_T.
+// ram (the charger): it trots with purpose after its target; at RAM_NEAR..RAM_FAR from it, seen straight, it paws the ground
+// with the lane of its charge marked (RAM_LANE long as far as its body passes: the first wall, the edge of the void, the edge
+// of the zone; RAM_PAW_T frames), then it charges along it at RAM_SPEED (charge_run): whoever it meets (not who jumps over it)
+// takes its damage and is thrown aside RAM_SIDE, out of the lane, never into the void; against a wall, or on the edge of the
+// void (it never charges into it: its lane stops on the edge), it stands stunned RAM_DAZED_T. One charge at a time on a hero.
 // eel (the shooter): it swims in the clouds round the islands (Monster::under: nothing reaches it, as the salamander under the
-// lava), comes out at the edge of an island near a hero for EEL_OUT_T: the lane of its bolt marked (EEL_BOLT_LEN, beam_len: the
-// walls stop it; EEL_AIM_T), then the bolt (beam_blow); then back into the clouds. One bolt at a time on the same hero.
-// jelly (the swarm): it floats slowly towards the nearest hero, the gusts carry it (MonDef::windborne); it stings by touching,
-// one at a time on the same hero.
-// whale (the big one): huge and slow, it floats over the islands and the void; at WHALE_NEAR..WHALE_FAR the fan of its blow
-// marked in front of it (WHALE_BLOW_T), then whoever is in it takes the damage and is pushed back WHALE_BACK (never into the
-// void: sector_blow); whoever touches it takes half its damage.
+// lava) to the edge of an island near its target, rises onto it (EEL_RISE_T) and stays out EEL_OUT_T in all: the lane of its
+// bolt marked (EEL_BOLT_LEN at most, beam_len: the walls stop it; EEL_AIM_T, its stripes lighting up), then the bolt
+// (beam_blow, the flash SK_BOLT); then back into the clouds. One bolt at a time on the same hero (several eels never make a
+// grid of lanes with no way out). Out of clouds that do not come near its target (a pocket of void), after it on foot.
+// jelly (the swarm): it floats slowly towards the nearest hero, swaying, and the gusts carry it (MonDef::windborne: never out
+// over the void); it stings by touching, one at a time on the same hero (JELLY_LOCK), and floats back a little.
+// whale (the big one): huge and slow, it floats WHALE_HOVER over the islands and the void, round walls and rocks with its
+// width, on the side of its target away from the camera when it can; at WHALE_NEAR..WHALE_FAR it swells with the fan of its
+// blow marked in front of it (WHALE_BLOW_*), then whoever is in it takes the damage and is pushed back WHALE_BACK (never into
+// the void: sector_blow); whoever touches it takes half its damage. Never wedged.
 void ram(Game& g, Monster& m, int k);
 void eel(Game& g, Monster& m, int k);
 void jelly(Game& g, Monster& m, int k);
 void whale(Game& g, Monster& m, int k);
 
 // --- mini-bosses (MonDef::elite_update) ----------------------------------------------------------------
-// thunder_ram: two charges one after the other along two lanes marked; at the end of the second the stomp (a circle STOMP_R
-// round itself marked STOMP_T, then the shock wave); rams at half health. eel_king: it comes out of the clouds at three edges in
-// turn; the lightning that jumps (chain_plan: the lane to the nearest hero and from there to the second, marked together
-// CHAIN_T, then chain_fire); jellies at 2/3 and 1/3. storm_whale: the wide blow (WIDE_BLOW_*); it dives into the clouds and
-// comes up under a hero on a circle marked SURFACE_T (SURFACE_R); jellies at 2/3 and 1/3.
+// thunder_ram: two charges one after the other along two lanes marked (THUNDER_WIND each); at the end of the second the stomp
+// (RAM_STOMP: the circle STOMP_R round itself marked STOMP_T, then the shock wave out to it: jump it or step out); a hero in a
+// nook it cannot enter gets the stomp alone; two rams at half health. eel_king: it swims in the clouds and comes out at edges
+// of the islands in turn (never twice at the same: KING_APART), for KING_OUT_T; out, the lightning that jumps (the lane to the
+// nearest hero within CHAIN_RANGE and from there to the next within CHAIN_HOP, marked together CHAIN_T, then chain_fire);
+// jellies at 2/3 and 1/3. storm_whale: the wide blow (WIDE_BLOW_*); it dives into the clouds (WHALE_DIVE) and comes up under a
+// hero on the circle SURFACE_R marked SURFACE_T: whoever is in it is thrown up onto safe ground (venere::toss_safe, as the
+// dragon of Venus); jellies at 2/3 and 1/3.
 void thunder_ram(Game& g, Monster& m, int k);
 void eel_king(Game& g, Monster& m, int k);
 void storm_whale(Game& g, Monster& m, int k);
@@ -51,60 +58,79 @@ bool spot_on_lane(const Game& g);
 // stunned one and a mini-boss forced by the tests are in state 0. Where a drawing needs to know how far a phase has got, the
 // monster keeps its length in Monster::windup and counts down in Monster::state_t (the drawing reads 1 - state_t / windup).
 enum {
-  RAM_WALK = 0,         // after its target
+  RAM_WALK = 0,         // trotting after its target, its head low (Monster::phase: its step)
   RAM_PAW = 4,          // pawing the ground: the lane of its charge marked in front of it (MK_LANE)
   RAM_CHARGE,           // charging along its lane (mon::charge_run)
-  RAM_DAZED,            // stopped by a wall or by the edge of the void: stunned
-  RAM_REST,             // a moment still after its charge
-  EEL_SWIM = 8,         // in the clouds (Monster::under): towards the edge nearest to its target
-  EEL_OUT,              // out at the edge of an island: the lane of its bolt marked
-  EEL_BOLT,             // the bolt has gone: a moment still, then back into the clouds
-  JELLY_FLOAT = 12,     // floating towards the nearest hero (Monster::strafe: the way it sways)
-  JELLY_STING,          // it has stung: floating back a little
-  WHALE_FLOAT = 16,     // floating after its target, over the islands and the void
-  WHALE_BLOW,           // the fan of its blow marked in front of it (MK_SWEEP), then the blow
-  WHALE_REST,           // a moment still after its blow
-  WHALE_DIVE,           // (the storm whale) under the clouds (Monster::under) towards the hero it comes up under
+  RAM_DAZED,            // stopped by a wall or by the edge of the void: stunned, the little stars over its head
+  RAM_REST,             // a moment still after its charge, snorting
+  RAM_STOMP,            // (the thunder ram) reared up on its hind legs with the circle round it marked, then down: the shock wave
+  EEL_SWIM = 10,        // in the clouds (Monster::under): towards the edge of an island near its target; the first EEL_DIVE_T
+                        // frames after it dived (Monster::windup, state_t) the drawing shows its dive, from (cdx, cdz)
+  EEL_RISE,             // rising out of the clouds onto the edge of an island (EEL_RISE_T)
+  EEL_AIM,              // out: the lane of its bolt marked (EEL_AIM_T), its stripes lighting up
+  EEL_BOLT,             // the bolt has gone: out the rest of its EEL_OUT_T, then back into the clouds
+  EEL_CRAWL,            // on an island: after its target on foot (out of a pocket of void far from it; just born; stunned)
+  JELLY_FLOAT = 16,     // floating towards the nearest hero, swaying (Monster::strafe: which way)
+  JELLY_STING,          // it has stung: floating back a little, glowing
+  WHALE_FLOAT = 20,     // floating after its target, over the islands and the void
+  WHALE_BLOW,           // swelling: the fan of its blow marked in front of it (MK_SWEEP), then the blow
+  WHALE_REST,           // a moment still after its blow, deflated
+  WHALE_SINK,           // (the storm whale) sinking into the clouds where it floats (WHALE_SINK_T)
+  WHALE_DIVE,           // (the storm whale) under the clouds (Monster::under) towards the circle where it comes up
+  WHALE_RISE,           // (the storm whale) just come up on its circle (WHALE_RISE_T): whoever was in it has been thrown up
 };
 
 // Monster::el_act of the mini-bosses of Jupiter (after those of the Earth, EM_NONE 0 .. EM_DIVE 2, game_int.h, of the Moon,
 // EM_LEAP 8 .., luna.h, of Mars, EM_PULL 16 .., marte.h, of Venus, EM_WIDE_BREATH 24 .., venere.h, and of Mercury,
 // EM_LONG_TONGUE 32 .., mercurio.h).
 enum {
-  EM_TWO_CHARGES = 40,  // the thunder ram: two charges one after the other, each along its lane marked (el_run: the charges)
-  EM_STOMP,             // the thunder ram: the stomp, the circle round itself marked, then the shock wave
-  EM_CHAIN,             // the eel king: the lightning that jumps, its lanes marked together
-  EM_WIDE_BLOW,         // the storm whale: the wide blow, its fan marked
-  EM_SURFACE,           // the storm whale: under the clouds, then up under a hero on its circle marked
+  EM_TWO_CHARGES = 40,  // the thunder ram: two charges one after the other, each along its lane marked (Monster::state: RAM_PAW,
+                        // RAM_CHARGE; el_swarm: the charges begun)
+  EM_STOMP,             // the thunder ram: the stomp, the circle round itself marked, then the shock wave (state RAM_STOMP)
+  EM_CHAIN,             // the eel king: the lightning that jumps, its lanes marked together (state EEL_AIM)
+  EM_WIDE_BLOW,         // the storm whale: the wide blow, its fan marked (state WHALE_BLOW)
+  EM_SURFACE,           // the storm whale: into the clouds, then up under a hero on its circle marked (states WHALE_SINK, WHALE_DIVE,
+                        // WHALE_RISE)
 };
 
-// What the rules and the drawings share (PLACEHOLDER numbers of the contract: G1 sets its own, keeping the names).
-// The ram: its lane RAM_LANE long at most, marked RAM_PAW_T frames, run at RAM_SPEED; whoever it meets is pushed aside RAM_SIDE.
+// What the rules and the drawings share. The phases a drawing follows keep their length in Monster::windup and count down in
+// Monster::state_t, also for the mini-bosses.
+// The ram: its lane RAM_LANE long at most (as far as its body passes), marked RAM_PAW_T frames, run at RAM_SPEED; whoever it
+// meets is thrown aside RAM_SIDE metres; against a wall or on the edge of the void stunned RAM_DAZED_T frames. The thunder ram:
+// each of its two lanes marked THUNDER_WIND frames; its stomp: the circle STOMP_R round its middle marked STOMP_T frames, then the
+// shock wave runs out to it in STOMP_WAVE_T frames (whoever has the feet on the ground where it passes is hit: jump it).
 const float RAM_LANE = 8.0f, RAM_SPEED = 9.0f, RAM_SIDE = 1.5f, RAM_NEAR = 4.0f, RAM_FAR = 9.0f;
 const int RAM_PAW_T = 48, RAM_DAZED_T = 60;
-// The eel's bolt: its lane EEL_BOLT_LEN long at most (to the first wall), 2 * EEL_BOLT_HALF wide, EEL_BOLT_Y high, marked
-// EEL_AIM_T frames; out of the clouds EEL_OUT_T frames at most.
-const float EEL_BOLT_LEN = 9.0f, EEL_BOLT_HALF = 0.3f, EEL_BOLT_Y = 0.9f;
-const int EEL_AIM_T = 48, EEL_OUT_T = 150;
-// The jellyfish floats JELLY_HOVER above the ground (the middle of its body); after a sting no other one stings the same hero for
-// JELLY_LOCK frames (one at a time).
-const float JELLY_HOVER = 1.3f;
-const int JELLY_LOCK = 20;
-// The whale floats WHALE_HOVER above the ground (low enough for the heroes' straight shots, which fly 0.85 m high: a flyer is hit
-// from Monster::fly - 0.6 up, combat.cpp); its blow: a sector WHALE_BLOW_R long, 2 * WHALE_BLOW_HALF wide (the half span of the
-// salamander's breath of Venus: the common drawing of the narrow sectors fits it, SWEEP_SPANS in models.cpp), marked
-// WHALE_BLOW_T frames, pushing back WHALE_BACK.
-const float WHALE_HOVER = 1.3f, WHALE_NEAR = 3.0f, WHALE_FAR = 8.0f, WHALE_BLOW_R = 5.0f, WHALE_BLOW_HALF = 0.55f, WHALE_BACK = 2.0f;
-const int WHALE_BLOW_T = 60;
-// The thunder ram's stomp: a circle STOMP_R round itself, marked STOMP_T frames. The eel king's chain: its lanes marked CHAIN_T
-// frames, CHAIN_HALF wide on each side, from the nearest hero within CHAIN_RANGE to the next within CHAIN_HOP. The storm whale's
-// wide blow (the half span of the fire salamander's breath, also in SWEEP_SPANS) and its circle when it comes up under a hero.
+const int THUNDER_WIND = 42;
 const float STOMP_R = 2.5f;
-const int STOMP_T = 48;
+const int STOMP_T = 48, STOMP_WAVE_T = 24;
+// The eel's bolt: its lane EEL_BOLT_LEN long at most (to the first wall), 2 * EEL_BOLT_HALF wide, EEL_BOLT_Y high, marked
+// EEL_AIM_T frames; it rises out of the clouds in EEL_RISE_T frames and stays out EEL_OUT_T in all (rising included); its dive into
+// the clouds is seen for EEL_DIVE_T frames.
+const float EEL_BOLT_LEN = 9.0f, EEL_BOLT_HALF = 0.3f, EEL_BOLT_Y = 0.9f;
+const int EEL_RISE_T = 18, EEL_AIM_T = 48, EEL_OUT_T = 150, EEL_DIVE_T = 14;
+// The eel king: out of the clouds KING_OUT_T frames, then back in; never up at an edge within KING_APART of the last one. Its
+// chain: its lanes marked CHAIN_T frames, CHAIN_HALF wide on each side, from the nearest hero within CHAIN_RANGE to the next within
+// CHAIN_HOP (walls stop it: no stretch is planned through one).
+const int KING_OUT_T = 420;
+const float KING_APART = 5.0f;
 const float CHAIN_RANGE = 10.0f, CHAIN_HOP = 7.0f, CHAIN_HALF = 0.35f;
 const int CHAIN_T = 54;
+// The jellyfish floats JELLY_HOVER above the ground (the middle of its body; low enough for the heroes' straight shots, which fly
+// 0.85 m high: a flyer is hit from Monster::fly - 0.6 up, combat.cpp); after a sting no other one stings the same hero for
+// JELLY_LOCK frames (one at a time).
+const float JELLY_HOVER = 1.2f;
+const int JELLY_LOCK = 20;
+// The whale floats WHALE_HOVER above the ground (within reach of the straight shots, as the jellyfish); its blow at a target
+// WHALE_NEAR to WHALE_FAR away: a sector WHALE_BLOW_R long, 2 * WHALE_BLOW_HALF wide (the half span of the salamander's breath of
+// Venus: the common drawing of the narrow sectors fits it, SWEEP_SPANS in models.cpp), marked WHALE_BLOW_T frames while it swells,
+// pushing back WHALE_BACK metres. The storm whale's wide blow (the half span of the fire salamander's breath, also in SWEEP_SPANS),
+// marked WIDE_BLOW_T; its dive: WHALE_SINK_T frames sinking where it floats, then under the clouds while its circle (SURFACE_R)
+// under a hero is marked SURFACE_T frames; up, WHALE_RISE_T frames.
+const float WHALE_HOVER = 1.3f, WHALE_NEAR = 3.0f, WHALE_FAR = 7.5f, WHALE_BLOW_R = 8.0f, WHALE_BLOW_HALF = 0.55f, WHALE_BACK = 2.0f;
+const int WHALE_BLOW_T = 60;
 const float WIDE_BLOW_R = 6.0f, WIDE_BLOW_HALF = 0.85f, SURFACE_R = 2.0f;
-const int WIDE_BLOW_T = 60, SURFACE_T = 60;
+const int WIDE_BLOW_T = 60, SURFACE_T = 60, WHALE_SINK_T = 30, WHALE_RISE_T = 24;
 
 // Boss::act of the Great Red Spot (worlds/giove_macchia.cpp; its look in view/worlds/giove_macchia.cpp). Besides what every
 // boss has, it uses these fields of Boss:

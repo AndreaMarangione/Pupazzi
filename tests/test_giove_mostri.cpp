@@ -334,8 +334,8 @@ static Bolted eel_scene(int how) {
   int lane_at = -1;
   bool was_under = false, fired = false;
   for (int t = 0; t < 900 && !fired; ++t) {
-    g_pads[0].lx = (how == 1 && m.state == EEL_OUT && !m.under && m.state_t < EEL_AIM_T - 8 && m.state_t > 8) ? 1.0f : 0.0f;
-    if (how == 0 || m.state != EEL_OUT) put(0, how == 1 && lane_at >= 0 ? g.pl[0].pos : h);
+    g_pads[0].lx = (how == 1 && m.state == EEL_AIM && !m.under && m.state_t < EEL_AIM_T - 8 && m.state_t > 8) ? 1.0f : 0.0f;
+    if (how == 0 || m.state != EEL_AIM) put(0, how == 1 && lane_at >= 0 ? g.pl[0].pos : h);
     const float hp = g.pl[0].hp;
     step();
     if (m.under) r.swam &= mon::lava_under(g, m.pos);
@@ -540,6 +540,16 @@ static MapRun map_run(int idx, int n, const char* chars, int limit) {
     game_bot_pads(g, g_pads, n);
     game_update(g, g_pads);
     r.frames = f + 1;
+    if (getenv("TRACCIA_MAPPA") && f % 600 == 0) {
+      printf("    f%6d zona %d fase %d G1 a %.1f %.1f vita %.0f |", f, g.zone + 1, g.phase, (double)g.pl[0].pos.x, (double)g.pl[0].pos.z, (double)g.pl[0].hp);
+      for (int k = 0; k < MAX_MONSTERS; ++k) {
+        const Monster& m = g.mo[k];
+        if (m.alive)
+          printf(" %s%s s%d a%d sotto%d %.1f,%.1f cd%d elcd%d st%d", MONS[m.type].word, m.elite ? "*" : "", m.state, m.el_act, m.under, (double)m.pos.x,
+                 (double)m.pos.z, m.cd, m.el_cd, m.strafe_t);
+      }
+      printf("\n");
+    }
     if (g.screen == SC_PLAY && g.phase == PH_MAP_DONE) {
       r.won = true;
       break;

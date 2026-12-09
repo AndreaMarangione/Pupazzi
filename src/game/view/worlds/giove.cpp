@@ -169,9 +169,9 @@ void draw_eel(const Game& g, const Monster& m, int k, uint8_t flash, float rise,
     push_cloud_wake(g, m.pos, m.vx, m.vz, 0.6f * es, k);
     return;
   }
-  const bool aim = m.state == giove::EEL_OUT || (m.elite && m.el_act == giove::EM_CHAIN);
+  const bool aim = m.state == giove::EEL_AIM || (m.elite && m.el_act == giove::EM_CHAIN);
   if (aim && ((g.tick >> 2) & 1)) flash = flash ? flash : 110;
-  const float yaw = m.state == giove::EEL_OUT ? m.el_yaw : m.yaw;
+  const float yaw = m.state == giove::EEL_AIM ? m.el_yaw : m.yaw;
   const float sway = 0.2f * d_sin((float)g.tick * 0.12f + (float)k);
   const Xform root = scaled(xf_mul(at(m.pos.x, m.pos.y + 0.35f * es - 0.5f * rise * es, m.pos.z, yaw + sway), xf_rot_x(aim ? -0.6f : -0.2f)),
                             sxz, sy, sxz);
