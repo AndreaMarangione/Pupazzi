@@ -13,6 +13,10 @@
 // (burning 2 s, never under a hero, not on who left the lane) and dazed after the second dive (50% more); the pushes never
 // into a crack (an arena with cracks by the spires); Lesto with it; never stuck; beaten by 1, 2 and 4 bots (with Lesto too)
 // in about as long as the dragon; a hero who stands still loses all lives; the same fight twice; 1,200-1,800 triangles.
+// (0.10, what the slices asked of the common files) Its trail of light is a pool of its own (POOL_LIGHT); the bots with
+// Lesto dash through it; beaten, its message is read before "MAPPA COMPLETATA!" (BossDef::done_wait), the sun goes down
+// at once and comes back on the next map; its body never shoves a hero into a crack; in the air it stays in the picture
+// with a hero by the north wall and another far south; the spires as maps/LEGGIMI.txt says.
 // The game without a frontend (like test_boss), a save in a temporary directory, hand-made arenas there (PUPAZZI_MAPS).
 // The tests use the arena as it is, never fixed coordinates.
 //   make build/native/test_mercurio_boss && ./build/native/test_mercurio_boss [--immagini DIR] [--lotte [N]] [--ritardo F]
@@ -1861,6 +1865,145 @@ TEST_CASE("25) in volo resta nell'inquadratura anche con un eroe al muro nord e 
   // (Before, with the box round its shadow: a third of the time on the TV, two thirds on the console. The camera follows
   // smoothly: a rush of the messenger to the north can still leave it out for a moment.)
   EXPECT(looks[0] > 50 && looks[1] > 50 && seen[0] * 10 >= looks[0] * 9 && seen[1] * 10 >= looks[1] * 9 && heroes[0] == LOOKS && heroes[1] == LOOKS, buf);
+}
+
+// An open arena with four spires (2 x 2) far apart, for the rules of the spires of maps/LEGGIMI.txt (the cells round one of them
+// are changed in memory); and the same with the spire at the north-west two cells from the rim: then that one does not count.
+static const char* const MAP_APERTA =
+  "nome: Prova aperta\nmondo: mercurio\nstile: caloris\nboss: messaggero\n---\n"
+  "########################################\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#..................B...................#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#........##..................##........#\n"
+  "#........##..................##........#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#........##..................##........#\n"
+  "#........##..................##........#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#..................12..................#\n"
+  "#..................34..................#\n"
+  "#......................................#\n"
+  "########################################\n";
+static const char* const MAP_ORLO =
+  "nome: Prova orlo\nmondo: mercurio\nstile: caloris\nboss: messaggero\n---\n"
+  "########################################\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#..................B...................#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#.##.........................##........#\n"
+  "#.##.........................##........#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#........##..................##........#\n"
+  "#........##..................##........#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#......................................#\n"
+  "#..................12..................#\n"
+  "#..................34..................#\n"
+  "#......................................#\n"
+  "########################################\n";
+
+// The floor cells at distance r (in cells, all round) from the box of cells x0..x1, z0..z1 turned into kind c.
+static void ring_of(int x0, int z0, int x1, int z1, int r, uint8_t c) {
+  for (int z = z0 - r; z <= z1 + r; ++z)
+    for (int x = x0 - r; x <= x1 + r; ++x) {
+      if (x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r) continue;
+      if (x < 0 || z < 0 || x >= g.L.W || z >= g.L.H || g.L.cell[z][x] != C_FLOOR) continue;
+      g.L.cell[z][x] = c;
+    }
+}
+
+TEST_CASE("26) le guglie come dice il LEGGIMI: due caselle d'arena attorno, o non contano; senza circa 3,5 m liberi ai piedi, o con una crepa entro 4 m, "
+          "il messaggero non ci si posa; si tuffa lungo corsie libere di almeno 5 m, e le piattaforme in mezzo le chiudono") {
+  static Level lv;
+  char err[300] = "", err2[300] = "";
+  const bool open = level_parse(&lv, MAP_APERTA, err, sizeof(err)) && lv.nspires == 4;
+  const bool rim = level_parse(&lv, MAP_ORLO, err2, sizeof(err2));
+  snprintf(buf, sizeof(buf), "l'arena aperta con quattro guglie accettata (%d%s%s); con una guglia a due caselle dall'orlo rifiutata (%d: \"%s\")", open,
+           err[0] ? ": " : "", err, !rim, err2);
+  EXPECT(open && !rim && strstr(err2, "3 guglie"), buf);
+  use_custom(MAP_APERTA);
+  const bool in = arena(1, "0") && !strcmp(g.L.name, "Prova aperta") && g.L.nspires == 4;
+  // The spires by where they are: a the north-west one, sb the north-east one, sc the south-west one.
+  int a = 0, sb = 0, sc = 0;
+  for (int k = 1; k < g.L.nspires; ++k) {
+    if (g.L.spire[k].x + g.L.spire[k].z < g.L.spire[a].x + g.L.spire[a].z) a = k;
+    if (g.L.spire[k].x - g.L.spire[k].z > g.L.spire[sb].x - g.L.spire[sb].z) sb = k;
+    if (g.L.spire[k].z - g.L.spire[k].x > g.L.spire[sc].z - g.L.spire[sc].x) sc = k;
+  }
+  int ax = 0, az = 0;
+  level_cell(&g.L, g.L.spire[a].x - 0.5f, g.L.spire[a].z - 0.5f, &ax, &az);   // (its north-west cell: the spires are 2 x 2)
+  const Vec3 near_a = g.L.spire[a] + v3(0.0f, 0.0f, 2.5f);
+  static uint8_t saved[LV_MAX_H][LV_MAX_W];
+  memcpy(saved, g.L.cell, sizeof(saved));
+  // Where it lands for a hero right by spire a, with rocks or cracks all round it `ring` cells from its sides.
+  auto lands_at = [&](int ring, uint8_t kind) {
+    memcpy(g.L.cell, saved, sizeof(saved));
+    if (ring > 0) ring_of(ax, az, ax + 1, az + 1, ring, kind);
+    put(0, near_a);
+    g.boss.den = g.boss.side_t = -1;
+    messenger_force_act(g, MS_LAND);
+    const int k = g.boss.queued;
+    memcpy(g.L.cell, saved, sizeof(saved));
+    return k;
+  };
+  const int free_a = lands_at(0, C_FLOOR), rocks3 = lands_at(3, C_ROCK), rocks5 = lands_at(5, C_ROCK), crack4 = lands_at(4, C_PIT), crack5 = lands_at(5, C_PIT);
+  snprintf(buf, sizeof(buf), "%s: con un eroe accanto alla guglia %d ci si posa (%d); con i massi a 2 m dai suoi lati %d, a 4 m %d; con le crepe a 3 m %d, a 4 m %d",
+           g.L.name, a + 1, free_a + 1, rocks3 + 1, rocks5 + 1, crack4 + 1, crack5 + 1);
+  EXPECT(in && free_a == a && rocks3 != a && rocks5 == a && crack4 != a && crack5 == a, buf);
+  // The dives from the foot of spire a: the hero on the way to sc (south) and it dives there; with a row of platforms across the
+  // arena between them, to sb (east: its lane along the north is free); no lane shorter than 5 m.
+  put(0, near_a);
+  perch_near(0);
+  const int at = g.boss.den;
+  put(0, (g.L.spire[a] + g.L.spire[sc]) * 0.5f);
+  const bool d1 = messenger_force_act(g, MS_DIVE);
+  const int to1 = g.boss.queued;
+  const float len1 = g.boss.lane;
+  int px = 0, pz = 0;
+  level_cell(&g.L, 0.0f, 0.5f * (g.L.spire[a].z + g.L.spire[sc].z), &px, &pz);
+  for (int x = 1; x + 1 < g.L.W; ++x) g.L.cell[pz][x] = C_PLATFORM;
+  g.boss.act = MS_PERCH;
+  g.boss.pos = g.boss.check;                      // (back at the start of its lane)
+  const bool d2 = messenger_force_act(g, MS_DIVE);
+  const int to2 = g.boss.queued;
+  const float len2 = g.boss.lane;
+  memcpy(g.L.cell, saved, sizeof(saved));
+  no_custom();
+  snprintf(buf, sizeof(buf), "posato alla guglia %d, l'eroe sulla strada della %d: si tuffa verso la %d (%.1f m); con le piattaforme in mezzo verso la %d (%.1f m)",
+           at + 1, sc + 1, d1 ? to1 + 1 : 0, (double)len1, d2 ? to2 + 1 : 0, (double)len2);
+  EXPECT(at == a && d1 && to1 == sc && len1 >= 5.0f && d2 && to2 == sb && len2 >= 5.0f, buf);
 }
 
 // --- screens ------------------------------------------------------------------------------------------------------------------

@@ -1094,8 +1094,10 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
       }
   }
   // (0.10) A boss that lands on the spires of its arena (BossDef::spires: the winged messenger): the groups of wall
-  // standing free in the last zone (1 to 9 cells, at most 3 x 3, every cell round them ground of the zone; the rocks are
-  // not spires), at least as many as it needs, or the arena is refused (maps/LEGGIMI.txt).
+  // standing free in the last zone (1 to 9 cells, at most 3 x 3; the rocks are not spires) with two cells of the arena all
+  // round them, the first free ground of the zone, the second no wall (neither the rim of the arena nor another spire), at
+  // least as many as it needs, or the arena is refused (maps/LEGGIMI.txt). Where it lands, and where it dives, are its own
+  // rules: a spire with no room for its body at its foot it leaves alone (worlds/mercurio_messaggero.cpp).
   if (L->boss != BOSS_NONE && BOSSES[L->boss].spires > 0) {
     const int bzn = L->nzones - 1;
     static uint8_t seen[LV_MAX_H][LV_MAX_W];
@@ -1130,10 +1132,16 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         }
         if (qn > 9 || x1 - x0 > 2 || z1 - z0 > 2 || L->nspires >= LV_MAX_SPIRES) continue;
         bool free_round = true;
-        for (int z = z0 - 1; z <= z1 + 1 && free_round; ++z)
-          for (int x = x0 - 1; x <= x1 + 1 && free_round; ++x) {
+        for (int z = z0 - 2; z <= z1 + 2 && free_round; ++z)
+          for (int x = x0 - 2; x <= x1 + 2 && free_round; ++x) {
             if (x >= x0 && x <= x1 && z >= z0 && z <= z1) continue;
-            free_round = x >= 0 && z >= 0 && x < W && z < H && L->zone[z][x] == bzn && !level_blocks(L, x, z, 0.0f, LV_WALK_STEP, BODY_WALK | BODY_PIT);
+            if (x < 0 || z < 0 || x >= W || z >= H) {
+              free_round = false;
+            } else if (x >= x0 - 1 && x <= x1 + 1 && z >= z0 - 1 && z <= z1 + 1) {   // (the first ring: free ground of the zone)
+              free_round = L->zone[z][x] == bzn && !level_blocks(L, x, z, 0.0f, LV_WALK_STEP, BODY_WALK | BODY_PIT);
+            } else {                                                                 // (the second: no wall)
+              free_round = L->cell[z][x] != C_WALL && L->cell[z][x] != C_VOID && L->cell[z][x] != C_GATE;
+            }
           }
         if (!free_round) continue;
         const Vec3 a = cell_center(L, x0, z0), b = cell_center(L, x1, z1);
@@ -1142,8 +1150,8 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         L->nspires++;
       }
     if (L->nspires < BOSSES[L->boss].spires) {
-      fail(err, errlen, "l'arena ha %d guglie (gruppi di muro da 1 a 3 x 3 caselle, con il terreno tutto attorno): il boss ne vuole "
-           "almeno %d", L->nspires, BOSSES[L->boss].spires);
+      fail(err, errlen, "l'arena ha %d guglie (gruppi di muro da 1 a 3 x 3 caselle, con due caselle d'arena tutto attorno): il boss "
+           "ne vuole almeno %d", L->nspires, BOSSES[L->boss].spires);
       return false;
     }
   }

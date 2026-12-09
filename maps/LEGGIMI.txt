@@ -303,10 +303,10 @@ COME SI VEDONO NEGLI STILI
                fondo chiaro.
   caloris      il fondo marrone e grigio del grande bacino; , le piane lisce della lava antica;
                # l'orlo del bacino a strati (meglio a ovale, come in mercurio_boss.txt);
-               = creste ad anello. Blocchi (le guglie: i gruppi di muro # liberi tutto attorno,
-               da 1 a 3 x 3 caselle, meglio 2x2, dove il messaggero alato si posa: almeno 4,
-               lontane tra loro): pinnacoli di roccia a strati. Fuori: l'orlo del bacino a
-               gradoni, basso a sud.
+               = creste ad anello. Blocchi (le guglie: i gruppi di muro # da 1 a 3 x 3 caselle
+               con due caselle d'arena tutto attorno, meglio 2x2, dove il messaggero alato si
+               posa: almeno 4, lontane tra loro, vedi REGOLE): pinnacoli di roccia a strati.
+               Fuori: l'orlo del bacino a gradoni, basso a sud.
 
 REGOLE
   - La zona 1 e' quella con le partenze. Ogni cancello G porta alla zona successiva: le zone
@@ -335,11 +335,19 @@ REGOLE
     non e' l'unica ombra. Sul Terminatore i punti m stanno nel giorno, alcuni sul bordo della
     notte: i mostri escono anche da li'.
   - Nell'arena di Mercurio (boss: messaggero) almeno 4 guglie: gruppi di muro # da 1 a 3 x 3
-    caselle con il terreno dell'arena tutto attorno (il gioco le conta e rifiuta l'arena che
-    ne ha meno); ai loro piedi, dalla parte del centro dell'arena, posto libero per il
-    messaggero (largo 2,6 m). Meglio lasciare libera da quello che e' alto almeno 1 m la strada
-    dal piede di ogni guglia a quello della guglia piu' lontana: il messaggero ci si tuffa (le
-    creste = non la chiudono; se e' chiusa sceglie un'altra guglia).
+    caselle con due caselle d'arena tutto attorno, la prima di terreno libero (niente muri,
+    massi, alberi, creste, blocchi, casse, piattaforme, acqua o crepe), la seconda senza muri
+    (ne' l'orlo dell'arena ne' un'altra guglia). Il gioco le conta e rifiuta l'arena che ne ha
+    meno.
+  - Il messaggero si posa ai piedi di una guglia, dove su almeno un lato ci sono circa 3,5 m
+    di terreno libero (largo quasi 3 m: posto per il suo corpo) e nessuna crepa O entro 4 m;
+    una guglia senza un posto cosi' la lascia stare (fa ombra, ma li' non si posa; se non ne
+    va bene nessuna si posa dove c'e' posto).
+  - Si tuffa dai piedi di una guglia a quelli di un'altra lungo una corsia libera di almeno
+    5 m, larga 1,2 m: in mezzo niente su cui non si cammina senza saltare (muri, massi, alberi,
+    creste =, blocchi c, casse x, acqua); anche le piattaforme rialzate P in mezzo bloccano le
+    corsie. Le crepe no: ci vola sopra. Meglio lasciare libera la strada dal piede di ogni
+    guglia a quello della guglia di fronte; da dove non ha corsie lancia le piume.
   - Su Venere lava L, acido A e crosta l non chiudono mai una strada: in ogni zona si arriva a
     piedi senza scottarsi (senza passare su L, A e l) dappertutto, ai punti m, agli oggetti,
     ai bersagli K, lungo il tracciato : e al cancello di uscita; i giocatori automatici le

@@ -233,9 +233,9 @@ struct Level {
   int night_cells;
   uint8_t night[LV_MAX_H][(LV_MAX_W + 7) / 8];
   // (0.10) The spires of an arena whose boss lands on them (BossDef::spires: the winged messenger of Mercury): the groups
-  // of 1 to 9 cells of wall or rock, at most 3 x 3, standing free in the zone (every cell round them is ground of the
-  // zone), in the order of the grid; their centre on the ground and the radius of the circle round them (half the
-  // diagonal of their box). Only for those arenas (0 elsewhere).
+  // of 1 to 9 cells of wall, at most 3 x 3, standing free in the zone (two cells of the arena round them: the first ground of
+  // the zone one walks on, the second no wall), in the order of the grid; their centre on the ground and the radius of the
+  // circle round them (half the diagonal of their box). Only for those arenas (0 elsewhere).
   int nspires;
   Vec3 spire[LV_MAX_SPIRES];
   float spire_r[LV_MAX_SPIRES];

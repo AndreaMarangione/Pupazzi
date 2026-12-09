@@ -162,7 +162,8 @@ struct BossDef {
   // (level_parse). 0: no such need.
   float shore;
   // (0.10) It lands on the spires of its arena (the winged messenger): the arena must have at least this many (free
-  // standing groups of wall or rock, Level::spire), or the map is refused (level_parse). 0: no such need.
+  // standing groups of wall with two cells of the arena round them, Level::spire), or the map is refused (level_parse). 0: no
+  // such need.
   int spires;
   // (0.10) Frames from its defeat to "MAPPA COMPLETATA!" (Boss::dead_t counts them; less than 1000): its big message (and its
   // small line: what the defeat brings, "Lesto si unisce a voi!") stays on the screen and its fall is seen, then the map is
