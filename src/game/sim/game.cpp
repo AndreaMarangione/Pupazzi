@@ -207,6 +207,7 @@ void update_spawning(Game& g) {
     return;
   }
   if (alive > 0 || g.boss.alive) return;
+  if (boss_waits(g)) return;            // (0.10) the boss just beaten: its big message and its fall first (BossDef::done_wait)
   if (!task_zone_clear(g)) return;      // (0.6) the task is not done yet, or the mini-boss of the map has to come
   if (g.zone + 1 < g.L.nzones) {
     g.phase = PH_CLEAR;
@@ -591,8 +592,8 @@ void play_update(Game& g, const Pad pads[MAX_PLAYERS]) {
   }
   // Boss with no health left but still standing (it falls at the next boss_update): the team has
   // won, even if the last player fell in the same frame (lava bubble, rocket or bomb arriving after
-  // the boss's turn).
-  const bool boss_beaten = (g.boss.alive && g.boss.hp <= 0.0f) || task_map_won(g);   // (0.6) or the mini-boss of the map
+  // the boss's turn). (0.10) So it has while the boss just beaten waits before "MAPPA COMPLETATA!" (boss_waits).
+  const bool boss_beaten = (g.boss.alive && g.boss.hp <= 0.0f) || task_map_won(g) || boss_waits(g);   // (0.6) or the mini-boss of the map
   if (!boss_beaten && (g.phase == PH_FIGHT || g.phase == PH_CLEAR || g.phase == PH_ENTER) && count_active(g) > 0 &&
       count_alive(g) == 0) {
     // Everyone down. Playing alone (one active player) the fall has already taken a life: with
@@ -729,9 +730,10 @@ float diff_speed(Game& g) { return fminf(1.0f + 0.05f * (float)g.loop, 1.25f); }
 
 void show_msg(Game& g, const char* big, const char* small, uint32_t rgb, int size, int frames) {
   // (0.9) The announcement of the lava that rises keeps its place (Game::msg_hold, lava.cpp): a big message that comes
-  // meanwhile waits for its end (the newest one), unless the fight is over (everyone down, the map won): then it goes.
+  // meanwhile waits for its end (the newest one), unless the fight is over (everyone down, the map won; (0.10) the boss
+  // just beaten and waiting: its message goes at once, the sun it had called goes down): then it goes.
   if (g.msg_hold > 0) {
-    if (g.phase != PH_WIPE && g.phase != PH_MAP_DONE) {
+    if (g.phase != PH_WIPE && g.phase != PH_MAP_DONE && !boss_waits(g)) {
       snprintf(g.msg_wait, sizeof(g.msg_wait), "%s", big);
       snprintf(g.msg2_wait, sizeof(g.msg2_wait), "%s", small);
       g.msg_wait_rgb = rgb;
@@ -1139,7 +1141,7 @@ uint64_t game_state_hash(Game& g) {
   if (g.boss.alive && g.boss.fly_h != 0.0f) mix(&g.boss.fly_h, sizeof(float));
 
   // --- 0.10: Mercury. Only what is not zero: on the Earth, the Moon, Mars and Venus (no sun, no pool of molten iron,
-  // nobody dashing, no silver trail) the hash is the one of 0.9. ---
+  // nobody dashing, no silver trail, no boss that waits after its defeat) the hash is the one of 0.9. ---
   if (g.sun != 0 || g.sun_t != 0 || g.sun_next != 0 || g.sun_len != 0) {
     const int si[4] = { g.sun, g.sun_t, g.sun_next, g.sun_len };
     mix(si, sizeof(si));
@@ -1157,6 +1159,7 @@ uint64_t game_state_hash(Game& g) {
       mix(ti, sizeof(ti));
       mix(&g.mk[i].pos, sizeof(Vec3));
     }
+  if (boss_waits(g)) mix(&g.boss.dead_t, sizeof(int));   // the boss just beaten waits before "MAPPA COMPLETATA!" (BossDef::done_wait)
 
   // The explorer of the capsule.
   const uint8_t pf = g.explorer_free;

@@ -1269,6 +1269,8 @@ float boss_h(const Game& g) { return g.boss.body_h > 0.0f ? g.boss.body_h : boss
 float boss_hurt(const Game& g, float dmg) { return boss_def(g).hurt ? boss_def(g).hurt(g, dmg) : dmg; }
 bool boss_on_lane(const Game& g) { return g.boss.alive && !g.boss.under && boss_def(g).on_lane && boss_def(g).on_lane(g); }
 bool boss_force_act(Game& g, int act) { return g.boss.alive && boss_def(g).force_act && boss_def(g).force_act(g, act); }
+// (0.10) Boss::dead_t is 1 in the step of its defeat and grows by one at every step after it (up to 1000: done_wait is less).
+bool boss_waits(const Game& g) { return !g.boss.alive && g.boss.dead_t > 0 && g.boss.dead_t <= boss_def(g).done_wait; }
 
 void boss_fly(Game& g, float h) {
   g.boss.fly_h = h > 0.0f ? h : 0.0f;

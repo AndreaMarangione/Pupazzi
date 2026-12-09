@@ -26,6 +26,7 @@
 #include "game/sim/monsters_int.h"
 #include "game/view/view.h"
 #include "game/view/models.h"
+#include "game/view/draw_int.h"
 #include "game/sim/maps.h"
 #include "platform/plat.h"
 #include "game/save.h"
@@ -307,6 +308,7 @@ static bool inside(const Camera& c, const Hull& h, Vec3 q) {
 struct Fight {
   bool won;
   int frames, deaths, wipes, restarts, hits, landings, accels, flares, dives, feathers, dazed, basks, trails;
+  int beaten;                    // the fight: frames until it fell (then BossDef::done_wait more to "MAPPA COMPLETATA!")
   int hit_by[MS_COUNT + 1];      // blows taken during each move of it (MS_COUNT: in a pool, not a blow but counted apart)
   int burns;                     // frames somebody burnt in the trail of light
   int air_frames;
@@ -336,6 +338,7 @@ static Fight fight(int n, const char* chars, int max_frames, int pre, bool look 
     game_update(g, pads);
     r.frames = f + 1;
     const Boss& b = g.boss;
+    if (!b.alive && b.dead_t > 0 && r.beaten == 0) r.beaten = f + 1;
     if (b.alive && (b.act != prev || b.act_t < prev_t)) {
       r.landings += b.act == MS_LAND;
       r.accels += b.act == MS_ACCEL;
@@ -402,10 +405,11 @@ static Fight fight(int n, const char* chars, int max_frames, int pre, bool look 
 }
 
 static void print_fight(int n, const char* chars, int k, const Fight& r) {
-  printf("  %d giocatori (%s), prova %d: %s in %d fotogrammi (%.1f minuti), cadute %d, zone rifatte %d, mappe da capo %d, colpi presi %d"
-         " (atterraggi %d, piume %d, picchiate %d, altro %d), fotogrammi nella scia %d; in aria %.0f%% del tempo; atterraggi %d, piume %d, picchiate %d,"
-         " stordito %d, accelera %d, vampate %d, al sole %d, pozze di luce %d%s\n",
-         n, chars, k + 1, r.won ? "battuto" : "NON battuto", r.frames, (double)r.frames / 3600.0, r.deaths, r.wipes, r.restarts, r.hits,
+  const int len = r.won ? r.beaten : r.frames;
+  printf("  %d giocatori (%s), prova %d: %s in %d fotogrammi (%.1f minuti; MAPPA COMPLETATA! %d dopo), cadute %d, zone rifatte %d, mappe da capo %d, "
+         "colpi presi %d (atterraggi %d, piume %d, picchiate %d, altro %d), fotogrammi nella scia %d; in aria %.0f%% del tempo; atterraggi %d, piume %d, "
+         "picchiate %d, stordito %d, accelera %d, vampate %d, al sole %d, pozze di luce %d%s\n",
+         n, chars, k + 1, r.won ? "battuto" : "NON battuto", len, (double)len / 3600.0, r.frames - len, r.deaths, r.wipes, r.restarts, r.hits,
          r.hit_by[MS_LAND] + r.hit_by[MS_PERCH] + r.hit_by[MS_BASK], r.hit_by[MS_FEATHERS], r.hit_by[MS_DIVE],
          r.hits - r.hit_by[MS_LAND] - r.hit_by[MS_PERCH] - r.hit_by[MS_BASK] - r.hit_by[MS_FEATHERS] - r.hit_by[MS_DIVE], r.burns,
          100.0 * (double)r.air_frames / (double)r.frames, r.landings, r.feathers, r.dives, r.dazed, r.accels, r.flares, r.basks, r.trails,
@@ -1457,10 +1461,13 @@ TEST_CASE("17) i giocatori automatici lo battono: in 4, in 2 e da soli, anche co
   for (const Group& gr : G) {
     open_game(save_dir("lotte"));
     const Fight r = fight(gr.n, gr.chars, gr.limit, 0);
-    snprintf(buf, sizeof(buf), "%d giocatori automatici (%s): %s in %d fotogrammi (%.1f minuti, tra 0,9 e 2,7; il drago 0,9-2,7), colpi presi %d, cadute %d; "
-             "atterraggi %d, piume %d, picchiate %d, stordito %d, accelera %d, vampate %d, pozze di luce %d", gr.n, gr.chars, r.won ? "battuto" : "NON battuto",
-             r.frames, (double)r.frames / 3600.0, r.hits, r.deaths, r.landings, r.feathers, r.dives, r.dazed, r.accels, r.flares, r.trails);
-    EXPECT(r.won && r.restarts == 0 && r.frames >= 3600 * 9 / 10 && r.frames <= 3600 * 27 / 10 && r.accels == 2 && r.flares >= 2 && r.dives > 0 && r.trails > 0, buf);
+    snprintf(buf, sizeof(buf), "%d giocatori automatici (%s): %s in %d fotogrammi (%.1f minuti, tra 0,9 e 2,7; il drago 0,9-2,7; MAPPA COMPLETATA! %d dopo), "
+             "colpi presi %d, cadute %d; atterraggi %d, piume %d, picchiate %d, stordito %d, accelera %d, vampate %d, pozze di luce %d", gr.n, gr.chars,
+             r.won ? "battuto" : "NON battuto", r.beaten, (double)r.beaten / 3600.0, r.frames - r.beaten, r.hits, r.deaths, r.landings, r.feathers, r.dives,
+             r.dazed, r.accels, r.flares, r.trails);
+    EXPECT(r.won && r.restarts == 0 && r.beaten >= 3600 * 9 / 10 && r.beaten <= 3600 * 27 / 10 && r.frames - r.beaten == BOSSES[BOSS_MESSAGGERO].done_wait &&
+               r.accels == 2 && r.flares >= 2 && r.dives > 0 && r.trails > 0,
+           buf);
   }
   game_set_cards_enabled(g, false);
   open_game(save_dir("prove"));
@@ -1547,6 +1554,172 @@ TEST_CASE("20) quanti triangoli: il messaggero tra 1.200 e 1.800 in ogni posa") 
            top[MS_PERCH], seen[MS_FEATHERS], top[MS_FEATHERS], seen[MS_DIVE], top[MS_DIVE], seen[MS_RISE], top[MS_RISE], seen[MS_ACCEL], top[MS_ACCEL], seen[MS_DAZED],
            top[MS_DAZED], seen[MS_BASK], top[MS_BASK]);
   EXPECT(least >= 1200 && most <= 1800 && seen[MS_FEATHERS] > 0 && seen[MS_DIVE] > 0 && seen[MS_DAZED] > 0 && seen[MS_BASK] > 0, buf);
+}
+
+// --- what the slices asked of the common files (0.10): the defeat, the body, the camera, the spires ----------------------------
+
+// The messenger beaten in this step (its health to zero), then the steps until "MAPPA COMPLETATA!" (at most `limit`): the big
+// message and its small line right after the defeat (and the frames a big message waits then: Game::msg_hold), in how many
+// steps its message was on the screen before the end of the map, the steps after the defeat with a sun (announced or
+// flaring), the damage the heroes took after the step of the defeat, Boss::dead_t (its fall) when the map was won.
+struct Beaten { int done_at, msg_frames, sun_frames, dead_t, hold; float hurt; char big[160], small[224], last[160]; };
+static Beaten beat_now(int limit) {
+  Beaten r;
+  memset(&r, 0, sizeof(r));
+  r.done_at = -1;
+  g.spawn_wait = 0;                                // (quiet stops the end of the map too: no monster comes all the same)
+  g.boss.hp = 0.0f;
+  step();                                          // (it falls in this step)
+  snprintf(r.big, sizeof(r.big), "%s", g.msg);
+  snprintf(r.small, sizeof(r.small), "%s", g.msg2);
+  r.hold = g.msg_hold;
+  for (int f = 0; f < limit && g.screen == SC_PLAY; ++f) {
+    if (g.phase == PH_MAP_DONE) {
+      r.done_at = f;
+      r.dead_t = g.boss.dead_t;
+      snprintf(r.last, sizeof(r.last), "%s", g.msg);
+      break;
+    }
+    r.msg_frames += g.msg_t > 0 && !strcmp(g.msg, "MESSAGGERO ALATO SCONFITTO!");
+    float hp[MAX_PLAYERS];
+    for (int i = 0; i < MAX_PLAYERS; ++i) hp[i] = g.pl[i].hp;
+    step();
+    r.sun_frames += g.sun != SUN_NONE;
+    for (int i = 0; i < MAX_PLAYERS; ++i) r.hurt += g.pl[i].active ? fmaxf(0.0f, hp[i] - g.pl[i].hp) : 0.0f;
+  }
+  return r;
+}
+
+TEST_CASE("21) sconfitto, il suo messaggio si legge prima di MAPPA COMPLETATA! (BossDef::done_wait): la prima volta \"Lesto si unisce a voi!\", "
+          "poi \"il sole di Caloris tramonta\"; la caduta si vede tutta; chi cade intanto non fa rifare la zona") {
+  open_game(save_dir("sconfitta"));
+  const int wait = BOSSES[BOSS_MESSAGGERO].done_wait, fall = look::BOSS_LOOKS[BOSS_MESSAGGERO].dead_frames;
+  Beaten r[2];
+  for (int k = 0; k < 2; ++k) {
+    arena(2, "01");
+    put(0, arena_mid());
+    put(1, arena_mid() + v3(2.0f, 0.0f, 1.0f));
+    perch_near(0);
+    r[k] = beat_now(600);
+  }
+  // Alone, and down in the wait: the map is won all the same (no zone to play again).
+  arena(1, "0");
+  put(0, arena_mid());
+  perch_near(0);
+  g.spawn_wait = 0;
+  g.boss.hp = 0.0f;
+  step();
+  g.pl[0].invuln = 0;
+  hurt_player(g, 0, 100000.0f, g.pl[0].pos + v3(1.0f, 0.0f, 0.0f), 0.0f);
+  const bool down = !g.pl[0].alive;
+  int f = 0;
+  for (; f < 600 && g.phase != PH_MAP_DONE && g.phase != PH_WIPE; ++f) step();
+  const bool won = g.phase == PH_MAP_DONE && g.wipes == 0 && g.map_wipes == 0;
+  open_game(save_dir("prove"));
+  snprintf(buf, sizeof(buf), "la prima volta \"%s\" / \"%s\", sullo schermo %d fotogrammi prima di \"%s\" (dopo %d; la caduta al fotogramma %d di %d); la "
+           "seconda \"%s\", %d fotogrammi; da solo, a terra mentre aspetta: %s dopo %d fotogrammi (zone rifatte %d)", r[0].big, r[0].small, r[0].msg_frames,
+           r[0].last, r[0].done_at, r[0].dead_t, fall, r[1].small, r[1].msg_frames, won ? "MAPPA COMPLETATA!" : "NO", f, g.wipes);
+  EXPECT(!strcmp(r[0].big, "MESSAGGERO ALATO SCONFITTO!") && !strcmp(r[0].small, "Lesto si unisce a voi!") && !strcmp(r[1].small, "il sole di Caloris tramonta") &&
+             wait >= 120 && r[0].msg_frames == wait && r[1].msg_frames == wait && r[0].done_at == wait && r[1].done_at == wait && r[0].dead_t >= fall &&
+             !strcmp(r[0].last, "MAPPA COMPLETATA!") && down && won,
+         buf);
+  // The bosses of the other planets: "MAPPA COMPLETATA!" in the step of their defeat, as before (their references).
+  bool others = true;
+  for (int k = 0; k < NBOSSES; ++k) others &= k == BOSS_MESSAGGERO || BOSSES[k].done_wait == 0;
+  EXPECT(others, "gli altri boss senza attesa: la Terra, la Luna, Marte e Venere come prima");
+}
+
+// The cell nearest to p out of the shade of the sun now, with room for a hero.
+static Vec3 sunny_near(Vec3 p) {
+  float bd = 1e30f;
+  Vec3 best = p;
+  for (int cz = 0; cz < g.L.H; ++cz)
+    for (int cx = 0; cx < g.L.W; ++cx) {
+      const Vec3 q = cell_center(&g.L, cx, cz);
+      if (!room(q, PL_R + 0.3f) || sun_shade_at(g, q.x, q.z)) continue;
+      const float d = dist2d(q, p);
+      if (d < bd) {
+        bd = d;
+        best = q;
+      }
+    }
+  return best;
+}
+
+TEST_CASE("22) sconfitto, il sole di Caloris tramonta subito: dal passo dopo la sconfitta niente vampata e niente danni, anche se cade durante "
+          "l'annuncio (il suo messaggio subito, non dopo quello del sole) o la vampata; poi niente sole fino alla fine della mappa") {
+  open_game(save_dir("sconfitta"));
+  static const char* const WHEN[2] = { "nell'annuncio", "nella vampata" };
+  const int wait = BOSSES[BOSS_MESSAGGERO].done_wait;
+  bool ok = true;
+  char line[1400] = "";
+  for (int k = 0; k < 2; ++k) {
+    arena(2, "01");
+    put(0, arena_mid());
+    put(1, arena_mid() + v3(2.0f, 0.0f, 1.0f));
+    perch_near(0);
+    sun_flare(g, SUN_FLARE_T);
+    bool placed = false;
+    float burnt = 0.0f;
+    for (int f = 0; f < 900; ++f) {
+      if (g.sun != SUN_NONE && !placed) {             // (both out of the shade: the flare burns them)
+        put(0, sunny_near(arena_mid()));
+        put(1, sunny_near(arena_mid() + v3(3.0f, 0.0f, 2.0f)));
+        placed = true;
+      }
+      keep_alive();
+      const float hp = g.pl[0].hp;
+      step();
+      burnt += hp - g.pl[0].hp;
+      if (k == 0 && g.sun == SUN_WARN && g.sun_t >= 40) break;
+      if (k == 1 && g.sun == SUN_FLARE && g.sun_t >= 60) break;
+    }
+    keep_alive();
+    const int sun0 = g.sun;
+    const Beaten r = beat_now(600);
+    int later = 0;
+    for (int f = 0; f < 400 && g.screen == SC_PLAY; ++f) {   // (to the statistics: still no sun)
+      step();
+      later += g.sun != SUN_NONE || g.sun_next != 0;
+    }
+    char one[600];
+    snprintf(one, sizeof(one), "%s%s (bruciati prima %.0f): subito \"%s\" (messaggi trattenuti %d), sole dopo la sconfitta %d fotogrammi, danni %.1f, MAPPA "
+             "COMPLETATA! dopo %d, sole fino alle statistiche %d", k ? "; " : "", WHEN[k], (double)burnt, r.big, r.hold, r.sun_frames, (double)r.hurt, r.done_at,
+             later);
+    strncat(line, one, sizeof(line) - strlen(line) - 1);
+    ok &= sun0 == (k == 0 ? SUN_WARN : SUN_FLARE) && (k == 0 || burnt > 0.0f) && !strcmp(r.big, "MESSAGGERO ALATO SCONFITTO!") && r.hold == 0 &&
+          r.sun_frames == 0 && r.hurt == 0.0f && r.done_at == wait && later == 0 && g.screen == SC_STATS;
+  }
+  open_game(save_dir("prove"));
+  EXPECT(ok, line);
+}
+
+TEST_CASE("23) vinta l'arena, sulla mappa 17 (Le Rupi) il sole torna come prima: lo stato del boss ricomincia da zero a ogni mappa") {
+  open_game(save_dir("sconfitta"));
+  arena(1, "0");
+  put(0, arena_mid());
+  perch_near(0);
+  const Beaten r = beat_now(600);
+  for (int f = 0; f < 600 && g.screen == SC_PLAY; ++f) step();
+  const bool stats = g.screen == SC_STATS;
+  int m17 = -1;
+  for (int i = 0; i < maps_count() && m17 < 0; ++i)
+    if (maps_world(i) == WORLD_MERCURIO) m17 = i;
+  start_map(g, m17);                               // (as CHI GIOCA? does with the map chosen)
+  quiet();
+  const bool clean = g.screen == SC_PLAY && g.map_idx == m17 && !g.boss.alive && g.boss.dead_t == 0 && !boss_waits(g);
+  const int first = g.sun_next;
+  int warn = -1, flare = -1;
+  for (int f = 0; f < 40 * 60 && flare < 0; ++f) {
+    keep_alive();
+    step();
+    if (g.sun == SUN_WARN && warn < 0) warn = f;
+    if (g.sun == SUN_FLARE && flare < 0) flare = f;
+  }
+  open_game(save_dir("prove"));
+  snprintf(buf, sizeof(buf), "Caloris vinta (MAPPA COMPLETATA! dopo %d), statistiche %s; poi la mappa %d (%s): il boss azzerato %s, il primo sole fra %d "
+           "fotogrammi, annunciato al %d, la vampata al %d", r.done_at, stats ? "si'" : "NO", m17 + 1, g.L.name, clean ? "si'" : "NO", first, warn, flare);
+  EXPECT(r.done_at > 0 && stats && m17 >= 0 && clean && g.L.sun_every > 0 && first >= 10 * 60 && warn > 0 && warn <= 26 * 60 && flare > warn, buf);
 }
 
 // --- screens ------------------------------------------------------------------------------------------------------------------

@@ -1024,6 +1024,9 @@ float boss_h(const Game& g);               // ...and up to which height the shot
 float boss_hurt(const Game& g, float dmg); // the damage it really takes now from a hit of dmg
 bool boss_on_lane(const Game& g);          // is it running along its lane marked on the ground? (the bots: behind it there is no risk)
 bool boss_force_act(Game& g, int act);           // tests: starts action act towards the target right away
+// (0.10) Has the boss of the map just been beaten, and does it wait before "MAPPA COMPLETATA!" (BossDef::done_wait: its big
+// message, its fall)? The map is won already. Always false for the bosses with no wait (the Earth, the Moon, Mars, Venus).
+bool boss_waits(const Game& g);
 // (0.9) A boss that flies (Boss::fly_h): h metres above the ground; from BOSS_ALOFT up nothing hits it and
 // nobody bumps into it (Boss::under), lower it is hit as on the ground.
 const float BOSS_ALOFT = 2.0f;

@@ -163,6 +163,12 @@ struct BossDef {
   // (0.10) It lands on the spires of its arena (the winged messenger): the arena must have at least this many (free
   // standing groups of wall or rock, Level::spire), or the map is refused (level_parse). 0: no such need.
   int spires;
+  // (0.10) Frames from its defeat to "MAPPA COMPLETATA!" (Boss::dead_t counts them; less than 1000): its big message (and its
+  // small line: what the defeat brings, "Lesto si unisce a voi!") stays on the screen and its fall is seen, then the map is
+  // won. Meanwhile the team has won already (boss_waits: whoever falls does not make the zone start again), no other big
+  // message waits for it and the sun goes down (sun.cpp). 0: "MAPPA COMPLETATA!" in the same step, as before (the bosses of
+  // the Earth, the Moon, Mars and Venus: their message is covered; docs/PIANO.md, for every boss at 1.0).
+  int done_wait;
 };
 extern const BossDef BOSSES[NBOSSES];
 int boss_by_word(const char* s);           // BOSS_* of that word, BOSS_NONE if there is none

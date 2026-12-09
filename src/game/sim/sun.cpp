@@ -14,7 +14,8 @@
 //    sizzle, the log). Lesto, the quicksilver of Mercury, never burns in the sun (pl_sunproof); the sun burns no monster.
 // The boss calls a flare when it wants (sun_flare), also where the map says no: announced as the others; asked while one
 // is announced or flaring, that one lasts as long as asked from then on. With the map won the sun goes down and no
-// other comes.
+// other comes; also with its boss just beaten (boss_waits), from the step after its defeat: no flare and no burn after the
+// victory (the state of the boss starts again at every zone and map, boss_start: the sun comes back on the next map).
 // Everything is game state (Game::sun*), in the hash only when it is not zero; on the maps without the sun nothing here
 // moves, costs a number of the generator or changes the hash: the Earth, the Moon, Mars and Venus stay as they were.
 #include "game/sim/game_int.h"
@@ -103,8 +104,11 @@ bool sun_flare(Game& g, int frames) {
 
 void sun_update(Game& g) {
   if (g.sun == SUN_NONE && g.sun_next == 0) return;      // (the Earth, the Moon, Mars, Venus: nothing here)
-  if (g.phase == PH_MAP_DONE) {                         // the map is won: the sun goes down and no other comes
-    if (g.sun != SUN_NONE) plat_log("sole: tramonta, la mappa e' vinta (fotogramma %u)", g.tick);
+  // The map is won, or its boss has just been beaten (boss_waits: the step after its defeat, while its message is read):
+  // the sun goes down and no other comes. Never a flare, nor a burn, after the victory.
+  if (g.phase == PH_MAP_DONE || boss_waits(g)) {
+    if (g.sun != SUN_NONE)
+      plat_log("sole: tramonta, %s (fotogramma %u)", g.phase == PH_MAP_DONE ? "la mappa e' vinta" : "il boss e' sconfitto", g.tick);
     g.sun = SUN_NONE;
     g.sun_t = g.sun_next = g.sun_len = 0;
     return;
