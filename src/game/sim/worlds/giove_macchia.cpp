@@ -36,6 +36,10 @@
 // Beaten, BossDef::done_wait frames before "MAPPA COMPLETATA!" ("MACCHIA ROSSA SCONFITTA!", with "Nembo si unisce a voi!"
 // the first time, then "l'uragano si calma"): the hurricane calms down, no more vortex, gusts or blows (its marks and its
 // blocks in flight are swept away).
+// Its sounds: its roar (SND_SPOT_ROAR, long, it lowers the music) only when its arms wind up, when it swells and when it is
+// beaten; its eye when it opens (SND_SPOT_EYE); a blow of wind when its arms strike (SND_STORM_GUST); the thunder on every
+// bolt (SND_THUNDER); the ice where a block is thrown (SND_ICE_DEBRIS: update_ice too where it lands); the gust it calls
+// sounds as every gust (storm.cpp asks for SND_GUST_BLOW while it blows).
 #include "game/sim/worlds/giove.h"
 #include "game/sim/monsters_int.h"
 #include "platform/plat.h"
@@ -263,7 +267,7 @@ void begin_arms(Game& g) {
   b.shots = arms_of(st);
   b.stuck_n = 0;
   mark_arms(g);
-  ev_sound(g, SND_SPOT_ROAR, b.pos);
+  ev_sound(g, SND_SPOT_ROAR, b.pos);                  // (its roar: only for its arms, when it swells and when it is beaten)
   plat_log("macchia: %d braccia di tempesta (fotogramma %u)", b.shots, g.tick);
 }
 
@@ -343,7 +347,6 @@ void begin_bolts(Game& g) {
   act_begin(g, MA_BOLTS, BOLT_WIND);
   b.shots = BOLT_VOLLEYS[stage_of(g)];
   const int n = mark_bolts(g);
-  ev_sound(g, SND_SPOT_ROAR, b.pos);
   plat_log("macchia: fulmini, %d cerchi (%d volte; fotogramma %u)", n, b.shots, g.tick);
 }
 
@@ -420,7 +423,6 @@ void begin_debris(Game& g) {
   Boss& b = g.boss;
   act_begin(g, MA_DEBRIS, DEBRIS_EVERY);
   b.shots = DEBRIS_N[stage_of(g)];
-  ev_sound(g, SND_SPOT_ROAR, b.pos);
   plat_log("macchia: %d blocchi di ghiaccio (fotogramma %u)", b.shots, g.tick);
 }
 
