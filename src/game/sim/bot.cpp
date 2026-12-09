@@ -438,7 +438,10 @@ void sun_field_update(Game& g) {
   S.sun_field_at = key;
 }
 
-// (0.10) Lesto: how many monsters stand in the lane of his dash towards yaw (as long as it goes, as wide as a body).
+// (0.10) Lesto: how many monsters stand in the lane of his dash towards yaw (as long as it goes, as wide as a body). A boss
+// landed (on the ground: Boss::fly_h 0) that the dash can hit (not Boss::under) counts as two if his body goes through it
+// (update_dash hits it within its radius and his): alone against the winged messenger he never dashed at it, and he was the
+// slowest of the heroes. Only Lesto asks (bot_one): the other heroes and the planets without him do not change.
 int dash_row(Game& g, const Player& p, float yaw) {
   const Vec3 d = dir_yaw(yaw);
   const float len = pl_dash_len(p);
@@ -448,6 +451,12 @@ int dash_row(Game& g, const Player& p, float yaw) {
     if (!m.alive || m.rise > 0 || m.flee > 0 || m.under) continue;
     const float vx = m.pos.x - p.pos.x, vz = m.pos.z - p.pos.z, along = vx * d.x + vz * d.z, across = vx * d.z - vz * d.x;
     n += along > 0.3f && along < len && fabsf(across) < PL_R + monster_r(m);
+  }
+  const Boss& b = g.boss;
+  if (b.alive && !b.under && b.fly_h <= 0.0f) {
+    const float vx = b.pos.x - p.pos.x, vz = b.pos.z - p.pos.z, along = vx * d.x + vz * d.z, across = vx * d.z - vz * d.x;
+    const float past = along > len ? along - len : 0.0f, reach = boss_r(g) + PL_R - 0.1f;   // (from the end of the dash, if it stops short)
+    if (along > 0.3f && past * past + across * across < reach * reach) n += 2;
   }
   return n;
 }

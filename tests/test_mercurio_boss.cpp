@@ -316,6 +316,7 @@ struct Fight {
   bool won;
   int frames, deaths, wipes, restarts, hits, landings, accels, flares, dives, feathers, dazed, basks, trails;
   int beaten;                    // the fight: frames until it fell (then BossDef::done_wait more to "MAPPA COMPLETATA!")
+  int dashes;                    // Lesto's dashes through it (the bots: dash_row counts it when it is landed)
   int hit_by[MS_COUNT + 1];      // blows taken during each move of it (MS_COUNT: in a pool, not a blow but counted apart)
   int burns;                     // frames somebody burnt in the trail of light
   int air_frames;
@@ -337,7 +338,11 @@ static Fight fight(int n, const char* chars, int max_frames, int pre, bool look 
   game_quick_start(g, boss_map(), n, chars);
   int prev = MS_NONE, prev_t = 0, prev_sun = SUN_NONE;
   float hp[MAX_PLAYERS];
-  for (int i = 0; i < MAX_PLAYERS; ++i) hp[i] = g.pl[i].hp;
+  uint8_t dashed[MAX_PLAYERS];
+  for (int i = 0; i < MAX_PLAYERS; ++i) {
+    hp[i] = g.pl[i].hp;
+    dashed[i] = 0;
+  }
   for (int f = 0; f < max_frames; ++f) {
     Pad pads[MAX_PLAYERS];
     memset(pads, 0, sizeof(pads));
@@ -346,6 +351,10 @@ static Fight fight(int n, const char* chars, int max_frames, int pre, bool look 
     r.frames = f + 1;
     const Boss& b = g.boss;
     if (!b.alive && b.dead_t > 0 && r.beaten == 0) r.beaten = f + 1;
+    for (int i = 0; i < MAX_PLAYERS; ++i) {
+      r.dashes += g.pl[i].dash_boss && !dashed[i];
+      dashed[i] = g.pl[i].dash_boss;
+    }
     if (b.alive && (b.act != prev || b.act_t < prev_t)) {
       r.landings += b.act == MS_LAND;
       r.accels += b.act == MS_ACCEL;
@@ -415,11 +424,11 @@ static void print_fight(int n, const char* chars, int k, const Fight& r) {
   const int len = r.won ? r.beaten : r.frames;
   printf("  %d giocatori (%s), prova %d: %s in %d fotogrammi (%.1f minuti; MAPPA COMPLETATA! %d dopo), cadute %d, zone rifatte %d, mappe da capo %d, "
          "colpi presi %d (atterraggi %d, piume %d, picchiate %d, altro %d), fotogrammi nella scia %d; in aria %.0f%% del tempo; atterraggi %d, piume %d, "
-         "picchiate %d, stordito %d, accelera %d, vampate %d, al sole %d, pozze di luce %d%s\n",
+         "picchiate %d, stordito %d, accelera %d, vampate %d, al sole %d, pozze di luce %d, scatti di Lesto nel messaggero %d%s\n",
          n, chars, k + 1, r.won ? "battuto" : "NON battuto", len, (double)len / 3600.0, r.frames - len, r.deaths, r.wipes, r.restarts, r.hits,
          r.hit_by[MS_LAND] + r.hit_by[MS_PERCH] + r.hit_by[MS_BASK], r.hit_by[MS_FEATHERS], r.hit_by[MS_DIVE],
          r.hits - r.hit_by[MS_LAND] - r.hit_by[MS_PERCH] - r.hit_by[MS_BASK] - r.hit_by[MS_FEATHERS] - r.hit_by[MS_DIVE], r.burns,
-         100.0 * (double)r.air_frames / (double)r.frames, r.landings, r.feathers, r.dives, r.dazed, r.accels, r.flares, r.basks, r.trails,
+         100.0 * (double)r.air_frames / (double)r.frames, r.landings, r.feathers, r.dives, r.dazed, r.accels, r.flares, r.basks, r.trails, r.dashes,
          r.won ? "" : " (limite)");
   fflush(stdout);
 }
@@ -1484,12 +1493,13 @@ TEST_CASE("17) i giocatori automatici lo battono: in 4, in 2 e da soli, anche co
   for (const Group& gr : G) {
     open_game(save_dir("lotte"));
     const Fight r = fight(gr.n, gr.chars, gr.limit, 0);
+    const bool lesto = strchr(gr.chars, '4') != 0;
     snprintf(buf, sizeof(buf), "%d giocatori automatici (%s): %s in %d fotogrammi (%.1f minuti, tra 0,9 e 2,7; il drago 0,9-2,7; MAPPA COMPLETATA! %d dopo), "
-             "colpi presi %d, cadute %d; atterraggi %d, piume %d, picchiate %d, stordito %d, accelera %d, vampate %d, pozze di luce %d", gr.n, gr.chars,
-             r.won ? "battuto" : "NON battuto", r.beaten, (double)r.beaten / 3600.0, r.frames - r.beaten, r.hits, r.deaths, r.landings, r.feathers, r.dives,
-             r.dazed, r.accels, r.flares, r.trails);
+             "colpi presi %d, cadute %d; atterraggi %d, piume %d, picchiate %d, stordito %d, accelera %d, vampate %d, pozze di luce %d; scatti di Lesto nel "
+             "messaggero %d", gr.n, gr.chars, r.won ? "battuto" : "NON battuto", r.beaten, (double)r.beaten / 3600.0, r.frames - r.beaten, r.hits, r.deaths,
+             r.landings, r.feathers, r.dives, r.dazed, r.accels, r.flares, r.trails, r.dashes);
     EXPECT(r.won && r.restarts == 0 && r.beaten >= 3600 * 9 / 10 && r.beaten <= 3600 * 27 / 10 && r.frames - r.beaten == BOSSES[BOSS_MESSAGGERO].done_wait &&
-               r.accels == 2 && r.flares >= 2 && r.dives > 0 && r.trails > 0,
+               r.accels == 2 && r.flares >= 2 && r.dives > 0 && r.trails > 0 && (!lesto || r.dashes > 0),
            buf);
   }
   game_set_cards_enabled(g, false);
