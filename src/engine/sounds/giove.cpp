@@ -100,7 +100,7 @@ static void define_sounds(SDef* S) {
 
 static void song_placeholder(SongSrc& s, const char* name) {
   src_defaults(s);
-  s.name = name; s.bpm = 96.0f; s.swing = 0.5f; s.loop = 1; s.key = 2; s.mode = M_DOR; s.gain = 0.8f;
+  s.name = name; s.bpm = 96.0f; s.swing = 0.5f; s.loop = 1; s.key = 2; s.mode = M_DOR; s.gain = 0.66f;
   s.chords = "Dm | Dm | C | G | Dm | F | C | G | A |";
   s.lead = "r:16 | D5:4 F5:4 A5:8 | G5:4 E5:4 C5:8 | B4:4 D5:4 G5:8 | A5:4 F5:4 D5:8 | C5:4 F5:4 A5:8 |"
            "G5:4 E5:4 C5:8 | D5:4 G5:4 B5:8 | A5:8 E5:8 |";
@@ -129,9 +129,24 @@ static void song_ovale(SongSrc& s) { song_placeholder(s, "ovale"); }
 static void song_macchia(SongSrc& s) { song_placeholder(s, "macchia"); }
 
 // Calibration of the sounds of this file (see CalEntry in audio_int.h): name, hash, peak, skip.
-// PLACEHOLDER: G4 writes it again with its own sounds (make test-audio prints the table).
+// The placeholders' table: G4 writes it again with its own sounds (make test-audio prints it in build/wav/taratura.txt).
 static const CalEntry CAL[] = {
-  { "raffica_arriva",      0x00000000u, 1.0f,         0 },
+  { "raffica_arriva",      0xEC43ED55u, 0.7481962f,   0 },
+  { "raffica_vento",       0x11D0A8DAu, 0.4248499f,   0 },
+  { "corrente",            0x11FF7CC1u, 0.7898104f,   0 },
+  { "ariete_zoccolo",      0x9041A927u, 0.2608372f,   0 },
+  { "ariete_carica",       0xD33F3B03u, 0.9689415f,   0 },
+  { "anguilla_esce",       0x6D8A9200u, 0.5559379f,   0 },
+  { "anguilla_fulmine",    0x03C0AAD8u, 0.9122162f,   0 },
+  { "medusa_puntura",      0x1D1B1C71u, 0.6330606f,   0 },
+  { "balena_soffio",       0x5A267997u, 0.9493653f,   0 },
+  { "balena_tuffo",        0x6F73D923u, 0.7661939f,   0 },
+  { "tuono",               0xCBC0755Cu, 0.7106191f,   0 },
+  { "ghiaccio",            0x7282B6C9u, 0.8141952f,   0 },
+  { "macchia_ruggito",     0xB9EC08E0u, 1.018982f,    0 },
+  { "macchia_occhio",      0xE25C4DEFu, 0.8201557f,   0 },
+  { "nembo_fulmine",       0x098D9812u, 0.7138985f,   0 },
+  { "nembo_pioggia",       0xD038F8B9u, 0.6480398f,   0 },
 };
 
 void sounds_giove(SoundFile& f) {

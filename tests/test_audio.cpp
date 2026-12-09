@@ -462,7 +462,7 @@ TEST_CASE("4) battaglia affollata: 60 s, le piramidi, 4 giocatori (ASTRO, MOCHI,
   printf("bilanciamento delle altre mappe (musica da sola, LU sotto gli effetti):");
   const int other[] = { MUS_CHICHENITZA, MUS_MURAGLIA, MUS_COLOSSEO, MUS_TRANQUILLITA, MUS_CRATERI, MUS_LATO_NASCOSTO, MUS_TANA,
                         MUS_DUNE, MUS_CANYON, MUS_POLO, MUS_OLIMPO, MUS_CUPOLE, MUS_VALLIS, MUS_MAXWELL, MUS_MAAT,
-                        MUS_RUPI, MUS_TERMINATORE, MUS_CAVITA, MUS_CALORIS };
+                        MUS_RUPI, MUS_TERMINATORE, MUS_CAVITA, MUS_CALORIS, MUS_FASCE, MUS_AURORE, MUS_OVALE, MUS_MACCHIA };
   for (int k = 0; k < (int)(sizeof(other) / sizeof(other[0])); ++k) {
     Buf bo = run_battle(1, &tm2, &p2, other[k]);
     const double lo = loudness(bo);
