@@ -445,13 +445,17 @@ void sun_field_update(Game& g) {
   memcpy(S.sun_field_shade, g.sun_shade, sizeof(g.sun_shade));
 }
 
-// (0.10) Lesto: how many monsters stand in the lane of his dash towards yaw (as long as it goes, as wide as a body). A boss
-// landed (on the ground: Boss::fly_h 0) that the dash can hit (not Boss::under) counts as two if his body goes through it
-// (update_dash hits it within its radius and his): alone against the winged messenger he never dashed at it, and he was the
-// slowest of the heroes. Only Lesto asks (bot_one): the other heroes and the planets without him do not change.
-int dash_row(Game& g, const Player& p, float yaw) {
+// (0.10) Lesto: how many monsters stand in the lane of his dash towards yaw (as far as it really goes, dash_target: a wall,
+// a hole, the end of the zone stop it; as wide as a body). A dash shorter than DASH_MIN does not start, so then none: the
+// bot does not press the special in vain. A boss landed (on the ground: Boss::fly_h 0) that the dash can hit (not
+// Boss::under) counts as two if his body goes through it (update_dash hits it within its radius and his): alone against
+// the winged messenger he never dashed at it, and he was the slowest of the heroes. Only Lesto asks (bot_one): the other
+// heroes and the planets without him do not change.
+int dash_row(Game& g, int i, float yaw) {
+  const Player& p = g.pl[i];
   const Vec3 d = dir_yaw(yaw);
-  const float len = pl_dash_len(p);
+  const float len = dist2d(dash_target(g, i, yaw), p.pos);
+  if (len < DASH_MIN) return 0;
   int n = 0;
   for (int k = 0; k < MAX_MONSTERS; ++k) {
     const Monster& m = g.mo[k];
@@ -803,7 +807,7 @@ void bot_one(Game& g, int i, Pad& pad) {
         switch (p.ch) {
           case CH_MARZIO: sp = monsters_near(g, p.pos, 3.5f) >= 2; break;
           case CH_MOCHI: sp = td > 1.5f && td < 6.0f; break;
-          case CH_LESTO: sp = dl > 1e-3f && dash_row(g, p, yaw_of(dx, dz)) >= 2; break;   // (0.10) a row of monsters ahead
+          case CH_LESTO: sp = dl > 1e-3f && dash_row(g, i, yaw_of(dx, dz)) >= 2; break;   // (0.10) a row of monsters ahead
           default: sp = td < cd.sp_range && (los || p.ch != CH_ASTRO || !at_target); break;
         }
       }

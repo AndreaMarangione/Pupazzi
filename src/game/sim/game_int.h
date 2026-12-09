@@ -799,6 +799,7 @@ static inline int pl_lava_n(const Player& p) { return has_card(p, CA_SETTE_BOLLE
 // (GOCCE A RIMBALZO), the silver trail of the dash (SCIA D'ARGENTO).
 static inline float pl_dash_len(const Player& p) { return has_card(p, CA_SCATTO_LUNGO) ? CHARS[CH_LESTO].sp_range * 1.5f : CHARS[CH_LESTO].sp_range; }
 const int LESTO_DROPS = 4;                                  // drops of a burst
+const float DASH_MIN = 0.5f;                                // a shorter dash (a wall, a hole right ahead) does not start: the charge stays
 const float DASH_DMG = 60.0f;                               // to every monster (and to the boss) the dash goes through
 const int DASH_FRAMES = 14;                                 // how long the dash lasts (whatever its length)
 const int TRAIL_FRAMES = 180;                               // how long the silver trail stays (3 s)
@@ -931,6 +932,7 @@ void player_update(Game& g, int i, const Pad& pad);
 void place_players(Game& g, int z);
 Vec3 player_chest(const Player& p);
 bool player_visible_from(Game& g, int i, Vec3 from);
+Vec3 dash_target(Game& g, int i, float yaw);   // (0.10) Lesto: where his dash towards yaw would end (the bots ask too)
 // The hit of dmg from `from`, pushing away with knock. True if it landed (not invulnerable, not
 // INVINCIBILE, not stopped by SCUDO, not in Mochi's leap): only then does a hit throw them up
 // (player_launch).

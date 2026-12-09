@@ -35,7 +35,6 @@ const AimTune AIM_TUNE[NAIMLEVELS] = {
 namespace {
 
 const int LEAP_FRAMES = 33;
-const float DASH_MIN = 0.5f;          // (0.10) Lesto: a shorter dash (a wall, a hole right ahead) does not start: the charge stays
 const float TRAMP_VY = 10.0f, TRAMP_SPEED = 5.6f;
 const float PULL_EDGE = 0.5f;         // (0.8) a pull towards a point stops this short of a ravine on its way
 
@@ -283,6 +282,8 @@ float body_ground(const Level* L, float x, float z, float feet, float r) {
   return top;
 }
 
+}  // namespace (dash_target is shared with the bots: game_int.h)
+
 // (0.10) Lesto: where the dash ends, along yaw up to pl_dash_len: the farthest point of the zone it gets to in a straight
 // line where he can stand without burning (not on the lava, the acid, the crust while the lava is up, a pool). His way at
 // the height of his feet, as he walks: off a platform or a block he comes down, up he goes a step at most; a wall, a rock,
@@ -310,6 +311,8 @@ Vec3 dash_target(Game& g, int i, float yaw) {
   }
   return best;
 }
+
+namespace {
 
 // Distance on the ground from q to the stretch a-b.
 float seg_dist(Vec3 a, Vec3 b, Vec3 q) {
