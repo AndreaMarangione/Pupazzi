@@ -176,13 +176,25 @@ void act_begin(Game& g, int act) {
 
 // --- where it lands -------------------------------------------------------------------------------------------------------
 
+// The cells of the grid within the square of half side r round p, the square clamped to the grid (false: none). Not with
+// level_cell, which writes nothing for a point out of the grid: a spot by the north wall of the arena left its corner unset,
+// and where it landed in the sun changed with the compiler.
+bool cells_round(const Level& L, Vec3 p, float r, int* cx0, int* cz0, int* cx1, int* cz1) {
+  const float fx = p.x + (float)L.W * 0.5f, fz = p.z + (float)L.H;
+  const int x0 = (int)floorf(fx - r), x1 = (int)floorf(fx + r), z0 = (int)floorf(fz - r), z1 = (int)floorf(fz + r);
+  *cx0 = x0 < 0 ? 0 : x0;
+  *cz0 = z0 < 0 ? 0 : z0;
+  *cx1 = x1 > L.W - 1 ? L.W - 1 : x1;
+  *cz1 = z1 > L.H - 1 ? L.H - 1 : z1;
+  return *cx0 <= *cx1 && *cz0 <= *cz1;
+}
+
 // Is a hole (a crack, a den) within r of p?
 bool hole_within(const Game& g, Vec3 p, float r) {
   int cx0, cz0, cx1, cz1;
-  level_cell(&g.L, p.x - r, p.z - r, &cx0, &cz0);
-  level_cell(&g.L, p.x + r, p.z + r, &cx1, &cz1);
-  for (int cz = cz0 < 0 ? 0 : cz0; cz <= cz1 && cz < g.L.H; ++cz)
-    for (int cx = cx0 < 0 ? 0 : cx0; cx <= cx1 && cx < g.L.W; ++cx) {
+  if (!cells_round(g.L, p, r, &cx0, &cz0, &cx1, &cz1)) return false;
+  for (int cz = cz0; cz <= cz1; ++cz)
+    for (int cx = cx0; cx <= cx1; ++cx) {
       const int c = g.L.cell[cz][cx];
       if (c != C_PIT && c != C_DEN) continue;
       const Vec3 m = cell_center(&g.L, cx, cz);
@@ -196,10 +208,9 @@ bool hole_within(const Game& g, Vec3 p, float r) {
 bool shade_within(const Game& g, Vec3 p, float r) {
   if (g.sun == SUN_NONE) return false;
   int cx0, cz0, cx1, cz1;
-  level_cell(&g.L, p.x - r, p.z - r, &cx0, &cz0);
-  level_cell(&g.L, p.x + r, p.z + r, &cx1, &cz1);
-  for (int cz = cz0 < 0 ? 0 : cz0; cz <= cz1 && cz < g.L.H; ++cz)
-    for (int cx = cx0 < 0 ? 0 : cx0; cx <= cx1 && cx < g.L.W; ++cx) {
+  if (!cells_round(g.L, p, r, &cx0, &cz0, &cx1, &cz1)) return false;
+  for (int cz = cz0; cz <= cz1; ++cz)
+    for (int cx = cx0; cx <= cx1; ++cx) {
       if (!((g.sun_shade[cz][cx >> 3] >> (cx & 7)) & 1u)) continue;
       const Vec3 m = cell_center(&g.L, cx, cz);
       const float dx = fmaxf(0.0f, fabsf(p.x - m.x) - 0.5f), dz = fmaxf(0.0f, fabsf(p.z - m.z) - 0.5f);

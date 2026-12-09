@@ -2006,6 +2006,71 @@ TEST_CASE("26) le guglie come dice il LEGGIMI: due caselle d'arena attorno, o no
   EXPECT(at == a && d1 && to1 == sc && len1 >= 5.0f && d2 && to2 == sb && len2 >= 5.0f, buf);
 }
 
+// (0.10, the review) How many cells in the shade of the sun now are within r of p (their nearest point: the circle of its
+// landing), and is the square of half side r round p out of the grid on some side?
+static int shade_in_circle(Vec3 p, float r) {
+  int n = 0;
+  for (int cz = 0; cz < g.L.H; ++cz)
+    for (int cx = 0; cx < g.L.W; ++cx) {
+      if (!((g.sun_shade[cz][cx >> 3] >> (cx & 7)) & 1u)) continue;
+      const Vec3 m = cell_center(&g.L, cx, cz);
+      const float ex = fmaxf(0.0f, fabsf(p.x - m.x) - 0.5f), ez = fmaxf(0.0f, fabsf(p.z - m.z) - 0.5f);
+      n += ex * ex + ez * ez <= r * r;
+    }
+  return n;
+}
+static bool square_out(Vec3 p, float r) {
+  int cx, cz;
+  return !level_cell(&g.L, p.x - r, p.z - r, &cx, &cz) || !level_cell(&g.L, p.x + r, p.z + r, &cx, &cz);
+}
+
+TEST_CASE("27) al sole il messaggero non si posa mai con l'ombra nel cerchio, anche vicino ai muri nord: ovunque stia l'eroe, da ogni parte venga il "
+          "sole (i posti vicino all'orlo della griglia contano come gli altri: la scelta e' la stessa con ogni compilatore)") {
+  arena(1, "0");
+  quiet();
+  const ZoneDef& zd = g.L.zones[g.zone];
+  uint64_t h = 1469598103934665603ull;
+  int choices = 0, shaded = 0, edge = 0, wrong = 0, north = 0;
+  float worst_z = 1e30f;
+  for (int dir = 0; dir < 8; ++dir) {
+    g.sun = SUN_FLARE;
+    g.sun_t = 10;
+    g.sun_len = 100000;
+    g.sun_yaw = (float)dir * (D_PI * 0.25f);
+    lee_cells(&g.L, g.sun_yaw, SUN_SHADE, g.sun_shade);
+    for (float z = zd.wz0 + 0.25f; z < zd.wz1; z += 0.5f)
+      for (float x = zd.wx0 + 0.25f; x < zd.wx1; x += 0.5f) {
+        const Vec3 p = v3(x, 0.0f, z);
+        if (!room(p, PL_R)) continue;
+        // The spots it looks at round the hero in the sun (as its rules: rings of 3.5, 4.5 and 5.5 m) with the square of its
+        // check of the shade (its circle and a hero's body) out of the grid: the case that read what level_cell left unset.
+        for (int ring = 0; ring < 3; ++ring)
+          for (int a = 0; a < 16; ++a) {
+            const Vec3 q = p + dir_yaw(D_TWO_PI * ((float)a + 0.5f * (float)ring) / 16.0f) * (3.5f + 1.0f * (float)ring);
+            edge += level_zone_at(&g.L, q.x, q.z) == g.zone && square_out(q, LAND_R + PL_R);
+          }
+        put(0, p);
+        memset(g.mk, 0, sizeof(g.mk));
+        messenger_force_act(g, MS_LAND);
+        const Vec3 s = g.boss.aim;
+        const int32_t vk[3] = { (int32_t)lrintf(s.x * 1000.0f), (int32_t)lrintf(s.z * 1000.0f), g.boss.queued };
+        const uint8_t* bytes = (const uint8_t*)vk;
+        for (size_t i = 0; i < sizeof(vk); ++i) h = (h ^ bytes[i]) * 1099511628211ull;
+        choices++;
+        shaded += shade_in_circle(s, LAND_R) > 0;
+        wrong += level_zone_at(&g.L, s.x, s.z) != g.zone || !level_body_ok(&g.L, s.x, s.z, 0.0f, MESSENGER_R, PL_STEP, BODY_WALK | BODY_PIT);
+        north += square_out(s, LAND_R + PL_R);
+        worst_z = fminf(worst_z, s.z);
+      }
+  }
+  sun_reset(g);
+  memset(g.mk, 0, sizeof(g.mk));
+  snprintf(buf, sizeof(buf), "%s, il sole da 8 parti, l'eroe ogni mezzo metro: %d scelte (impronta %016llx), posti guardati con il riquadro dell'ombra "
+           "fuori dalla griglia %d; con l'ombra nel cerchio %d, fuori dall'arena o in un ostacolo %d; posati vicino all'orlo %d volte (il piu' a nord a "
+           "%.2f, l'arena da %.2f)", g.L.name, choices, (unsigned long long)h, edge, shaded, wrong, north, (double)worst_z, (double)zd.wz0);
+  EXPECT(choices > 5000 && edge > 0 && shaded == 0 && wrong == 0, buf);
+}
+
 // --- screens ------------------------------------------------------------------------------------------------------------------
 
 // The game screen as a player sees it (640x480, software renderer), in g_shots/NAME.ppm.
