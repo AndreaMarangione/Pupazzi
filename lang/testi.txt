@@ -3660,7 +3660,7 @@ en GREAT RAIN
 es GRAN LLUVIA
 pt GRANDE CHUVA
 zh 大闪电雨
-ja 大きな雨
+ja 大雨
 hi बड़ी बारिश
 
 it il cerchio della pioggia di fulmini è più grande del 40%
@@ -3797,8 +3797,8 @@ it nuvola di tempesta
 en storm cloud
 es nube de tormenta
 pt nuvem de tempestade
-zh 风暴云
-ja 嵐の雲
+zh 雷雨云
+ja 雷雲
 hi तूफ़ानी बादल
 
 it folletto degli anelli di ghiaccio
