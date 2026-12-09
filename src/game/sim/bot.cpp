@@ -6,6 +6,7 @@
 // Against the gladiator (0.5.1) they get out of the sweep sector and of the charge lane, and
 // otherwise they circle around him at 5 to 8 m, shooting.
 #include "game/sim/game_int.h"
+#include "game/sim/monsters_int.h"   // (0.10) mon::crates_whole: the field of the shade with the crates standing
 #include <string.h>
 
 namespace {
@@ -418,13 +419,17 @@ void wind_lean(Game& g, const Player& p, float wx, float wz, float* mx, float* m
 
 // The controls of bot i in this frame.
 // (0.10) Mercury: the way into the shade of the sun of the current zone (GameSession::sun_field: a field towards every
-// cell of the zone in the shade, built again when the sun comes from another side, in another zone or another map).
+// cell of the zone in the shade, built again for another map or zone, another shade, other crates and coils standing:
+// not only when the sun comes from another side, as up to the review: with the coils of Le Rupi down and the sun again from
+// the same side, the bots went on to the shade of the coils, in the sun).
 Vec3 g_shade_goals[LV_MAX_W * LV_MAX_H];   // (scratch of sun_field_update: no state of the game)
 
 void sun_field_update(Game& g) {
   GameSession& S = g.session;
-  const unsigned key = S.level_serial * 64u + (unsigned)((int)floorf(g.sun_yaw / (D_PI * 0.25f) + 0.5f) & 7) * 8u + 1u;
-  if (S.sun_field_ok && S.sun_field_zone == g.zone && S.sun_field_at == key) return;
+  const int crates = mon::crates_whole(g);
+  if (S.sun_field_ok && S.sun_field_zone == g.zone && S.sun_field_at == S.level_serial && S.sun_field_crates == crates &&
+      memcmp(S.sun_field_shade, g.sun_shade, sizeof(g.sun_shade)) == 0)
+    return;
   int n = 0;
   for (int cz = 0; cz < g.L.H; ++cz)
     for (int cx = 0; cx < g.L.W; ++cx) {
@@ -435,7 +440,9 @@ void sun_field_update(Game& g) {
   flow_build(g, S.sun_field, g_shade_goals, n, g.zone, g.L.hot_cells > 0 ? FLOW_HOT_AVOID : FLOW_HOT_FREE);
   S.sun_field_ok = n > 0;
   S.sun_field_zone = g.zone;
-  S.sun_field_at = key;
+  S.sun_field_at = S.level_serial;
+  S.sun_field_crates = crates;
+  memcpy(S.sun_field_shade, g.sun_shade, sizeof(g.sun_shade));
 }
 
 // (0.10) Lesto: how many monsters stand in the lane of his dash towards yaw (as long as it goes, as wide as a body). A boss

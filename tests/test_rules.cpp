@@ -3112,6 +3112,72 @@ TEST_CASE("14m) (0.10, la revisione) lo scatto di Lesto parte anche dalle terraz
              ch_wall >= 999.0f, buf);
 }
 
+TEST_CASE("14n) (0.10, la revisione) i giocatori automatici vanno all'ombra di adesso: rotta la cassa che la faceva, con il sole di nuovo dalla stessa "
+          "parte non restano dove era la sua ombra (come con il percorso rifatto da capo)") {
+  open_game(save_dir("mercurio"));
+  game_init(g);
+  fresh(mercurio_map(0), 1, "0");
+  for (int f = 0; f < 400 && g.phase != PH_FIGHT; ++f) step();
+  quiet();
+  const Vec3 c = bare_middle(8, 6);
+  int d = -1, cx = 0, cz = 0;                        // a crate of the map moved to c
+  for (int i = 0; i < g.L.ndyn && d < 0; ++i)
+    if (g.L.dyn[i].type == C_BREAK && !g.L.dyn[i].capsule) d = i;
+  if (d >= 0 && level_cell(&g.L, c.x, c.z, &cx, &cz)) {
+    if (g.L.dyn_at[g.L.dyn[d].cz][g.L.dyn[d].cx] == d) {
+      g.L.dyn_at[g.L.dyn[d].cz][g.L.dyn[d].cx] = -1;
+      g.L.cell[g.L.dyn[d].cz][g.L.dyn[d].cx] = C_FLOOR;
+    }
+    g.L.cell[cz][cx] = C_BREAK;
+    g.L.dyn_at[cz][cx] = (int16_t)d;
+    g.L.dyn[d].cx = (int16_t)cx;
+    g.L.dyn[d].cz = (int16_t)cz;
+    g.L.dyn[d].zone = (uint8_t)g.zone;
+  }
+  cell_at(c + v3(0.0f, 0.0f, 2.0f), C_WALL);          // (the shade of a wall 2 m south of the crate: near)
+  // Twice: with the field the bot built in the sun before (the crate standing), and with its field built from scratch.
+  float burnt[2] = { 0.0f, 0.0f }, moved[2] = { 0.0f, 0.0f };
+  bool shaded_before = false, shaded_after = true;
+  const Vec3 behind = c + v3(1.5f, 0.0f, 0.0f);       // (the light goes east: behind the crate, in its shade)
+  for (int pass = 0; pass < 2 && d >= 0; ++pass) {
+    g.L.dyn[d].hp = CRATE_HP;
+    sun_now(2);
+    shaded_before = sun_shade_at(g, behind.x, behind.z);
+    g.sun = SUN_FLARE;
+    g.sun_t = 0;
+    g.sun_len = 100000;
+    hold(0, g.L.zones[g.zone].start[0]);
+    Pad pads[MAX_PLAYERS];
+    memset(pads, 0, sizeof(pads));
+    game_bot_pads(g, pads, 1);                         // (the bot in the sun: its field of the shade, the crate standing)
+    g.L.dyn[d].hp = 0.0f;                              // the crate broken; another sun from the same side
+    sun_now(2);
+    shaded_after = sun_shade_at(g, behind.x, behind.z);
+    g.sun = SUN_FLARE;
+    g.sun_t = 0;
+    g.sun_len = 100000;
+    if (pass == 1) g.session.sun_field_ok = false;
+    hold(0, behind);
+    g.pl[0].hp = g.pl[0].hp_max;
+    for (int f = 0; f < 180; ++f) {
+      memset(pads, 0, sizeof(pads));
+      game_bot_pads(g, pads, 1);
+      const float hp = g.pl[0].hp;
+      g.sun_t = 10;
+      game_update(g, pads);
+      burnt[pass] += hp - g.pl[0].hp;
+      g.pl[0].hp = g.pl[0].hp_max;
+      g.pl[0].alive = true;
+    }
+    moved[pass] = dist2d(g.pl[0].pos, behind);
+  }
+  sun_reset(g);
+  snprintf(buf, sizeof(buf), "%s: il giocatore automatico dov'era l'ombra della cassa (all'ombra prima %s, rotta la cassa %s), 3 s di vampata: con il "
+           "percorso di prima brucia %.1f e si sposta di %.1f m, con quello rifatto da capo %.1f e %.1f m", g.L.name, shaded_before ? "si'" : "NO",
+           shaded_after ? "ancora all'ombra" : "al sole", (double)burnt[0], (double)moved[0], (double)burnt[1], (double)moved[1]);
+  EXPECT(d >= 0 && shaded_before && !shaded_after && burnt[0] <= burnt[1] + 0.01f && burnt[0] < 6.0f && moved[0] > 0.5f, buf);
+}
+
 int main(int argc, char** argv) {
   game_set_events(g, view_events(&v));
   plat_log_open("/dev/null");

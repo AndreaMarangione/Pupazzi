@@ -540,11 +540,16 @@ struct GameSession {
   Bot bot[MAX_PLAYERS];
   int bot_lag;                  // tests: the marks on the ground are seen this many frames late (bot_set_lag)
   // (0.10) The paths of the bots towards the shade of the sun that is coming (one field for all of them: towards the
-  // nearest cell in the shade of the zone), built when a sun is announced (the frame of its announcement, the zone).
+  // nearest cell in the shade of the zone), built again for another map (sun_field_at: its level_serial) or zone, another
+  // shade (sun_field_shade: the Game::sun_shade it was built for; each sun works out its own when it is announced, also
+  // from the same side after the crates or the coils went down) or other crates and targets standing in the way
+  // (sun_field_crates: mon::crates_whole).
   uint16_t sun_field[FLOW_W * FLOW_H];
   bool sun_field_ok;
   unsigned sun_field_at;
   int sun_field_zone;
+  int sun_field_crates;
+  uint8_t sun_field_shade[LV_MAX_H][(LV_MAX_W + 7) / 8];
   // flow.cpp: blocked cells (1 blocked, 2 free but next to an obstacle, 0 free) and grid size
   uint8_t flow_blk[FLOW_W * FLOW_H];
   int flow_w, flow_h;
