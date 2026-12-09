@@ -623,7 +623,7 @@ TEST_CASE("3) si posa ai piedi di una guglia: il cerchio segnato un secondo prim
   EXPECT(c.mark_at == 0 && c.land_at > 0 && c.dmg == 0.0f, buf);
 }
 
-TEST_CASE("4) dove si posa: vicino a chi gli ha fatto piu' male, altrimenti a turno; non sempre la stessa guglia, mai quella da cui e' appena partito") {
+TEST_CASE("4) dove si posa: vicino a chi gli ha fatto piu' male, altrimenti a turno; non sempre la stessa guglia, mai tre volte di fila la stessa") {
   arena(3, "012");
   Boss& b = g.boss;
   Vec3 spot[3];                                    // three heroes, each near a different spire
@@ -632,13 +632,12 @@ TEST_CASE("4) dove si posa: vicino a chi gli ha fatto piu' male, altrimenti a tu
     const Vec3 s = g.L.spire[k], d = arena_mid() - s;
     spot[i] = s + d * ((g.L.spire_r[k] + 3.0f) / fmaxf(0.1f, length(d)));
   }
-  int at[8], n = 0, same = 0, from = -1, spires[8];
+  int at[8], n = 0, same = 0, spires[8];
   for (int round = 0; round < 6; ++round) {
     for (int f = 0; f < 2500 && !(b.act == MS_LAND && b.act_t == 1); ++f) {
       for (int i = 0; i < 3; ++i) put(i, spot[i]);
       keep_alive();
       for (int i = 0; i < 3; ++i) g.pl[i].invuln = 10;
-      if (b.act == MS_FLY && b.act_t == 1) from = b.den;
       step();
     }
     int who = -1;
@@ -648,7 +647,7 @@ TEST_CASE("4) dove si posa: vicino a chi gli ha fatto piu' male, altrimenti a tu
     if (n < 8) {
       at[n] = who;
       spires[n] = b.queued;
-      same += b.queued >= 0 && b.queued == from;
+      same += n >= 2 && b.queued >= 0 && b.queued == spires[n - 1] && b.queued == spires[n - 2];
       n++;
     }
     for (int f = 0; f < 1500 && b.act != MS_RISE; ++f) {
@@ -664,7 +663,7 @@ TEST_CASE("4) dove si posa: vicino a chi gli ha fatto piu' male, altrimenti a tu
     if (at[k] >= 0) seen[at[k]]++;
   }
   snprintf(buf, sizeof(buf), "nessuno lo colpisce: si posa vicino agli eroi %d %d %d %d %d %d (guglie %d %d %d %d %d %d; cambia %d volte, li visita tutti: %d %d %d; "
-           "sulla guglia appena lasciata %d)", at[0], at[1], at[2], at[3], at[4], at[5], spires[0] + 1, spires[1] + 1, spires[2] + 1, spires[3] + 1, spires[4] + 1,
+           "tre volte di fila alla stessa guglia %d)", at[0], at[1], at[2], at[3], at[4], at[5], spires[0] + 1, spires[1] + 1, spires[2] + 1, spires[3] + 1, spires[4] + 1,
            spires[5] + 1, changes, seen[0], seen[1], seen[2], same);
   EXPECT(n == 6 && changes >= 4 && seen[0] > 0 && seen[1] > 0 && seen[2] > 0 && same == 0, buf);
   // Hero 3 hurts it a lot every time it is landed: it lands near hero 3 more often than near each of the others (not every
@@ -1178,22 +1177,25 @@ TEST_CASE("11) l'ultima fase: la scia di luce lungo la corsia brucia 2 s, mai so
   messenger_force_act(g, MS_DIVE);
   const Vec3 dir = dir_yaw(b.act_yaw), mid = b.check + dir * (b.lane * 0.5f);
   put(0, mid);
-  int laid_under = 0, walked = 0;
+  int laid_under = 0, walked = 0, back = -1;
   float dmg = 0.0f;
-  for (int f = 0; f < 200; ++f) {
+  for (int f = 0; f < 260; ++f) {
     if (b.act == MS_PERCH) b.act_t = 0;               // (one dive: then it rests)
     if (b.act == MS_DIVE) put(0, b.run < b.lane * 0.5f - 2.0f ? mid : g.pl[0].pos);
     const Hits h = step_hits();
     dmg += h.dmg[0];
     for (int k = 0; k < MAX_MARKERS; ++k)
       laid_under += g.mk[k].alive && g.mk[k].kind == MK_POOL && g.mk[k].t == 1 && dist2d(g.mk[k].pos, g.pl[0].pos) < g.mk[k].r;
-    if (b.act != MS_DIVE && f > 100 && f < 140) {      // then back onto the trail (a pool of it): it burns
+    if (b.act != MS_DIVE && f > 60 && back < 0) {      // then, the dive over, back onto the trail (a pool of it): it burns
       const Marker* pool = 0;
       for (int k = 0; k < MAX_MARKERS; ++k)
         if (g.mk[k].alive && g.mk[k].kind == MK_POOL && (!pool || dist2d(g.mk[k].pos, mid) < dist2d(pool->pos, mid))) pool = &g.mk[k];
-      if (pool && f == 101) put(0, pool->pos);
-      walked += g.pl[0].hot == HOT_POOL_IRON;
+      if (pool) {
+        put(0, pool->pos);
+        back = f;
+      }
     }
+    if (back >= 0 && f > back && f < back + 40) walked += g.pl[0].hot == HOT_POOL_IRON;
   }
   snprintf(buf, sizeof(buf), "fermo in mezzo alla corsia: preso %.0f, pozze sotto di lui %d; rimesso in mezzo alla scia brucia %d fotogrammi", (double)dmg, laid_under,
            walked);

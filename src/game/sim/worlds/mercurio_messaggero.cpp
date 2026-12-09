@@ -10,7 +10,8 @@
 //    across), so that neither its wings nor its body ever come between the camera and a hero; up there nothing reaches it
 //    and it bumps into nobody (boss_fly), the view draws its shadow on the ground;
 //  - then it chooses where to land: at the foot of the spire nearest to whoever hurt it the most lately, otherwise to the
-//    heroes in turn, never the one it has just left; the spot all round that spire nearest to that hero where its body has
+//    heroes in turn (back at the one it has just left only for a hero right by it, never three times in a row at the same
+//    one, better where it has a free lane for its dive); the spot all round that spire nearest to that hero where its body has
 //    room and no hole is near (a push of its body never takes anybody into a crack). It flies to a point north of the spot
 //    and of the heroes near it and there it marks its circle (MS_LAND: MK_LOB, LAND_T frames) hovering, so that the
 //    circle is seen all the while; only in its last LAND_DROP frames it comes down onto it: whoever is still in the circle
@@ -93,11 +94,12 @@ const float AGGRO_MIN = 40.0f, AGGRO_AGAIN = 40.0f, AGGRO_FADE = 0.996f;
 // While the sun is on it lands near the heroes (ideally BASK_NEAR from the one it comes for, with a clear line from them),
 // at the foot of a spire if it can, otherwise wherever it has room out of the shade.
 const float BASK_NEAR = 4.0f, BASK_FREE = 1.5f;
-// A spot from where it does not see the hero it lands for counts as this much farther from them; a spot at the spire of
-// its last two landings (Boss::side_t, twice in a row: Boss::side) as AGAIN_COST farther (with the heroes all together, or
-// the same one hurting it the most, it would land at the same spire every time); a spot with no free lane for its dive as
-// NO_LANE_COST farther.
-const float SIGHT_COST = 6.0f, AGAIN_COST = 8.0f, NO_LANE_COST = 8.0f;
+// A spot from where it does not see the hero it lands for counts as this much farther from them; a spot at the spire it
+// has just left as LEFT_COST farther (back there only for a hero right by it: its dive often ends at the spire of the next
+// hero in turn); at the spire of its last two landings (Boss::side_t, twice in a row: Boss::side) as AGAIN_COST farther
+// (with the heroes all together, or the same one hurting it the most, it would land at the same spire every time); a spot
+// with no free lane for its dive as NO_LANE_COST farther.
+const float SIGHT_COST = 6.0f, LEFT_COST = 4.0f, AGAIN_COST = 8.0f, NO_LANE_COST = 8.0f;
 // Boss::queued while it flies: round the fight (CRUISING), or on its way to land at a spot that is not at a spire (FREE_SPOT;
 // otherwise the spire's index).
 const int CRUISING = -1, FREE_SPOT = -2;
@@ -269,7 +271,7 @@ bool dive_from(const Game& g, int k, Vec3 p) {
 }
 
 // Where it lands now: in *spire (-1: not at a spire) and *spot. Out of the sun: at the foot of the spire nearest to the
-// hero it comes for (not the one it has just left, if there is another), the spot all round it nearest to them. In the sun
+// hero it comes for (the one it has just left only if it is much nearer), the spot all round it nearest to them. In the sun
 // (announced or flaring): near that hero (BASK_NEAR from them, with a clear line from them to it), its circle out of the
 // shade; at a spire if one will do, otherwise wherever it has room.
 void choose_landing(Game& g, int* spire, Vec3* spot) {
@@ -303,26 +305,25 @@ void choose_landing(Game& g, int* spire, Vec3* spot) {
       for (int a = 0; a < 16; ++a) consider(focus + dir_yaw(D_TWO_PI * ((float)a + 0.5f * (float)ring) / 16.0f) * (3.5f + 1.0f * (float)ring), -1);
     if (bs < 1e29f) return;
   }
-  // Out of the sun: all round every spire but the one it has just left, the spot nearest to the hero from where it sees them
-  // (its feathers reach them), a little farther if need be; better at another spire than the one of its last landing, and
-  // where it has a free lane for its dive (only for a spot that could win: the lanes cost).
+  // Out of the sun: all round every spire, the spot nearest to the hero from where it sees them (its feathers reach them),
+  // a little farther if need be; better at another spire than the one it has just left and than the one of its last two
+  // landings, and where it has a free lane for its dive (only for a spot that could win: the lanes cost).
   const Vec3 eye = j >= 0 ? player_chest(g.pl[j]) : focus + v3(0, 0.85f, 0);
   float bd = 1e30f;
-  for (int pass = 0; pass < 2 && bd > 1e29f; ++pass)
-    for (int k = 0; k < g.L.nspires; ++k) {
-      if (pass == 0 && k == b.den && g.L.nspires > 1) continue;
-      for (int a = 0; a < SPOT_YAWS; ++a) {
-        const Vec3 p = foot_at(g, k, D_TWO_PI * (float)a / (float)SPOT_YAWS);
-        if (!spot_ok(g, p, false)) continue;
-        float d = dist2d(p, focus) + (level_blocked(&g.L, p + v3(0, 1.2f, 0), eye) ? SIGHT_COST : 0.0f) + (k == b.side_t && b.side >= 2.0f ? AGAIN_COST : 0.0f);
-        if (d < bd && !dive_from(g, k, p)) d += NO_LANE_COST;
-        if (d < bd) {
-          bd = d;
-          *spot = flat(p);
-          *spire = k;
-        }
+  for (int k = 0; k < g.L.nspires; ++k) {
+    const float extra = (k == b.den ? LEFT_COST : 0.0f) + (k == b.side_t && b.side >= 2.0f ? AGAIN_COST : 0.0f);
+    for (int a = 0; a < SPOT_YAWS; ++a) {
+      const Vec3 p = foot_at(g, k, D_TWO_PI * (float)a / (float)SPOT_YAWS);
+      if (!spot_ok(g, p, false)) continue;
+      float d = dist2d(p, focus) + extra + (level_blocked(&g.L, p + v3(0, 1.2f, 0), eye) ? SIGHT_COST : 0.0f);
+      if (d < bd && !dive_from(g, k, p)) d += NO_LANE_COST;
+      if (d < bd) {
+        bd = d;
+        *spot = flat(p);
+        *spire = k;
       }
     }
+  }
   if (bd < 1e29f) return;
   if (!free_spot(g, focus, false, spot)) *spot = flat(b.pos);
 }
