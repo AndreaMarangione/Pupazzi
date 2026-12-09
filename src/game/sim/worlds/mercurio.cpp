@@ -25,7 +25,8 @@
 //    marbles (bounce_move: always inside the zone, never stuck in a corner), at every bounce towards the nearest hero
 //    when the way to them is free (behind a wall or a rock, on as a marble), and out of a pocket along a free way after
 //    a few bounces one quickly after the other: never back and forth in it; they sting whoever they touch and bounce off
-//    them too. Struck down they leave nothing that hurts (a bomb that strikes ten of them down hurts nobody).
+//    them too, one sting at a time on a hero (as the gnats of Venus). Struck down they leave nothing that hurts (a bomb that
+//    strikes ten of them down hurts nobody).
 //  - iron golem (the big one): slow and very heavy (the hits barely push it), as wide as the golems of the Moon; at 2-8
 //    m, seen straight, its arm drawn back with the lane of its fist marked 0.7 s, then the rocket fist along it and back
 //    along the same one (fist_new: whoever stays in the middle is hit twice, whoever leaves the lane never); it waits for
@@ -59,7 +60,7 @@
 //  - crystals: strafe the side they drift to; el_yaw, el_len the lane of the beam; the prism's el_run the beams of its
 //    fan, el_swarm its attacks since its last turning beam, strafe the way that beam turns;
 //  - sparks: cdx, cdz the direction of their flight; strafe_t the frames since their last bounce; state_t the bounces
-//    one quickly after the other, strafe the side of their next turn out of a pocket;
+//    one quickly after the other, strafe the side of their next turn out of a pocket; hitmask the hero of their last sting;
 //  - golems: el_yaw, el_len the lane of the fist; cdx, cdz the way of their step back (GOLEM_BACK); the glowing golem's
 //    el_run the fists thrown (EM_DOUBLE_FIST) or the metres walked since its last pool (EM_MOLTEN);
 //  - the mini-bosses: strafe_t, walking, the frames near their target without being able to touch it (stuck).
@@ -472,9 +473,21 @@ float fan_yaw(const Monster& m, int w, int n) { return m.el_yaw + PRISM_FAN_A * 
 // zone), it turns towards the nearest hero with a crackle, as at a bounce. It turns towards them only if its body has a
 // free way to them for AIM_FREE metres (or as far as they are), looked at every AIM_STEP. Bouncing QUICK_N times in a
 // row each less than QUICK_T frames after the last one (between a rock and a cliff, straight up and down; between a
-// corner and a rock in front of it), it turns towards a free way (spark_out; Monster::state_t counts them).
+// corner and a rock in front of it), it turns towards a free way (spark_out; Monster::state_t counts them). One sting at a
+// time on a hero, as the gnats of Venus: for STING_GAP frames after a sting no other spark stings them (it flies on
+// through them), at most three stings a second however many there are (the review: three in one frame, 48 in a second).
 const float SPARK_KNOCK = 2.0f, AIM_FREE = 2.5f, AIM_STEP = 0.25f;
-const int SPARK_CD = 45, RETARGET_T = 120, QUICK_T = 24, QUICK_N = 3;
+const int SPARK_CD = 45, RETARGET_T = 120, QUICK_T = 24, QUICK_N = 3, STING_GAP = 20;
+
+// Has another spark stung hero j less than STING_GAP frames ago (its pause after that sting, Monster::cd, still longer
+// than SPARK_CD - STING_GAP; Monster::hitmask: whom it stung)?
+bool stung_lately(const Game& g, const Monster& m, int j) {
+  for (int k = 0; k < MAX_MONSTERS; ++k) {
+    const Monster& o = g.mo[k];
+    if (&o != &m && o.alive && o.type == MO_SCINTILLA && ((o.hitmask >> j) & 1u) && o.cd > SPARK_CD - STING_GAP) return true;
+  }
+  return false;
+}
 
 // Is the way (ux, uz) (a unit vector) free for the body of spark m for `run` metres, looked at every AIM_STEP, inside its
 // zone?
@@ -749,13 +762,14 @@ void spark(Game& g, Monster& m, int k) {
   }
   m.yaw = yaw_of(m.cdx, m.cdz);
   if (m.cd > 0) return;
-  // The sting: whoever it touches (not who was thrown up), then it bounces off them.
+  // The sting: whoever it touches (not who was thrown up, nor who another spark has just stung), then it bounces off them.
   for (int j = 0; j < MAX_PLAYERS; ++j) {
     const Player& p = g.pl[j];
-    if (!aimable(g, j) || p.pos.y > m.fly + 0.5f || dist2d(p.pos, m.pos) > monster_r(m) + PL_R + 0.1f) continue;
+    if (!aimable(g, j) || p.pos.y > m.fly + 0.5f || dist2d(p.pos, m.pos) > monster_r(m) + PL_R + 0.1f || stung_lately(g, m, j)) continue;
     if (hurt_player(g, j, m.dmg, m.pos, SPARK_KNOCK)) ev_sound(g, SND_SPARK_ZAP, m.pos);
     burst(g, v3(m.pos.x, m.fly, m.pos.z), 4, PC_ENERGY, 2.5f);
     m.cd = SPARK_CD;
+    m.hitmask = (uint8_t)(1u << j);
     m.sq_v += 3.0f;
     const float dx = m.pos.x - p.pos.x, dz = m.pos.z - p.pos.z, l = sqrtf(dx * dx + dz * dz);
     if (l > 0.05f) {

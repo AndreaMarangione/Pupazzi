@@ -2225,6 +2225,40 @@ TEST_CASE("19) (la revisione) il ventaglio del prisma va fin dove le sue corsie 
              in_lane == 0, buf);
 }
 
+TEST_CASE("20) (la revisione) le scintille pungono un eroe una alla volta, come i moscerini di Venere: mai due nello stesso fotogramma, al piu' tre "
+          "punture in un secondo per quante siano") {
+  // 8 and then 12 sparks round a hero standing still for 10 s (their stings: the sparks whose pause starts again).
+  for (int n = 8; n <= 12; n += 4) {
+    start_mercurio(0, 1, "1");
+    const Vec3 c = arena(9, 7);
+    put(0, c);
+    int made = 0;
+    for (int i = 0; i < n; ++i) made += spawn_at(MO_SCINTILLA, c + dir_yaw(D_TWO_PI * (float)i / (float)n) * 3.0f) >= 0;
+    const float sting = MONS[MO_SCINTILLA].dmg * diff_dmg(g);
+    float total = 0.0f, worst = 0.0f, win[60];
+    for (int i = 0; i < 60; ++i) win[i] = 0.0f;
+    int most = 0, stings = 0;
+    for (int f = 0; f < 600; ++f) {
+      put(0, c);
+      int before[MAX_MONSTERS];
+      for (int k = 0; k < MAX_MONSTERS; ++k) before[k] = g.mo[k].cd;
+      const float d = step_hits().dmg[0];
+      int now = 0;
+      for (int k = 0; k < MAX_MONSTERS; ++k) now += g.mo[k].alive && g.mo[k].type == MO_SCINTILLA && g.mo[k].cd > before[k] + 1;
+      most = now > most ? now : most;
+      stings += now;
+      total += d;
+      win[f % 60] = d;
+      float s = 0.0f;
+      for (int i = 0; i < 60; ++i) s += win[i];
+      worst = fmaxf(worst, s);
+    }
+    snprintf(buf, sizeof(buf), "%d scintille attorno a un eroe fermo per 10 s: %d punture (%.0f di danno), al piu' %d nello stesso fotogramma e %.0f in un "
+             "secondo (una puntura %.0f)", made, stings, (double)total, most, (double)worst, (double)sting);
+    EXPECT(made == n && stings > 0 && most <= 1 && worst <= 3.0f * sting + 0.01f, buf);
+  }
+}
+
 // --durate: the maps of Venus and of Mercury (and of Mars with MARTE=1) with 1, 2 and 4 automatic players (heroes EROI1,
 // EROI2, EROI4).
 static void durations(void) {
