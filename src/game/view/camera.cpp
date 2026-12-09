@@ -2,6 +2,7 @@
 // follow and when to cut (new map, zone restarted, another screen). It reads the game, never changes it.
 #include "game/view/view.h"
 #include "game/sim/game_int.h"
+#include "game/view/draw_int.h"
 #include "platform/plat.h"
 
 namespace {
@@ -117,16 +118,26 @@ void view_camera(View& v, const Game& g, int how) {
       mnz = fminf(mnz, pts[k].z); mxz = fmaxf(mxz, pts[k].z);
     }
     const float gx = 0.5f * (mnx + mxx), gz = 0.5f * (mnz + mxz);
-    if (g.boss.alive && dist2d(g.boss.pos, v3(gx, 0, gz)) < 16.0f) {
-      // Arena: the boss always fully in the framing together with the players.
+    const float hx0 = mnx, hx1 = mxx, hz0 = mnz, hz1 = mxz;
+    // Arena: the boss always fully in the framing together with the players: a box round it, (0.10) reaching north of its
+    // shadow while it flies (BossLook::air_north: the winged messenger, its body high up is seen there), `up` metres.
+    const bool with_boss = g.boss.alive && dist2d(g.boss.pos, v3(gx, 0, gz)) < 16.0f;
+    const look::BossLook* bl = with_boss ? look::boss_look(g.boss.type) : 0;
+    const float up_max = bl && g.boss.fly_h > 0.0f ? bl->air_north * g.boss.fly_h : 0.0f;
+    auto boss_box = [&](float up) {
+      np = n;
+      mnx = hx0; mxx = hx1; mnz = hz0; mxz = hz1;
+      if (!with_boss) return;
       const Vec3 b = g.boss.pos;
       static const float BOX[4][2] = { { -1.6f, -0.5f }, { 1.6f, -0.5f }, { -1.6f, 1.5f }, { 1.6f, 1.5f } };
       for (int k = 0; k < 4; ++k) {
-        pts[np++] = v3(b.x + BOX[k][0], 0.0f, b.z + BOX[k][1]);
+        const float bz = up > 0.0f && BOX[k][1] < 0.0f ? BOX[k][1] - up : BOX[k][1];
+        pts[np++] = v3(b.x + BOX[k][0], 0.0f, b.z + bz);
         mnx = fminf(mnx, b.x + BOX[k][0]); mxx = fmaxf(mxx, b.x + BOX[k][0]);
-        mnz = fminf(mnz, b.z + BOX[k][1]); mxz = fmaxf(mxz, b.z + BOX[k][1]);
+        mnz = fminf(mnz, b.z + bz); mxz = fmaxf(mxz, b.z + bz);
       }
-    }
+    };
+    boss_box(up_max);
     // The framing at the pitch chosen in GRAFICA (0.5.6): from above (more than 0.98) the same ground
     // is visible from farther away, so the maximum goes up as much (up to 35 m); from the side it
     // stays 30. The minimum, for this screen, with the steps of the distance.
@@ -162,15 +173,27 @@ void view_camera(View& v, const Game& g, int how) {
     // 15 m (about 19 x 19 m are visible) up to 30 m when the group spreads out; if at 30 m they are
     // still not all visible, the framed point moves south as much as needed (at the top the
     // framing is wider: a zone of 31 x 21 m with a player in each corner fits).
-    const float cx = 0.5f * (mnx + mxx), cz0 = 0.5f * (mnz + mxz) - 1.2f;
+    float cx = 0.5f * (mnx + mxx), cz0 = 0.5f * (mnz + mxz) - 1.2f;
     float cz = cz0;
-    dist = cam_need(f, pts, np, cx, cz0);
-    for (int k = 1; k <= 24 && dist > dmax; ++k) {
-      const float d = cam_need(f, pts, np, cx, cz0 + 0.5f * (float)k);
-      if (d < dist) {
-        dist = d;
-        cz = cz0 + 0.5f * (float)k;
+    auto need = [&]() {
+      cz = cz0;
+      dist = cam_need(f, pts, np, cx, cz0);
+      for (int k = 1; k <= 24 && dist > dmax; ++k) {
+        const float d = cam_need(f, pts, np, cx, cz0 + 0.5f * (float)k);
+        if (d < dist) {
+          dist = d;
+          cz = cz0 + 0.5f * (float)k;
+        }
       }
+    };
+    need();
+    // (0.10) The box of a boss up in the air reaches north only as far as the heroes still fit at the farthest distance:
+    // never at their expense (a quarter less at a time; at worst the box round its shadow, as before).
+    for (int k = 3; k >= 0 && up_max > 0.0f && dist > dmax; --k) {
+      boss_box(up_max * 0.25f * (float)k);
+      cx = 0.5f * (mnx + mxx);
+      cz0 = 0.5f * (mnz + mxz) - 1.2f;
+      need();
     }
     dist = clampf(dist, dmin, dmax);
     // At the edges of the zone it stops, showing a little beyond, at every distance, but the players

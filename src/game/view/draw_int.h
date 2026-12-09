@@ -150,6 +150,11 @@ struct BossLook {
   // view_build_frame turns the sky to a dark red-violet and puts a dark veil over the world, with the marks
   // on the ground drawn over it as in a storm. 0: never.
   float (*gloom)(const Game& g, const Boss& b);
+  // (0.10) While it flies (Boss::fly_h > 0) its body is drawn high over its shadow, and the camera, which looks down from the
+  // south, sees it north of the shadow by about 0.7 times the height of the body: the box the camera keeps in its framing
+  // with the heroes (camera.cpp) reaches north of the shadow air_north times fly_h (as far as the heroes still fit). 0: the
+  // box round its shadow, as for the dragon of Venus.
+  float air_north;
 };
 extern const BossLook BOSS_LOOKS[];
 extern const int NBOSS_LOOKS;

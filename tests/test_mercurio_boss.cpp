@@ -1256,8 +1256,9 @@ TEST_CASE("12) in volo si vede: nell'inquadratura della TV e dello schermo della
     snprintf(buf, sizeof(buf), "%s, %s: in volo guardato %d volte: il messaggero nell'immagine %d, la sua ombra %d; mentre gira sopra la lotta (%d volte) tra la "
              "telecamera e un eroe %d; sopra il suo cerchio prima di scendere (%d volte) a coprirne un terzo %d", (k & 1) ? "schermo della console" : "TV",
              WHO[k / 2], s.looks, s.seen, s.shade_seen, s.round_looks, s.heroes_hidden, s.hover_looks, s.circle_hidden);
-    // (Its body in the picture 90% of the time, as the dragon: the camera frames its shadow, not its body up in the air,
-    // and with a hero by the north wall and another far south of them it is out over the top edge.)
+    // (Its body in the picture 90% of the time and more: the camera frames its body up in the air too (BossLook::air_north,
+    // case 25), not when it is far from the heroes (more than 16 m: their framing alone) or rushes away faster than the
+    // camera follows.)
     EXPECT(s.looks > 30 && s.seen * 10 >= s.looks * 9 && s.shade_seen * 20 >= s.looks * 19 && s.round_looks > 10 && s.heroes_hidden * 50 <= s.round_looks &&
                s.hover_looks > 5 && s.circle_hidden == 0,
            buf);
@@ -1806,6 +1807,62 @@ TEST_CASE("24) il corpo del messaggero posato non porta un eroe in una crepa: la
   EXPECT(cx >= 0 && falls == 0 && g.deaths == 0 && stayed < 0.01f && out >= MESSENGER_R + PL_R - 0.01f && shoved >= MESSENGER_R + PL_R - 0.01f, buf);
 }
 
+// Hero 0 on the free point of the middle column of the arena nearest to its north edge, hero 1 14 m south of them: the
+// camera frames them both, and the messenger up in the air north of the first.
+static void north_and_south(Vec3* n0, Vec3* s1) {
+  const ZoneDef& zd = g.L.zones[g.zone];
+  const Vec3 mid = arena_mid();
+  *n0 = mid;
+  for (float z = zd.wz0 + 0.5f; z < mid.z; z += 0.5f)
+    if (room(v3(mid.x, 0.0f, z), PL_R + 0.2f)) {
+      *n0 = v3(mid.x, 0.0f, z);
+      break;
+    }
+  *s1 = *n0 + v3(0.0f, 0.0f, 14.0f);
+  for (int k = 1; k < 16 && !room(*s1, PL_R + 0.2f); ++k) *s1 = *n0 + v3((k & 1) ? -0.5f * (float)k : 0.5f * (float)k, 0.0f, 14.0f);
+}
+
+TEST_CASE("25) in volo resta nell'inquadratura anche con un eroe al muro nord e l'altro molto piu' a sud (TV e schermo della console), e gli eroi pure") {
+  arena(2, "01");
+  Vec3 n0, s1;
+  north_and_south(&n0, &s1);
+  const int LOOKS = 135;                         // (from frame 60 to 599, one in four)
+  int looks[2] = { 0, 0 }, seen[2] = { 0, 0 }, heroes[2] = { 0, 0 };
+  float north = 0.0f;
+  for (int t = 0; t < 2; ++t) {
+    view_set_hdmi(v, t == 0);
+    put(0, n0);
+    put(1, s1);
+    messenger_force_act(g, MS_FLY);
+    view_camera(v, g, CAM_CUT);
+    for (int f = 0; f < 600; ++f) {
+      put(0, n0);
+      put(1, s1);
+      keep_alive();
+      step();
+      if (g.boss.fly_h < MESSENGER_FLY_H - 0.01f && g.boss.act != MS_FLY) messenger_force_act(g, MS_FLY);   // (always up there)
+      if (f < 60 || f % 4) continue;
+      FrameDesc fd{};
+      view_build_frame(v, g, &fd, 640, 480, 0);
+      const Camera& c = fd.cam;
+      const Boss& b = g.boss;
+      if (b.fly_h >= BOSS_ALOFT) {
+        looks[t]++;
+        seen[t] += in_picture(c, v3(b.pos.x, BODY_Y + b.fly_h * FLY_K, b.pos.z), 4.0f);
+        north = fmaxf(north, n0.z - b.pos.z);
+      }
+      heroes[t] += in_picture(c, player_chest(g.pl[0]), 2.0f) && in_picture(c, player_chest(g.pl[1]), 2.0f);
+    }
+  }
+  view_set_hdmi(v, true);
+  snprintf(buf, sizeof(buf), "un eroe al muro nord, l'altro %.0f m piu' a sud, il messaggero in volo fino a %.1f m a nord del primo: nell'immagine della TV %d volte "
+           "su %d, della console %d su %d; gli eroi tutti e due %d e %d volte su %d", (double)(s1.z - n0.z), (double)north, seen[0], looks[0], seen[1], looks[1],
+           heroes[0], heroes[1], LOOKS);
+  // (Before, with the box round its shadow: a third of the time on the TV, two thirds on the console. The camera follows
+  // smoothly: a rush of the messenger to the north can still leave it out for a moment.)
+  EXPECT(looks[0] > 50 && looks[1] > 50 && seen[0] * 10 >= looks[0] * 9 && seen[1] * 10 >= looks[1] * 9 && heroes[0] == LOOKS && heroes[1] == LOOKS, buf);
+}
+
 // --- screens ------------------------------------------------------------------------------------------------------------------
 
 // The game screen as a player sees it (640x480, software renderer), in g_shots/NAME.ppm.
@@ -1953,6 +2010,25 @@ static void pictures(void) {
   shot("15_sconfitto");
   step(40);
   shot("16_sconfitto_cade");
+  // (0.10, the common files) In the air north of a hero by the north wall, the other far south of them: its body in the
+  // picture, on the TV and on the console's screen (case 25).
+  arena(2, "01");
+  Vec3 n0, s1;
+  north_and_south(&n0, &s1);
+  for (int t = 0; t < 2; ++t) {
+    view_set_hdmi(v, t == 0);
+    messenger_force_act(g, MS_FLY);
+    view_camera(v, g, CAM_CUT);
+    for (int k = 0; k < 150; ++k) {
+      put(0, n0);
+      put(1, s1);
+      keep_alive();
+      step();
+      if (g.boss.fly_h < MESSENGER_FLY_H - 0.01f && g.boss.act != MS_FLY) messenger_force_act(g, MS_FLY);
+    }
+    shot(t == 0 ? "17_in_volo_eroe_a_nord_tv" : "18_in_volo_eroe_a_nord_console");
+  }
+  view_set_hdmi(v, true);
 }
 
 int main(int argc, char** argv) {
