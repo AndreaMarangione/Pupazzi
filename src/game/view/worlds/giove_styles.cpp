@@ -7,8 +7,10 @@
 //
 // What says "Jupiter" from the play camera: islands floating over a sea of clouds in stripes. The void 'O' is a drop: the lip
 // of every island is lighter, its side goes down and back under the island in layers that darken (the cliff of compact cloud
-// and ice), the billows of the clouds lap its foot, the stripes of the sea lie far below, darker than the islands; over the
-// white storm and in the hurricane the sea turns in a spiral. The walls are banks of high clouds, in rolls; the rocks 'o' are
+// and ice), its shade and the billows of the clouds lie at its foot, the stripes of the sea far below with their puffs, darker
+// than the islands (on L'Ovale Bianco the other way round: the storm down there is white, the islands and their lip slate, the
+// bridges dark blue: nothing one walks on is as light as the void); over the white storm and in the hurricane the arms of a
+// spiral lie on the sea (still: the map's geometry does not move). The walls are banks of high clouds, in rolls; the rocks 'o' are
 // boulders of ice (what shelters from the gusts: at least a metre high, on their own cell); the blocks of wall are towers of
 // cumulus (on the Aurore spires of ice). The bridges and the paths ',' are ice; the updrafts '^' are vents in the ground with
 // their swirl. The targets of "abbatti" are the nests of the jellyfish (a bowl of woven cloud on its stalk, the eggs glowing in
