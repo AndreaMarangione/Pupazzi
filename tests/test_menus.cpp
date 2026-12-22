@@ -1110,6 +1110,19 @@ int main(int argc, char** argv) {
     press(1, PAD_A);
     step(30);
     shot("eroi_4_due_pronti");
+    // (0.12) The far landscape of the four maps of the last planet, behind CHI GIOCA?.
+    for (int w = 0; w < NWORLDS; ++w) save_data()->maps_open[w] = 4;
+    for (int k = 0; k < 4; ++k) {
+      open_maps(saturno(k));             // (the map behind the menus follows the cursor)
+      step(20);
+      press(0, PAD_A);
+      press(0, PAD_A);
+      press(1, PAD_A);
+      step(20);
+      char name[64];
+      snprintf(name, sizeof(name), "eroi_saturno_%d", k + 1);
+      shot(name);
+    }
     lang_set(LANG_IT);
   }
   game_shutdown(g);

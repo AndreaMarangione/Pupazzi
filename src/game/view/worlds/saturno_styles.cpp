@@ -210,7 +210,7 @@ void ice_field(const Style& S) {
       if (!strip && (d > 56.0f || !far_seen(x, z, 4.0f))) continue;
       MeshBuilder* mb = scene_mb(x, z);
       const float s = (strip ? 1.0f : 2.6f) * (0.7f + 0.7f * hf(gx, gz, 803));
-      if (hash2(gx, gz, 806) % 3u) dome(mb, v3(x, -0.05f, z), 1.2f * s, 0.32f * s, 0.95f * s, strip ? 6 : 8, 1, (hash2(gx, gz, 807) & 1u) ? T.far0 : T.far1);
+      if (hash2(gx, gz, 806) % (strip ? 3u : 9u)) dome(mb, v3(x, -0.05f, z), 1.2f * s, 0.32f * s, 0.95f * s, strip ? 6 : 8, 1, (hash2(gx, gz, 807) & 1u) ? T.far0 : T.far1);
       else crystal(mb, v3(x, -0.1f, z), normalize(v3(0.35f * hs(gx, gz, 808), 1.0f, 0.2f)), 1.5f * s, 0.24f * s, 5, T.far1, T.far0);
     }
 }
@@ -240,14 +240,14 @@ void ring_dust(const Style& S) {
     }
 }
 
-// Saturn itself on the horizon (south: the menus; north: the end of the map): its disc in belts, half of it under the edge of the
-// ice, and its rings across it, tilted. `size` its radius; with stars round it.
+// Saturn itself over the horizon (south: the menus, to the side of the title; north: the end of the map): its disc in belts and its
+// rings across it, tilted. `size` its radius; with stars round it.
 void planet(const Style& S, bool south, float size, uint32_t dark) {
   const Level* L = B.L;
   Vec3 st = v3(0, 0, 0);
   for (int k = 0; k < 4; ++k) st = st + L->zones[0].start[k] * 0.25f;
   const ZoneDef& zl = L->zones[L->nzones - 1];
-  const float z = south ? st.z + 96.0f : zl.wz0 - 50.0f, xc = (south ? st.x : 0.5f * (zl.wx0 + zl.wx1)) + 12.0f, yc = 0.35f * size;
+  const float z = south ? st.z + 96.0f : zl.wz0 - 50.0f, xc = south ? st.x - 39.0f : 0.5f * (zl.wx0 + zl.wx1) + 14.0f, yc = 1.5f + 0.85f * size;
   const Vec3 face = v3(0, 0, south ? -1.0f : 1.0f);
   (void)S;
   for (int k = 0; k < 40; ++k) {                           // the stars
@@ -304,10 +304,10 @@ void geysers(bool south) {
   }
 }
 
-void anelli_far(const Style& S) { ring_dust(S); ice_field(S); planet(S, true, 26.0f, 0x1A1E34); planet(S, false, 22.0f, 0x1A1E34); }
-void encelado_far(const Style& S) { ring_dust(S); ice_field(S); planet(S, true, 13.0f, 0x141A30); planet(S, false, 12.0f, 0x141A30); geysers(true); geysers(false); }
+void anelli_far(const Style& S) { ring_dust(S); ice_field(S); planet(S, true, 6.5f, 0x1A1E34); planet(S, false, 10.0f, 0x1A1E34); }
+void encelado_far(const Style& S) { ring_dust(S); ice_field(S); planet(S, true, 4.6f, 0x141A30); planet(S, false, 7.0f, 0x141A30); geysers(true); geysers(false); }
 void esagono_far(const Style& S) { ring_dust(S); ice_field(S); }
-void cassini_far(const Style& S) { ring_dust(S); ice_field(S); planet(S, true, 30.0f, 0x0E1226); planet(S, false, 24.0f, 0x0E1226); }
+void cassini_far(const Style& S) { ring_dust(S); ice_field(S); planet(S, true, 7.2f, 0x0E1226); planet(S, false, 12.0f, 0x0E1226); }
 
 // --- the things ------------------------------------------------------------------------------------------------------------------------
 
