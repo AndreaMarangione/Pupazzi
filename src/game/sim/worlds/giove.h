@@ -168,7 +168,7 @@ const int EYE_OPEN_T = 240, EYE_SHUT_MIN = 240, EYE_SHUT_MAX = 360;
 const int EYE_OPEN_LAST = 330, EYE_SHUT_LAST_MIN = 330, EYE_SHUT_LAST_MAX = 450;
 const int EYE_LID_T = 12;                          // frames the lid takes to open (and, at the end, to come down)
 const float ARM_R = 8.5f, ARM_HALF = 0.42f;      // (the half span of the dragon's breath of Venus: in SWEEP_SPANS)
-const int ARM_WIND = 60, ARM_STEPS = 3;
+const int ARM_WIND = 72, ARM_STEPS = 3;
 const float BOLT_R = 1.6f;
 const int BOLT_WIND = 60;
 const float DEBRIS_R = 1.4f, DEBRIS_T = 1.1f;

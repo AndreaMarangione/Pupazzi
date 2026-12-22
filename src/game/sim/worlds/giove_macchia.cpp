@@ -63,10 +63,11 @@ const float DRIFT_V = 0.25f, DRIFT_MAX = 1.2f, DRIFT_GAP = 0.25f;
 const float AGGRO_FADE = 0.995f;
 const int EYE_FIRST = 270;                            // its eye opens the first time after this long
 const float LOOK_RATE = 2.5f;                         // how fast its eye turns to its target (radians a second)
-// The arms: their blow (on whoever has the feet lower than ARM_TOP: a jump at the right moment passes over it, as over a shock
-// wave), how far it pushes along the turn; the windup of each step in each stage.
+// The arms: their blow (on whoever stands, on a platform or a crate too, or is in the air with the feet lower than ARM_TOP over
+// the ground: a jump at the right moment passes over it, as over a shock wave), how far it pushes along the turn; the windup of
+// each step in each stage.
 const float ARM_DMG = 20.0f, ARM_PUSH = 1.6f, ARM_TOP = 0.6f;
-const int ARM_WINDS[3] = { ARM_WIND, ARM_WIND - 6, ARM_WIND - 10 };
+const int ARM_WINDS[3] = { ARM_WIND, ARM_WIND - 3, ARM_WIND - 6 };
 // The lightning: its blow (from the sky: in the air too, up to BOLT_TOP over the ground), how far it pushes; the volleys in
 // each stage, each one marked BOLT_WIND frames.
 const float BOLT_DMG = 18.0f, BOLT_TOP = 4.0f, BOLT_KNOCK = 3.0f;
@@ -76,8 +77,9 @@ const int BOLT_VOLLEYS[3] = { 1, 2, 2 };
 const float DEBRIS_DMG = 16.0f, DEBRIS_Y = 2.2f, DEBRIS_IN = 0.25f;
 const int DEBRIS_N[3] = { 3, 4, 5 };
 const int DEBRIS_EVERY = 12;
-// A circle under a hero is AIM_OFF off them (under_hero).
-const float AIM_OFF = 0.3f;
+// A circle under a hero is AIM_OFF off them, on the side opposite to the best of AIM_DIRS ways out of it (under_hero).
+const float AIM_OFF = 0.3f, AIM_OFF_EDGE = 0.1f;
+const int AIM_DIRS = 16;
 // How far a push carries a hero standing still (player.cpp: the push fades by 0.82 a frame, at most PUSH_STEP a frame).
 const float PUSH_STEP = 0.22f;
 
@@ -141,6 +143,11 @@ bool cells_round(const Level& L, Vec3 p, float r, int* cx0, int* cz0, int* cx1, 
   *cx1 = x1 > L.W - 1 ? L.W - 1 : x1;
   *cz1 = z1 > L.H - 1 ? L.H - 1 : z1;
   return *cx0 <= *cx1 && *cz0 <= *cz1;
+}
+
+// How high the feet of a hero are over what is under them (0: standing, on a platform or a crate too).
+float feet_up(const Game& g, const Player& p) {
+  return p.grounded ? 0.0f : fmaxf(0.0f, p.pos.y - level_ground(&g.L, p.pos.x, p.pos.z, p.pos.y, 0.0f));
 }
 
 // How far from c the nearest cell that is not the void is (its nearest point; at most `max`).
@@ -271,14 +278,14 @@ void begin_arms(Game& g) {
   plat_log("macchia: %d braccia di tempesta (fotogramma %u)", b.shots, g.tick);
 }
 
-// The arms strike: whoever has the feet low in one of the sectors as they were marked (from Boss::check, ARM_R long, ARM_HALF on
-// each side) is hit once and pushed along the turn. Then the next step, a sector further round (the turn of its spin), marked
+// The arms strike: whoever has the feet low (feet_up) in one of the sectors as they were marked (from Boss::check, ARM_R long,
+// ARM_HALF on each side) is hit once and pushed along the turn; not whoever is thrown up and cannot get out of the way yet. Then the next step, a sector further round (the turn of its spin), marked
 // again; after the last one, the pause.
 void arms_strike(Game& g) {
   Boss& b = g.boss;
   for (int j = 0; j < MAX_PLAYERS; ++j) {
     const Player& p = g.pl[j];
-    if (!in_play(g, j) || p.pos.y > ARM_TOP) continue;
+    if (!in_play(g, j) || aloft(p) || feet_up(g, p) > ARM_TOP) continue;
     const float dx = p.pos.x - b.check.x, dz = p.pos.z - b.check.z, d = sqrtf(dx * dx + dz * dz);
     if (d > ARM_R + PL_R) continue;
     const float at = yaw_of(dx, dz);
@@ -299,30 +306,46 @@ void arms_strike(Game& g) {
 
 // --- the lightning ----------------------------------------------------------------------------------------------------------------
 
-// Where a circle under hero j goes: AIM_OFF off them, on the side away from the most open ground round them (stepping out of
-// it away from its middle leads into the open, not against a rock or to the edge of the void; the bots step out of a circle
-// that way, and from its very middle they would not know where); never with its middle over a hole (then right under them).
-// The same for whoever moves: their wish is not where they go (behind a hero pushing against a rock, the circle sent them on
-// against it, and the next block found them there).
-Vec3 under_hero(const Game& g, int j) {
+// Is q (a hero's middle) in a circle marked on the ground of a blow still to come?
+bool in_circles(const Game& g, Vec3 q) {
+  for (int k = 0; k < MAX_MARKERS; ++k)
+    if (g.mk[k].alive && g.mk[k].kind == MK_LOB && !g.mk[k].done && dist2d(q, g.mk[k].pos) < g.mk[k].r + PL_R + 0.05f) return true;
+  return false;
+}
+
+// Where a circle of radius r under hero j goes: AIM_OFF off them, on the side opposite to the shortest straight way out of it and
+// of the circles that are there already, on free ground (the most open one, if they are as long): stepping out of it away from its
+// middle leads into the open, not against a rock, to the edge of the void or into the next circle (the bots step out of a circle
+// that way, and from its very middle they would not know where; a volley of ice at one hero, whose circles came now on one side of
+// them and now on the other, kept them going back and forth until the blocks landed). Never with its middle over a hole (by the edge
+// of the void AIM_OFF_EDGE off them is enough; a block of ice that comes down over a hole falls into it). The same for whoever moves: their wish is not where they go (behind a hero pushing against a rock, the circle sent
+// them on against it, and the next block found them there).
+Vec3 under_hero(const Game& g, int j, float r) {
   const Player& p = g.pl[j];
   const Vec3 at = flat(p.pos);
-  int best = -1, best_n = -1;
-  for (int k = 0; k < 8; ++k) {
-    const Vec3 d = dir_yaw(D_TWO_PI * (float)k / 8.0f);
-    const Vec3 c = at - d * AIM_OFF;
+  const float feet = level_ground(&g.L, at.x, at.z, p.pos.y, 0.0f);   // (off a platform or a crate one comes down)
+  Vec3 best = at;
+  float best_len = 1e9f, best_open = 0.0f;
+  for (int k = 0; k < AIM_DIRS; ++k) {
+    const Vec3 d = dir_yaw(D_TWO_PI * (float)k / (float)AIM_DIRS);
+    float off = AIM_OFF;
+    if (level_hole_at(&g.L, at.x - d.x * off, at.z - d.z * off)) off = AIM_OFF_EDGE;
+    const Vec3 c = at - d * off;
     if (level_hole_at(&g.L, c.x, c.z)) continue;
-    int n = 0;
-    for (; n < 6; ++n) {
-      const Vec3 q = at + d * (0.5f * (float)(n + 1));
-      if (level_zone_at(&g.L, q.x, q.z) != g.zone || !level_body_ok(&g.L, q.x, q.z, 0.0f, PL_R, PL_STEP, BODY_WALK | BODY_PIT)) break;
+    float open = 0.0f, len = 1e3f;                     // how far it is free (at most 3 m), how long the way out is (none: 1000 m)
+    for (int n = 1; n <= 12; ++n) {
+      const float s = 0.25f * (float)n;
+      const Vec3 q = at + d * s;
+      if (level_zone_at(&g.L, q.x, q.z) != g.zone || !level_body_ok(&g.L, q.x, q.z, feet, PL_R, PL_STEP, BODY_WALK | BODY_PIT)) break;
+      open = s;
+      if (len > 100.0f && s + off > r + PL_R && !in_circles(g, q)) len = s;
     }
-    if (n > best_n) {
-      best_n = n;
-      best = k;
-    }
+    if (len > best_len || (len == best_len && open <= best_open)) continue;
+    best_len = len;
+    best_open = open;
+    best = c;
   }
-  return best >= 0 ? at - dir_yaw(D_TWO_PI * (float)best / 8.0f) * AIM_OFF : at;
+  return best;
 }
 
 // A circle under every hero on the ground (not under one up in the air, nor where one of them lands), marked BOLT_WIND frames:
@@ -331,7 +354,7 @@ int mark_bolts(Game& g) {
   int n = 0;
   for (int j = 0; j < MAX_PLAYERS; ++j) {
     if (!in_play(g, j) || aloft(g.pl[j])) continue;
-    const Vec3 c = under_hero(g, j);
+    const Vec3 c = under_hero(g, j, BOLT_R);
     if (on_landing(g, c, BOLT_R)) continue;
     Marker* mk = marker_new(g, MK_LOB, c, BOLT_R, BOLT_WIND + 3);
     if (!mk) continue;
@@ -351,7 +374,7 @@ void begin_bolts(Game& g) {
 }
 
 // The circles of the lightning that are full now: the bolt from the sky (SK_BOLT, seen a moment) on each, and whoever is in it
-// (in the air too, up to BOLT_TOP) is hit, once by each circle.
+// (jumping too, up to BOLT_TOP; not thrown up, unable to get out of the way) is hit, once by each circle.
 void bolts_strike(Game& g) {
   for (int i = 0; i < MAX_MARKERS; ++i) {
     Marker& m = g.mk[i];
@@ -359,7 +382,7 @@ void bolts_strike(Game& g) {
     m.done = true;
     for (int j = 0; j < MAX_PLAYERS; ++j) {
       const Player& p = g.pl[j];
-      if (!in_play(g, j) || p.pos.y > m.pos.y + BOLT_TOP || dist2d(p.pos, m.pos) > m.r + PL_R) continue;
+      if (!in_play(g, j) || aloft(p) || p.pos.y > m.pos.y + BOLT_TOP || dist2d(p.pos, m.pos) > m.r + PL_R) continue;
       hurt_player(g, j, m.dmg, m.pos, BOLT_KNOCK);
     }
     const Vec3 toward = flat(g.boss.pos - m.pos);           // (from the sky over it, leaning a little from the storm)
@@ -402,7 +425,7 @@ bool throw_block(Game& g) {
   for (int k = 0; k < MAX_PLAYERS; ++k) {
     const int j = (g.boss_seq + k) % MAX_PLAYERS;
     if (!in_play(g, j) || aloft(g.pl[j])) continue;
-    const Vec3 dest = under_hero(g, j);
+    const Vec3 dest = under_hero(g, j, DEBRIS_R);
     if (level_zone_at(&g.L, dest.x, dest.z) != g.zone || on_landing(g, dest, DEBRIS_R)) continue;
     const Vec3 toward = flat(dest - b.pos);
     const float tl = fmaxf(0.1f, sqrtf(toward.x * toward.x + toward.z * toward.z));

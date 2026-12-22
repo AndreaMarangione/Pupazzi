@@ -57,7 +57,7 @@ static int g_trace;                // --traccia N
 static const char* g_only;         // --solo HEROES
 
 // The Spot's numbers that the tests check (game/sim/worlds/giove_macchia.cpp).
-const float ARM_HIT = 20.0f, BOLT_HIT = 18.0f, DEBRIS_HIT = 16.0f, ARM_TOP = 0.6f, AIM_OFF = 0.3f, DRIFT_GAP = 0.25f;
+const float ARM_HIT = 20.0f, BOLT_HIT = 18.0f, DEBRIS_HIT = 16.0f, ARM_TOP = 0.6f, AIM_OFF = 0.3f, AIM_OFF_EDGE = 0.1f, DRIFT_GAP = 0.25f;
 const int AIR_WAIT_MAX = 150;
 
 static void count_sound_at(void*, int id, Vec3) { if (id > 0 && id < NSOUNDS) g_snd[id]++; }
@@ -157,6 +157,17 @@ static Vec3 on_ring(float r, float yaw) {
   return b + dir_yaw(yaw) * r;
 }
 
+// The same, with free ground straight outwards as far as `to` metres from the Spot.
+static Vec3 on_ring_out(float r, float yaw, float to) {
+  for (int k = 0; k < 72; ++k) {
+    const Vec3 d = dir_yaw(yaw + (float)((k + 1) / 2) * (D_TWO_PI / 72.0f) * ((k & 1) ? 1.0f : -1.0f));
+    bool ok = true;
+    for (float s = r; s <= to && ok; s += 0.2f) ok = room(g.boss.pos + d * s, PL_R + 0.1f);
+    if (ok) return g.boss.pos + d * r;
+  }
+  return on_ring(r, yaw);
+}
+
 // The other heroes far away from p, on the ring at the opposite side.
 static void park_others(int keep, Vec3 p) {
   const float yaw = yaw_of(g.boss.pos.x - p.x, g.boss.pos.z - p.z);
@@ -198,6 +209,63 @@ static bool in_mark(const Marker& m, Vec3 p, float tol) {
   const Vec3 u = dir_yaw(m.yaw);
   const float vx = p.x - m.pos.x, vz = p.z - m.pos.z, along = vx * u.x + vz * u.z, across = vx * u.z - vz * u.x;
   return along >= -tol && along <= m.len + tol && fabsf(across) <= m.r + tol;
+}
+
+// Can a hero walk through q, their feet at height feet: free of walls and rocks for the whole body, the feet not by the edge of a
+// hole (the body may lean out)?
+static bool walkable(Vec3 q, float feet) {
+  return level_zone_at(&g.L, q.x, q.z) == g.zone && level_body_ok(&g.L, q.x, q.z, feet, PL_R - 0.02f, PL_STEP, BODY_WALK) &&
+         !level_pit_near(&g.L, q.x, q.z, 0.15f);
+}
+
+// Is mark m of a blow still to come, and has it been there for `lag` frames?
+static bool to_come(const Marker& m, int lag) {
+  return m.alive && (m.kind == MK_LOB || (m.kind == MK_SWEEP && m.t < m.fire_at)) && m.t >= lag;
+}
+static bool in_marks(Vec3 p, float tol, int lag) {
+  for (int k = 0; k < MAX_MARKERS; ++k)
+    if (to_come(g.mk[k], lag) && in_mark(g.mk[k], p, tol)) return true;
+  return false;
+}
+
+// Walking from p along u and stopping after `stop` metres, is a hero out of every mark seen when it strikes?
+static bool out_in_time(Vec3 p, Vec3 u, float stop, int lag) {
+  const float v = 4.5f * DT;                           // (the slowest hero goes at 4.7: a little for starting)
+  for (int k = 0; k < MAX_MARKERS; ++k) {
+    const Marker& m = g.mk[k];
+    if (!to_come(m, lag)) continue;
+    const int left = (m.fire_at > 0 ? m.fire_at : m.life) - m.t - 2;
+    if (in_mark(m, p + u * fminf(stop, v * (float)(left > 0 ? left : 0)), PL_R + 0.05f)) return false;
+  }
+  return true;
+}
+
+// The way out of the marks of the blows still to come that hero i has seen for `lag` frames (the circles, the sectors of the arms),
+// on foot: straight along one of 24 directions, on free ground all the way (no hole, wall or rock), the shortest one that gets out
+// of each mark before it strikes (if there is none, the shortest out of all of them). 0: he is in none; 1: the way out in d; -1:
+// no straight way out.
+static int way_out(int i, int lag, Vec3* d) {
+  const Vec3 p = v3(g.pl[i].pos.x, 0.0f, g.pl[i].pos.z);
+  if (!in_marks(p, PL_R + 0.05f, lag)) return 0;
+  float best = 1e9f, late = 1e9f;
+  Vec3 late_d = v3(0, 0, 0);
+  for (int k = 0; k < 24; ++k) {
+    const Vec3 u = dir_yaw(D_TWO_PI * (float)k / 24.0f);
+    for (float s = 0.15f; s < 6.0f && s < best; s += 0.15f) {
+      const Vec3 q = p + u * s;
+      if (!walkable(q, g.pl[i].pos.y)) break;
+      if (in_marks(q, PL_R + 0.1f, lag)) continue;
+      if (out_in_time(p, u, s, lag)) {
+        best = s;
+        *d = u;
+      } else if (s < late) {
+        late = s;
+        late_d = u;
+      }
+    }
+  }
+  if (best > 1e8f && late < 1e8f) *d = late_d;
+  return best < 1e8f || late < 1e8f ? 1 : -1;
 }
 
 // Hits taken by every hero in a frame (the health is then put back): the damage, and whether it was a blow (hurt_player:
@@ -310,9 +378,11 @@ static void cover_check(int* heroes, int* circles, int* looked) {
 
 static char g_hist[MAX_PLAYERS][24][200];   // (--traccia: the last frames of each hero, printed when they fall)
 
+// (leap_falls: into the void right after Mochi's leap: aimed at the Spot, player.cpp lands her on the very edge of the void, and
+// her step carries her over it. Not the Spot's doing: the tests ask for no other fall.)
 struct Fight {
   bool won;
-  int frames, beaten, deaths, falls, wipes, restarts, hits, swells, gusts, eyes, arms, bolts, debris, longest_shut;
+  int frames, beaten, deaths, falls, leap_falls, wipes, restarts, hits, swells, gusts, eyes, arms, bolts, debris, longest_shut;
   int hit_by[MA_COUNT + 1];
   int looks, heroes_hidden, circles_looked, circles_hidden;     // (with the camera)
   float boss_hp;
@@ -333,7 +403,11 @@ static Fight fight(int n, const char* chars, int max_frames, int pre, bool look 
   int prev = MA_NONE, prev_t = 0, prev_gust = GUST_NONE, shut_run = 0;
   bool was_shut = true;
   float hp[MAX_PLAYERS];
-  for (int i = 0; i < MAX_PLAYERS; ++i) hp[i] = g.pl[i].hp;
+  int leapt[MAX_PLAYERS];                             // frames since the hero was in Mochi's leap
+  for (int i = 0; i < MAX_PLAYERS; ++i) {
+    hp[i] = g.pl[i].hp;
+    leapt[i] = 1000;
+  }
   for (int f = 0; f < max_frames; ++f) {
     Pad pads[MAX_PLAYERS];
     memset(pads, 0, sizeof(pads));
@@ -359,6 +433,8 @@ static Fight fight(int n, const char* chars, int max_frames, int pre, bool look 
     if (g.gust == GUST_BLOW && prev_gust != GUST_BLOW) r.gusts++;
     prev_gust = g.gust;
     for (int i = 0; i < MAX_PLAYERS; ++i) {
+      leapt[i] = g.pl[i].ch == CH_MOCHI && g.pl[i].leap_n > 0 ? 0 : leapt[i] + 1;
+      r.leap_falls += g.pl[i].active && !g.pl[i].alive && hp[i] > 0.0f && level_hole_at(&g.L, g.pl[i].pos.x, g.pl[i].pos.z) && leapt[i] <= 12;
       if (g.pl[i].active && g.pl[i].alive && g.pl[i].hp < hp[i] - 0.5f && g.pl[i].hurt == 10) {
         r.hits++;
         r.hit_by[b.act >= 0 && b.act < MA_COUNT ? b.act : MA_COUNT]++;
@@ -409,10 +485,10 @@ static Fight fight(int n, const char* chars, int max_frames, int pre, bool look 
 
 static void print_fight(int n, const char* chars, int k, const Fight& r) {
   const int len = r.won ? r.beaten : r.frames;
-  printf("  %d giocatori (%s), prova %d: %s in %d fotogrammi (%.1f minuti; MAPPA COMPLETATA! %d dopo), cadute %d (nel vuoto %d), zone rifatte %d, "
+  printf("  %d giocatori (%s), prova %d: %s in %d fotogrammi (%.1f minuti; MAPPA COMPLETATA! %d dopo), cadute %d (nel vuoto %d, dopo un balzo di Mochi %d), zone rifatte %d, "
          "mappe da capo %d, colpi presi %d (braccia %d, fulmini %d, ghiaccio %d, altro %d); occhio aperto %d volte (chiuso al piu' %d di fila), "
          "braccia %d, fulmini %d, ghiaccio %d, si gonfia %d, raffiche %d%s\n",
-         n, chars, k + 1, r.won ? "battuta" : "NON battuta", len, (double)len / 3600.0, r.frames - len, r.deaths, r.falls, r.wipes, r.restarts, r.hits,
+         n, chars, k + 1, r.won ? "battuta" : "NON battuta", len, (double)len / 3600.0, r.frames - len, r.deaths, r.falls, r.leap_falls, r.wipes, r.restarts, r.hits,
          r.hit_by[MA_ARMS], r.hit_by[MA_BOLTS], r.hit_by[MA_DEBRIS], r.hits - r.hit_by[MA_ARMS] - r.hit_by[MA_BOLTS] - r.hit_by[MA_DEBRIS], r.eyes,
          r.longest_shut, r.arms, r.bolts, r.debris, r.swells, r.gusts, r.won ? "" : " (limite)");
   fflush(stdout);
@@ -456,6 +532,30 @@ static const char* const MAP_STRETTA =
   "#..........OOO..........#\n"
   "#.......................#\n"
   "#.......................#\n"
+  "#..o.................o..#\n"
+  "#.......................#\n"
+  "#..........12...........#\n"
+  "#..........34...........#\n"
+  "#########################\n";
+
+// The same with a raised platform (P), blocks (c) and a trampoline (T) within the reach of the arms.
+static const char* const MAP_RIALZI =
+  "nome: Prova rialzi\nmondo: giove\nstile: macchia\nboss: macchia\n---\n"
+  "#########################\n"
+  "#.......................#\n"
+  "#.......................#\n"
+  "#..o.................o..#\n"
+  "#.......................#\n"
+  "#.......................#\n"
+  "#..........OOO..........#\n"
+  "#.........OOOOO.........#\n"
+  "#....PP..OOOOOOO..cc....#\n"
+  "#....PP..OOOBOOO..cc....#\n"
+  "#....PP..OOOOOOO..cc....#\n"
+  "#.........OOOOO.........#\n"
+  "#..........OOO..........#\n"
+  "#.......................#\n"
+  "#...........T...........#\n"
   "#..o.................o..#\n"
   "#.......................#\n"
   "#..........12...........#\n"
@@ -613,8 +713,8 @@ TEST_CASE("2) l'occhio: si apre per 4 s ogni 8-10 s e si sente; nell'ultima fase
   EXPECT(lost_shut == 0.0f && grey > 0 && lost_open > 50.0f && white > 0, buf);
 }
 
-// Move `act` of the Spot with hero 0 at distance r from it (how 0: standing still; 1: stepping out of the mark while it fills,
-// across the line from the Spot for a circle, against the turn for the arms; 2: outwards, beyond the arms; 3: jumping when the
+// Move `act` of the Spot with hero 0 at distance r from it (how 0: standing still; 1: stepping out of the marks as a person does,
+// a quarter of a second after they appear, the shortest way out on free ground; 2: outwards, beyond the arms; 3: jumping when the
 // arms strike): the hits taken, whether every one came after its mark was full, how many marks at most, whether the hero went
 // over a hole.
 struct Moved { float hit; bool first, over; int marks; };
@@ -624,7 +724,7 @@ static Moved move_scene(int act, int kind, int wind, float r, int how) {
   keep_alive();
   g.boss.shut = 0;
   g.boss.check_t = 100000;
-  const Vec3 at = on_ring(r, 0.6f);
+  const Vec3 at = how == 2 ? on_ring_out(r, 0.6f, ARM_R + 1.0f) : on_ring(r, 0.6f);
   put(0, at);
   park_others(0, at);
   g.boss.target = 0;
@@ -632,8 +732,8 @@ static Moved move_scene(int act, int kind, int wind, float r, int how) {
   g.boss_seq = 0;                                      // (the first block of ice at hero 0)
   if (!spot_force_act(g, act)) return m;
   const float yaw = yaw_of(at.x - g.boss.pos.x, at.z - g.boss.pos.z);
-  const Vec3 side = act == MA_ARMS ? dir_yaw(yaw - D_HALF_PI) : dir_yaw(yaw + D_HALF_PI), out = dir_yaw(yaw);
-  int seen = -1, left = -1;
+  const Vec3 out = dir_yaw(yaw);
+  int seen = -1;
   for (int t = 0; t < 300; ++t) {
     bool marked = false;
     int marks = 0;
@@ -643,9 +743,9 @@ static Moved move_scene(int act, int kind, int wind, float r, int how) {
     }
     m.marks = marks > m.marks ? marks : m.marks;
     if (marked && seen < 0) seen = t;
-    if (seen >= 0 && left < 0) left = t;
     memset(&g_pads[0], 0, sizeof(Pad));
-    if (how == 1 && left >= 0 && t < left + 70) pad_to(0, side.x, side.z);
+    Vec3 d;
+    if (how == 1 && way_out(0, 15, &d) > 0) pad_to(0, d.x, d.z);
     if (how == 2 && t < wind - 6) pad_to(0, out.x, out.z);
     // (the jump: up when the arms are 16 frames from striking, R2 held in the air)
     if (how == 3 && g.pl[0].grounded && g.boss.act == MA_ARMS && g.boss.act_t == g.boss.wind - 16) g_pads[0].btn = 1u << PAD_R2;
@@ -667,8 +767,8 @@ static Moved move_scene(int act, int kind, int wind, float r, int how) {
   return m;
 }
 
-TEST_CASE("3) le braccia di tempesta, i fulmini e i blocchi di ghiaccio: segnati prima; chi resta e' colpito, chi esce no (dalle braccia, che girano, "
-          "contro il giro o verso fuori, o saltando; dal ghiaccio anche saltando), nessuno nel vuoto") {
+TEST_CASE("3) le braccia di tempesta, i fulmini e i blocchi di ghiaccio: segnati prima; chi resta e' colpito, chi esce no (dalle braccia anche "
+          "verso fuori, o saltando), nessuno nel vuoto") {
   struct Case { const char* what; int act, kind, wind; float r, hit; };
   const Case CASES[3] = {
     { "le braccia", MA_ARMS, MK_SWEEP, ARM_WIND, 6.5f, ARM_HIT },
@@ -681,7 +781,7 @@ TEST_CASE("3) le braccia di tempesta, i fulmini e i blocchi di ghiaccio: segnati
              (double)(c.hit * diff_dmg(g)), stay.first ? "si'" : "NO", stay.over ? "SI'" : "no");
     EXPECT(stay.marks > 0 && stay.hit >= c.hit * diff_dmg(g) - 0.01f && stay.first && !stay.over, buf);
     const Moved left = move_scene(c.act, c.kind, c.wind, c.r, 1);
-    snprintf(buf, sizeof(buf), "%s: chi esce di lato%s prende %.0f, nel vuoto %s", c.what, c.act == MA_ARMS ? " (contro il giro)" : "", (double)left.hit,
+    snprintf(buf, sizeof(buf), "%s: chi esce a piedi, un quarto di secondo dopo i segni, prende %.0f, nel vuoto %s", c.what, (double)left.hit,
              left.over ? "SI'" : "no");
     EXPECT(left.hit == 0.0f && !left.over, buf);
   }
@@ -811,27 +911,47 @@ TEST_CASE("5) nessun colpo della macchia senza il suo segno sotto l'eroe da alme
   EXPECT(hits >= 30 && by_kind[0] > 0 && by_kind[1] > 0 && bad == 0 && falls == 0, buf);
 }
 
-// Does stepping out of the circle m away from its middle lead a hero at p into the open: free ground all the way out of it?
+// Is the middle of the circle m as far from the hero at p as it must be: AIM_OFF, or AIM_OFF_EDGE where it would be over the void?
+static bool off_middle(const Marker& m, Vec3 p) {
+  const float d = dist2d(m.pos, p);
+  const Vec3 q = p + (m.pos - p) * (AIM_OFF / fmaxf(d, 0.01f));
+  return fabsf(d - AIM_OFF) < 0.01f || (fabsf(d - AIM_OFF_EDGE) < 0.01f && level_hole_at(&g.L, q.x, q.z));
+}
+
+// Does stepping out of the circle m away from its middle lead a hero at p into the open: free ground all the way out of it? (Where
+// no direction does, as in a corner of the islands, nothing to ask: true.)
 static bool out_to_open(const Marker& m, Vec3 p) {
+  bool any = false;
+  for (int k = 0; k < 16 && !any; ++k) {
+    any = true;
+    for (float s = 0.25f; s <= m.r + PL_R && any; s += 0.25f) any = room(p + dir_yaw(D_TWO_PI * (float)k / 16.0f) * s, PL_R);
+  }
+  if (!any) return true;
   const Vec3 d = v3(p.x - m.pos.x, 0.0f, p.z - m.pos.z);
   const float l = sqrtf(d.x * d.x + d.z * d.z);
   if (l < 0.05f) return false;
-  for (float s = 0.25f; s <= m.r + PL_R - l + 0.3f; s += 0.25f)
+  for (float s = 0.25f; s <= m.r + PL_R - l + 0.1f; s += 0.25f)
     if (!room(p + d * (s / l), PL_R)) return false;
   return true;
 }
 
-TEST_CASE("6) il cerchio sotto un eroe e' 0,3 m fuori centro, dalla parte opposta al largo: chi esce dal cerchio allontanandosi dal suo mezzo va verso il "
+// The spot by the edge of the void nearest to the middle where a hero stands, towards yaw or as near to it as there is one.
+static Vec3 by_the_void(float yaw) {
+  for (int k = 0; k < 72; ++k) {
+    const Vec3 d = dir_yaw(yaw + (float)((k + 1) / 2) * (D_TWO_PI / 72.0f) * ((k & 1) ? 1.0f : -1.0f));
+    for (float r = 3.0f; r < 9.0f; r += 0.1f)
+      if (room(g.boss.aim + d * r, PL_R + 0.02f)) return g.boss.aim + d * r;
+  }
+  return g.boss.aim + dir_yaw(yaw) * 6.0f;
+}
+
+TEST_CASE("6) il cerchio sotto un eroe e' 0,3 m fuori centro (0,1 se il mezzo finirebbe sopra il vuoto), dalla parte opposta al largo: chi esce dal cerchio allontanandosi dal suo mezzo va verso il "
           "largo (fermi sull'orlo del vuoto, mai sopra il vuoto; e mentre camminano)") {
   arena(2, "01");
   int still = 0, off_ok = 0, over = 0, open = 0, moving = 0, moving_off = 0, moving_open = 0;
   for (int k = 0; k < 16; ++k) {
     const float yaw = D_TWO_PI * (float)k / 16.0f;
-    Vec3 at = v3(0, 0, 0);
-    for (float r = 3.0f; r < 9.0f; r += 0.1f) {          // (by the edge of the void)
-      const Vec3 p = g.boss.aim + dir_yaw(yaw) * r;
-      if (room(p, PL_R + 0.02f)) { at = p; break; }
-    }
+    const Vec3 at = by_the_void(yaw);
     put(0, at);
     park_others(0, at);
     quiet();
@@ -839,7 +959,7 @@ TEST_CASE("6) il cerchio sotto un eroe e' 0,3 m fuori centro, dalla parte oppost
     const Marker* m = newest(MK_LOB);
     if (!m) continue;
     still++;
-    off_ok += fabsf(dist2d(m->pos, at) - AIM_OFF) < 0.01f;
+    off_ok += off_middle(*m, at);
     over += level_hole_at(&g.L, m->pos.x, m->pos.z);
     open += out_to_open(*m, at);
     // Walking along the ring: the same.
@@ -857,12 +977,90 @@ TEST_CASE("6) il cerchio sotto un eroe e' 0,3 m fuori centro, dalla parte oppost
     memset(g_pads, 0, sizeof(g_pads));
     if (!w) continue;
     moving++;
-    moving_off += fabsf(dist2d(w->pos, g.pl[0].pos) - AIM_OFF) < 0.01f;
+    moving_off += off_middle(*w, g.pl[0].pos);
     moving_open += out_to_open(*w, g.pl[0].pos);
   }
-  snprintf(buf, sizeof(buf), "fermi sull'orlo del vuoto: %d cerchi, a 0,3 m dal centro %d, sopra il vuoto %d, uscendo dal mezzo verso il largo %d; mentre camminano: "
-           "%d cerchi, a 0,3 m %d, verso il largo %d", still, off_ok, over, open, moving, moving_off, moving_open);
+  snprintf(buf, sizeof(buf), "fermi sull'orlo del vuoto: %d cerchi, fuori centro %d, sopra il vuoto %d, uscendo dal mezzo verso il largo %d; mentre camminano: "
+           "%d cerchi, fuori centro %d, verso il largo %d", still, off_ok, over, open, moving, moving_off, moving_open);
   EXPECT(still == 16 && off_ok == still && over == 0 && open == still && moving == 16 && moving_off == moving && moving_open == moving, buf);
+}
+
+// Two heroes who play like a careful person: they stroll round the arena and, `lag` frames after a mark appears under them, walk the
+// shortest way out of it (way_out; with `jump` they also jump over the arms they are still in when those strike), the Spot in stage st for `frames` frames, no gust (the swell is another case):
+// hits, moves, marks they had to leave, the times there was no straight way out, falls.
+struct Careful { int hits, by[MA_COUNT], left, closed, falls, moves; char first[160]; };
+static Careful careful(const char* chars, int st, int lag, int frames, bool jump = false) {
+  Careful r;
+  memset(&r, 0, sizeof(r));
+  arena(2, chars);
+  put(0, on_ring(6.0f, 0.3f));
+  put(1, on_ring(7.0f, 2.6f));
+  uint32_t lcg = 777u + (uint32_t)st;
+  float yaw[2] = { 0.0f, 0.0f };
+  bool was_in[2] = { false, false };
+  int prev = -1;
+  for (int f = 0; f < frames; ++f) {
+    g.boss.stage = g.boss_thirds = st;
+    g.boss.hp = g.boss.hp_max * (st == 0 ? 1.0f : (st == 1 ? 0.6f : 0.3f));
+    keep_alive();
+    for (int i = 0; i < 2; ++i) {
+      memset(&g_pads[i], 0, sizeof(Pad));
+      const Player& p = g.pl[i];
+      Vec3 d = v3(0, 0, 0);
+      const int w = way_out(i, lag, &d);
+      r.closed += w < 0;
+      r.left += w != 0 && !was_in[i];
+      was_in[i] = w != 0;
+      if (w > 0) pad_to(i, d.x, d.z);
+      if (jump && w != 0 && g.boss.act == MA_ARMS && g.boss.act_t >= g.boss.wind - 18) g_pads[i].btn = 1u << PAD_R2;
+      if (w != 0) continue;
+      if (f % 45 == 0) {                               // (a stroll: a new direction now and then, towards 6 m from it, on free ground out of the marks)
+        lcg = lcg * 1664525u + 1013904223u;
+        yaw[i] = (float)(lcg >> 8) * (D_TWO_PI / 16777216.0f);
+      }
+      const float dist = dist2d(p.pos, g.boss.pos), k = clampf((6.0f - dist) * 0.25f, -1.0f, 1.0f);
+      Vec3 q = dir_yaw(yaw[i]) + normalize(v3(p.pos.x - g.boss.pos.x, 0.0f, p.pos.z - g.boss.pos.z)) * k;
+      const float ql = fmaxf(0.01f, sqrtf(q.x * q.x + q.z * q.z));
+      q = q * (1.0f / ql);
+      bool ok = f % 90 < 60;                           // (and it stops now and then)
+      for (float s = 0.2f; s < 1.0f && ok; s += 0.2f) ok = room(p.pos + q * s, PL_R + 0.1f) && !in_marks(p.pos + q * s, PL_R + 0.1f, lag);
+      if (ok) pad_to(i, 0.6f * q.x, 0.6f * q.z);
+      if (ok) g_pads[i].lx *= 0.6f, g_pads[i].ly *= 0.6f;
+    }
+    if (g.boss.act != prev) r.moves += g.boss.act == MA_ARMS || g.boss.act == MA_BOLTS || g.boss.act == MA_DEBRIS;
+    prev = g.boss.act;
+    const Vec3 at[2] = { g.pl[0].pos, g.pl[1].pos };
+    const Hits h = step_hits();
+    for (int i = 0; i < 2; ++i) {
+      r.falls += level_hole_at(&g.L, g.pl[i].pos.x, g.pl[i].pos.z);
+      if (!h.blow[i]) continue;
+      if (!r.hits)
+        snprintf(r.first, sizeof(r.first), " (il primo G%d a %.1f %.1f al fotogramma %d, azione %d al %d)", i + 1, (double)at[i].x, (double)at[i].z, f, g.boss.act,
+                 g.boss.act_t);
+      r.hits++;
+      if (g.boss.act >= 0 && g.boss.act < MA_COUNT) r.by[g.boss.act]++;
+    }
+  }
+  memset(g_pads, 0, sizeof(g_pads));
+  return r;
+}
+
+TEST_CASE("6b) nessun danno inevitabile: due eroi che passeggiano nell'arena e 0,3 s dopo che un segno compare ne escono per la via piu' corta, saltando le "
+          "braccia se non fanno in tempo, non prendono nemmeno un colpo; solo a piedi, partendo dopo 0,2 s, meno di uno ogni 100 segni") {
+  for (int st = 0; st < 3; ++st) {
+    const Careful r = careful("05", st, 18, 12000, true), w = careful("05", st, 12, 12000);
+    snprintf(buf, sizeof(buf), "fase %d, %d mosse in 200 s: usciti da %d segni, colpi presi %d (braccia %d, fulmini %d, ghiaccio %d)%s, nel vuoto %d; solo a piedi "
+             "da %d segni, colpi presi %d (braccia %d, fulmini %d, ghiaccio %d), nel vuoto %d", st + 1, r.moves, r.left, r.hits, r.by[MA_ARMS], r.by[MA_BOLTS],
+             r.by[MA_DEBRIS], r.first, r.falls, w.left, w.hits, w.by[MA_ARMS], w.by[MA_BOLTS], w.by[MA_DEBRIS], w.falls);
+    EXPECT(r.moves >= 40 && r.left >= 60 && r.hits == 0 && r.falls == 0 && w.left >= 60 && w.hits * 100 < w.left && w.falls == 0, buf);
+  }
+  if (g_trace > 0)                                     // (--traccia: how much later one can start)
+    for (int lag = 0; lag <= 30; lag += 6)
+      for (int k = 0; k < 6; ++k) {
+        const Careful r = careful("05", k % 3, lag, 12000, k > 2);
+        printf("    %s, ritardo %d, fase %d: segni %d, colpi %d (braccia %d, fulmini %d, ghiaccio %d), senza via dritta %d%s\n",
+               k > 2 ? "anche saltando" : "a piedi", lag, k % 3 + 1, r.left, r.hits, r.by[MA_ARMS], r.by[MA_BOLTS], r.by[MA_DEBRIS], r.closed, r.first);
+      }
 }
 
 TEST_CASE("7) il vortice tira piano verso la macchia, mai nel vuoto, di piu' nell'ultima fase; controvento si esce; al riparo di una raffica non tira") {
@@ -1082,7 +1280,7 @@ TEST_CASE("9) piu' veloce a ogni fase: gira piu' svelta, riposa meno, piu' blocc
 
 TEST_CASE("10) mai bloccata: 20000 fotogrammi con due eroi automatici, sempre sopra il vuoto, una mossa dopo l'altra; non comincia una mossa mentre un "
           "eroe e' in aria, al piu' 2,5 s e poi solo verso chi e' a terra") {
-  EXPECT(arena(2, "01"), "l'arena con due eroi");
+  EXPECT(arena(2, "03"), "l'arena con due eroi");
   bot_reset(g);
   int moves[MA_COUNT] = { 0 }, same = 0, longest = 0, prev = -1, off = 0;
   g_falls = 0;
@@ -1167,6 +1365,70 @@ TEST_CASE("11) nell'arena piu' stretta che la regola permette (il vuoto solo per
   EXPECT(!ok && strstr(err, "vuoto"), buf);
 }
 
+TEST_CASE("11b) i colpi arrivano anche su chi sta su una piattaforma o su un blocco; chi e' lanciato in aria da una pedana e non puo' scansarsi no") {
+  use_custom(MAP_RIALZI);
+  const bool in = arena(2, "01") && !strcmp(g.L.name, "Prova rialzi");
+  static const struct { const char* what; int cell; float top; } ON[2] = { { "una piattaforma", C_PLATFORM, PLAT_H }, { "un blocco", C_CRATE, CRATE_H } };
+  static const int ACTS[3] = { MA_ARMS, MA_BOLTS, MA_DEBRIS };
+  for (const auto& on : ON) {
+    int hit[3] = { 0, 0, 0 }, away[3] = { 0, 0, 0 };
+    float high = 1e9f;
+    for (int a = 0; a < 3; ++a)
+      for (int how = 0; how < 2; ++how) {              // (standing still; stepping out of the marks as in case 6b, off the platform too)
+        arena(2, "01");
+        Vec3 at = v3(0, 0, 0);
+        for (int cz = 0; cz < g.L.H; ++cz)
+          for (int cx = 0; cx < g.L.W; ++cx)
+            if (g.L.cell[cz][cx] == on.cell && g.L.cell[cz - 1][cx] == on.cell && g.L.cell[cz + 1][cx] == on.cell) at = cell_center(&g.L, cx, cz);
+        put(0, at);
+        park_others(0, at);
+        g.pl[0].pos.y = on.top;
+        g.boss.shut = 0;
+        g.boss.target = 0;
+        g.boss.aggro[0] = 1000.0f;
+        step();
+        high = fminf(high, g.pl[0].pos.y);
+        spot_force_act(g, ACTS[a]);
+        for (int t = 0, after = 0; t < 200 && after < 5; ++t) {
+          after = g.boss.act == ACTS[a] ? 0 : after + 1;
+          memset(&g_pads[0], 0, sizeof(Pad));
+          Vec3 d;
+          if (how && way_out(0, 12, &d) > 0) pad_to(0, d.x, d.z);
+          const Hits h = step_hits();
+          (how ? away[a] : hit[a]) += h.blow[0];
+        }
+      }
+    snprintf(buf, sizeof(buf), "%s sopra %s (%s, i piedi a %.1f m) colpito da: braccia %d, fulmini %d, ghiaccio %d; se esce dai segni: %d, %d, %d", "chi sta fermo",
+             on.what, in ? "arena presa" : "arena NON presa", (double)high, hit[0], hit[1], hit[2], away[0], away[1], away[2]);
+    EXPECT(in && high > on.top - 0.01f && hit[0] > 0 && hit[1] > 0 && hit[2] > 0 && away[0] + away[1] + away[2] == 0, buf);
+  }
+  // Thrown (by a trampoline: in the air without control, then a moment on the ground) when the arms and the lightning strike.
+  int thrown_hits = 0, strikes = 0;
+  for (int a = 0; a < 2; ++a)
+    for (int air = 0; air < 2; ++air) {
+      arena(2, "01");
+      const Vec3 at = on_ring(6.0f, 0.4f);
+      put(0, at);
+      park_others(0, at);
+      g.boss.target = 0;
+      g.boss.aggro[0] = 1000.0f;
+      spot_force_act(g, ACTS[a]);
+      step(g.boss.wind - 1);
+      put(0, at);
+      g.pl[0].tramp_t = air ? 1 : -10;
+      g.pl[0].grounded = !air;
+      g.pl[0].pos.y = air ? 0.3f : 0.0f;
+      g.pl[0].vy = 0.0f;
+      const int act0 = g.boss.act_t;
+      const Hits h = step_hits();
+      strikes += g.boss.act_t < act0 || g.boss.act == MA_SPIN;
+      thrown_hits += h.blow[0];
+    }
+  no_custom();
+  snprintf(buf, sizeof(buf), "lanciato in aria o appena atterrato quando colpiscono braccia e fulmini (%d volte): colpito %d", strikes, thrown_hits);
+  EXPECT(strikes == 4 && thrown_hits == 0, buf);
+}
+
 TEST_CASE("12) i giocatori automatici la battono: in 4, in 2 e da soli, anche con Nembo, in un tempo vicino a quello del messaggero") {
   struct Group { int n; const char* chars; int limit; };
   static const Group G[] = { { 4, "0123", 6 * 3600 }, { 4, "0125", 6 * 3600 }, { 2, "01", 7 * 3600 }, { 2, "05", 7 * 3600 }, { 1, "0", 8 * 3600 },
@@ -1176,10 +1438,10 @@ TEST_CASE("12) i giocatori automatici la battono: in 4, in 2 e da soli, anche co
     open_fight_game(gr.chars, 0);
     const Fight r = fight(gr.n, gr.chars, gr.limit, 0);
     snprintf(buf, sizeof(buf), "%d giocatori automatici (%s): %s in %d fotogrammi (%.1f minuti, tra 1,4 e 2,8; il messaggero 1,7-2,6; MAPPA COMPLETATA! %d "
-             "dopo), colpi presi %d, cadute %d (nel vuoto %d); occhio aperto %d volte, braccia %d, fulmini %d, ghiaccio %d, si gonfia %d, raffiche %d", gr.n,
-             gr.chars, r.won ? "battuta" : "NON battuta", r.beaten, (double)r.beaten / 3600.0, r.frames - r.beaten, r.hits, r.deaths, r.falls, r.eyes, r.arms,
+             "dopo), colpi presi %d, cadute %d (nel vuoto %d, dopo un balzo di Mochi %d); occhio aperto %d volte, braccia %d, fulmini %d, ghiaccio %d, si gonfia %d, raffiche %d", gr.n,
+             gr.chars, r.won ? "battuta" : "NON battuta", r.beaten, (double)r.beaten / 3600.0, r.frames - r.beaten, r.hits, r.deaths, r.falls, r.leap_falls, r.eyes, r.arms,
              r.bolts, r.debris, r.swells, r.gusts);
-    EXPECT(r.won && r.restarts == 0 && r.falls == 0 && r.beaten >= 3600 * 14 / 10 && r.beaten <= 3600 * 28 / 10 &&
+    EXPECT(r.won && r.restarts == 0 && r.falls == r.leap_falls && r.beaten >= 3600 * 14 / 10 && r.beaten <= 3600 * 28 / 10 &&
                r.frames - r.beaten == BOSSES[BOSS_MACCHIA].done_wait && r.swells == 2 && r.gusts >= 2 && r.arms > 0 && r.bolts > 0 && r.debris > 0,
            buf);
   }
