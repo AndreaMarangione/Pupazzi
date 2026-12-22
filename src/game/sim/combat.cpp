@@ -575,6 +575,84 @@ Shot* fist_new(Game& g, int owner, Vec3 from, float yaw, float len, float speed,
   return s;
 }
 
+// (0.12) Anello's ring (SK_RING): out along its way until its range is over or something stops it (what breaks takes its blow, as
+// from any other shot), then back to his hand, following him; every monster it passes over takes its damage once on the way out
+// and once on the way back, the boss too. Coming back a wall ends it, and so does its thrower going down.
+void update_ring(Game& g, Shot& s, int) {
+  if (s.owner < 0 || s.owner >= MAX_PLAYERS || !g.pl[s.owner].active || !g.pl[s.owner].alive || s.life > RING_LIFE) {
+    s.alive = false;
+    burst(g, s.pos, 3, shot_col(s), 1.5f);
+    return;
+  }
+  const Player& p = g.pl[s.owner];
+  const Vec3 old = s.pos, hand = player_chest(p);
+  if (s.target == 1) {
+    const Vec3 to = hand - s.pos;
+    const float d = length(to);
+    if (d < 0.45f) {                                 // caught
+      s.alive = false;
+      return;
+    }
+    s.vel = to * (RING_V * 1.1f / d);
+  }
+  s.pos = s.pos + s.vel * DT;
+  s.yaw += 0.35f;
+  float t;
+  int hx, hz;
+  bool turn = false;
+  if (level_trace(&g.L, old, s.pos, &t, &hx, &hz)) {
+    const Vec3 hp = old + (s.pos - old) * t;
+    if (hx >= 0 && hz >= 0 && hx < g.L.W && hz < g.L.H) {
+      const int d = g.L.dyn_at[hz][hx];
+      if (d >= 0 && g.L.dyn[d].type == C_BREAK) crate_damage(g, d, s.dmg, old);
+      if (d >= 0 && g.L.dyn[d].type == C_TARGET) task_target_damage(g, d, s.dmg, s.owner, !s.special);
+    }
+    burst(g, hp, 3, shot_col(s), 1.5f);
+    if (s.target == 1) {
+      s.alive = false;
+      return;
+    }
+    const Vec3 back = normalize(old - hp);
+    s.pos = v3(hp.x + back.x * 0.05f, hp.y, hp.z + back.z * 0.05f);
+    turn = true;
+  } else if (s.target == 0) {
+    s.left -= RING_V * DT;
+    turn = s.left <= 0.0f;
+  }
+  for (int it = 0; it < g.L.nitems; ++it) {          // (the bombs of the map: it lights them and goes on)
+    const MapItem& mi = g.L.items[it];
+    if (!g.item_on[it] || mi.kind != IT_BOMB) continue;
+    if (dist2d(cell_center(&g.L, mi.cx, mi.cz), s.pos) <= 0.3f + s.r && s.pos.y <= mi.y + 0.9f) light_item_bomb(g, it, s.owner, BOMB_FUSE);
+  }
+  const Vec3 dir = normalize(v3(s.vel.x, 0.0f, s.vel.z));
+  for (int k = 0; k < MAX_MONSTERS; ++k) {
+    Monster& m = g.mo[k];
+    if (!m.alive || m.rise > 0 || m.under || ((s.hit >> k) & 1u) || dist2d(s.pos, m.pos) > monster_r(m) + s.r) continue;
+    const bool fl = MONS[m.type].flying;
+    const float tall = m.elite ? ELITE_SCALE : 1.0f;
+    const float base = fl ? m.fly - 0.6f * tall : -0.3f, top = fl ? m.fly + 0.5f * tall : monster_h(m) + 0.8f;
+    if (s.pos.y < base || s.pos.y > top) continue;
+    s.hit |= 1ull << k;
+    damage_monster(g, k, s.dmg, s.owner, dir, shot_knock(s.kind), !s.special);
+    burst(g, s.pos, 2, shot_col(s), 1.5f);
+    if (m.alive && has_card(p, CA_ANELLI_GELATI) && (m.slow_t <= 0 || m.slow_k >= RING_SLOW)) {
+      m.slow_k = RING_SLOW;
+      if (m.slow_t < RING_SLOW_T) m.slow_t = RING_SLOW_T;
+      puff(g, s.pos, PK_SNOW, PC_SNOW, v3(0, 0.6f, 0), 0.8f, 14);
+    }
+  }
+  if (g.boss.alive && !g.boss.under && !s.hit_boss && dist2d(s.pos, g.boss.pos) < boss_r(g) + s.r && s.pos.y < boss_h(g)) {
+    s.hit_boss = true;
+    damage_boss(g, s.dmg, s.owner, !s.special);
+    burst(g, s.pos, 2, shot_col(s), 1.5f);
+  }
+  if (turn) {                                        // back to his hand: whoever it meets again takes it again
+    s.target = 1;
+    s.hit = 0;
+    s.hit_boss = false;
+  }
+}
+
 // The kinds of shot, in the order of ShotKind: push on the monster hit, colour of the sparks, how
 // it moves.
 const ShotDef SHOTS[NSHOTKINDS] = {
@@ -596,6 +674,7 @@ const ShotDef SHOTS[NSHOTKINDS] = {
   { 0.5f,  PC_QUICKSILVER, update_straight },   // SK_DROP (0.10: Lesto's drop of quicksilver)
   { 0.0f,  PC_LIGHTNING, update_bolt },     // SK_BOLT (0.11, Jupiter: a flash of lightning)
   { 0.0f,  PC_SNOW,   update_ice },         // SK_ICE (0.11, Jupiter: a block of ice of the Great Red Spot)
+  { 0.4f,  PC_SNOW,   update_ring },        // SK_RING (0.12, Saturn: Anello's ring of ice)
 };
 
 // --- effects --------------------------------------------------------------------

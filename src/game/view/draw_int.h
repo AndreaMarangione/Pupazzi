@@ -178,6 +178,7 @@ void draw_frost(const Game& g, const Shot& s);
 void draw_flame(const Game& g, const Shot& s);
 void draw_lava(const Game& g, const Shot& s);
 void draw_drop(const Game& g, const Shot& s);   // (0.10) Lesto's drop of quicksilver (SK_DROP)
+void draw_ring(const Game& g, const Shot& s);   // (0.12) Anello's ring of ice (SK_RING)
 void draw_bolt(const Game& g, const Shot& s);   // (0.11) a flash of lightning (SK_BOLT: Nembo's, the eels', the boss's)
 
 // --- Terra (worlds/terra.cpp) ------------------------------------------------------------------

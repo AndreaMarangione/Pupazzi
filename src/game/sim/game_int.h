@@ -136,6 +136,10 @@ enum ShotKind {
   // it is fired: Nembo's bolt and his rain, the eel's and the eel king's, the boss's); a block of ice lobbed by the Great Red
   // Spot (as SK_STONE: Shot::r the radius of its red circle, whoever is in it when it lands is hurt).
   SK_BOLT, SK_ICE,
+  // (0.12) Saturn: Anello's ring of ice, a boomerang (ring_throw: straight along the aim as far as its range, or as far as
+  // something stops it, then back to his hand; it goes through the monsters and strikes each one once on the way out and once
+  // on the way back). Shot::target 1: on its way back.
+  SK_RING,
   NSHOTKINDS
 };
 const int BOLT_FRAMES = 8;           // (0.11) how long a flash of lightning (SK_BOLT) is seen
@@ -243,6 +247,8 @@ struct Player {
   int draft_cd;
   // (0.11) Nembo's rain of lightning (the special): frames still to come (0: none), where its circle is and how wide.
   int rain_t;
+  // (0.12) Anello's rings turning round him (the special): frames still to go (0: none).
+  int orbit_t;
   Vec3 rain_at;
   float rain_r;
 };
@@ -489,6 +495,7 @@ enum CardId {
   CA_SERBATOIO, CA_SETTE_BOLLE, CA_FIAMMA_LUNGA,             // Zolfo
   CA_GOCCE_RIMBALZO, CA_SCATTO_LUNGO, CA_SCIA_ARGENTO,       // (0.10) Lesto
   CA_CATENA_LUNGA, CA_GRANDE_PIOGGIA, CA_FULMINI_STORDENTI,  // (0.11) Nembo
+  CA_ANELLO_GRANDE, CA_DUE_ANELLI, CA_ANELLI_GELATI,         // (0.12) Anello
   NCARDS
 };
 const int CA_LEVEL_FIRST = CA_RAFFICA;
@@ -829,6 +836,7 @@ static inline float pl_speed(const Player& p) {
 }
 static inline float pl_range(const Player& p) {
   const float r = has_card(p, CA_GITTATA) ? CHARS[p.ch].range * 1.25f : CHARS[p.ch].range;
+  if (has_card(p, CA_ANELLO_GRANDE)) return r * 1.3f;          // (0.12) ANELLO GRANDE (Anello, level 3)
   return has_card(p, CA_FIAMMA_LUNGA) ? r * 1.3f : r;          // FIAMMA LUNGA (Zolfo, level 9)
 }
 // Level cards (0.6): how many shots, how wide, how much. Without the card, the numbers of 0.5.
@@ -858,6 +866,17 @@ const float BLAST_SHOT_K = 0.4f, BLAST_SHOT_R = 1.2f;     // COLPI ESPLOSIVI: sh
 static inline int pl_chain_n(const Player& p) { return has_card(p, CA_CATENA_LUNGA) ? 4 : 3; }
 const float NEMBO_CONE = 0.8f, NEMBO_HOP = 4.0f, NEMBO_DMG_FIRST = 14.0f, NEMBO_DMG_HOP = 10.0f, NEMBO_RAIN_DMG = 30.0f;
 const int NEMBO_RAIN_BOLTS = 6, NEMBO_RAIN_EVERY = 12, NEMBO_STUN = 60;
+// (0.12) Anello, the sprite of the rings of Saturn. His ring: RING_V metres a second out and back, RING_R wide (ANELLO GRANDE:
+// +50%, and 30% farther), RING_DMG to every monster (and to the boss) on the way out and again on the way back; with DUE ANELLI
+// two of them, RING_FAN radians on each side of the aim, RING_TWO_K of the damage each; ANELLI GELATI: whoever they strike goes
+// at RING_SLOW of its speed for RING_SLOW_T frames. The special: the rings turn round him for ORBIT_FRAMES frames, ORBIT_R from
+// him: every ORBIT_EVERY frames ORBIT_DMG to whoever touches them, and the shots of the monsters and of the bosses that come
+// within them end there. A block that slides does not push him: he hops onto it (slide.cpp).
+const float RING_V = 15.0f, RING_R = 0.42f, RING_DMG = 13.0f, RING_FAN = 0.2f, RING_TWO_K = 0.75f, RING_SLOW = 0.6f;
+const int RING_SLOW_T = 120, RING_LIFE = 180;
+const float ORBIT_R = 1.8f, ORBIT_DMG = 20.0f;
+const int ORBIT_FRAMES = 300, ORBIT_EVERY = 30;
+static inline float pl_boomerang_r(const Player& p) { return has_card(p, CA_ANELLO_GRANDE) ? RING_R * 1.5f : RING_R; }
 // Width of the special's aim: for Mochi the radius of the blast where the leap lands (GRANDE BALZO: +40%); (0.11) for Nembo the
 // radius of his rain of lightning (GRANDE PIOGGIA: +40%).
 static inline float pl_sp_w(const Player& p) {

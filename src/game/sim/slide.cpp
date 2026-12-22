@@ -9,7 +9,7 @@
 // is no room behind them the block stops and they slip along its side to its corner; if they cannot (a nook), or a monster is
 // winding up a blow (Monster::braced: what is marked on the ground must stay true), it stays against them, and after
 // SLIDE_STUCK_T frames it goes back to the end it came from. Whoever stands
-// on one travels with it. Everything in the order of the blocks and of the bodies, no numbers of the generator but for the
+// on one travels with it. Anello, of Saturn, is never pushed: he hops onto the block that comes at him. Everything in the order of the blocks and of the bodies, no numbers of the generator but for the
 // chips it throws: the same game everywhere, and nothing at all on the maps without blocks.
 #include "game/sim/game_int.h"
 #include "game/sim/monsters_int.h"
@@ -69,6 +69,19 @@ void slip_aside(const Game& g, float sx, float sz, float r, float feet, int body
   }
 }
 
+// Anello in front of the block going to (sx, sz): where he lands on top of it (his middle just within its edge), if his body has
+// room up there. False if it does not touch him yet, or there is none.
+bool hops_on(const Game& g, const Player& p, float sx, float sz, float* x, float* z) {
+  const float dx = p.pos.x - sx, dz = p.pos.z - sz;
+  const float ex = fmaxf(fabsf(dx) - SLIDE_HALF, 0.0f), ez = fmaxf(fabsf(dz) - SLIDE_HALF, 0.0f);
+  if (ex * ex + ez * ez >= PL_R * PL_R) return false;
+  const float in = SLIDE_HALF - 0.1f, qx = sx + clampf(dx, -in, in), qz = sz + clampf(dz, -in, in);
+  if (!level_body_ok(&g.L, qx, qz, SLIDE_H, PL_R, PL_STEP, BODY_WALK)) return false;
+  *x = qx;
+  *z = qz;
+  return true;
+}
+
 int body_kind(const Monster& m) { return BODY_WALK | BODY_PIT | (MONS[m.type].hot ? 0 : BODY_HOT); }
 
 // One step of block s to (nx, nz): everybody in its way makes room, everybody on it travels with it. False (and nothing has
@@ -87,6 +100,11 @@ bool slide_step(Game& g, Slide& s, float nx, float nz) {
     if (!p.active || !p.alive || p.leap_n > 0 || p.draft != 0 || !in_its_way(p.pos.y)) continue;
     float x = p.pos.x, z = p.pos.z;
     if (fmaxf(fabsf(x - nx), fabsf(z - nz)) >= SLIDE_HALF + PL_R) continue;
+    if (p.ch == CH_ANELLO && p.grounded && hops_on(g, p, nx, nz, &x, &z)) {      // Anello hops onto it
+      to[i] = v3(x, SLIDE_H, z);
+      pl |= (uint8_t)(1u << i);
+      continue;
+    }
     ok = pushed_to(g, nx, nz, PL_R, p.pos.y, BODY_WALK | BODY_PIT, &x, &z);
     if (!ok) held = i;
     if (!ok || (x == p.pos.x && z == p.pos.z)) continue;

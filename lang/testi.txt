@@ -3846,3 +3846,110 @@ hi %2$s के बॉस को हराने पर %1$s मिलेगा
 
 # (il livello dell'eroe, "LIV. %d", è nella sezione dei livelli: in CHI GIOCA? sta accanto al nome, B12,
 # e nel riquadro del giocatore, B10, in al massimo 49 pixel con il livello 10)
+
+# (0.12) Anello, il folletto degli anelli di Saturno: ruolo, colpo e speciale nella scheda di CHI GIOCA?, le sue tre carte di
+# livello (nome, spiegazione, spiegazione corta) e i nomi corti nella pausa. Il suo colpo e' un anello che torna indietro come
+# un boomerang.
+it lanciatore
+en thrower
+es lanzador
+pt lançador
+zh 投掷手
+ja 投げ手
+hi फेंकने वाला
+
+it anello che va e torna
+en ring that flies out and back
+es anillo que va y vuelve
+pt anel que vai e volta
+zh 飞出又回来的冰环
+ja 飛んで戻る氷の輪
+hi जाकर लौटने वाला छल्ला
+
+it gli anelli gli girano attorno
+en the rings circle around him
+es los anillos giran a su alrededor
+pt os anéis giram à volta dele
+zh 冰环围绕着他旋转
+ja 氷の輪がまわりを回る
+hi छल्ले उसके चारों ओर घूमते हैं
+
+it ANELLO GRANDE
+en BIG RING
+es ANILLO GRANDE
+pt ANEL GRANDE
+zh 大冰环
+ja 大きな輪
+hi बड़ा छल्ला
+
+it l'anello è più largo del 50% e va più lontano del 30%
+en the ring is 50% wider and flies 30% farther
+es el anillo es un 50% más ancho y llega un 30% más lejos
+pt o anel é 50% mais largo e vai 30% mais longe
+zh 冰环宽度增加50%，飞得远30%
+ja 輪が50%大きくなり、30%遠くまで飛ぶ
+hi छल्ला 50% चौड़ा और 30% ज़्यादा दूर तक जाता है
+
+it anello più largo e più lontano
+en wider ring, longer range
+es anillo más ancho y más lejos
+pt anel mais largo e mais longe
+zh 冰环更宽更远
+ja 輪が大きく遠くへ
+hi छल्ला ज़्यादा चौड़ा और दूर तक
+
+it DUE ANELLI
+en TWO RINGS
+es DOS ANILLOS
+pt DOIS ANÉIS
+zh 双冰环
+ja ふたつの輪
+hi दो छल्ले
+
+it lanci due anelli insieme, un po' più leggeri
+en you throw two rings at once, a little lighter
+es lanzas dos anillos a la vez, un poco más ligeros
+pt lanças dois anéis ao mesmo tempo, um pouco mais leves
+zh 同时投出两个冰环，威力稍小
+ja 輪をふたつ同時に投げる（少し軽め）
+hi एक साथ दो छल्ले फेंको, थोड़े हल्के
+
+it lanci due anelli insieme
+en you throw two rings at once
+es lanzas dos anillos a la vez
+pt lanças dois anéis de uma vez
+zh 同时投出两个冰环
+ja 輪をふたつ同時に投げる
+hi एक साथ दो छल्ले फेंको
+
+it ANELLI GELATI
+en FROZEN RINGS
+es ANILLOS HELADOS
+pt ANÉIS GELADOS
+zh 冰冻之环
+ja 凍てつく輪
+hi जमे हुए छल्ले
+
+it chi è colpito dall'anello rallenta del 40% per 2 secondi
+en whoever the ring hits is slowed by 40% for 2 seconds
+es quien recibe el anillo va un 40% más lento durante 2 segundos
+pt quem leva com o anel fica 40% mais lento durante 2 segundos
+zh 被冰环击中的怪物减速40%，持续2秒
+ja 輪が当たった敵は2秒間40%遅くなる
+hi जिसे छल्ला लगे वह 2 सेकंड तक 40% धीमा
+
+it chi è colpito rallenta del 40%
+en hits slow by 40%
+es los golpes frenan un 40%
+pt os golpes abrandam 40%
+zh 击中减速40%
+ja 当たると40%遅くなる
+hi चोट से 40% धीमा
+
+it GRANDE
+en BIG
+es GRANDE
+pt GRANDE
+zh 加大
+ja 大きめ
+hi बड़ा

@@ -382,6 +382,17 @@ void push_player(const View& v, const Game& g, int i) {
         }
       }
       break;
+    case CH_ANELLO:   // (0.12) a glimmer of frost at the hand when a ring leaves; the rings of ice turning round him (update_orbit)
+      if (p.recoil > 4) push(&M.glow[PC_SNOW], scaled(at(tip[0], 0.0f), 1.5f, 1.5f, 1.5f));
+      if (p.orbit_t > 0) {
+        const float k = clampf(fminf((float)p.orbit_t, (float)(ORBIT_FRAMES - p.orbit_t)) / 12.0f, 0.0f, 1.0f), tk = (float)g.tick;
+        const float r = ORBIT_R * k;
+        push(&M.orbit_ring, xf_mul(xf_mul(xf_translate(v3(p.pos.x, p.pos.y + 0.55f, p.pos.z)), xf_mul(xf_rot_z(0.14f), xf_rot_y(tk * 0.09f))), xf_scale(r, 1.4f * k, r)));
+        push(&M.orbit_ring, xf_mul(xf_mul(xf_translate(v3(p.pos.x, p.pos.y + 0.8f, p.pos.z)), xf_mul(xf_rot_x(-0.16f), xf_rot_y(-tk * 0.12f))),
+                                    xf_scale(0.72f * r, 1.1f * k, 0.72f * r)));
+        push(&M.snow_ring, xf_mul(at(p.pos.x, gy, p.pos.z, tk * 0.05f), xf_scale(r, 1.0f, r)));
+      }
+      break;
     case CH_LESTO:   // (0.10) a gleam of quicksilver at the hand for every drop just fired; the streak of the dash
       for (int k = 0; k < MAX_SHOTS; ++k) {
         const Shot& s = g.sh[k];
@@ -706,6 +717,11 @@ void draw_flame(const Game& g, const Shot& s) {
 }
 void draw_lava(const Game& g, const Shot& s) { push(&M.lava, xf_mul(at(s.pos, s.yaw), xf_rot_x((float)s.life * 0.25f))); }
 void draw_drop(const Game& g, const Shot& s) { push(&M.drop, xf_mul(at(s.pos, s.yaw), xf_scale(s.r, s.r, s.r * 1.3f))); }   // (0.10) Lesto
+// (0.12) Anello's ring of ice, spinning flat, a little tilted; a glimmer behind it on its way back.
+void draw_ring(const Game& g, const Shot& s) {
+  push(&M.ice_ring, xf_mul(xf_mul(xf_translate(s.pos), xf_rot_x(0.22f)), xf_mul(xf_rot_y((float)s.life * 0.55f), xf_scale(s.r, s.r, s.r))));
+  if (s.target == 1) push(&M.glow[PC_SNOW], scaled(at(s.pos - s.vel * 0.02f, 0.0f), 1.3f, 0.8f, 1.3f));
+}
 // (0.11) A flash of lightning from where it starts to where it strikes (Shot::dest), turned half a turn every other frame (it
 // crackles), and the light where it strikes.
 void draw_bolt(const Game& g, const Shot& s) {
@@ -1098,6 +1114,37 @@ void push_drafts(const View& v, const Game& g) {
     push(&M.glow[PC_CLOUD], scaled(at(draft_arc(a, b, run), 0.0f), 1.1f, 1.1f, 1.1f));
     const float r = 0.55f + 0.05f * d_sin(tk * 0.1f + (float)k);
     push(&M.draft_ring, xf_mul(xf_translate(v3(d.to.x, ground_under(g, v3(d.to.x, 0.5f, d.to.z)), d.to.z)), xf_scale(r, 1.0f, r)));
+  }
+}
+
+// (0.12) The blocks of the rings that slide: the block where it is (Slide::x, z; it trembles before it goes), the runners of its
+// groove from one end to the other with the stops, and, while it is about to go and while it goes, the chevrons lit up on the
+// groove one after the other the way it goes. Everything moves with the time of the game.
+void push_slides(const View& v, const Game& g) {
+  const float tk = (float)g.tick;
+  for (int k = 0; k < g.L.nslides; ++k) {
+    const Slide& s = g.L.slide[k];
+    const Vec3 mid = (s.a + s.b) * 0.5f;
+    if (!near_view(v, g, mid, 14.0f)) continue;
+    const bool ew = s.a.z == s.b.z;
+    const float len = dist2d(s.a, s.b);
+    const Vec3 west = ew ? (s.a.x < s.b.x ? s.a : s.b) : (s.a.z < s.b.z ? s.a : s.b);
+    const float yaw = ew ? 0.0f : -D_HALF_PI;                          // (+X of the mesh along the groove, towards east or south)
+    push(&M.slide_rail, xf_mul(at(west, yaw), xf_scale(len, 1.0f, 1.0f)));
+    push(&M.slide_stop, at(west, yaw));
+    push(&M.slide_stop, at(west + (ew ? v3(len, 0, 0) : v3(0, 0, len)), yaw));
+    if (s.state != SLIDE_REST) {
+      const Vec3 to = s.at ? s.a : s.b, from = v3(s.x, 0.0f, s.z);
+      const float left = dist2d(from, to);
+      const Vec3 u = left > 0.01f ? (to - from) * (1.0f / left) : v3(1, 0, 0);
+      const int n = (int)(left / 1.2f);
+      for (int j = 0; j < n; ++j) {
+        if (((g.tick / 6u) + (unsigned)(3 * 64 - j)) % 3u != 0u) continue;
+        push(&M.slide_chevron, at(from + u * (SLIDE_HALF + 0.3f + 1.2f * (float)j), yaw_of(u.x, u.z) - D_HALF_PI));
+      }
+    }
+    const float tremble = s.state == SLIDE_WARN ? 0.025f * (float)s.t / 60.0f : 0.0f;
+    push(&M.slide_block, at(s.x + tremble * d_sin(tk * 1.9f), 0.0f, s.z + tremble * d_sin(tk * 2.3f + 1.0f), 0.0f));
   }
 }
 
@@ -1983,6 +2030,7 @@ void view_build_frame(View& v, const Game& g, FrameDesc* fd, int w, int h, Hud* 
     if (g.screen == SC_PLAY && v.gust_key)   // (0.11) Jupiter: the lee of the gust, above the ground, below the marks
       for (int k = 0; k < VIEW_SUN_CHUNKS; ++k) push(&v.gust_lee[k], xf_identity());
     if (g.screen == SC_PLAY && g.L.ndrafts > 0) push_drafts(v, g);   // (0.11) the updrafts
+    if (g.screen == SC_PLAY && g.L.nslides > 0) push_slides(v, g);   // (0.12) the blocks that slide
     if (g.screen == SC_PLAY) {
       for (int i = 0; i < MAX_PLAYERS; ++i) push_player(v, g, i);
       for (int k = 0; k < MAX_MONSTERS; ++k) push_monster(v, g, k);

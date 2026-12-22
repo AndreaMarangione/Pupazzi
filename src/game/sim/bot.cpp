@@ -550,6 +550,16 @@ int rain_count(const Game& g, const Player& p, Vec3 t) {
   return n;
 }
 
+// (0.12) Anello: how many monsters stand within his rings, or half a metre from them.
+int orbit_count(const Game& g, const Player& p) {
+  int n = 0;
+  for (int k = 0; k < MAX_MONSTERS; ++k) {
+    const Monster& m = g.mo[k];
+    n += m.alive && m.rise == 0 && !m.under && m.flee == 0 && dist2d(m.pos, p.pos) < ORBIT_R + 0.5f + monster_r(m);
+  }
+  return n;
+}
+
 void bot_one(Game& g, int i, Pad& pad) {
   {
     memset(&pad, 0, sizeof(pad));
@@ -938,6 +948,8 @@ void bot_one(Game& g, int i, Pad& pad) {
           case CH_LESTO: sp = dl > 1e-3f && dash_row(g, i, yaw_of(dx, dz)) >= 2; break;   // (0.10) a row of monsters ahead
           // (0.11) the rain: at least 3 monsters in its circle, or the boss that can be hit (its eye open)
           case CH_NEMBO: sp = rain_count(g, p, tp) >= 3 || (ttype == BOT_BOSS && !g.boss.shut && td < cd.sp_range); break;
+          // (0.12) the rings: at least 3 monsters within them (or nearly), or the boss
+          case CH_ANELLO: sp = orbit_count(g, p) >= 3 || (ttype == BOT_BOSS && !g.boss.shut && td < boss_r(g) + ORBIT_R); break;
           default: sp = td < cd.sp_range && (los || p.ch != CH_ASTRO || !at_target); break;
         }
       }

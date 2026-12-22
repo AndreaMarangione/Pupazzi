@@ -310,8 +310,28 @@ def nembo_3(d, P):
     d.arc([P(0.43, 0.56), P(0.61, 0.7)], start=35, end=145, fill=255, width=int(round(0.035 * P.scale)))
 
 
+# Anello, sprite of the rings of Saturn (0.12): the head with its pointed ears; the pointed cap and the ring; the eyes.
+def anello_1(d, P):
+    circle(d, P, 0.5, 0.58, 0.26)
+    d.polygon([P(0.3, 0.5), P(0.02, 0.36), P(0.28, 0.7)], fill=255)
+    d.polygon([P(0.7, 0.5), P(0.98, 0.36), P(0.72, 0.7)], fill=255)
+
+
+def anello_2(d, P):
+    d.polygon([P(0.25, 0.46), P(0.66, 0.02), P(0.75, 0.46)], fill=255)
+    d.rounded_rectangle([P(0.22, 0.4), P(0.78, 0.5)], radius=0.05 * P.scale, fill=255)
+    d.arc([P(0.08, 0.72), P(0.92, 1.0)], start=-10, end=190, fill=255, width=int(round(0.07 * P.scale)))
+
+
+def anello_3(d, P):
+    ellipse(d, P, 0.41, 0.6, 0.04, 0.06)
+    ellipse(d, P, 0.59, 0.6, 0.04, 0.06)
+    d.arc([P(0.42, 0.62), P(0.58, 0.76)], start=30, end=150, fill=255, width=int(round(0.035 * P.scale)))
+
+
 FACE_LAYERS = [astro_1, astro_2, astro_3, mochi_1, mochi_2, mochi_3, marzio_1, marzio_2, marzio_3, zolfo_1, zolfo_2, zolfo_3,
-               lesto_1, lesto_2, lesto_3, nembo_1, nembo_2, nembo_3]
+               lesto_1, lesto_2, lesto_3, nembo_1, nembo_2, nembo_3,
+               anello_1, anello_2, anello_3]
 
 # 5-pointed star (as in the mockups: box 24).
 STAR = [(12, 2.6), (14.9, 8.6), (21.5, 9.5), (16.7, 14.1), (17.9, 20.6), (12, 17.4), (6.1, 20.6), (7.3, 14.1), (2.5, 9.5), (9.1, 8.6)]

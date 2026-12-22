@@ -655,7 +655,7 @@ void build_closed(void) {
   M.closed[1] = end();
   M.closed_mark[1] = v3(0.0f, 0.5f, 0.48f);
 
-  // ANELLO, sprite of the ice rings (Saturno): small body, big head with pointed ears and a
+  // ANELLO, sprite of the ice rings (Saturno; his closed shape until his boss is beaten): small body, big head with pointed ears and a
   // pointed cap, a ring tilted around the waist.
   begin();
   unlit(true);
@@ -1665,6 +1665,119 @@ void build_jupiter(void) {
   M.rain_ring = flat_ring(0.9f, 1.0f, 24, 0xFFE14D, 0.04f);
 }
 
+// (0.12) ANELLO, the sprite of the rings of Saturn: the closed shape of 0.6 turned into a hero: pale face with rosy cheeks, long
+// pointed ears, a pointed cap of ice, a small blue suit; the ring of ice tilted round the waist sways as he goes (CharMesh::fx).
+void build_anello(CharMesh& m) {
+  const uint32_t skin = 0xF4E3D0, suit = 0x3F8FB8, suit2 = 0x2C6A8E, ice = 0x9FE0F0, ice2 = 0xDDF6FC, edge = 0x16303F, dark = 0x1B2A38;
+  m.sh_x = 0.23f; m.sh_y = 0.54f; m.hip_x = 0.1f; m.hip_y = 0.26f; m.arm_len = 0.26f; m.top = 1.42f;
+  m.rest_r = 0.0f; m.swing_r = 0.9f;
+  begin();
+  ell(0, 0.42f, 0, 0.2f, 0.24f, 0.17f, suit, 8, 5);
+  ball(0, 0.86f, 0, 0.27f, skin, 10, 6);
+  cone(v3(-0.21f, 0.9f, 0), v3(-1.0f, 0.42f, -0.05f), 0.1f, 0.34f, skin, 6);
+  cone(v3(0.21f, 0.9f, 0), v3(1.0f, 0.42f, -0.05f), 0.1f, 0.34f, skin, 6);
+  cone(v3(0, 1.0f, -0.02f), v3(0.2f, 1.0f, -0.16f), 0.235f, 0.44f, ice, 8);
+  outline(OL, edge);
+  torus(xf_mul(xf_translate(v3(0, 1.0f, -0.01f)), xf_mul(xf_rot_z(-0.1f), xf_rot_x(-0.12f))), 0.225f, 0.045f, 12, 4, ice2);   // the brim of the cap
+  eye(-0.1f, 0.86f, 0.255f, 0.062f, 0.04f);
+  eye(0.1f, 0.86f, 0.255f, 0.062f, 0.04f);
+  ell(-0.17f, 0.78f, 0.2f, 0.045f, 0.025f, 0.02f, 0xF2A9A0, 5, 2);
+  ell(0.17f, 0.78f, 0.2f, 0.045f, 0.025f, 0.02f, 0xF2A9A0, 5, 2);
+  ell(0, 0.755f, 0.255f, 0.05f, 0.016f, 0.015f, dark, 6, 2);                     // the smile
+  cone(v3(0, 0.815f, 0.26f), v3(0, 0.1f, 1.0f), 0.03f, 0.06f, 0xE9CDB6, 4);      // the nose
+  ell(0, 0.6f, 0.0f, 0.17f, 0.05f, 0.15f, ice2, 8, 3);                            // the collar of frost
+  skip_outline();
+  m.body = end();
+  for (int s = 0; s < 2; ++s) {
+    begin();
+    ell(0, -0.11f, 0, 0.065f, 0.13f, 0.065f, suit, 6, 4);
+    ball(0, -0.25f, 0.01f, 0.062f, ice2, 6, 4);
+    outline(OL, edge);
+    (s ? m.arm_r : m.arm_l) = end();
+  }
+  m.tip = v3(0, -0.28f, 0.06f);
+  begin();
+  cyl(v3(0, -0.2f, 0), v3(0, 1, 0), 0.06f, 0.075f, 0.2f, suit2, 6);
+  ell(0, -0.21f, 0.05f, 0.085f, 0.06f, 0.13f, ice2, 6, 3);
+  cone(v3(0, -0.2f, 0.15f), v3(0, 0.9f, 0.6f), 0.035f, 0.09f, ice2, 4);          // the curled tip of the shoe
+  outline(OL, edge);
+  m.leg = end();
+  for (int i = 0; i < 4; ++i) {
+    const uint32_t c = PLAYER_RGB[i];
+    begin();
+    torus(xf_translate(v3(0, 0.3f, 0.0f)), 0.185f, 0.034f, 12, 4, c);             // the belt
+    ell(0, 0.3f, 0.2f, 0.045f, 0.045f, 0.03f, rgb_mix(c, 0xFFFFFF, 0.4f), 5, 3);   // its buckle
+    outline(0.02f);
+    m.accent[i] = end();
+  }
+  begin();                                                                         // the ring of ice round the waist, bits of ice on it
+  torus(xf_mul(xf_translate(v3(0, 0.45f, 0)), xf_mul(xf_rot_z(0.24f), xf_rot_x(0.2f))), 0.42f, 0.04f, 16, 4, ice);
+  outline(0.022f, edge);
+  for (int k = 0; k < 5; ++k) {
+    const float a = D_TWO_PI * (float)k / 5.0f;
+    const Vec3 q = xf_point(xf_mul(xf_translate(v3(0, 0.45f, 0)), xf_mul(xf_rot_z(0.24f), xf_rot_x(0.2f))), v3(0.42f * d_cos(a), 0.0f, 0.42f * d_sin(a)));
+    ell(q.x, q.y, q.z, 0.06f, 0.05f, 0.06f, ice2, 4, 2);
+  }
+  m.fx = end();
+  m.fx_at = v3(0.0f, 0.45f, 0.0f);
+}
+
+// (0.12) Saturn, last (the meshes before it keep their ids): Anello, his ring, the rings round him, the blocks that slide with
+// their groove.
+void build_saturn(void) {
+  const uint32_t ice = 0x9FE0F0, ice2 = 0xE4F9FF, edge = 0x1C4458;
+  build_anello(M.ch[CH_ANELLO]);
+  begin();                                                                         // his ring: flat, facets of ice round it
+  torus(xf_identity(), 0.86f, 0.14f, 14, 4, ice);
+  outline(0.06f, edge);
+  for (int k = 0; k < 6; ++k) {
+    const float a = D_TWO_PI * (float)k / 6.0f;
+    ell(0.86f * d_cos(a), 0.05f, 0.86f * d_sin(a), 0.17f, 0.13f, 0.17f, ice2, 4, 2);
+  }
+  M.ice_ring = end();
+  begin();                                                                         // the rings round him: chips of ice on a faint band
+  for (int k = 0; k < 14; ++k) {
+    const float a = D_TWO_PI * (float)k / 14.0f, r = k & 1 ? 0.96f : 0.82f, s = 0.055f + 0.02f * (float)(k % 3);
+    box_rot(v3(r * d_cos(a), 0.0f, r * d_sin(a)), v3(s, s * 0.8f, s), xf_mul(xf_rot_y(1.7f * (float)k), xf_rot_x(0.5f)), k % 3 ? ice : ice2, 0.02f);
+  }
+  outline(0.016f, edge);
+  M.orbit_ring = end();
+  begin();                                                                         // a block: rough ice, frost on its top, cracks, glints
+  const float e = SLIDE_HALF - 0.03f, h = SLIDE_H;
+  bbox(-e, 0.02f, -e, e, h - 0.02f, e, 0.12f, 0x8CC4DE);
+  outline(0.05f, edge);
+  bbox(-e + 0.14f, h - 0.06f, -e + 0.14f, e - 0.14f, h + 0.01f, e - 0.14f, 0.03f, 0xDDF2FA);
+  for (int k = 0; k < 4; ++k) {                                                  // the cracks on its sides, paler
+    const Xform turn = xf_rot_y(D_HALF_PI * (float)k);
+    static const float C[4][2] = { { -0.5f, 0.2f }, { -0.2f, 0.45f }, { -0.34f, 0.66f }, { 0.05f, 0.86f } };
+    for (int j = 0; j < 3; ++j)
+      tube(xf_point(turn, v3(C[j][0], C[j][1], e + 0.005f)), xf_point(turn, v3(C[j + 1][0], C[j + 1][1], e + 0.005f)), 0.022f, 0xCDEBF6, 3);
+    const Vec3 g0 = xf_point(turn, v3(0.52f, 0.62f, e));
+    ell(g0.x, g0.y, g0.z, 0.09f, 0.14f, 0.09f, 0xB6E2F2, 4, 2);
+  }
+  skip_outline();
+  M.slide_block = end();
+  begin();                                                                         // the groove: two runners a little sunk in the ground
+  unlit(true);
+  bbox(0.0f, 0.006f, -0.62f, 1.0f, 0.016f, -0.5f, 0.0f, 0x4A6A80);
+  bbox(0.0f, 0.006f, 0.5f, 1.0f, 0.016f, 0.62f, 0.0f, 0x4A6A80);
+  bbox(0.0f, 0.004f, -0.5f, 1.0f, 0.01f, -0.44f, 0.0f, 0xCFE8F2);
+  bbox(0.0f, 0.004f, 0.44f, 1.0f, 0.01f, 0.5f, 0.0f, 0xCFE8F2);
+  M.slide_rail = end();
+  begin();
+  unlit(true);
+  bbox(-0.08f, 0.006f, -0.8f, 0.06f, 0.02f, 0.8f, 0.0f, 0x4A6A80);
+  M.slide_stop = end();
+  begin();
+  unlit(true);
+  {
+    const Vec3 a = v3(-0.22f, 0.024f, -0.4f), b = v3(0.18f, 0.024f, 0.0f), c = v3(-0.22f, 0.024f, 0.4f), w = v3(0.2f, 0.0f, 0.0f);
+    flat_quad(a, b, b + w, a + w, 0xFFC45A);
+    flat_quad(c, c + w, b + w, b, 0xFFC45A);
+  }
+  M.slide_chevron = end();
+}
+
 }  // namespace
 
 void models_build(void) {
@@ -1690,7 +1803,8 @@ void models_build(void) {
   build_tasks();
   build_venus();          // (0.9) the meshes before it keep their ids
   build_mercury();        // (0.10) the meshes before it keep their ids
-  build_jupiter();        // (0.11) last: the meshes before it keep their ids
+  build_jupiter();        // (0.11) the meshes before it keep their ids
+  build_saturn();         // (0.12) last: the meshes before it keep their ids
 }
 
 void models_free(void) {
@@ -1709,7 +1823,8 @@ void models_free(void) {
                    &M.crown, &M.mark_half, &M.mark_half_fill, &M.mark_half_hit,
                    &M.lava_blob, &M.acid_bubble, &M.crust_glow, &M.crust_lava,
                    &M.crust_lava_round, &M.drop, &M.trail,
-                   &M.bolt, &M.gust_streak, &M.draft_wisp, &M.draft_dot, &M.draft_ring, &M.rain_ring };
+                   &M.bolt, &M.gust_streak, &M.draft_wisp, &M.draft_dot, &M.draft_ring, &M.rain_ring,
+                   &M.ice_ring, &M.orbit_ring, &M.slide_block, &M.slide_rail, &M.slide_stop, &M.slide_chevron };
   for (Mesh& m : M.pool) mesh_free(&m);
   for (Mesh* m : rest) mesh_free(m);
   for (int s = 0; s < NSWEEP_SPANS; ++s) {

@@ -36,7 +36,7 @@ const uint32_t MAX_SECONDS = 999999999u;
 const char* const WORLD_ID[SAVE_WORLDS] = { "terra", "luna", "marte", "venere", "mercurio", "giove", "saturno", "urano", "nettuno" };
 const char* const LANG_ID[SAVE_LANGS] = { "it", "en", "es", "pt", "zh", "ja", "hi" };
 // Heroes in the order of CH_* (game.h): the keys esperienza.<hero> (0.6).
-const char* const HERO_ID[SAVE_HEROES] = { "astro", "mochi", "marzio", "zolfo", "lesto", "nembo" };   // (0.10) Lesto, (0.11) Nembo
+const char* const HERO_ID[SAVE_HEROES] = { "astro", "mochi", "marzio", "zolfo", "lesto", "nembo", "anello" };   // (0.10) Lesto, (0.11) Nembo, (0.12) Anello
 
 enum Kind { K_SETTINGS, K_GAME };
 

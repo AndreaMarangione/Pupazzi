@@ -99,6 +99,10 @@ struct Models {
   // marked on it, the ring where it lands (radius 1), the circle of Nembo's rain of lightning (radius 1: it is scaled). The lee
   // of a gust on the ground is the view's (View::gust_lee).
   Mesh bolt, gust_streak, draft_wisp, draft_dot, draft_ring, rain_ring;
+  // (0.12) Saturn: Anello's ring of ice (radius 1, lying flat: it is scaled), the ring of blocks of ice that turns round him, a
+  // block that slides (its middle on the ground), the two runners of its groove (1 long along +X: scaled), the stop at its ends,
+  // the chevron that lights up on it when the block is about to go (along +X).
+  Mesh ice_ring, orbit_ring, slide_block, slide_rail, slide_stop, slide_chevron;
 };
 // (0.9) The half spans (radians) of the narrow sectors with meshes of their own (Models::mark_span): the breaths
 // of the monsters and of the boss of Venus (game/sim/worlds/venere.h). sweep_span: the index of a half span in

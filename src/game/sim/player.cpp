@@ -27,6 +27,11 @@ const CharDef CHARS[NCHARS] = {
   // 6 bolts in 1.2 s on a circle of 3 m up to 7 m ahead, 30 each to whoever is in it (update_rain). The gusts never push him.
   { N_("NEMBO"), N_("nuvola di tempesta"), N_("ad area"), N_("fulmine che salta su 3 mostri"), N_("pioggia di fulmini"), 0x8E9CD8,
     100.0f, 4.8f, 8.0f, 1.0f, 14, 30, 96, 7.0f, AIM_FAN, 2.0f * NEMBO_CONE, 160.0f, AIM_LOB, 7.0f, 3.0f },
+  // (0.12) Anello, the sprite of the rings of Saturn (docs/PIANO.md): a ring of ice that goes and comes back (13 each way to
+  // every monster on its way), 7 m; the rings that turn round him for 5 s (20 every half second to whoever touches them; the
+  // shots that come in end there). The blocks that slide do not push him.
+  { N_("ANELLO"), N_("folletto degli anelli di ghiaccio"), N_("lanciatore"), N_("anello che va e torna"), N_("gli anelli gli girano attorno"), 0x9FE0F0,
+    95.0f, 5.0f, 4.0f, 1.0f, 26, 30, 92, 7.0f, AIM_LINE, 0.0f, 160.0f, AIM_AREA, ORBIT_R, 0.0f },
 };
 
 // Name, name in the pause menu, threshold, minimum filter cutoff (Hz), beta (Hz per rad/s).
@@ -72,6 +77,7 @@ void reset_body(Player& p, Vec3 pos) {
   p.draft = p.draft_last = 0;    // (0.11) no updraft carrying them, none to wait for
   p.draft_cd = 0;
   p.rain_t = 0;                  // (0.11) no rain of lightning of Nembo
+  p.orbit_t = 0;                 // (0.12) nor the rings of Anello round him
 }
 
 // Does the player's circle fit at (x, z) without touching obstacles, in the right zone (and not
@@ -304,6 +310,39 @@ void nembo_bolt(Game& g, int i, float yaw) {
   }
 }
 
+// (0.12) The rings round Anello (the special), while Player::orbit_t runs: every ORBIT_EVERY frames whoever has their body in the
+// band of the rings or within it takes ORBIT_DMG (more at every level; it does not charge the special), the boss and the targets
+// of the task too; and at every frame the shots of the monsters and of the bosses that come within the rings, lower than his
+// head and a little more, end there.
+void update_orbit(Game& g, int i) {
+  Player& p = g.pl[i];
+  const bool strike = p.orbit_t % ORBIT_EVERY == 0;
+  p.orbit_t--;
+  if (!p.alive) return;
+  for (int k = 0; k < MAX_SHOTS; ++k) {
+    Shot& s = g.sh[k];
+    if (!s.alive || s.owner >= 0 || s.kind == SK_BOLT || dist2d(s.pos, p.pos) > ORBIT_R + s.r * 0.3f || s.pos.y > p.pos.y + 2.0f) continue;
+    s.alive = false;
+    burst(g, s.pos, 5, PC_SNOW, 2.5f);
+    ev_sound(g, SND_CRATE_HIT, s.pos);
+  }
+  if (!strike) return;
+  const float dmg = pl_dmg(g, p, ORBIT_DMG);
+  for (int k = 0; k < MAX_MONSTERS; ++k) {
+    Monster& m = g.mo[k];
+    if (!m.alive || m.rise > 0 || m.under || dist2d(m.pos, p.pos) > ORBIT_R + monster_r(m)) continue;
+    const float d = fmaxf(dist2d(m.pos, p.pos), 0.01f);
+    damage_monster(g, k, dmg, i, v3((m.pos.x - p.pos.x) / d, 0.0f, (m.pos.z - p.pos.z) / d), 1.0f, false);
+    burst(g, v3(m.pos.x, m.pos.y + 0.6f, m.pos.z), 2, PC_SNOW, 1.8f);
+  }
+  if (g.boss.alive && !g.boss.under && dist2d(g.boss.pos, p.pos) < boss_r(g) + ORBIT_R) damage_boss(g, dmg, i, false);
+  const ZoneDef& zd = g.L.zones[g.zone];
+  for (int k = 0; k < zd.ntargets; ++k) {
+    const DynCell& dc = g.L.dyn[zd.target[k]];
+    if (dc.hp > 0.0f && dist2d(cell_center(&g.L, dc.cx, dc.cz), p.pos) < ORBIT_R + 0.5f) task_target_damage(g, zd.target[k], dmg, i, false);
+  }
+}
+
 // (0.11) Nembo's rain of lightning (the special), while Player::rain_t runs: a bolt every NEMBO_RAIN_EVERY frames
 // (NEMBO_RAIN_BOLTS in all, the first at once) on the circle of rain_r at rain_at: every monster whose body is in it (flying
 // too, not under the ground or the clouds), the boss, the targets of the task take NEMBO_RAIN_DMG each (more at every level;
@@ -399,6 +438,18 @@ void attack_normal(Game& g, int i, float yaw) {
       p.sq_v -= 0.4f;
       ev_sound(g, SND_LESTO_SHOT, p.pos);
       break;
+    case CH_ANELLO: {
+      // (0.12) The ring that comes back (DUE ANELLI: two of them, a little apart, a little lighter).
+      const bool two = has_card(p, CA_DUE_ANELLI);
+      for (int k = two ? -1 : 0; k <= (two ? 1 : 0); k += 2) {
+        Shot* s = fire_shot(g, i, SK_RING, yaw + RING_FAN * (float)k, RING_V, range, RING_DMG * (two ? RING_TWO_K : 1.0f), pl_boomerang_r(p), false);
+        if (s) s->target = 0;
+        if (!two) break;
+      }
+      p.sq_v -= 0.6f;
+      ev_sound(g, SND_SHARD, p.pos);
+      break;
+    }
     case CH_NEMBO:
       // (0.11) The bolt that jumps from monster to monster (nembo_bolt), at once.
       nembo_bolt(g, i, yaw);
@@ -570,6 +621,12 @@ void special(Game& g, int i, float yaw) {
       for (int k = 0; k < 6; ++k) puff(g, p.pos + v3(0, 0.3f, 0), PK_PUFF, PC_QUICKSILVER, rng_vec(g, 1.5f, 0.4f, 0.0f, 1.5f), 0.8f, 16);
       ev_sound(g, SND_LESTO_DASH, p.pos);
       plat_log("giocatore %d: scatto di %.1f m", i + 1, (double)dist2d(p.leap_a, p.leap_b));
+      break;
+    case CH_ANELLO:
+      // (0.12) The rings turn round him for five seconds (update_orbit).
+      p.orbit_t = ORBIT_FRAMES;
+      p.sq_v -= 1.0f;
+      ev_sound(g, SND_BLIZZARD, p.pos);
       break;
     case CH_NEMBO: {
       // (0.11) The rain of lightning on the circle of the aim (as far as the stick says, as the lava of Zolfo; GRANDE PIOGGIA:
@@ -1044,6 +1101,7 @@ static void player_down(Game& g, int i, bool pit) {
   p.down = 0;
   p.blizzard_t = p.burst_left = p.tramp_t = 0;
   p.rain_t = 0;                                         // (0.11) Nembo's rain stops with him
+  p.orbit_t = 0;                                        // (0.12) and the rings round Anello
   p.hot = 0;                                            // (0.9) nothing burns whoever is down
   p.burn_cd = 0;
   for (int k = 0; k < NPW_TIMED; ++k) p.pw_t[k] = 0;   // power-ups end with the fall
@@ -1229,6 +1287,7 @@ void player_update(Game& g, int i, const Pad& raw) {
   p.sq += p.sq_v * DT;
   p.sq = clampf(p.sq, -0.4f, 0.4f);
   if (p.blizzard_t > 0) update_blizzard(g, i);
+  if (p.orbit_t > 0) update_orbit(g, i);         // (0.12) the rings round Anello
   if (p.rain_t > 0) update_rain(g, i);           // (0.11) Nembo's rain of lightning (also while he flies an updraft)
 
   if (p.leap_n > 0) {

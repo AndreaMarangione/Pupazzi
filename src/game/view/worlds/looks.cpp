@@ -85,6 +85,7 @@ const ShotLook SHOT_LOOKS[] = {
   { 0,              draw_drop,    0.0f },   // SK_DROP     (0.10, Lesto: his drop of quicksilver, built with the heroes')
   { 0,              draw_bolt,    0.0f },   // SK_BOLT     (0.11, Jupiter: a flash of lightning, common: built with Nembo)
   { build_ice,      draw_ice,     0.5f },   // SK_ICE      (0.11, Jupiter: a block of ice of the Great Red Spot)
+  { 0,              draw_ring,    0.7f },   // SK_RING     (0.12, Anello: his ring of ice, built with the heroes')
 };
 static_assert(sizeof(SHOT_LOOKS) / sizeof(SHOT_LOOKS[0]) == NSHOTKINDS, "a row for every SK_* id of game/sim/game_int.h");
 

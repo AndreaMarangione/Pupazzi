@@ -1210,6 +1210,19 @@ uint64_t game_state_hash(Game& g) {
   const uint8_t pf = g.explorer_free;
   mix(&pf, 1);
   if (g.expl_t >= 0) mix(&g.expl_pos, sizeof(Vec3));
+  // --- 0.12: Anello's rings round him, his ring on its way back: only when there are any. ---
+  for (int i = 0; i < MAX_PLAYERS; ++i)
+    if (g.pl[i].orbit_t != 0) {
+      const int oi[2] = { i, g.pl[i].orbit_t };
+      mix(oi, sizeof(oi));
+    }
+  for (int i = 0; i < MAX_SHOTS; ++i)
+    if (g.sh[i].alive && g.sh[i].kind == SK_RING) {
+      const int ri[2] = { i, g.sh[i].target };
+      mix(ri, sizeof(ri));
+      mix(&g.sh[i].hit, sizeof(g.sh[i].hit));
+    }
+
   // --- 0.12: Saturn. Only on the maps with blocks that slide: elsewhere the hash is the one of 0.11. ---
   for (int k = 0; k < g.L.nslides; ++k) {
     const Slide& sl = g.L.slide[k];

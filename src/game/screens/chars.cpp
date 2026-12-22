@@ -9,9 +9,8 @@
 // shows. When a planet arrives its hero moves from here (the first of the table) into CHARS, and
 // hero_playable decides when it can be played. (0.10) Lesto, of Mercury, is in CHARS: until the boss of
 // Mercury is beaten the menu shows him closed as before, with the same name and the same line. (0.11) Nembo,
-// of Jupiter, the same: closed until the Great Red Spot is beaten.
+// of Jupiter, the same: closed until the Great Red Spot is beaten; (0.12) Anello, of Saturn, until the Guardian of the Rings is.
 const HeroSoon HEROES_SOON[NHEROES - NCHARS] = {
-  { N_("ANELLO"), N_("folletto degli anelli di ghiaccio") },
   { N_("ROTOLO"), N_("palla di ghiaccio che rotola") },
   { N_("MAREA"), N_("creatura marina col tridente") },
 };
