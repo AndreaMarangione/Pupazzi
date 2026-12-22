@@ -84,7 +84,7 @@ bool begin_roll(Game& g) {
   Boss& b = g.boss;
   if (!aimable(g, b.target)) return false;
   const Vec3 t = g.pl[b.target].pos;
-  if (marked_at(g, t) || dist2d(t, b.pos) < 2.2f) return false;
+  if (marked_at(g, t) || dist2d(t, b.pos) < 1.0f) return false;
   const float yaw = yaw_of(t.x - b.pos.x, t.z - b.pos.z), r = YETI_ROLL_R;
   bool wall;
   int n = bounce_path(g, b.pos, yaw, r, ROLL_LEN, stage_of(g) == 2 ? 2 : 1, b.path, &wall);
@@ -435,6 +435,11 @@ void yeti_update(Game& g) {
   Boss& b = g.boss;
   if (!b.alive) {
     if (b.dead_t > 0 && b.dead_t < 1000) b.dead_t++;
+    if (b.fly_h > 0.0f) {                                // (beaten in the air: it falls where it was going)
+      b.fly_h = fmaxf(0.0f, b.fly_h - 0.14f);
+      b.pos.x = lerpf(b.pos.x, b.aim.x, 0.12f);
+      b.pos.z = lerpf(b.pos.z, b.aim.z, 0.12f);
+    }
     return;
   }
   if (b.hurt > 0) b.hurt--;
@@ -443,7 +448,7 @@ void yeti_update(Game& g) {
   b.sq_v += (-200.0f * b.sq - 10.0f * b.sq_v) * DT;
   b.sq = clampf(b.sq + b.sq_v * DT, -0.25f, 0.25f);
   for (int j = 0; j < MAX_PLAYERS; ++j) b.aggro[j] *= AGGRO_FADE;
-  if (b.hp <= 0.0f && b.fly_h <= 0.0f) {
+  if (b.hp <= 0.0f) {
     b.alive = false;
     b.hp = 0.0f;
     b.dead_t = 1;

@@ -1678,7 +1678,7 @@ void build_jupiter(void) {
 // with big mittens, short feet; his ring in the player's colour round the middle. Rolled up (the avalanche) he is M.roll_ball.
 void build_rotolo(CharMesh& m) {
   const uint32_t ice = 0xA8E4F0, low = 0x6FC4DA, pale = 0xE4FAFC, spike = 0x4FA8D0, edge = 0x15384A, mitt = 0x2F7FA8, dark = 0x142A38;
-  m.sh_x = 0.42f; m.sh_y = 0.6f; m.hip_x = 0.17f; m.hip_y = 0.2f; m.arm_len = 0.24f; m.top = 1.4f;
+  m.sh_x = 0.5f; m.sh_y = 0.58f; m.hip_x = 0.17f; m.hip_y = 0.2f; m.arm_len = 0.24f; m.top = 1.4f;
   m.rest_r = 0.35f; m.swing_r = 0.8f;
   begin();
   ball(0, 0.62f, 0, 0.47f, ice, 12, 7);
@@ -1716,8 +1716,8 @@ void build_rotolo(CharMesh& m) {
   for (int i = 0; i < 4; ++i) {
     const uint32_t c = PLAYER_RGB[i];
     begin();
-    torus(xf_translate(v3(0, 0.42f, 0.0f)), 0.45f, 0.045f, 16, 4, c);
-    ell(0, 0.4f, 0.49f, 0.06f, 0.05f, 0.03f, rgb_mix(c, 0xFFFFFF, 0.4f), 6, 3);
+    torus(xf_translate(v3(0, 0.29f, 0.0f)), 0.36f, 0.045f, 16, 4, c);
+    ell(0, 0.28f, 0.4f, 0.06f, 0.05f, 0.03f, rgb_mix(c, 0xFFFFFF, 0.4f), 6, 3);
     outline(0.02f);
     m.accent[i] = end();
   }
@@ -1764,8 +1764,8 @@ void build_frost(void) {
                                  { 0.3f, 0.2f, 0.36f, 0.16f, 0.24f }, { -0.3f, 0.2f, 0.38f, 0.16f, 0.24f } };
   for (int k = 0; k < 7; ++k)
     box_rot(v3(K[k][0], K[k][1], K[k][2]), v3(K[k][3], K[k][4], K[k][3]), xf_mul(xf_rot_y(0.9f * (float)k), xf_rot_z(0.12f * (float)(k % 3 - 1))), k & 1 ? 0x8CD2EA : 0xB4E8F6, 0.05f);
-  cone(v3(0.3f, 0.66f, 0.2f), v3(0.35f, 1, 0.1f), 0.12f, 0.36f, pale, 5);
-  cone(v3(-0.34f, 0.66f, 0.12f), v3(-0.4f, 1, 0.1f), 0.12f, 0.32f, pale, 5);
+  cone(v3(0.38f, 0.6f, 0.06f), v3(0.45f, 1, 0.1f), 0.12f, 0.36f, pale, 5);
+  cone(v3(-0.4f, 0.6f, 0.02f), v3(-0.5f, 1, 0.1f), 0.12f, 0.32f, pale, 5);
   cone(v3(0.05f, 0.74f, -0.4f), v3(0.0f, 1, -0.3f), 0.13f, 0.4f, pale, 5);
   outline(0.035f, edge);
   for (int k = 0; k < 4; ++k) {                                                    // glints on it

@@ -43,28 +43,28 @@ float prog(const Boss& b, int t) { return clampf((float)b.act_t / (float)(t > 0 
 
 void build_yeti(void) {
   begin();
-  ell(0, 1.85f, 0.0f, 1.0f, 0.82f, 0.72f, FUR, 12, 7);
-  ell(0, 1.15f, -0.02f, 0.72f, 0.6f, 0.58f, FUR, 10, 5);
-  tufts(1.35f, 0.82f, 0.6f, 10, 0.0f, D_TWO_PI * 0.9f, 0.5f, FUR2);
-  tufts(0.95f, 0.66f, 0.52f, 9, 0.2f, D_TWO_PI * 0.92f, 0.42f, FUR3);
+  ell(0, 1.85f, 0.0f, 1.0f, 0.82f, 0.72f, FUR, 10, 6);
+  ell(0, 1.15f, -0.02f, 0.72f, 0.6f, 0.58f, FUR, 8, 4);
+  tufts(1.35f, 0.82f, 0.6f, 7, 0.0f, D_TWO_PI * 0.857f, 0.55f, FUR2);
   outline(0.055f, EDGE);
-  ell(0, 1.72f, 0.42f, 0.56f, 0.5f, 0.36f, SKIN2, 9, 4);                          // the bare chest
+  tufts(0.95f, 0.68f, 0.54f, 7, 0.45f, D_TWO_PI * 0.93f, 0.44f, FUR3);
+  ell(0, 1.72f, 0.42f, 0.56f, 0.5f, 0.36f, SKIN2, 8, 4);                          // the bare chest
   ell(-0.24f, 1.92f, 0.66f, 0.2f, 0.15f, 0.1f, SKIN, 6, 3);
   ell(0.24f, 1.92f, 0.66f, 0.2f, 0.15f, 0.1f, SKIN, 6, 3);
   skip_outline();
   end(&YE.body);
   begin();
-  ball(0, 0.22f, 0.1f, 0.52f, FUR, 11, 6);
+  ball(0, 0.22f, 0.1f, 0.52f, FUR, 9, 5);
   for (int s = -1; s <= 1; s += 2) {                                               // the horns: three pieces that curl up
     const float f = (float)s;
-    tube(v3(0.36f * f, 0.45f, 0.08f), v3(0.68f * f, 0.55f, 0.1f), 0.15f, HORN, 7);
-    tube(v3(0.68f * f, 0.55f, 0.1f), v3(0.84f * f, 0.82f, 0.18f), 0.12f, HORN, 7);
-    cone(v3(0.84f * f, 0.8f, 0.18f), v3(-0.25f * f, 1.0f, 0.25f), 0.115f, 0.38f, HORN2, 7);
+    tube(v3(0.36f * f, 0.45f, 0.08f), v3(0.68f * f, 0.55f, 0.1f), 0.15f, HORN, 5);
+    tube(v3(0.68f * f, 0.55f, 0.1f), v3(0.84f * f, 0.82f, 0.18f), 0.12f, HORN, 5);
+    cone(v3(0.84f * f, 0.8f, 0.18f), v3(-0.25f * f, 1.0f, 0.25f), 0.115f, 0.38f, HORN2, 5);
   }
   cone(v3(0, 0.68f, 0.05f), v3(0.0f, 1.0f, -0.4f), 0.2f, 0.36f, FUR2, 5);          // the crest
-  tufts(0.12f, 0.5f, 0.42f, 6, 0.9f, D_TWO_PI - 0.9f, 0.4f, FUR2);
   outline(0.045f, EDGE);
-  ell(0, 0.2f, 0.42f, 0.38f, 0.34f, 0.24f, SKIN, 10, 5);                          // the face
+  tufts(0.12f, 0.5f, 0.42f, 5, 0.9f, D_TWO_PI - 0.9f, 0.4f, FUR2);
+  ell(0, 0.2f, 0.42f, 0.38f, 0.34f, 0.24f, SKIN, 8, 4);                          // the face
   ell(0, 0.4f, 0.55f, 0.36f, 0.09f, 0.14f, FUR2, 9, 3);                           // the brow
   ell(-0.15f, 0.26f, 0.63f, 0.09f, 0.075f, 0.05f, EYE, 7, 4);
   ell(0.15f, 0.26f, 0.63f, 0.09f, 0.075f, 0.05f, EYE, 7, 4);
@@ -74,7 +74,7 @@ void build_yeti(void) {
   skip_outline();
   end(&YE.head);
   begin();
-  ell(0, -0.02f, 0.16f, 0.31f, 0.13f, 0.2f, SKIN2, 9, 3);
+  ell(0, -0.02f, 0.16f, 0.31f, 0.13f, 0.2f, SKIN2, 7, 3);
   cone(v3(-0.18f, 0.04f, 0.3f), v3(-0.1f, 1.0f, 0.15f), 0.055f, 0.22f, TUSK, 5);
   cone(v3(0.18f, 0.04f, 0.3f), v3(0.1f, 1.0f, 0.15f), 0.055f, 0.22f, TUSK, 5);
   outline(0.035f, EDGE);
@@ -82,25 +82,28 @@ void build_yeti(void) {
   skip_outline();
   end(&YE.jaw);
   begin();
-  ell(0, -0.36f, 0, 0.3f, 0.52f, 0.3f, FUR, 8, 5);
-  tufts(-0.5f, 0.24f, 0.24f, 6, 0.0f, D_TWO_PI * 0.84f, 0.36f, FUR2);
+  ell(0, -0.36f, 0, 0.3f, 0.52f, 0.3f, FUR, 7, 4);
   outline(0.045f, EDGE);
+  tufts(-0.5f, 0.24f, 0.24f, 5, 0.0f, D_TWO_PI * 0.8f, 0.36f, FUR2);
+  skip_outline();
   end(&YE.arm);
   begin();
-  ell(0, -0.35f, 0.02f, 0.27f, 0.46f, 0.27f, FUR, 8, 5);
-  tufts(-0.5f, 0.22f, 0.22f, 6, 0.3f, D_TWO_PI * 0.88f, 0.3f, FUR3);
-  ball(0, -0.92f, 0.06f, 0.29f, SKIN, 8, 5);
-  for (int k = 0; k < 3; ++k) ell(-0.16f + 0.16f * (float)k, -1.04f, 0.26f, 0.085f, 0.12f, 0.1f, SKIN2, 5, 3);
+  ell(0, -0.35f, 0.02f, 0.27f, 0.46f, 0.27f, FUR, 7, 4);
+  ball(0, -0.92f, 0.06f, 0.29f, SKIN, 7, 4);
   outline(0.045f, EDGE);
+  tufts(-0.5f, 0.22f, 0.22f, 5, 0.3f, D_TWO_PI * 0.85f, 0.3f, FUR3);
+  for (int k = 0; k < 3; ++k) ell(-0.16f + 0.16f * (float)k, -1.04f, 0.26f, 0.085f, 0.12f, 0.1f, SKIN2, 4, 2);
+  skip_outline();
   end(&YE.fore);
   begin();
-  ell(0, -0.28f, 0, 0.3f, 0.42f, 0.32f, FUR, 8, 4);
-  tufts(-0.36f, 0.24f, 0.26f, 6, 0.0f, D_TWO_PI * 0.84f, 0.3f, FUR3);
-  ell(0, -0.76f, 0.14f, 0.27f, 0.12f, 0.4f, SKIN, 8, 3);
+  ell(0, -0.28f, 0, 0.3f, 0.42f, 0.32f, FUR, 7, 4);
+  ell(0, -0.76f, 0.14f, 0.27f, 0.12f, 0.4f, SKIN, 7, 3);
   outline(0.045f, EDGE);
+  tufts(-0.36f, 0.24f, 0.26f, 5, 0.0f, D_TWO_PI * 0.8f, 0.3f, FUR3);
+  skip_outline();
   end(&YE.leg);
   begin();                                                                         // rolled up: fur, snow stuck to it, the horns
-  ball(0, 0, 0, 0.92f, FUR, 13, 8);
+  ball(0, 0, 0, 0.92f, FUR, 11, 7);
   static const float S[14][3] = { { 1, 0.2f, 0.1f }, { -1, 0.1f, -0.2f }, { 0.2f, 1, 0.2f }, { -0.1f, -1, 0.3f }, { 0.1f, 0.3f, 1 }, { 0.2f, -0.2f, -1 }, { 0.7f, 0.7f, 0.3f }, { -0.7f, 0.6f, 0.5f },
                                   { 0.6f, -0.7f, 0.5f }, { -0.6f, -0.7f, -0.4f }, { 0.6f, 0.4f, -0.8f }, { -0.6f, 0.5f, -0.7f }, { -0.5f, -0.4f, 0.8f }, { 0.8f, -0.4f, -0.5f } };
   for (int k = 0; k < 14; ++k) {
@@ -126,7 +129,7 @@ void draw_yeti(const Game& g, const Boss& b, uint8_t flash, uint8_t dim) {
     const float in = clampf((float)(b.act_t - (b.wind - 14)) / 14.0f, 0.0f, 1.0f), r = YETI_ROLL_R * (0.8f + 0.2f * in) * 1.06f;
     push(&YE.ball, scaled(xf_mul(at(b.pos.x, b.pos.y + r * 0.95f, b.pos.z, b.act_yaw), xf_rot_x(b.phase)), r * sxz, r * sy, r * sxz), flash);
     push(&M.glow[PC_SNOW], scaled(at(b.pos.x - 1.1f * d_sin(b.act_yaw), b.pos.y + 0.5f, b.pos.z - 1.1f * d_cos(b.act_yaw), 0.0f), 5.0f, 3.0f, 5.0f));
-    push(shadow(g, 3), scaled(at(b.pos.x, b.pos.y + 0.01f, b.pos.z, 0.0f), 0.95f, 1.0f, 0.95f));
+    push(shadow(g, 3), scaled(at(b.pos.x, b.pos.y, b.pos.z, 0.0f), 0.95f, 1.0f, 0.95f));
     return;
   }
   const float run = b.act == YA_WALK ? clampf(b.amp, 0.0f, 1.0f) : 0.0f, sw = d_sin(b.phase);
@@ -245,7 +248,7 @@ void draw_yeti(const Game& g, const Boss& b, uint8_t flash, uint8_t dim) {
   }
   if (stars) push(&M.stars, scaled(at(b.pos.x, y + 3.5f, b.pos.z, tk * 0.18f), 1.6f, 1.6f, 1.6f));
   if (b.fly_h > 0.05f) push_air_shadow(g, b.pos, b.fly_h, 1.4f);
-  else if (sink < 1.0f) push(shadow(g, 3), at(b.pos.x, b.pos.y + 0.01f, b.pos.z, 0.0f));
+  else if (sink < 1.0f) push(shadow(g, 3), at(b.pos.x, b.pos.y, b.pos.z, 0.0f));
 }
 
 }  // namespace look

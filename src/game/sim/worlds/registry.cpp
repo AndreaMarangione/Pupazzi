@@ -576,7 +576,7 @@ const BossDef BOSSES[NBOSSES] = {
   // is dazed when it ends against one of the four pillars of ice of its arena (Level::spire: half as much damage again); its
   // breath closes the heroes in the ice; it stomps, it throws snowballs; at 2/3 and 1/3 the cards, "LO YETI GELA TUTTO!" and
   // patches of slick ice. Beaten, 150 frames before "MAPPA COMPLETATA!" ("Rotolo si unisce a voi!").
-  { "yeti", "YETI DI METANO", WORLD_URANO, 1.4f, 3.6f, 6800.0f,
+  { "yeti", "YETI DI METANO", WORLD_URANO, 1.4f, 3.6f, 7600.0f,
     urano::yeti_start, urano::yeti_update, urano::yeti_force_act, urano::yeti_hurt, urano::yeti_on_lane,
     0.0f, 4, 150, 0.0f },
 };

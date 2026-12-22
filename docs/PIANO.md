@@ -664,7 +664,7 @@ cresce, poi una raffica di cinque palle; scivola via se lo si avvicina; chiama i
 **il gran tricheco** (la scivolata che rimbalza due volte; stordito solo se l'ultimo tratto finisce contro un
 muro; la zannata con l'onda da saltare; chiama i pinguini a metà vita).
 
-**Boss: lo yeti di metano**, nell'arena *La Rupe di Verona*, la parete più alta del sistema solare. Vita 6800.
+**Boss: lo yeti di metano**, nell'arena *La Rupe di Verona*, la parete più alta del sistema solare. Vita 7600.
 - **La valanga**: si appallottola, segna due corsie (la seconda è il rimbalzo) e rotola lasciando ghiaccio
   liscio. Nell'arena ci sono quattro **pilastri di ghiaccio**: se la corsa finisce contro un pilastro il
   pilastro va in pezzi e lo yeti resta **stordito** 4 secondi (danni ×1,5). Farlo rotolare contro i pilastri è
