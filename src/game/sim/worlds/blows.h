@@ -200,6 +200,14 @@ inline void blow_puffs(Game& g, Vec3 from, float yaw, float r, float half) {
 
 // Its touch: whoever it touches (not who was thrown up) takes dmg, pushed away by knock; then cd frames of pause
 // (Monster::cd, shared with its moves: they come first). Whom it touched (-1: nobody).
+// (1.0) A monster that keeps its distance and strikes along a lane (the skater, the wolf) counts here how long it has been ready near its
+// target without finding a free one (a rock beside a hero who stands still): after BALK_T it goes for them on foot, down to the bite.
+const int BALK_T = 90;
+inline bool balks(Monster& m, bool ready) {
+  m.el_t = ready ? m.el_t + 1 : 0;
+  return m.el_t > BALK_T;
+}
+
 inline int touch(Game& g, Monster& m, float dmg, float knock, int cd) {
   if (m.cd > 0 || m.under) return -1;
   const float top = MONS[m.type].flying ? m.fly + 0.5f : 0.8f;

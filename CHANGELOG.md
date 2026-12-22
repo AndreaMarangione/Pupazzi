@@ -30,6 +30,15 @@ finale. In rete gioca solo con console alla 1.0. I salvataggi della 0.15 e delle
 - Le tessere in alto a sinistra diventano trasparenti quando un eroe ci finisce sotto.
 - La telecamera tiene nel riquadro anche il corpo del Drago di Lava in volo, non solo la sua ombra.
 
+### Corretto
+
+- I mostri più larghi di un metro (il colosso di ghiaccio, il tricheco, il granchio) hanno un percorso fatto per la loro
+  misura: prima si infilavano verso i varchi da un metro e ci restavano davanti per sempre.
+- Il lupo del gelo e il pattinatore, se l'eroe sta fermo accanto a una roccia e non trovano la strada per il balzo, dopo
+  un secondo e mezzo vanno a morderlo a piedi: prima restavano fermi a quattro metri. Il tricheco si appoggia a chi
+  sta dove le zanne non possono cadere. Lo sputasassi gira attorno a ciò che lo tiene appena fuori tiro.
+- Un mostro con la vita ridotta a una briciola dagli arrotondamenti non chiede più un colpo in più.
+
 ### Tolto
 
 - Le schermate dei pianeti "in arrivo": ci sono tutti.

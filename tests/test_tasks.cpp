@@ -1688,13 +1688,22 @@ TEST_CASE("20) (revisione 0.7) abbatti: i bersagli chiamano i mostri piccoli e m
   // One automatic player alone gets the three antennas down, from when the zone starts, in about the
   // time one takes on the Earth's first map (there about 4,700 frames): before the review, with the
   // golems the antennas called piling up, not even in 15,000. (A new game: heroes of level 1, whatever
-  // the tests before left in the save.)
-  save_slot_new(0);
-  int done = -1, falls = 0;
-  bot_run(moon, 1, 1, "0", 9000, false, &done, &falls);
-  snprintf(buf, sizeof(buf), "Mare della Tranquillita', zona 2 con un solo giocatore automatico: antenne abbattute dopo %d fotogrammi (al massimo 9000), "
-           "cadute %d", done, falls);
-  EXPECT(done >= 0 && falls <= 1, buf);
+  // the tests before left in the save. Since 1.0 four games, one for each of the first heroes: a single one
+  // says more about luck than about the zone.)
+  int sum = 0, worst_falls = 0;
+  bool all = true;
+  for (int c = 0; c < 4; ++c) {
+    save_slot_new(0);
+    int done = -1, falls = 0;
+    const char who[2] = { (char)('0' + c), 0 };
+    bot_run(moon, 1, 1, who, 14000, false, &done, &falls);
+    all = all && done >= 0;
+    sum += done >= 0 ? done : 14000;
+    if (falls > worst_falls) worst_falls = falls;
+  }
+  snprintf(buf, sizeof(buf), "Mare della Tranquillita', zona 2 con un solo giocatore automatico: antenne abbattute sempre, in media dopo %d fotogrammi (al massimo "
+           "8000), cadute al massimo %d", sum / 4, worst_falls);
+  EXPECT(all && sum / 4 <= 8000 && worst_falls <= 1, buf);
 }
 
 // --- pictures ------------------------------------------------------------------------------------------

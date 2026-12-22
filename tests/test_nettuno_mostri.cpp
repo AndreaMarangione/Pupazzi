@@ -863,6 +863,21 @@ static void close_up(const char* name, Vec3 c, float yaw, float up, float far) {
   write_ppm(name, swr_render(&fd, &st));
 }
 
+TEST_CASE("14) (1.0) nessuno resta fermo per strada: da ogni punto della zona arriva a colpire un eroe che non si muove") {
+  static const int TY[] = { MO_GRANCHIO };
+  int map = -1;
+  for (int i = 0, k = 2; i < maps_count(); ++i)              // the third map of the planet: every kind is there
+    if (maps_world(i) == WORLD_NETTUNO && k-- == 0) map = i;
+  for (int type : TY)
+    for (int zone = 0; zone < 3; ++zone) {
+      Vec3 a = v3(0, 0, 0), b = v3(0, 0, 0);
+      const int bad = never_there(map, zone, type, 12, &a, &b);
+      snprintf(buf, sizeof(buf), "%s, zona %d di %s: in un minuto non arriva %d volte su 12 (l'ultima da %.1f %.1f a %.1f %.1f)", MONS[type].name, zone + 1, g.L.name, bad,
+               (double)a.x, (double)a.z, (double)b.x, (double)b.z);
+      EXPECT(bad == 0, buf);
+    }
+}
+
 static void pictures(void) {
   printf("schermate in %s\n", g_shots);
   plain(true);

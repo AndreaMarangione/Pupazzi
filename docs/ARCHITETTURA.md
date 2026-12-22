@@ -321,6 +321,14 @@ Meccaniche comuni nate con Giove (0.11):
   che salta (`nembo_bolt`), la pioggia di fulmini (`Player::rain_*`), le sue carte; nel menu delle mappe
   un nome troppo lungo per la riga si scrive più piccolo (`row_name_face`).
 
+Dalla 1.0, per chi aggiunge un mostro a piedi:
+
+- con `MonDef::r` oltre 0,5 (più largo di un metro) segue da solo il campo dei larghi (`mon_flow_wide`, `flow_build` con
+  `wide`), che passa solo dove il corpo ci sta;
+- se tiene la distanza e colpisce lungo una corsia, `balks` (`blows.h`) conta da quanto è pronto senza trovarne una
+  libera: dopo un secondo e mezzo va a piedi fino al morso;
+- `never_there` e `gets_there` (`tests/boss_test.h`) provano che da ogni punto di una zona arriva a colpire un eroe fermo.
+
 ## Stile del codice
 
 - Commenti in inglese; testi del gioco, registro e messaggi delle prove in italiano (i testi del

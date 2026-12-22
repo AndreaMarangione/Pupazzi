@@ -32,7 +32,8 @@ int cell_of(Game& g, float x, float z) {
 // Blocked cells: 1 blocked, 2 free but next to an obstacle, 0 free; (0.9) 3 lava, acid or crust that costs
 // HOT_COST more (FLOW_HOT_COST). For the bots (FLOW_HOT_COST, FLOW_HOT_AVOID) the crust is blocked from the
 // announcement of the lava until it has cooled down; for FLOW_HOT_AVOID the lava and the acid always.
-void build_blocks(Game& g, int hot) {
+// (1.0) wide: blocked also where a body of that radius does not fit (0: a body of at most a metre goes wherever a cell is free).
+void build_blocks(Game& g, int hot, int zone, float wide) {
   g.session.flow_w = g.L.W * 2;
   g.session.flow_h = g.L.H * 2;
   const bool hot_map = g.L.hot_cells > 0;
@@ -56,6 +57,14 @@ void build_blocks(Game& g, int hot) {
       for (int x = 0; x < g.session.flow_w; ++x)
         if (level_slide_at(&g.L, fx0(g) + ((float)x + 0.5f) * CELL, fz0(g) + ((float)z + 0.5f) * CELL, 0.0f) >= 0)
           g.session.flow_blk[z * g.session.flow_w + x] = 1;
+  if (wide > 0.0f)
+    for (int z = 0; z < g.session.flow_h; ++z)
+      for (int x = 0; x < g.session.flow_w; ++x) {
+        uint8_t& b = g.session.flow_blk[z * g.session.flow_w + x];
+        const float px = fx0(g) + ((float)x + 0.5f) * CELL, pz = fz0(g) + ((float)z + 0.5f) * CELL;
+        if (b || level_zone_at(&g.L, px, pz) != zone) continue;
+        if (!level_fits(&g.L, zone, px, pz, wide, body) || (g.L.nslides > 0 && level_slide_at(&g.L, px, pz, wide) >= 0)) b = 1;
+      }
   for (int z = 0; z < g.session.flow_h; ++z)
     for (int x = 0; x < g.session.flow_w; ++x) {
       uint8_t& b = g.session.flow_blk[z * g.session.flow_w + x];
@@ -88,12 +97,12 @@ inline bool free_cell(Game& g, int c) { return g.session.flow_blk[c] != 1; }
 // get their value only from where it lands (its value + DRAFT_COST: whoever enters is carried there), and no step goes from
 // one into them (one does not walk across an updraft); from them the steps go out as from any other cell: the cells round an
 // updraft lead into it when the flight is the shorter way.
-void flow_build(Game& g, uint16_t* field, const Vec3* goals, int ngoals, int zone, int hot, bool drafts) {
+void flow_build(Game& g, uint16_t* field, const Vec3* goals, int ngoals, int zone, int hot, bool drafts, float wide) {
   enum { NB = 64, CAP = 4096 };   // cells at the same distance: at most one wavefront
   static uint16_t qb[NB][CAP];
   int qn[NB];
   memset(qn, 0, sizeof(qn));
-  build_blocks(g, hot);
+  build_blocks(g, hot, zone, wide);
   if (g.L.nslides > 0) mark_ways(g);
   const bool arcs = drafts && g.L.ndrafts > 0;
   int land[LV_MAX_DRAFTS];                        // (0.11) the half-metre cell where each updraft lands

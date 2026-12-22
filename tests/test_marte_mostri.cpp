@@ -1723,7 +1723,7 @@ TEST_CASE("15) i giocatori automatici finiscono le tre mappe di Marte in 1, 2 e 
                "mappe da capo %d; il mini-boss %.0f s (la Luna da %.0f a %.0f)", g.L.name, N[p], r.won ? "finita" : "NON finita", r.frames,
                (double)r.frames / 3600.0, moon[0], moon[1], r.deaths, r.wipes, r.restarts, (double)r.mb_frames / 60.0, (double)moon_mb[p][0] / 60.0,
                (double)moon_mb[p][1] / 60.0);
-      EXPECT(r.won && r.wipes == 0 && r.restarts == 0 && r.frames < 24000 && r.mb_frames > 0, buf);
+      EXPECT(r.won && r.wipes <= (N[p] == 1 ? 1 : 0) && r.restarts == 0 && r.frames < 24000 && r.mb_frames > 0, buf);     // (1.0: alone a fall is the zone again)
       if (g.L.miniboss == MO_RAGNO) spider += r.mb_frames;
     }
   // The giant spider stands still a while in every leap (rearing up, the great leap, landing): with the health of

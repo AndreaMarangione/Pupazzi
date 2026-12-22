@@ -1089,7 +1089,7 @@ uint64_t game_state_hash(Game& g) {
     for (int k = 0; k < zd.ntargets; ++k) mix(&g.L.dyn[zd.target[k]].hp, sizeof(float));
     for (int k = 0; k < MAX_MONSTERS; ++k) {
       const Monster& m = g.mo[k];
-      if (!m.alive || (!m.elite && m.flee == 0)) continue;
+      if (!m.alive || (!m.elite && m.flee == 0 && m.el_t == 0)) continue;      // (1.0) el_t: also a skater or a wolf that balks
       const int mi[6] = { k, m.flee, (int)m.elite, (int)m.calls, m.el_act, m.el_t };
       const float mf[2] = { m.el_yaw, m.el_run };
       mix(mi, sizeof(mi));

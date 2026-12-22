@@ -759,9 +759,8 @@ void spitter(Game& g, Monster& m, int k) {
       if (d < SPIT_NEAR) {                                // too close: it backs off, slowly
         dvx = -ux * spd * 0.6f;
         dvz = -uz * spd * 0.6f;
-      } else if (d > SPIT_FAR - 0.5f) {                   // at the edge of its range: a step nearer
-        dvx = ux * spd * 0.5f;
-        dvz = uz * spd * 0.5f;
+      } else if (d > SPIT_FAR - 0.5f) {                   // at the edge of its range: a step nearer ((1.0) round what is in between)
+        steer(g, m, t.pos, spd * 0.5f, &dvx, &dvz);
       }
       move(g, m, dvx, dvz, 0.12f, false);
       face_to(m, t.pos, 5.0f);

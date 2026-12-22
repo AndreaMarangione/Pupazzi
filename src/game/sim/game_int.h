@@ -650,6 +650,10 @@ struct GameSession {
   // other planets on a map that has them (built only then: mon_flow_cold_ok).
   uint16_t mon_flow_cold[FLOW_W * FLOW_H];
   bool mon_flow_cold_ok;
+  // (1.0) And for the walkers wider than a metre (MON_WIDE: the colossus, the walrus, the crab), where they fit: the common field took
+  // them into the gaps one metre wide, and there they stayed (built only with one of them in play).
+  uint16_t mon_flow_wide[FLOW_W * FLOW_H];
+  bool mon_flow_wide_ok;
   uint8_t boss_free[FLOW_W * FLOW_H];
   uint16_t boss_field[FLOW_W * FLOW_H];
   int16_t boss_hpos[FLOW_W * FLOW_H];
@@ -1534,7 +1538,7 @@ static inline bool pl_sure_footed(const Player& p) { return p.ch == CH_ROTOLO; }
 // wall while the lava rises, as above).
 enum { FLOW_HOT_FREE = 0, FLOW_HOT_BLOCK, FLOW_HOT_COST, FLOW_HOT_AVOID };
 void flow_build(Game& g, uint16_t* field, const Vec3* goals, int ngoals, int zone, int hot = FLOW_HOT_FREE,
-                bool drafts = false);   // zone < 0: the whole map
+                bool drafts = false, float wide = 0.0f);   // (1.0) wide: the radius of a body that needs more than a metre of room   // zone < 0: the whole map
 // (0.11) drafts: the updrafts of Jupiter are in the field as what they are (the bots): one enters an updraft cell only to be
 // carried to where it lands, a step of DRAFT_COST (about the time of the flight) from there; one never walks across it. Without
 // them (the monsters, which do not use them) the updrafts are floor.

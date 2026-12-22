@@ -1070,6 +1070,7 @@ void damage_monster(Game& g, int k, float dmg, int owner, Vec3 dir, float knock,
   if (MONS[m.type].guard) dmg = MONS[m.type].guard(g, m, dmg, owner);   // (0.14) the side that stops the blows (the crab)
   if (MONS[m.type].hurt) dmg = MONS[m.type].hurt(g, m, dmg);   // (0.8) what it really takes (Mars's rover stunned: more)
   m.hp -= dmg;
+  if (m.hp < 0.05f) m.hp = 0.0f;             // (1.0) life (+3% a planet) and blows (+3% a level) in proportion: no crumb left by the rounding asks for one blow more
   const int hurt = dmg >= 4.0f ? 8 : 2;      // small, continuous damage (blizzard): just a twitch
   if (m.hurt < hurt) m.hurt = hurt;
   m.shown = 150;

@@ -449,7 +449,10 @@ void wolf(Game& g, Monster& m, int k) {
   }
   float dvx = 0.0f, dvz = 0.0f;
   const Vec3 place = m.target >= 0 ? pack_place(g, m, k, to, PACK_RING) : to;
-  if (m.target < 0 || d > PACK_RING + 3.0f || !walk_clear(g, m.pos, place, monster_r(m) * 0.9f, false)) {
+  const bool fed_up = balks(m, m.target >= 0 && m.cd == 0 && d <= LEAP_FAR);     // (1.0) no leap from where it is: on foot
+  if (fed_up) {
+    steer(g, m, to, spd, &dvx, &dvz);
+  } else if (m.target < 0 || d > PACK_RING + 3.0f || !walk_clear(g, m.pos, place, monster_r(m) * 0.9f, false)) {
     steer(g, m, to, spd, &dvx, &dvz);
     if (m.target >= 0 && d < PACK_RING * 0.7f) dvx = dvz = 0.0f;
   } else {
@@ -462,7 +465,7 @@ void wolf(Game& g, Monster& m, int k) {
   }
   const float moved = move(g, m, dvx, dvz, 0.18f, true);
   if (m.target >= 0 && moved < 0.01f) face_to(m, to, 6.0f);
-  touch(g, m, m.dmg * WOLF_TOUCH_K, 3.0f, 50);
+  if (touch(g, m, m.dmg * WOLF_TOUCH_K, 3.0f, 50) >= 0 && fed_up) m.cd = (int)((float)WOLF_CD / shoot_scale(g));
 }
 
 void penguin(Game& g, Monster& m, int k) {
@@ -667,8 +670,10 @@ void walrus(Game& g, Monster& m, int k) {
     if (d <= TUSK_NEAR + 0.6f && begin_tusks(g, m, m.target)) return;
     if (d >= SLIDE_NEAR && d <= SLIDE_FAR && begin_slide(g, m, m.target)) return;
   }
+  // (1.0) Its tusks do not come down on whoever has no way out (on the slick ice, against a wall): there it leans on them (touch), or that
+  // would be a place where nothing happens.
   float dvx = 0.0f, dvz = 0.0f;
-  if (d > monster_r(m) + PL_R + 0.3f) steer(g, m, to, spd, &dvx, &dvz);
+  if (d > monster_r(m) + PL_R + (m.cd == 0 ? 0.0f : 0.3f)) steer(g, m, to, spd, &dvx, &dvz);
   move(g, m, dvx, dvz, 0.15f, true);
   touch(g, m, m.dmg * WAL_TOUCH_K, 4.0f, 60);
 }

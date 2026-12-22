@@ -999,5 +999,8 @@ rossi a ovest, 3 e 4 quella dei blu a est): nomi di lune e di luoghi veri dei pi
   così la telecamera sta a 21 m invece di 26. Nembo vinceva il 99% delle partite tra computer (il suo fulmine non
   sbaglia e salta sull'altro avversario): da qui i fattori per eroe. In rete due console e due computer, con una
   terza console che esce a metà: stesso punteggio e stessa partita fotogramma per fotogramma.
-- 22/12/2026: 1.0.0 fatta (vedi "Progetto della 1.0"). Verifiche complete sulla build finale (README, "Stato delle
+- 22/12/2026: 1.0.0 fatta (vedi "Progetto della 1.0"). Le prove
+  con la difficoltà nuova hanno trovato una partita mai finita sull'Esagono: il colosso fermo davanti a un varco più
+  stretto di lui. Misurato allora ogni mostro a piedi, in ogni zona, da 40 punti verso un eroe fermo: da lì il campo dei
+  larghi, il lupo e il pattinatore che vanno a piedi, il tricheco che si appoggia, lo sputasassi che gira attorno. Verifiche complete sulla build finale (README, "Stato delle
   verifiche"), che valgono anche per la 0.15. Riferimento della 1.0.0 in `build/verifica/rif_100`.

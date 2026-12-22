@@ -33,6 +33,10 @@ float shoot_scale(Game& g) { return 1.0f + 0.12f * (float)g.loop; }
 
 namespace {
 
+// (1.0) On foot and wider than a metre (not the mini-bosses, which have the field of their own size: elite_steer). MON_WIDE: the widest.
+const float MON_WIDE = 0.7f;
+bool is_wide(const Monster& m) { return !m.elite && !MONS[m.type].flying && MONS[m.type].r > 0.5f; }
+
 // Can a monster at `from` see hero j? Not if they hide in a bush (player_visible_from) and, in a storm's
 // wind (0.8), not farther than STORM_SIGHT: no new target beyond it, and the old one is followed to where it
 // was seen last (Monster::last_seen, goal_of).
@@ -67,7 +71,11 @@ void steer(Game& g, Monster& m, Vec3 to, float spd, float* dvx, float* dvz) {
     m.direct = walk_clear(g, m.pos, to, monster_r(m) * 0.9f, fl, cold ? BODY_HOT : 0);
   }
   float dx = ex / d, dz = ez / d;
-  if (cold) {
+  // (1.0) A walker wider than a metre by its own field, where it fits; the common one only if from here that one leads nowhere.
+  const bool led = !m.direct && is_wide(m) && g.session.mon_flow_wide_ok && flow_dir(g, g.session.mon_flow_wide, m.pos.x, m.pos.z, &dx, &dz);
+  if (led) {
+    // (dx, dz) are its way
+  } else if (cold) {
     if (!m.direct && g.session.mon_flow_cold_ok) flow_dir(g, g.session.mon_flow_cold, m.pos.x, m.pos.z, &dx, &dz);
   } else if (!m.direct && g.session.mon_flow_ok) {
     flow_dir(g, g.session.mon_flow, m.pos.x, m.pos.z, &dx, &dz);
@@ -412,6 +420,10 @@ void monsters_update(Game& g) {
         for (int k = 0; k < MAX_MONSTERS && !cold; ++k) cold = g.mo[k].alive && !MONS[g.mo[k].type].flying && !MONS[g.mo[k].type].hot;
       if (cold) flow_build(g, g.session.mon_flow_cold, goals, n, g.zone, FLOW_HOT_BLOCK);
       g.session.mon_flow_cold_ok = cold;
+      bool wide = false;
+      for (int k = 0; k < MAX_MONSTERS && !wide; ++k) wide = g.mo[k].alive && is_wide(g.mo[k]);
+      if (wide) flow_build(g, g.session.mon_flow_wide, goals, n, g.zone, g.L.hot_cells > 0 ? FLOW_HOT_BLOCK : FLOW_HOT_FREE, false, MON_WIDE);
+      g.session.mon_flow_wide_ok = wide;
     }
   }
   for (int k = 0; k < MAX_MONSTERS; ++k) {

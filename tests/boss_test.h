@@ -410,6 +410,58 @@ static void fights(int per, int lag) {
 
 // --- the pictures ----------------------------------------------------------------------------------------------------------
 
+// (1.0) A monster of `type` alone at c, in zone `zone` of the map being played, and a hero who stands still at h: does it hurt them within a minute?
+static bool gets_there(int type, int zone, Vec3 c, Vec3 h) {
+  quiet();
+  g.zone = zone;
+  monster_spawn(g, type, false, &c);
+  for (int f = 0; f < 3600; ++f) {
+    Player& p = g.pl[0];
+    p.pos = h;
+    p.vx = p.vz = p.kx = p.kz = 0.0f;
+    p.hp = p.hp_max;
+    p.invuln = 0;
+    g.spawn_wait = 1000000;
+    g.phase = PH_FIGHT;
+    step(1);
+    if (p.hp < p.hp_max) return true;
+  }
+  return false;
+}
+
+// (1.0) The same from `tries` pairs of places at least 6 m apart of zone `zone` of map `map`: how many times it does not. (Every monster on
+// foot must: a colossus stayed for ever at a gap too narrow for it, a wolf at four metres from a hero with a rock beside them.)
+static int never_there(int map, int zone, int type, int tries, Vec3* from, Vec3* to) {
+  const int body = BODY_WALK | BODY_PIT | BODY_HOT;
+  uint32_t r = 12345u + 77u * (unsigned)map + (unsigned)zone;
+  auto rnd = [&](float a, float b) {
+    r = r * 1664525u + 1013904223u;
+    return a + (b - a) * (float)(r >> 8) / 16777216.0f;
+  };
+  auto bush = [&](Vec3 p) {
+    int cx, cz;
+    return level_cell(&g.L, p.x, p.z, &cx, &cz) && (g.L.cell[cz][cx] == C_BUSH || g.L.cell[cz][cx] == C_GRASS);      // there nobody sees them
+  };
+  int bad = 0;
+  for (int q = 0; q < tries; ++q) {
+    game_init(g);
+    game_quick_start(g, map, 1, "0");
+    step(1);
+    const ZoneDef& zd = g.L.zones[zone];
+    Vec3 h, c;
+    int guard = 0;
+    do h = v3(rnd(zd.wx0 + 0.6f, zd.wx1 - 0.6f), 0.0f, rnd(zd.wz0 + 0.6f, zd.wz1 - 0.6f));
+    while ((!level_fits(&g.L, zone, h.x, h.z, 0.45f, body) || bush(h)) && ++guard < 999);
+    do c = v3(rnd(zd.wx0 + 0.8f, zd.wx1 - 0.8f), 0.0f, rnd(zd.wz0 + 0.8f, zd.wz1 - 0.8f));
+    while ((dist2d(h, c) < 6.0f || !level_fits(&g.L, zone, c.x, c.z, 0.75f, body)) && ++guard < 999);
+    if (gets_there(type, zone, c, h)) continue;
+    bad++;
+    *from = c;
+    *to = h;
+  }
+  return bad;
+}
+
 // The game screen as a player sees it (640x480, software renderer), in g_shots/NAME.ppm.
 static void write_ppm(const char* name, const uint32_t* fb) {
   char path[512];

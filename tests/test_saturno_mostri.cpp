@@ -776,6 +776,31 @@ static void close_up(const char* name, Vec3 c, float yaw, float up, float far) {
   write_ppm(name, swr_render(&fd, &st));
 }
 
+TEST_CASE("14) (1.0) nessuno resta fermo per strada: da ogni punto della zona arriva a colpire un eroe che non si muove") {
+  static const int TY[] = { MO_COLOSSO, MO_PATTINATORE };
+  int map = -1;
+  for (int i = 0, k = 2; i < maps_count(); ++i)              // the third map of the planet: every kind is there
+    if (maps_world(i) == WORLD_SATURNO && k-- == 0) map = i;
+  for (int type : TY)
+    for (int zone = 0; zone < 3; ++zone) {
+      Vec3 a = v3(0, 0, 0), b = v3(0, 0, 0);
+      const int bad = never_there(map, zone, type, 12, &a, &b);
+      snprintf(buf, sizeof(buf), "%s, zona %d di %s: in un minuto non arriva %d volte su 12 (l'ultima da %.1f %.1f a %.1f %.1f)", MONS[type].name, zone + 1, g.L.name, bad,
+               (double)a.x, (double)a.z, (double)b.x, (double)b.z);
+      EXPECT(bad == 0, buf);
+    }
+}
+
+TEST_CASE("15) (1.0) il colosso davanti a un varco di un metro dell'Esagono gira attorno: il suo campo passa solo dove ci sta") {
+  int map = -1;
+  for (int i = 0, k = 2; i < maps_count(); ++i)
+    if (maps_world(i) == WORLD_SATURNO && k-- == 0) map = i;
+  game_init(g);
+  game_quick_start(g, map, 1, "6");
+  step(1);
+  EXPECT(gets_there(MO_COLOSSO, 1, v3(11.2f, 0.0f, -30.4f), v3(3.5f, 0.0f, -33.0f)), "tra il muro e la roccia della zona 2 non ci sta: arriva lo stesso all'eroe");
+}
+
 static void pictures(void) {
   printf("schermate in %s\n", g_shots);
   plain(true);

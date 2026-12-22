@@ -363,8 +363,15 @@ void skater(Game& g, Monster& m, int k) {
   const Vec3 to = goal_of(g, m);
   const float d = dist2d(to, m.pos);
   if (m.target >= 0 && m.cd == 0 && d >= PASS_NEAR && d <= PASS_FAR && walk_clear(g, m.pos, to, monster_r(m) * 0.9f, false) && begin_pass(g, m, m.target)) return;
-  glide(g, m, k, to, m.speed * slow_of(m));
-  touch(g, m, m.dmg * SKATE_TOUCH_K, 3.0f, 50);
+  const bool fed_up = balks(m, m.target >= 0 && m.cd == 0 && d <= PASS_FAR);      // (1.0) no pass from where it is: on foot
+  if (fed_up) {
+    float dvx = 0.0f, dvz = 0.0f;
+    steer(g, m, to, m.speed * slow_of(m), &dvx, &dvz);
+    move(g, m, dvx, dvz, 0.1f, true);
+  } else {
+    glide(g, m, k, to, m.speed * slow_of(m));
+  }
+  if (touch(g, m, m.dmg * SKATE_TOUCH_K, 3.0f, 50) >= 0 && fed_up) m.cd = (int)((float)SKATE_CD / shoot_scale(g));
 }
 
 void slinger(Game& g, Monster& m, int k) {

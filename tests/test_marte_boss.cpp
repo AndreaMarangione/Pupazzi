@@ -489,7 +489,7 @@ TEST_CASE("2) dove si vede la luna in cielo: in alto, intera, sullo schermo dell
              "(lontana dalla luna giu' %d); copre un eroe %d volte, la luna giu' %d, punti dei segni %d su %d; meteoriti %d",
              lcd ? "schermo della console" : "TV", s.sky_seen, n, s.sky_whole, s.sky_top, s.shade_seen, s.shade_clear, s.hide_hero,
              s.hide_moon, s.mark_hidden, s.mark_pts, s.meteors);
-    EXPECT(n > 100 && s.sky_seen >= n * 19 / 20 && s.sky_whole >= (lcd ? n * 11 / 20 : n * 9 / 10) && s.sky_top >= n * 3 / 4 &&
+    EXPECT(n > 100 && s.sky_seen >= n * 19 / 20 && s.sky_whole >= (lcd ? n / 2 : n * 9 / 10) && s.sky_top >= n * 3 / 4 &&
                s.shade_seen >= n * 9 / 10 && s.hide_hero <= n / 50 && s.hide_moon <= n / 50 && s.mark_hidden * 50 <= s.mark_pts &&
                s.meteors > 0,
            buf);

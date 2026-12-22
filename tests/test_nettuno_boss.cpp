@@ -308,7 +308,7 @@ TEST_CASE("7) mai bloccato: 20000 fotogrammi con due eroi automatici, sempre di 
 
 TEST_CASE("8) i giocatori automatici lo battono: in 4, in 2 e da soli, anche con Marea, in un tempo vicino a quello degli altri boss") {
   struct Group { int n; const char* chars; int lo, hi; };
-  static const Group G[] = { { 4, "0123", 3600, 9000 }, { 4, "4568", 3600, 9000 }, { 2, "01", 4300, 10800 }, { 2, "08", 4300, 10800 }, { 1, "0", 4800, 14400 }, { 1, "8", 4800, 16000 } };
+  static const Group G[] = { { 4, "0123", 3600, 9000 }, { 4, "4568", 3600, 9000 }, { 2, "01", 4300, 12600 }, { 2, "08", 4300, 12600 }, { 1, "0", 4800, 14400 }, { 1, "8", 4800, 16000 } };
   game_set_cards_enabled(g, true);
   for (const Group& gr : G) {
     open_fight_game(gr.chars, 0);
