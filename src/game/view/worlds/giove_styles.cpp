@@ -666,7 +666,7 @@ void supply(MeshBuilder* mb, const Style& S, bool tal) {
   mb_bevel_box(mb, v3(-0.36f, 0.0f, -0.32f), v3(0.36f, 0.76f, 0.32f), 0.09f, PANEL);
   mb_box(mb, v3(-0.37f, 0.3f, -0.33f), v3(0.37f, 0.44f, 0.33f), tal ? mark : HAZARD);
   outline(mb, p, 0.035f, S.outline);
-  box5(mb, v3(-0.28f, 0.75f, -0.24f), v3(0.28f, 0.79f, 0.24f), S.rock);                    // the frost
+  box5(mb, v3(-0.28f, 0.75f, -0.24f), v3(0.28f, 0.79f, 0.24f), kind_of(S) == K_MACCHIA ? 0xE6D8D4 : S.rock);   // the frost
   pipe(mb, v3(0.22f, 0.78f, 0.18f), v3(0.22f, 1.1f, 0.18f), 0.015f, 0.01f, 4, PANEL_SHADE);
   unlit(mb, true);
   mb_ellipsoid(mb, v3(0.22f, 1.12f, 0.18f), v3(0.04f, 0.04f, 0.04f), 5, 3, tal ? mark : LAMP);
