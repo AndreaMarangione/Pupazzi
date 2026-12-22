@@ -1267,8 +1267,23 @@ Fatto senza console, anche sui file veri del firmware (immagine della MOD 4.0.3)
   script di avvio nel RetroArch a 32 bit della console in emulazione, anche con i salvataggi della 0.4, della
   0.5.3 e della 0.5.6; revisione di chi ha unito le parti: un difetto nel disegno (l'orlo della macchia usciva
   dal suo occhio), corretto con la sua prova.
+- 0.12: Saturno (i blocchi degli anelli che scivolano, il boomerang, l'anello attorno a un boss, Anello),
+  provato dal core vero e nelle prove (25 programmi, 379 casi, 2552 controlli: ogni colpo segnato prima, chi
+  esce dal segno non è colpito, nessuna spinta nel vuoto, i blocchi che non schiacciano nessuno, non
+  spingono nel vuoto e non chiudono nessun passaggio, mostri, mini-boss e Guardiano mai bloccati e battuti dai
+  giocatori automatici, mappe chiuse e tutte giocabili); nelle prove i giocatori automatici finiscono tutte le
+  mappe di Saturno da 1, 2 e 4, anche con Anello. Gli altri sei pianeti identici alla 0.11.0 in tutti gli
+  scenari, tranne il numero della versione nei menu; sonoro, musiche nuove comprese. Le verifiche lunghe
+  (stessa partita su tutti i processori, rete, AddressSanitizer e UBSan, campagna, avvio nel RetroArch della
+  console) si fanno insieme a quelle della 0.13, che contiene la 0.12.
 
-Si può sapere solo sulla console (0.11): come si gioca con le raffiche (l'annuncio, le frecce al bordo, la
+Si può sapere solo sulla console (0.12): come si gioca con i blocchi che scivolano (la spinta, il riparo che si
+sposta, salirci sopra); se il vuoto scuro, i solchi e i segni rossi si leggono sul ghiaccio degli anelli sullo
+schermo piccolo; l'anello di Anello che va e torna; quanto durano e quanto sono difficili le mappe, i mini-boss
+e il Guardiano con giocatori veri (con i giocatori automatici una mappa di Saturno dura da 2,1 a 4,3 minuti da
+soli e da 1,9 a 3 in due e in quattro, un mini-boss da 12 a 72 secondi, il Guardiano da 1,5 a 2,6 minuti in
+quattro e fino a 7 da soli); i volumi dei suoni e delle musiche nuove; la fluidità con il Guardiano e quattro
+giocatori (fino a 33 mila triangoli inviati). E, dalla 0.11: come si gioca con le raffiche (l'annuncio, le frecce al bordo, la
 corsa al riparo, chi cade), con le correnti e i ponti; se l'orlo delle isole, il vuoto chiaro dell'Ovale e i
 segni rossi nell'arena della macchia si leggono sullo schermo piccolo; il fulmine di Nembo; quanto durano e
 quanto sono difficili le mappe, i mini-boss e la macchia con giocatori veri (con i giocatori automatici una
