@@ -84,7 +84,8 @@ TESTS := build/native/test_lang build/native/test_sys build/native/test_netin bu
          build/native/test_venere_mostri build/native/test_venere_boss build/native/test_mercurio_mostri build/native/test_mercurio_boss \
          build/native/test_giove_mostri build/native/test_giove_boss \
          build/native/test_blocchi build/native/test_saturno_mostri build/native/test_saturno_boss \
-         build/native/test_urano_mostri build/native/test_urano_boss
+         build/native/test_urano_mostri build/native/test_urano_boss \
+         build/native/test_nettuno_mostri build/native/test_nettuno_boss
 
 .PHONY: all native tools tests console arm32 arm64 pc clang hosts-arm dist test test-gl test-audio test-net test-remote clean
 all: native tools tests
@@ -218,6 +219,8 @@ test: native tools tests
 	./build/native/test_saturno_boss
 	./build/native/test_urano_mostri
 	./build/native/test_urano_boss
+	./build/native/test_nettuno_mostri
+	./build/native/test_nettuno_boss
 	./build/native/host build/native/pupazzi_libretro.so --frames 120 --quiet
 
 # Sound tests: every effect and every tune in build/wav (levels, peaks, time per frame). The synthesizer

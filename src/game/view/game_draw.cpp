@@ -1132,9 +1132,8 @@ void push_gust(const Game& g, float k) {
 void push_flows(const View& v, const Game& g) {
   static const float YAW[5] = { 0.0f, D_HALF_PI, -D_HALF_PI, D_PI, 0.0f };
   const float k = tide_k(g), turned = g.tide_turned ? 1.0f : 0.0f;
-  int cx0, cz0;
-  const Vec3 c = v.cam_target;
-  if (!level_cell(&g.L, clampf(c.x, -0.5f * (float)g.L.W + 0.6f, 0.5f * (float)g.L.W - 0.6f), clampf(c.z, -0.5f * (float)g.L.H + 0.6f, 0.5f * (float)g.L.H - 0.6f), &cx0, &cz0)) return;
+  const Vec3 o = cell_center(&g.L, 0, 0);
+  const int cx0 = (int)floorf(v.cam_target.x - o.x + 0.5f), cz0 = (int)floorf(v.cam_target.z - o.z + 0.5f);      // (cells of a metre)
   const bool still = g.tide == TIDE_HELD || (g.tide == TIDE_WARN && g.tide_t > TIDE_RAMP);
   if (g.tide == TIDE_WARN && still && ((g.tick >> 3) & 1u)) return;
   const float slide = k > 0.0f && !still ? (float)(g.tick % 50u) / 50.0f : 0.5f;

@@ -12,10 +12,11 @@ Vallis**, **Maxwell Montes** e il **Drago di lava** su **Maat Mons**, **Mercurio
 **Le Rupi**, **Il Terminatore**, **Le Cavità** e il **Messaggero alato** su **Caloris**, **Giove**
 (dalla 0.11), con **Le Fasce**, **Le Aurore**, **L'Ovale Bianco** e la **Grande Macchia Rossa**,
 **Saturno** (dalla 0.12), con **Gli Anelli**, **Encelado**, **L'Esagono** e il **Guardiano degli Anelli**
-nella **Divisione di Cassini**, e **Urano** (dalla 0.13), con **Ariel**, **Titania**, **Miranda** e lo **Yeti
-di Metano** sulla **Rupe di Verona**; gli eroi sono **Astro**, **Mochi**, **Marzio** e **Zolfo**, **Lesto**
+nella **Divisione di Cassini**, **Urano** (dalla 0.13), con **Ariel**, **Titania**, **Miranda** e lo **Yeti di
+Metano** sulla **Rupe di Verona**, e **Nettuno** (dalla 0.14), con **Il Mare di Diamanti**, **Tritone**, **La
+Macchia Scura** e il **Kraken** nell'**Abisso**; gli eroi sono **Astro**, **Mochi**, **Marzio** e **Zolfo**, **Lesto**
 quando si batte il messaggero, **Nembo** quando si batte la Grande Macchia Rossa, **Anello** quando si batte
-il Guardiano e **Rotolo** quando si batte lo yeti.
+il Guardiano, **Rotolo** quando si batte lo yeti e **Marea** quando si batte il Kraken.
 
 - Le novità di ogni versione sono in `CHANGELOG.md`.
 - La specifica completa, decisa insieme, è in `SPECIFICA.md`.
@@ -137,7 +138,8 @@ chiusi** (Lesto, Nembo, Anello, Rotolo, Marea): una sagoma scura con il punto di
 quale boss lo sblocca; non si possono scegliere. **Lesto** (dalla 0.10) si apre battendo il messaggero
 alato di Mercurio, **Nembo** (dalla 0.11) battendo la Grande Macchia Rossa di Giove,
 **Anello** (dalla 0.12) battendo il Guardiano degli Anelli di Saturno,
-**Rotolo** (dalla 0.13) battendo lo Yeti di Metano di Urano: da lì la sua scheda
+**Rotolo** (dalla 0.13) battendo lo Yeti di Metano di Urano,
+**Marea** (dalla 0.14) battendo il Kraken di Nettuno: da lì la sua scheda
 è aperta e si sceglie come gli altri. Accanto al nome di ogni eroe c'è il suo **livello**.
 
 Durante la partita chi preme un tasto entra con una piccola finestra per scegliere l'eroe, mentre
@@ -180,7 +182,7 @@ comandi, A o B lo chiudono), scegliere la sua mira, regolare la grafica di quest
   della caldera; su Venere dietro una cupola, dietro un tumulo sulla riva del canale, dietro una
   vetta, contro la parete della caldera; su Mercurio dietro una rupe, dietro un colle, dietro la
   cresta del bacino; su Giove negli angoli a nord-est delle isole, e contro i banchi di nubi
-  dell'arena; su Saturno e su Urano negli angoli a nord-est e in fondo all'arena): quando ci si
+  dell'arena; su Saturno, su Urano e su Nettuno negli angoli a nord-est e in fondo all'arena): quando ci si
   passa vicino lui chiama "AIUTO!". La capsula si apre a colpi o con una bomba (regge tre volte una
   cassa).
 - **Giri**: ogni pianeta ha il suo giro, sempre scritto in alto in partita, nei menu e a fine
@@ -213,11 +215,13 @@ comandi, A o B lo chiudono), scegliere la sua mira, regolare la grafica di quest
   *Resistete* tra quattro blocchi che scivolano (Encelado), *Scortate la slitta* lungo i binari (L'Esagono).
   Su Urano (dalla 0.13): *Abbattete le tane*, da cui escono i pipistrelli (Ariel), *Resistete* sui due lati del
   canyon (Titania), *Scortate la sonda* lungo i binari (Miranda).
+  Su Nettuno (dalla 0.14): *Abbattete i coralli*, da cui escono i piranha (Il Mare di Diamanti), *Resistete* tra
+  due correnti opposte (Tritone), *Scortate il batiscafo* lungo i binari (La Macchia Scura).
   Rifacendo la zona il compito riparte da capo.
 - **Mini-boss** (dalla 0.6): finita l'ultima zona di una mappa arriva la versione gigante di un
   mostro, con il suo nome e la sua barra in alto; la mappa è completata quando cade (vedi **Mostri
   della Terra**, **Mostri della Luna**, **Mostri di Marte**, **Mostri di Venere**, **Mostri di
-  Mercurio**, **Mostri di Giove**, **Mostri di Saturno** e **Mostri di Urano**). Chi gioca da solo e cade ritrova solo lui, non le ondate.
+  Mercurio**, **Mostri di Giove**, **Mostri di Saturno**, **Mostri di Urano** e **Mostri di Nettuno**). Chi gioca da solo e cade ritrova solo lui, non le ondate.
 - **Livelli degli eroi** (dalla 0.6): la squadra guadagna esperienza con i mostri sconfitti, i
   mini-boss, il boss, la mappa finita e le stelle; a fine tentativo va a ogni eroe in partita e
   resta nel salvataggio. Ogni eroe sale fino al livello 10: ogni livello dà il 4% di vita e il 3%
@@ -325,6 +329,16 @@ comandi, A o B lo chiudono), scegliere la sua mira, regolare la grafica di quest
     un **compagno rompe il ghiaccio** colpendolo;
   - **le gole**: chi ci finisce coi piedi a terra cade e perde una vita, ma nessuna spinta ci butta dentro un
     eroe.
+- **Nettuno** (dalla 0.14), l'ultimo, si apre battendo lo yeti; si combatte sul fondo del mare, con la gravità
+  della Terra:
+  - **le correnti**: strisce d'acqua blu con le frecce chiare che scorrono nel loro verso. Chi ci sta coi piedi
+    a terra è trascinato: controcorrente si va piano, a favore si vola, **saltando** non si è trascinati. Portano
+    via anche i mostri che camminano, tranne granchi e tentacoli; gli squali ci corrono. Nessuna finisce in
+    una fossa;
+  - **la corrente gira**: ogni 25–30 secondi "LA CORRENTE GIRA!": le frecce si fermano e lampeggiano, e due
+    secondi dopo tutte le correnti della mappa spingono dall'altra parte;
+  - **le fosse**: chi ci finisce coi piedi a terra cade e perde una vita, ma nessuna spinta ci butta dentro un
+    eroe.
 
 ### Eroi
 
@@ -338,6 +352,7 @@ comandi, A o B lo chiudono), scegliere la sua mira, regolare la grafica di quest
 | **Nembo**, nuvola di tempesta di Giove | 100 | fulmine sul mostro più vicino entro 7 m (14), che salta su altri 2 entro 4 m l'uno dall'altro (10 l'uno) | pioggia di fulmini in un cerchio di 3 m fino a 7 m davanti: 6 fulmini in 1,2 secondi, 30 l'uno a chi è dentro; le raffiche non lo spingono |
 | **Anello**, folletto degli anelli di Saturno | 95 | lancia il suo anello di ghiaccio, che va fino a 7 m e torna: colpisce ogni mostro all'andata e al ritorno (13 ogni volta); un muro lo fa tornare prima | gli anelli gli girano attorno per 5 secondi (1,8 m): 20 danni ogni mezzo secondo a chi li tocca, e fermano i colpi dei nemici; i blocchi che scivolano non lo spingono, ci sale sopra |
 | **Rotolo**, palla di ghiaccio di Urano | 125 | un pezzo di ghiaccio (24) che dove finisce, a 5 m o contro un mostro, si frantuma in tre schegge (8 l'una) addosso a chi sta dietro | la valanga: rotola per 3 secondi, guidato dalla leva, travolge i mostri (45 ogni mezzo secondo a ognuno) e prende metà dei danni; non scivola mai sul ghiaccio liscio, anzi ci rotola più forte |
+| **Marea**, creatura marina di Nettuno col tridente | 100 | tre bolle larghe e lente (10 l'una, fino a 7 m): un compagno che ne tocca una guarisce di 4 | l'onda: un cerchio che si allarga fino a 5 m, respinge i mostri (40) e guarisce lei e i compagni di 35; le correnti la portano solo dove vuole andare |
 
 La barra arancione è il colpo normale: si ricarica da sola poco dopo l'ultimo colpo, ma se la si
 svuota del tutto si spara di nuovo solo quando è piena (diventa rossa). La barra gialla si
@@ -386,6 +401,7 @@ ha raggiunto il livello.
 | Nembo | Catena lunga: il fulmine salta su 4 mostri | Grande pioggia: il cerchio della pioggia è il 40% più grande | Fulmini stordenti: i fulmini della pioggia stordiscono i mostri per 1 secondo |
 | Anello | Anello grande: il 50% più largo, e va il 30% più lontano | Due anelli: ne lancia due a ventaglio | Anelli gelati: chi è colpito rallenta del 40% per 2 secondi |
 | Rotolo | Schegge fitte: il pezzo di ghiaccio si frantuma in cinque | Valanga lunga: dura un secondo e mezzo di più | Valanga gelata: chi è travolto resta stordito un secondo |
+| Marea | Bolle grandi: più larghe, guariscono di 6 | Onda alta: arriva a 7 m | Acqua chiara: dove nasce l'onda resta 5 secondi una pozza che guarisce |
 
 ### Mostri della Terra
 
@@ -692,6 +708,46 @@ camminano bene, ma spinti ci scivolano: conviene colpirli lì, con un muro alle 
     ghiaccio liscio in mezzo all'arena per 20 secondi.
   - Battuto, "Rotolo si unisce a voi!" si legge prima di "MAPPA COMPLETATA!".
 
+### Mostri di Nettuno
+
+Dalla 0.14. Ogni colpo è segnato a terra prima che arrivi, contando la corrente in cui si sta, e nessuna spinta
+di mostri o boss porta un eroe in una fossa.
+
+- **Squali delle correnti** (dal Mare di Diamanti): girano attorno all'eroe a quattro metri, con la pinna fuori
+  dalla sabbia, poi **saltano** sul cerchio segnato, da 7 metri al massimo; dopo il salto restano spiaggiati
+  quasi un secondo. Con la corrente vanno quasi il doppio.
+- **Piranha** (dal Mare di Diamanti): un **banco** stretto attorno a un capo, che segna una corsia di 7 metri; poi
+  il banco la attraversa tutto. Ogni morso è piccolo, e al più tre per passata. Sulla prima mappa escono dai
+  **coralli**.
+- **Pesci lanterna** (da Tritone): nuotano a mezz'aria e da 5–10 metri lanciano due **lumi**, uno sotto l'eroe e
+  uno dove sta andando: restano accesi un secondo sul loro cerchio, poi scoppiano. Se ci si avvicina spengono la
+  lampada e guizzano via.
+- **Granchi corazzati** (dalla Macchia Scura): tengono la grande chela verso l'eroe, e **da davanti** i colpi fanno
+  un terzo. Da vicino la pestano nel cerchio segnato, e resta **piantata** un secondo e mezzo: è il momento di
+  colpirli; da lontano corrono di lato lungo una corsia di 7 metri (la si salta).
+- **Mini-boss**, grandi e con la corona:
+  - **Squalo Martello** (Il Mare di Diamanti): tre salti di fila, ognuno segnato, poi resta senza fiato un secondo e
+    mezzo. A due terzi e a un terzo della vita chiama gli squali.
+  - **Gran Lanterna** (Tritone): cinque lumi in fila sotto l'eroe, o un **anello** di lumi attorno a sé con un
+    varco, dietro. A due terzi e a un terzo della vita chiama i piranha.
+  - **Granchio Reale** (La Macchia Scura): pesta la chela a sinistra, a destra e davanti con un'onda da saltare, poi
+    resta piantato quasi due secondi; di lontano corre. A metà vita la **corazza** d'oro si rompe: più veloce,
+    ma lo si colpisce da ogni parte.
+- **Kraken** (boss), nell'Abisso:
+  - Sta sott'acqua, dove niente lo ferisce. Attorno alla fossa spuntano i **tentacoli** (quattro, poi cinque, poi
+    sei), e ognuno abbattuto toglie vita anche a lui. Colpiscono uno alla volta (due nell'ultima fase): la
+    **frustata** lungo una corsia di 9 metri, la **spazzata** in un settore (si salta), la **presa** sul cerchio
+    segnato.
+  - **La presa** solleva chi resta nel cerchio per 4 secondi e gli toglie vita piano (mai l'ultima): ci si libera
+    **premendo il salto** tante volte, o se un **compagno colpisce il tentacolo**. Chi gioca da solo non è mai
+    preso.
+  - Abbattuti tutti i tentacoli viene a galla **stordito** per 7 secondi: ogni colpo fa il 50% in più. Poi torna
+    giù e i tentacoli rispuntano. Ogni tanto affiora solo con gli occhi e sputa **inchiostro** sui cerchi
+    segnati: fa poco male, ma la pozza rallenta (non Marea).
+  - A due terzi e a un terzo della vita si scelgono le carte, poi "IL KRAKEN SMUOVE IL MARE!": un tentacolo in più,
+    e la corrente comincia a girare attorno alla fossa; ogni tanto cambia verso.
+  - Battuto, "Marea si unisce a voi!" si legge prima di "MAPPA COMPLETATA!".
+
 ## Cosa si vede a schermo
 
 La telecamera va da 15 a 30 m sullo schermo della console e da 22 a 30 m con l'HDMI collegato
@@ -718,14 +774,15 @@ in rete anche il tempo di andata e ritorno e, su chi si è unito, la scorta di f
 ## Sonoro
 
 Effetti per colpi, speciali, esplosioni, salti, raccolte, mostri, capsula, cancelli, tempesta,
-lava, sole, raffiche, blocchi, ghiaccio e menu; trentaquattro musiche: titolo e menu, una per ogni mappa della Terra (Egitto, Cina, i Maya,
+lava, sole, raffiche, blocchi, ghiaccio, correnti e menu; trentotto musiche: titolo e menu, una per ogni mappa della Terra (Egitto, Cina, i Maya,
 l'arena di Roma per il boss), della Luna (dalla 0.7: la Tranquillità, i Crateri, il Lato Nascosto,
 la tana del verme), di Marte (dalla 0.8: le dune, il canyon, il polo, la lotta con le due lune) e
 di Venere (dalla 0.9: le cupole, la valle di lava, i monti, la lotta con il drago), di Mercurio
 (dalla 0.10: le rupi, il terminatore tra giorno e notte, le cavità, il volo del messaggero), di Giove (dalla
 0.11: il volo sopra le fasce, le aurore, la tempesta bianca, l'uragano), di Saturno (dalla 0.12: gli anelli,
 la luna bianca, la tempesta a sei lati, la lotta con il Guardiano), di Urano (dalla 0.13: le valli lisce,
-il canyon rosa, la luna spezzata, la lotta con lo yeti) e la vittoria a fine mappa, tutto generato dal gioco mentre gira. I suoni lontani dal
+il canyon rosa, la luna spezzata, la lotta con lo yeti), di Nettuno (dalla 0.14: i diamanti,
+la luna al contrario, il buio con le sue luci, la lotta con il Kraken) e la vittoria a fine mappa, tutto generato dal gioco mentre gira. I suoni lontani dal
 centro dello schermo si sentono più a sinistra o a destra e più piano. In pausa e durante la scelta
 delle carte la musica si abbassa. Volumi da 0 a 10 nella pausa, voci **MUSICA** (di partenza 6) e
 **EFFETTI** (8): ← → cambiano di uno, A sale e dopo 10 torna a 0.
@@ -791,7 +848,8 @@ Ogni mappa è un file di testo con una griglia di caratteri: le istruzioni sono 
 che sceglie l'aspetto (piramidi, muraglia, chichenitza, colosseo; sulla Luna tranquillita, crateri,
 lato_nascosto, tana; su Marte dune, canyon, polo, olimpo; su Venere cupole, vallis, maxwell,
 maat; su Mercurio rupi, terminatore, cavita, caloris; su Giove fasce, aurore, ovale, macchia; su Saturno
-anelli, encelado, esagono, cassini; su Urano ariel, titania, miranda, verona). Per provarne una modificata:
+anelli, encelado, esagono, cassini; su Urano ariel, titania, miranda, verona; su Nettuno diamanti,
+tritone, macchia_scura, abisso). Per provarne una modificata:
 
     ./deploy.sh mappa terra1.txt        # la mette sulla console, al posto di quella di serie
     ./deploy.sh togli-mappa terra1      # torna quella di serie
@@ -850,6 +908,12 @@ Dalla 0.13 la riga `mondo: urano` fa una mappa di Urano: le caselle `i` ghiaccio
 da ogni buco: il gioco lo controlla; vanno anche sulle mappe degli altri pianeti), `O` gole, i mostri `lupo`,
 `pinguino`, `pipistrello` e `tricheco` (mini-boss `lupo`, `pinguino` o `tricheco`), il boss `yeti` (l'arena deve
 avere almeno quattro pilastri di muro, con le regole delle guglie di Mercurio).
+
+Dalla 0.14 la riga `mondo: nettuno` fa una mappa di Nettuno: le caselle `>`, `<`, `u` e `d` sono le correnti verso
+est, ovest, nord e sud (ad almeno due caselle da ogni buco: il gioco lo controlla; vanno anche sulle mappe degli
+altri pianeti), la riga `marea: 40` le fa girare ogni 40 secondi (da 15 a 120) e `marea: no` non le fa girare mai, `O`
+sono le fosse, i mostri `squalo`, `lanterna`, `piranha`, `granchio` e `tentacolo` (mini-boss `squalo`, `lanterna` o
+`granchio`), il boss `kraken` (la `B` nella fossa in mezzo all'arena).
 
 ## Gioco in rete
 
@@ -1044,6 +1108,7 @@ Le cartelle, i livelli e gli schemi usati (Model-View, Observer, State, Strategy
 | `src/game/sim/worlds/giove.cpp`, `giove_macchia.cpp`, `sim/storm.cpp` | (0.11) mostri e mini-boss di Giove, la Grande Macchia Rossa; le raffiche (contratto: `docs/pianeti/giove.md`) |
 | `src/game/sim/worlds/saturno.cpp`, `saturno_guardiano.cpp`, `blows.h`, `sim/slide.cpp` | (0.12) mostri e mini-boss di Saturno, il Guardiano degli Anelli; i colpi segnati prima, in comune con Giove; i blocchi che scivolano (`docs/pianeti/saturno.md`) |
 | `src/game/sim/worlds/urano.cpp`, `urano_yeti.cpp`, `urano_gelo.cpp` | (0.13) mostri e mini-boss di Urano, lo yeti; il ghiaccio liscio, il gelo che blocca, le palle di neve, Rotolo (`docs/pianeti/urano.md`) |
+| `src/game/sim/worlds/nettuno.cpp`, `nettuno_kraken.cpp`, `nettuno_mare.cpp` | (0.14) mostri e mini-boss di Nettuno, il Kraken; le correnti e la marea, la presa dei tentacoli, l'inchiostro, Marea (`docs/pianeti/nettuno.md`) |
 | `src/game/sim/cards.cpp` | carte: proposte ed effetti (scudo, vita extra, bruciature, vapore) |
 | `src/game/sim/flow.cpp` | percorsi dei mostri attorno agli ostacoli |
 | `src/game/sim/level.cpp`, `maps.cpp` | mappe: lettura del testo, zone, collisioni, elenco delle mappe |
@@ -1053,7 +1118,7 @@ Le cartelle, i livelli e gli schemi usati (Model-View, Observer, State, Strategy
 | `src/game/view/game_draw.cpp` | animazioni, oggetti da disegnare, HUD con le tessere dei giocatori |
 | `src/game/view/models.cpp` | modelli in stile cartone con il contorno scuro: eroi, colpi, oggetti, segni a terra |
 | `src/game/view/level_mesh.cpp` | geometria comune delle mappe: terreno morbido, bordi, acqua, cancelli, paesaggio attorno |
-| `src/game/view/worlds/` | l'aspetto di ogni pianeta: tabelle (`looks.cpp` creature e colpi, `styles.cpp` stili delle mappe); `terra.cpp` mostri e Gladiatore della Terra, `terra_styles.cpp` i suoi quattro stili; `luna.cpp`, `luna_verme.cpp`, `luna_styles.cpp`, `luna_sasso.cpp` la Luna (0.7); `marte.cpp`, `marte_lune.cpp`, `marte_styles.cpp` Marte (0.8); `venere.cpp`, `venere_drago.cpp`, `venere_styles.cpp` Venere (0.9); `mercurio.cpp`, `mercurio_messaggero.cpp`, `mercurio_styles.cpp` Mercurio (0.10); `giove.cpp`, `giove_macchia.cpp`, `giove_styles.cpp` Giove (0.11); `saturno.cpp`, `saturno_guardiano.cpp`, `saturno_styles.cpp` Saturno (0.12); `urano.cpp`, `urano_yeti.cpp`, `urano_styles.cpp` Urano (0.13) |
+| `src/game/view/worlds/` | l'aspetto di ogni pianeta: tabelle (`looks.cpp` creature e colpi, `styles.cpp` stili delle mappe); `terra.cpp` mostri e Gladiatore della Terra, `terra_styles.cpp` i suoi quattro stili; `luna.cpp`, `luna_verme.cpp`, `luna_styles.cpp`, `luna_sasso.cpp` la Luna (0.7); `marte.cpp`, `marte_lune.cpp`, `marte_styles.cpp` Marte (0.8); `venere.cpp`, `venere_drago.cpp`, `venere_styles.cpp` Venere (0.9); `mercurio.cpp`, `mercurio_messaggero.cpp`, `mercurio_styles.cpp` Mercurio (0.10); `giove.cpp`, `giove_macchia.cpp`, `giove_styles.cpp` Giove (0.11); `saturno.cpp`, `saturno_guardiano.cpp`, `saturno_styles.cpp` Saturno (0.12); `urano.cpp`, `urano_yeti.cpp`, `urano_styles.cpp` Urano (0.13); `nettuno.cpp`, `nettuno_kraken.cpp`, `nettuno_styles.cpp` Nettuno (0.14) |
 | `src/engine/glr.cpp`, `swr.cpp` | renderer OpenGL ES 2 con antialias (console) e software (riserva e prove) |
 | `src/engine/hud.cpp`, `font_hud.h` | testi (latino, cinese, giapponese, hindi), disegni (cuori, facce degli eroi, stelle) e forme (pannelli con gli angoli tagliati, aloni, sfumature) sopra l'immagine, uguali nei due renderer; caratteri generati da `tools/make_font.py` in `font_hud_data.h` |
 | `src/engine/ui.cpp` | stile dell'interfaccia (Orbita, colori Tramonto): pannelli, voce scelta, titoli, tasti, piede dei menu, margine per i televisori |
@@ -1082,7 +1147,7 @@ Le cartelle, i livelli e gli schemi usati (Model-View, Observer, State, Strategy
 
 Variabili d'ambiente del core, per le prove: `PUPAZZI_RENDERER` (`gpu`, `software`), `PUPAZZI_RES`
 (`320`, `640`, `960`, `1280`: fissa la risoluzione al posto di quella della GRAFICA), `PUPAZZI_BOT=n` (i primi n giocatori li guida il computer),
-`PUPAZZI_MAPPA=n` (si parte subito dalla mappa n, 1-32: da 5 a 8 la Luna, da 9 a 12 Marte, da 13 a 16 Venere, da 17 a 20 Mercurio, da 21 a 24 Giove, da 25 a 28 Saturno, da 29 a 32 Urano), `PUPAZZI_GIOCATORI`, `PUPAZZI_PERSONAGGI` (una cifra per giocatore: 0 Astro ... 4 Lesto, 5 Nembo)
+`PUPAZZI_MAPPA=n` (si parte subito dalla mappa n, 1-36: da 5 a 8 la Luna, da 9 a 12 Marte, da 13 a 16 Venere, da 17 a 20 Mercurio, da 21 a 24 Giove, da 25 a 28 Saturno, da 29 a 32 Urano, da 33 a 36 Nettuno), `PUPAZZI_GIOCATORI`, `PUPAZZI_PERSONAGGI` (una cifra per giocatore: 0 Astro ... 4 Lesto, 5 Nembo)
 (per esempio `0123`), `PUPAZZI_FRAMES=n`, `PUPAZZI_PERF=1`, `PUPAZZI_HUD` (`0`, `fisso`),
 `PUPAZZI_TRACE` (stato della partita a ogni fotogramma), `PUPAZZI_MAPS` (cartella delle mappe
 personalizzate), `PUPAZZI_OUT` (cartella del registro), `PUPAZZI_MIRA` (`0` extra morbida,

@@ -6,6 +6,55 @@ Le note di ogni release su GitHub si prendono da qui (la sezione con il numero d
 
 ## [Non rilasciato]
 
+## [0.14.0] - 2026-12-22
+
+Nettuno, il nono e ultimo pianeta: le correnti marine che trascinano, quattro mostri nuovi con i loro
+mini-boss, il Kraken e **Marea**, la curatrice, che si unisce alla squadra battendolo. Con lei gli eroi sono
+nove e il viaggio dal Sole al bordo del sistema solare è completo. Nettuno si apre battendo lo Yeti di
+Metano (anche nei salvataggi in cui è già stato battuto). In rete gioca solo con console alla 0.14.
+
+### Aggiunto
+
+- Le mappe di Nettuno, ognuna con il suo aspetto e la sua musica: *Il Mare di Diamanti* (il fondale chiaro
+  dove piovono diamanti), *Tritone* (la luna che gira al contrario, i geyser neri), *La Macchia Scura* (il
+  fondo più buio, alghe e funghi che fanno luce) e l'arena *L'Abisso*, attorno alla fossa del Kraken.
+- Le correnti marine: strisce d'acqua blu con le frecce che scorrono; chi ci sta coi piedi a terra è
+  trascinato, saltando no. Ogni mezzo minuto "LA CORRENTE GIRA!": due secondi dopo spingono tutte
+  dall'altra parte. Trascinano anche i mostri che camminano; nessuna porta in una fossa.
+- **Marea**, creatura marina col tridente (vita 100, 4,9 m/s), la curatrice: tira tre bolle larghe e lente che
+  feriscono i mostri e guariscono i compagni che ne toccano una; il suo speciale è l'onda, un cerchio che
+  respinge i mostri (40 danni) e guarisce lei e i compagni di 35. Le correnti la portano solo dove vuole
+  andare. Carte: al livello 3 bolle più larghe che guariscono di più (BOLLE GRANDI), al 6 l'onda arriva a 7
+  metri (ONDA ALTA), al 9 dove nasce l'onda resta una pozza che guarisce (ACQUA CHIARA). Si sceglie dopo aver
+  battuto il Kraken; i salvataggi della 0.13 si leggono (Marea parte da zero).
+- Mostri di Nettuno, ognuno con il suo colpo segnato a terra prima che arrivi:
+  - **squalo delle correnti**: gira attorno con la pinna fuori dalla sabbia, poi salta sul cerchio segnato; dopo
+    il salto resta spiaggiato. Con la corrente va quasi il doppio;
+  - **pesce lanterna**: lancia due lumi, uno sotto l'eroe e uno dove sta andando, che restano accesi un secondo
+    e poi scoppiano; se lo si avvicina spegne la lampada e guizza via;
+  - **piranha**: un banco che attraversa tutto insieme una corsia segnata, al più tre morsi a testa;
+  - **granchio corazzato**: dietro la grande chela i colpi fanno un terzo; quando la pesta a terra resta
+    piantata un secondo e mezzo, e si colpisce da ogni parte.
+- Mini-boss di Nettuno: lo **Squalo Martello** (tre salti di fila, poi il fiatone; chiama gli squali), la **Gran
+  Lanterna** (cinque lumi in fila, o un anello di lumi con un varco; chiama i piranha) e il **Granchio Reale**
+  (tre pestate, l'ultima con l'onda da saltare; a metà vita perde la corazza).
+- Il **Kraken**, il boss di Nettuno: sta sott'acqua, dove niente lo ferisce, e combatte con i **tentacoli** attorno
+  alla fossa: la frustata lungo una corsia, la spazzata a settore, la presa, che solleva un eroe finché non si
+  libera premendo il salto o un compagno non colpisce il tentacolo (mai chi gioca da solo). Abbattuti tutti,
+  viene a galla stordito per 7 secondi e ogni colpo fa il 50% in più. Intanto sputa inchiostro, che rallenta. A
+  due terzi e a un terzo della vita le carte, "IL KRAKEN SMUOVE IL MARE!", un tentacolo in più e le correnti
+  che girano attorno alla fossa. Battuto, "Marea si unisce a voi!".
+- Compiti di Nettuno nella seconda zona: *Abbattete i coralli* da cui escono i piranha (Il Mare di Diamanti),
+  *Resistete* 60 secondi tra due correnti opposte (Tritone), *Scortate il batiscafo* (La Macchia Scura).
+- Ventidue effetti e quattro musiche nuove; i testi di Nettuno e di Marea nelle 7 lingue.
+- Mappe personalizzate su Nettuno: `mondo: nettuno`, stili `diamanti`, `tritone`, `macchia_scura` e `abisso`, `O` le
+  fosse, `>` `<` `u` `d` le correnti (anche su stili di altri pianeti), riga `marea: OGNI` o `marea: no`, mostri
+  `squalo`, `lanterna`, `piranha`, `granchio` e `tentacolo`, boss `kraken` (`maps/LEGGIMI.txt`).
+
+### Cambiato
+
+- `PUPAZZI_MAPPA` va da 1 a 36 (da 33 a 36 le mappe di Nettuno).
+
 ## [0.13.0] - 2026-12-22
 
 Urano, l'ottavo pianeta: il ghiaccio liscio che fa scivolare, il gelo che blocca, quattro mostri nuovi con i

@@ -30,22 +30,26 @@ Le mappe di Saturno, nell'ordine:   saturno1.txt Gli Anelli, saturno2.txt Encela
                                     saturno3.txt L'Esagono, saturno_boss.txt La Divisione di Cassini (arena)
 Le mappe di Urano, nell'ordine:     urano1.txt Ariel, urano2.txt Titania,
                                     urano3.txt Miranda, urano_boss.txt La Rupe di Verona (arena)
+Le mappe di Nettuno, nell'ordine:   nettuno1.txt Il Mare di Diamanti, nettuno2.txt Tritone,
+                                    nettuno3.txt La Macchia Scura, nettuno_boss.txt L'Abisso (arena)
 
 INTESTAZIONE
   nome: Le Piramidi            nome mostrato nei menu (i nomi delle mappe di serie sono tradotti
                                nelle altre lingue; un nome nuovo resta com'e' in tutte)
-  mondo: terra                 il pianeta: terra, luna, marte, venere, mercurio, giove, saturno o
-                               urano
+  mondo: terra                 il pianeta: terra, luna, marte, venere, mercurio, giove, saturno,
+                               urano o nettuno
   stile: piramidi              aspetto della mappa: piramidi, chichenitza, muraglia, colosseo
                                (Terra); tranquillita, crateri, lato_nascosto, tana (Luna);
                                dune, canyon, polo, olimpo (Marte); cupole, vallis, maxwell,
                                maat (Venere); rupi, terminatore, cavita, caloris (Mercurio);
                                fasce, aurore, ovale, macchia (Giove); anelli, encelado, esagono,
-                               cassini (Saturno); ariel, titania, miranda, verona (Urano)
+                               cassini (Saturno); ariel, titania, miranda, verona (Urano);
+                               diamanti, tritone, macchia_scura, abisso (Nettuno)
                                (senza questa riga: colosseo per le arene, piramidi per le altre;
                                sulla Luna tana e tranquillita, su Marte olimpo e dune, su Venere
                                maat e cupole, su Mercurio caloris e rupi, su Giove macchia e fasce,
-                               su Saturno cassini e anelli, su Urano verona e ariel)
+                               su Saturno cassini e anelli, su Urano verona e ariel, su
+                               Nettuno abisso e diamanti)
   zona 1: scorpioni 3, scarabei 4 | scorpioni 4
                                mostri della zona 1: le ondate sono separate da |
                                mostri: scorpione (o scorpioni), arciere (o arcieri: quelli di
@@ -65,7 +69,10 @@ INTESTAZIONE
                                su Saturno: pattinatore (o pattinatori), fromboliere (o frombolieri),
                                scheggia (o schegge: volano), colosso (o colossi); su Urano: lupo
                                (o lupi), pinguino (o pinguini), pipistrello (o pipistrelli:
-                               volano), tricheco (o trichechi)
+                               volano), tricheco (o trichechi); su Nettuno: squalo (o squali),
+                               lanterna (o lanterne: nuotano a mezz'aria), piranha (in branco),
+                               granchio (o granchi), tentacolo (o tentacoli: resta dov'e'
+                               spuntato)
                                il numero cresce da solo con i giocatori e con i giri
   boss: gladiatore             solo per l'arena del boss (serve la casella B): gladiatore sulla
                                Terra, verme sulla Luna (esce dalle tane V), fobos_deimos su Marte
@@ -81,7 +88,9 @@ INTESTAZIONE
                                (il Guardiano degli Anelli: come la macchia sta sopra il vuoto in
                                mezzo all'arena, con le stesse regole), yeti su Urano (lo Yeti di
                                Metano: rotola contro i pilastri: l'arena ne vuole almeno 4, le
-                               stesse regole delle guglie di Mercurio, vedi sotto)
+                               stesse regole delle guglie di Mercurio, vedi sotto), kraken su
+                               Nettuno (sta nella fossa in mezzo all'arena, con le regole della
+                               Grande Macchia di Giove)
   compito 2: abbatti           il compito della zona 2 (uno per zona, al massimo): finche' non e'
   compito 2: resisti 60        fatto la zona non si libera e il cancello resta chiuso
   compito 2: scorta              abbatti    distruggere tutti i bersagli K della zona (obelischi
@@ -107,7 +116,8 @@ INTESTAZIONE
                                Temporale: vola); su Saturno pattinatore (il Re dei Pattinatori),
                                fromboliere (il Gran Fromboliere) o colosso (il Colosso di Cassini);
                                su Urano lupo (il Capobranco), pinguino (il Re Pinguino) o tricheco
-                               (il Gran Tricheco). Arriva
+                               (il Gran Tricheco); su Nettuno squalo (lo Squalo Martello),
+                               lanterna (la Gran Lanterna) o granchio (il Granchio Reale). Arriva
                                nell'ultima zona quando e' finita, da un punto m lontano dai
                                giocatori; la mappa e' completata quando cade. Non per le arene.
   tempesta: 40 8               tempeste di sabbia: una ogni 40 secondi (piu' o meno 5; la prima dopo
@@ -162,6 +172,13 @@ INTESTAZIONE
                                dritta passa sopra almeno una casella O: porta su un'altra isola) e
                                che sulla strada non ci siano muri, rocce, alberi, cancelli o
                                bersagli K
+  marea: 30                    le correnti di Nettuno (caselle > < u d) girano ogni 30 secondi (piu'
+                               o meno 5; la prima volta dopo la meta'): "LA CORRENTE GIRA!", due
+                               secondi in cui rallentano e si fermano, poi spingono tutte dall'altra
+                               parte; da 15 a 120 secondi. "marea: no" non le fa girare mai. Senza
+                               questa riga quella dello stile: diamanti 30, tritone 25,
+                               macchia_scura 30, gli altri niente. Nell'arena del Kraken stanno
+                               ferme finche' non le muove lui
   blocco: 5 8 13 8             un blocco di ghiaccio degli anelli di Saturno che scivola lungo il
                                suo solco: la colonna e la riga della griglia (contate da 1, la
                                prima riga e' quella dopo ---) della casella a nord-ovest del
@@ -201,7 +218,7 @@ CARATTERI DELLA GRIGLIA
       mostri o del boss ci butta un eroe), ma la raffica si' (per questo e' annunciata e c'e' il
       riparo); le anguille ci nuotano dentro. Su Saturno e' il buio tra un anello e l'altro: come
       la crepa di Mercurio (nessuna spinta ci butta un eroe); su Urano sono le gole di ghiaccio,
-      stesse regole
+      su Nettuno le fosse degli abissi, stesse regole
   ^   corrente ascensionale (Giove): un terreno su cui chi entra (a piedi, in salto, scendendo
       da una piattaforma) e' lanciato in volo, per circa un secondo, fino all'arrivo scritto
       nella riga "corrente:" (vedi sopra), dove atterra su terra sicura; in volo niente lo
@@ -238,6 +255,11 @@ CARATTERI DELLA GRIGLIA
       spinge scivolano via, e chi sbatte contro un muro o una roccia prende 25 danni e resta
       stordito un secondo. Sta ad almeno 2 caselle da ogni buco O (il gioco lo controlla): chi
       scivola si ferma prima
+  > < u d   correnti marine (Nettuno, ma vanno con ogni stile): terreno che trascina chi ci sta coi
+      piedi a terra, a 2,4 metri al secondo, verso est (>), ovest (<), nord (u) o sud (d). In salto
+      non si e' trascinati. Trascinano anche i mostri che camminano, ma non squali, granchi e
+      tentacoli, ne' chi vola. Ad almeno 2 caselle da ogni buco O (il gioco lo controlla). Ogni
+      tanto girano tutte insieme dall'altra parte: riga marea
 
 COME SI VEDONO NEGLI STILI
   Il gioco disegna da solo le forme morbide: angoli arrotondati tra sabbia, sentiero, prato e
@@ -468,6 +490,18 @@ COME SI VEDONO NEGLI STILI
   miranda      la luna rotta e ricucita: roccia scura e solchi, al buio, sotto le aurore verdi.
   verona       l'arena in cima alla parete piu' alta del sistema solare: neve ardesia (i segni rossi
                si vedono bene) con i quattro pilastri, il vuoto a nord come in urano_boss.txt.
+  Su Nettuno, in tutti gli stili: il fondo del mare, con le bolle che salgono e le alghe che
+  ondeggiano; le correnti > < u d strisce d'acqua blu con le frecce chiare che scorrono nel loro
+  verso. O e' una fossa che scende a gradoni nel buio; # pareti di roccia a strati con una fascia di
+  corallo; o massi con sopra corallo o conchiglie; t alghe; = creste di scoglio; c casse di relitto;
+  P scogli piatti; , sabbia battuta; K il corallo da cui escono i piranha; k il batiscafo giallo sulla
+  sua slitta; m una buca nella sabbia. Blocchi di muro (2x2 e piu'): scogli. Fuori: dune e, lontano,
+  le sagome dei relitti e delle montagne sommerse.
+  diamanti     il fondale chiaro dove piovono diamanti: gemme grandi e piccole, coralli bianchi.
+  tritone      la luna che gira al contrario: terreno giallo a scorza di melone, geyser neri d'azoto.
+  macchia_scura  il fondo piu' buio, viola, con le alghe e i funghi che fanno luce.
+  abisso       l'arena: roccia chiara attorno alla fossa del Kraken e, attorno, l'anello di correnti
+               come in nettuno_boss.txt (ferme finche' il Kraken non le muove).
 
 REGOLE
   - La zona 1 e' quella con le partenze. Ogni cancello G porta alla zona successiva: le zone
@@ -506,6 +540,11 @@ REGOLE
     (boss: yeti) almeno 4 pilastri: gruppi di muro # con due caselle d'arena tutto attorno, le regole
     delle guglie di Mercurio qui sopra; lo yeti ci rotola contro e resta stordito: meglio attorno al
     centro, a meno di 12 m l'uno dall'altro.
+  - Su Nettuno le correnti a strisce larghe 3 caselle e lunghe: strette non si notano, piu' larghe non
+    se ne esce. Mai l'unica strada tra due parti della zona, mai verso un cancello o un'uscita dei
+    mostri. Due correnti opposte fanno un anello: si va con una e si torna con l'altra. Nell'arena
+    (boss: kraken) B nella fossa in mezzo, larga come in nettuno_boss.txt, con 4 caselle di terreno
+    libero tutto attorno (ci spuntano i tentacoli) e l'anello di correnti piu' in fuori.
   - Su Giove le isole: ogni isola si raggiunge a piedi, con i ponti (caselle di terreno tra un
     pezzo di vuoto e l'altro, larghi almeno 2 caselle, 3 nell'ultima zona dove arriva un
     mini-boss che cammina); le correnti ^ sono scorciatoie (a piedi si fa almeno 2 m di

@@ -15,7 +15,7 @@ gioco stanno in `SPECIFICA.md`; qui c'è l'ordine dei lavori, come si lavora e a
 | 0.11 | **Giove**: raffiche di vento, isole da cui si cade. Ariete di tempesta, anguilla dei fulmini, meduse del vento, balena delle nubi. Boss: la Grande Macchia Rossa. Eroe: Nembo | fatta il 22/12 |
 | 0.12 | **Saturno**: blocchi di ghiaccio che si muovono. Pattinatore, fromboliere di ghiaccio, schegge degli anelli, colosso di ghiaccio. Boss: il Guardiano degli Anelli. Eroe: Anello | fatta il 22/12 |
 | 0.13 | **Urano**: ghiaccio che fa scivolare. Lupo del gelo, pinguino lanciapalle, pipistrelli del gelo, tricheco di metano. Boss: lo yeti di metano. Eroe: Rotolo | fatta il 22/12 |
-| 0.14 | **Nettuno**: correnti che trascinano. Squalo delle correnti, pesce lanterna, banco di piranha, granchio corazzato. Boss: il Kraken. Eroe: Marea | |
+| 0.14 | **Nettuno**: correnti che trascinano. Squalo delle correnti, pesce lanterna, banco di piranha, granchio corazzato. Boss: il Kraken. Eroe: Marea | fatta il 22/12 |
 | 0.15 | **Contro** 2 contro 2 come da specifica, posti vuoti al computer, un'arena per pianeta, anche in rete | |
 | 1.0 | finale dopo il Kraken, bilanciamento di tutto il gioco con le partite di Andrea, pulizia | |
 
@@ -725,14 +725,13 @@ trema sul fondo. I buchi sono le fosse degli abissi (`O`, `pit_guard`).
 
 **Mostri** (parole per le mappe tra parentesi):
 - **squalo delle correnti** (`squalo`, `squali`; il corridore): gira attorno al suo eroe a 4,5 m con la pinna
-  fuori dalla sabbia; poi segna un cerchio (1,3 m, 0,75 s) e **salta** a mordere, da 7 m al massimo; dopo il
+  fuori dalla sabbia; poi segna un cerchio (1,3 m, quasi un secondo) e **salta** a mordere, da 7 m al massimo; dopo il
   salto resta spiaggiato 0,8 s. Vita 64, danno 16, 4,4 m/s.
 - **pesce lanterna** (`lanterna`, `lanterne`; il tiratore; nuota a mezz'aria): da 5–10 m lancia due **lumi** ad
   arco, uno sotto l'eroe e uno dove sta andando: restano accesi un secondo sul loro cerchio (1,4 m), poi
   scoppiano. Se lo si avvicina spegne la lampada e guizza via. Vita 46, danno 14, 2,8 m/s.
-- **piranha** (`piranha`; lo sciame): un **banco** solo, stretto attorno a un capo; il capo segna una corsia di 7
-  m e il banco intero la attraversa: ogni morso è piccolo (5), al più tre a testa per passata. Senza capo ne
-  prendono un altro. Vita 11, danno 5, 3,8 m/s.
+- **piranha** (`piranha`; lo sciame): un **banco** solo, stretto; il primo pronto fa da capo e segna una corsia di 7
+  m, poi il banco intero la attraversa: ogni morso è piccolo (5), al più tre a testa per passata. Vita 11, danno 5, 3,8 m/s.
 - **granchio corazzato** (`granchio`, `granchi`; il grosso): tiene la chela verso il suo eroe: **da davanti** i
   colpi fanno un terzo; di lato e da dietro tutto. Cammina di lato, pesta la chela (cerchio di 2 m, 0,9 s) e
   la chela resta **piantata** un secondo e mezzo: allora si colpisce da ogni parte. Da 4–8 m parte di lato lungo
@@ -747,15 +746,16 @@ la corazza: più veloce, e i colpi passano da ogni parte; chiama i piranha).
 macchia e il Guardiano). Vita 8200.
 - **I tentacoli**: quattro (poi cinque, poi sei) escono sull'orlo della fossa, ognuno con la sua vita. Finché ce
   n'è uno in piedi la testa sta sotto e non si colpisce; ogni tentacolo abbattuto toglie vita anche a lui.
-- Ogni tentacolo ha i suoi colpi, sempre uno alla volta: la **frustata** lungo una corsia di 9 m; la
+- Ogni tentacolo ha i suoi colpi, uno alla volta (due nell'ultima fase): la **frustata** lungo una corsia di 9 m; la
   **spazzata**, un settore di 5,5 m; la **presa**: un cerchio sotto l'eroe (1,2 m, 1 s): chi ci resta è afferrato e
   sollevato, perde vita piano, e si libera premendo il salto tante volte o quando un compagno colpisce il
-  tentacolo. Mai due eroi afferrati insieme se sono in due.
+  tentacolo. Mai due eroi afferrati insieme, mai chi gioca da solo. La vita dei tentacoli dipende da quanti
+  giocano (da soli la metà).
 - Abbattuti i tentacoli la testa **emerge** stordita per 7 secondi: ogni colpo fa il 50% in più. Poi si
   immerge, e i tentacoli tornano.
 - **L'inchiostro**: macchie nere che rallentano, sui cerchi segnati.
 - A 2/3 e a 1/3 della vita: carte, "IL KRAKEN SMUOVE IL MARE!": l'anello di correnti dell'arena comincia a girare
-  attorno alla fossa, e ogni 15 secondi gira al contrario.
+  attorno alla fossa, e ogni 15 secondi circa gira al contrario.
 - Battuto: "Marea si unisce a voi!" prima di "MAPPA COMPLETATA!".
 
 **Mappe** (3 zone ciascuna, compito nella zona 2, mini-boss alla fine):

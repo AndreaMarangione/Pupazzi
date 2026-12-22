@@ -269,6 +269,33 @@ TEST_CASE("3) le correnti: trascinano chi ha i piedi a terra, controcorrente si 
   EXPECT(ok && !bad && says && !near && says2, "una mappa con \"marea: 7\" o con una corrente a una casella da una fossa e' rifiutata, con il perche'");
 }
 
+TEST_CASE("3b) le frecce delle correnti si vedono in ogni zona delle quattro mappe, anche ferme") {
+  for (int map = 0; map < 4; ++map) {
+    int seen[4] = { 0, 0, 0, 0 }, zones = 0;
+    bool ok = true;
+    for (int z = 0; z < (map == 3 ? 1 : 3); ++z) {
+      ok &= field(map, 1, "0", z);
+      Vec3 c = v3(0, 0, 0);                                         // (in the middle of the currents of the zone)
+      int n = 0;
+      for (int cz = 0; cz < g.L.H; ++cz)
+        for (int cx = 0; cx < g.L.W; ++cx)
+          if (g.L.zone[cz][cx] == z && level_flow(&g.L, cx, cz) != FLOW_NONE) c = c + cell_center(&g.L, cx, cz), n++;
+      if (n == 0) continue;
+      zones++;
+      const Vec3 at = map == 3 ? g.pl[0].pos : v3(c.x / (float)n, 0.0f, c.z / (float)n);
+      put(0, at);
+      step(30);
+      FrameDesc fd{};
+      view_camera(v, g, CAM_CUT_PLAY);
+      view_build_frame(v, g, &fd, 640, 480, 0);
+      for (int i = 0; i < fd.nitems; ++i) seen[z] += fd.items[i].mesh == &M.flow_arrow || fd.items[i].mesh == &M.flow_still;
+      ok &= seen[z] >= 15;
+    }
+    snprintf(buf, sizeof(buf), "%s: zone con correnti %d, frecce disegnate %d, %d e %d", g.L.name, zones, seen[0], seen[1], seen[2]);
+    EXPECT(ok && zones == (map == 3 ? 1 : 3), buf);
+  }
+}
+
 TEST_CASE("4) la lanterna: due lumi, uno sotto l'eroe e uno dove sta andando, accesi un secondo sul loro cerchio; con un eroe addosso spegne la lampada e guizza via") {
   plain(true);
   Vec3 c = on_plain(1, "0");

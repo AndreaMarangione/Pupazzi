@@ -7,7 +7,7 @@
 #   sh tests/test_net.sh            all the tests (a few minutes)
 #   sh tests/test_net.sh perdite    only that one (tre_console perdite scollegamento caduta
 #                                   chi_crea_esce rifiuto fine_al_titolo quattro_console progressi
-#                                   mappa_intera menu storia_prima salva_anche_qui livelli mercurio giove saturno urano)
+#                                   mappa_intera menu storia_prima salva_anche_qui livelli mercurio giove saturno urano nettuno)
 #   TEMPO=60 sh tests/test_net.sh   frames per second of each copy (120: twice the real rate)
 #   BASE=57010 sh tests/test_net.sh first UDP port, to run two of these at the same time on one machine
 set -u
@@ -506,6 +506,30 @@ if want urano; then
   xa=$(cat "$D/b"/partita?.sav 2>/dev/null | sed -n 's/^esperienza.rotolo=//p' | head -1)
   if [ "${xa:-0}" -ge 2100 ]; then ok "b: nella partita salvata anche qui l'esperienza di Rotolo di chi l'ha creata ($xa)"
   else bad "b: esperienza di Rotolo '${xa:-}' (attesa 2100)"; fi
+fi
+
+# 19) (0.14) Neptune: the arena of the Kraken, its tentacles, the heroes they hold, the ink and the currents that turn (in the game hash),
+# Marea's bubbles and wave the same on both consoles; Marea's experience from whoever creates the game.
+if want nettuno; then
+  say "19) Nettuno in rete: il Kraken e i suoi tentacoli, le correnti, le bolle e l'esperienza di Marea"
+  D=$OUT/nettuno; P=PUPAZZI_RETE_PORTA=$((BASE + 180))
+  start "$D/a" 5000 $P $BOT PUPAZZI_MAPPA=36 PUPAZZI_PERSONAGGI=80 PUPAZZI_RETE=crea:1 PUPAZZI_RETE_DOPO=60
+  printf 'versione=2\nnome=CASA\nmappe.terra=4\nmappe.luna=4\nmappe.marte=4\nmappe.venere=4\nmappe.mercurio=4\nmappe.giove=4\nmappe.saturno=4\nmappe.urano=4\nmappe.nettuno=4\nesperienza.marea=2100\n' > "$D/a/partita1.sav"
+  sleep 0.3
+  start "$D/b" 4900 $P $BOT PUPAZZI_RETE=unisciti+salva
+  wait_all
+  has "$D/a" "si comincia con 2 console" "si comincia in due"
+  for x in a b; do has "$D/$x" "=== mappa 36: L'Abisso (NETTUNO" "si gioca nell'arena del Kraken ($x)"; done
+  for x in a b; do has "$D/$x" "kraken: a galla" "il Kraken resta senza tentacoli e viene a galla ($x)"; done
+  nb=$(both_upto "$D/a" "$D/b")
+  ga=$(lines_upto "$D/a" "^kraken: " "$nb"); gb=$(lines_upto "$D/b" "^kraken: " "$nb")
+  if [ -n "$ga" ] && [ "$ga" = "$gb" ]; then ok "il Kraken uguale sulle due console fino al fotogramma $nb ($(nlines "$ga") righe)"
+  else bad "il Kraken diverso: '$(printf '%s' "$ga" | tr '\n' '/')' e '$(printf '%s' "$gb" | tr '\n' '/')'"; fi
+  same "$D/a" "$D/b" 3000
+  for x in a b; do hasnt "$D/$x" "ERRORE" "nessun errore ($x)"; done
+  xa=$(cat "$D/b"/partita?.sav 2>/dev/null | sed -n 's/^esperienza.marea=//p' | head -1)
+  if [ "${xa:-0}" -ge 2100 ]; then ok "b: nella partita salvata anche qui l'esperienza di Marea di chi l'ha creata ($xa)"
+  else bad "b: esperienza di Marea '${xa:-}' (attesa 2100)"; fi
 fi
 
 if [ "$FAILS" -eq 0 ]; then say "tutto bene"; exit 0; fi

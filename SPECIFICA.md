@@ -12,7 +12,8 @@ Ciò che è indicato come *prototipo* è il comportamento della versione 0.2.0, 
 console l'11/10/2026; *0.3*, *0.4* indicano come quella versione realizza una voce (valori da
 provare sulla console e da confermare).
 
-Ultimo aggiornamento: 22/12/2026 (0.13 fatta: Urano con il ghiaccio liscio e il gelo che blocca,
+Ultimo aggiornamento: 22/12/2026 (0.14 fatta: Nettuno con le correnti che trascinano, quattro
+mostri con i loro mini-boss, il Kraken e Marea; 0.13 lo stesso giorno: Urano con il ghiaccio liscio e il gelo che blocca,
 quattro mostri con i loro mini-boss, lo Yeti di Metano e Rotolo; 0.12 lo stesso giorno: Saturno con i blocchi degli anelli che scivolano,
 quattro mostri con i loro mini-boss, il Guardiano degli Anelli e Anello; 0.11 lo stesso giorno: Giove con le isole sopra il vuoto, le raffiche, le
 correnti ascensionali, quattro mostri con i loro mini-boss, la Grande Macchia Rossa e Nembo; 0.10 il
@@ -661,6 +662,23 @@ triangoli a 60 fps fissi; con la visuale larga della 0.3.2 se ne inquadrano circ
   - Yeti di Metano (boss, 7600): la valanga lungo corsie che rimbalzano; contro uno dei quattro pilastri
     resta stordito 3,7 s (danni +50%); il soffio (settore di 7 m) che chiude nel ghiaccio 3 s; il pestone con
     l'onda; le palle di neve; a 2/3 e a 1/3 le carte e il ghiaccio in mezzo all'arena per 20 s.
+- [fatto 0.14, proposta di Claude: Andrea la corregge dopo averla giocata] **Nettuno**. Ogni colpo è segnato a
+  terra prima che arrivi, e solo su chi può uscirne camminando, contando la corrente in cui sta; nessuna spinta
+  di mostri o boss porta in una fossa.
+  - Squalo delle correnti (corridore; vita 64, danno 16, 4,4 m/s): gira a 4,5 m, salta su un cerchio di 1,3 m da
+    7 m al massimo (quasi 1 s di segno), poi spiaggiato 0,8 s; con la corrente quasi il doppio.
+  - Pesce lanterna (tiratore; 46, 14; nuota a mezz'aria): due lumi ad arco, accesi 1 s su cerchi di 1,4 m, uno
+    dove l'eroe sta andando; se lo si avvicina guizza via.
+  - Piranha (sciame; 11, 5): un banco con un capo; una corsia di 7 m che attraversano in fila, al più tre morsi.
+  - Granchio corazzato (grosso; 340, 22, 1,4 m/s): da davanti i colpi al 35%; la chela (cerchio di 2 m) resta
+    piantata 1,5 s; corre di lato per 7 m.
+  - Mini-boss: Squalo Martello (928: tre salti, poi fermo 1,5 s; chiama gli squali), Gran Lanterna (966: cinque
+    lumi, o un anello con un varco; chiama i piranha), Granchio Reale (1292: tre pestate, l'ultima con l'onda;
+    a metà vita senza corazza).
+  - Kraken (boss, 8200): sott'acqua non si colpisce; 4, 5, 6 tentacoli (240 di vita, meno in uno o due, di più in
+    quattro; ognuno gli costa il 3%): frustata di 9 m, spazzata di 5,5 m, presa di 4 s (mai da soli); senza
+    tentacoli a galla stordito 7 s (danni +50%); inchiostro che rallenta; a 2/3 e a 1/3 le carte e le correnti
+    che girano attorno alla fossa.
 - [deciso 13/10, sostituito il 17/10 dalla tabella qui sopra] Mostri e boss:
 
   | Mondo | Mostri | Boss |
@@ -798,6 +816,11 @@ triangoli a 60 fps fissi; con la visuale larga della 0.3.2 se ne inquadrano circ
   da un compagno. *Ariel* (abbattere le tane; Capobranco), *Titania* (resistere 60 secondi sui due lati del
   canyon; Re Pinguino), *Miranda* (scortare la sonda; Gran Tricheco) e l'arena *La Rupe di Verona*. Una musica
   per mappa. Si apre battendo il Guardiano.
+- [fatto 0.14] **Nettuno**: le correnti marine (caselle `>` `<` `u` `d`): 2,4 m/s per chi ha i piedi a terra, in salto
+  no; ogni 25–30 secondi girano tutte dall'altra parte, con 2 secondi di annuncio (riga `marea:`). *Il Mare di
+  Diamanti* (abbattere i coralli; Squalo Martello), *Tritone* (resistere 60 secondi tra due correnti opposte;
+  Gran Lanterna), *La Macchia Scura* (scortare il batiscafo; Granchio Reale) e l'arena *L'Abisso*. Una musica per
+  mappa. Si apre battendo lo yeti.
 - **Ambientazione** [deciso 13/10, sostituita il 17/10 dai pianeti]: 4 mondi all'aperto, classici da cartone animato:
   1. Prateria — elemento speciale: erba alta dove si nascondono anche i nemici;
   2. Deserto — sabbie mobili che rallentano;
@@ -1074,7 +1097,7 @@ Il gioco completo si consegna a tappe; ognuna si prova sulla console prima della
 | 0.11 | **Giove** (eroe: **Nembo**): isole sopra il vuoto delle nubi, raffiche, correnti ascensionali; ariete di tempesta, anguilla dei fulmini, meduse del vento, balena delle nubi e i loro mini-boss; la Grande Macchia Rossa, che battuta fa unire Nembo alla squadra; tre mappe con i compiti e l'arena — fatta il 22/12, da provare |
 | 0.12 | **Saturno** (eroe: **Anello**): i blocchi degli anelli che scivolano; pattinatore, fromboliere di ghiaccio, schegge degli anelli, colosso di ghiaccio e i loro mini-boss; il Guardiano degli Anelli, che battuto fa unire Anello alla squadra; tre mappe con i compiti e l'arena — fatta il 22/12, da provare |
 | 0.13 | **Urano** (eroe: **Rotolo**): il ghiaccio liscio che fa scivolare, il gelo che blocca; lupo del gelo, pinguino lanciapalle, pipistrelli del gelo, tricheco di metano e i loro mini-boss; lo Yeti di Metano, che battuto fa unire Rotolo alla squadra; tre mappe con i compiti e l'arena — fatta il 22/12, da provare |
-| 0.14 | Nettuno (eroe: Marea) |
+| 0.14 | **Nettuno** (eroe: **Marea**): le correnti che trascinano e girano; squalo delle correnti, pesce lanterna, banco di piranha, granchio corazzato e i loro mini-boss; il Kraken con i suoi tentacoli, che battuto fa unire Marea alla squadra; tre mappe con i compiti e l'arena — fatta il 22/12, da provare |
 | 0.15 | modalità Contro, 2 contro 2, con un'arena per pianeta, anche in rete |
 | 1.0 | finale dopo il Kraken, bilanciamento di tutto il gioco con le partite di Andrea, pulizia |
 | dopo | da valutare: app per le console-controller; gioco via internet (amici non nella stessa Wi-Fi) |
@@ -1204,5 +1227,5 @@ versione in corso. Ordine dei lavori e stato: `docs/PIANO.md`.
 - **22/12/2026**: 0.11 (Giove) fatta; nessuna decisione nuova sul gioco ("prosegui", "continua"). Raffiche,
   correnti, mostri, mini-boss, Grande Macchia Rossa, Nembo e mappe di Giove restano proposte da correggere
   dopo averle giocate. Lo stesso giorno 0.12 (Saturno): blocchi, mostri, mini-boss, Guardiano degli Anelli,
-  Anello e mappe di Saturno sono proposte allo stesso modo; e 0.13 (Urano): ghiaccio liscio, gelo, mostri,
-  mini-boss, yeti, Rotolo e mappe.
+  Anello e mappe di Saturno sono proposte allo stesso modo; 0.13 (Urano): ghiaccio liscio, gelo, mostri,
+  mini-boss, yeti, Rotolo e mappe; e 0.14 (Nettuno): correnti, mostri, mini-boss, Kraken, Marea e mappe.
