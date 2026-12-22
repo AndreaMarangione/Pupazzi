@@ -140,6 +140,10 @@ enum ShotKind {
   // something stops it, then back to his hand; it goes through the monsters and strikes each one once on the way out and once
   // on the way back). Shot::target 1: on its way back.
   SK_RING,
+  // The ice slingers' stone (lobbed as SK_STONE: Shot::r the radius of its red circle; where it lands it breaks into three
+  // pieces, SK_ICE, that land a little further on along Shot::yaw, on their own circles); a block of the ring of the Guardian
+  // (as SK_FIST: out along its marked lane and back, once on each hero each way).
+  SK_SLING, SK_BLOCK,
   NSHOTKINDS
 };
 const int BOLT_FRAMES = 8;           // (0.11) how long a flash of lightning (SK_BOLT) is seen
@@ -368,6 +372,13 @@ struct Boss {
   // numbers, no damage, no charge of the special, nothing to its aggro). 0: they pass (every other boss). Unlike Boss::under
   // the shots stop on it. Cleared by boss_start.
   uint8_t shut;
+  // (0.12) The ring of blocks that turns round it (the Guardian of the Rings of Saturn): ring_n blocks (0: none, every other boss)
+  // at ring_r from its middle, ring_half each, evenly round it from Boss::phase on; ring_hp what is left of each one. The heroes'
+  // straight shots stop on the one they meet and break it (boss_ring_at, boss_ring_hit); they pass between two of them. exposed:
+  // its core is uncovered (BossDef::hurt: it takes more). Cleared by boss_start.
+  int ring_n;
+  float ring_r, ring_half, ring_hp[8];
+  uint8_t exposed;
 };
 
 struct Shot {
@@ -1051,6 +1062,12 @@ Shot* shot_new(Game& g, int kind, int owner, Vec3 pos, Vec3 vel);
 void shots_update(Game& g);
 void damage_monster(Game& g, int k, float dmg, int owner, Vec3 dir, float knock, bool charges);
 void damage_boss(Game& g, float dmg, int owner, bool charges);
+// (0.12) The block of the boss's ring that a shot of radius r at p touches (Boss::ring_*): its index, -1 none. boss_ring_pos: the
+// middle of block k now, on the ground. boss_ring_hit: that block takes dmg from hero `owner` (it charges the special as a hit on
+// the boss does); with no health left it breaks.
+int boss_ring_at(const Game& g, Vec3 p, float r);
+Vec3 boss_ring_pos(const Boss& b, int k);
+void boss_ring_hit(Game& g, int k, float dmg, int owner, bool charges);
 // elem: EL_FIRE for Zolfo's lava (VAPORE on slowed monsters), EL_NONE for the rest.
 void explode(Game& g, Vec3 p, float radius, float dmg, int owner, float knock, bool big, int elem = EL_NONE);
 bool bomb_drop(Game& g, int i);
@@ -1305,6 +1322,9 @@ void gust_start(Game& g);                        // a map starts or a zone is re
 void gust_update(Game& g);                       // every step of play
 // (0.12) The blocks that slide (slide.cpp): every step of play, before the heroes move. Nothing on the maps without them.
 void slides_update(Game& g);
+// The blocks of an arena stand still (SLIDE_HELD) until its boss calls them: from now on the first n of the map slide (the
+// Guardian of the Rings of Saturn: half of them at 2/3 of its health, all at 1/3). How many slide now.
+int slides_call(Game& g, int n);
 static inline bool gust_on(const Game& g) { return g.gust == GUST_BLOW; }      // the wind blows
 Vec3 gust_dir(const Game& g);                    // where the wind pushes (on the ground, length 1)
 bool gust_lee_at(const Game& g, float x, float z);   // announced or blowing: is (x, z) in the lee? (Outside a gust: false.)

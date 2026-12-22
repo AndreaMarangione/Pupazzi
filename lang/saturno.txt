@@ -1,0 +1,247 @@
+# Testi di Saturno (0.12): nomi delle mappe, dei mini-boss e del Guardiano degli Anelli, messaggi propri delle sue mappe (i
+# blocchi che scivolano, i magneti, la slitta). Stesse regole di lang/testi.txt; i testi comuni a tutti i pianeti restano in
+# testi.txt (anche quelli di Anello, con gli altri eroi). @T32 solo per quello che si scrive davvero in grande.
+
+# Mappe di Saturno: nomi nel menu delle mappe e messaggio grande all'inizio. Encelado e' una luna di Saturno, l'Esagono la
+# tempesta a sei lati del suo polo nord, la Divisione di Cassini il varco scuro tra due anelli.
+@T32
+it Gli Anelli
+en The Rings
+es Los Anillos
+pt Os Anéis
+zh 土星环
+ja 土星の輪
+hi शनि के छल्ले
+
+@T32
+it Encelado
+en Enceladus
+es Encélado
+pt Encélado
+zh 土卫二
+ja エンケラドス
+hi एन्सेलाडस
+
+@T32
+it L'Esagono
+en The Hexagon
+es El Hexágono
+pt O Hexágono
+zh 六边形风暴
+ja 六角形の嵐
+hi षट्कोण तूफ़ान
+
+@T32
+it La Divisione di Cassini
+en The Cassini Division
+es La División de Cassini
+pt A Divisão de Cassini
+zh 卡西尼环缝
+ja カッシーニの間隙
+hi कैसिनी विभाजन
+
+# La riga sotto il nome della mappa: la novita' di Saturno, i blocchi di ghiaccio che scivolano lungo il loro solco.
+it i blocchi di ghiaccio scivolano: attenti al solco!
+en the ice blocks slide: mind their grooves!
+es los bloques de hielo se deslizan: ¡cuidado con el surco!
+pt os blocos de gelo deslizam: cuidado com o sulco!
+zh 冰块会滑动：小心滑槽！
+ja 氷のブロックがすべる：みぞに注意！
+hi बर्फ़ के खंड फिसलते हैं: खांचे से सावधान!
+
+# Compiti: i magneti che tengono insieme gli anelli (ne nascono le schegge), la slitta con gli strumenti.
+@T32
+it ABBATTETE I MAGNETI!
+en DESTROY THE MAGNETS!
+es ¡DERRIBAD LOS IMANES!
+pt DERRUBEM OS ÍMANES!
+zh 摧毁磁铁！
+ja 磁石をこわせ！
+hi चुंबक तोड़ दो!
+
+it i magneti fanno nascere le schegge
+en the magnets make the shards
+es de los imanes nacen las esquirlas
+pt os ímanes criam as lascas
+zh 磁铁会生出碎冰
+ja 磁石から氷のかけらが生まれる
+hi चुंबकों से बर्फ़ के टुकड़े निकलते हैं
+
+@B22
+it MAGNETI %d/%d
+en MAGNETS %d/%d
+es IMANES %d/%d
+pt ÍMANES %d/%d
+zh 磁铁 %d/%d
+ja 磁石 %d/%d
+hi चुंबक %d/%d
+
+@T32
+it SCORTATE LA SLITTA!
+en ESCORT THE SLEDGE!
+es ¡ESCOLTAD EL TRINEO!
+pt ESCOLTEM O TRENÓ!
+zh 护送雪橇！
+ja そりを守れ！
+hi स्लेज को बचाओ!
+
+@T32
+it LA SLITTA È ARRIVATA!
+en THE SLEDGE HAS ARRIVED!
+es ¡EL TRINEO HA LLEGADO!
+pt O TRENÓ CHEGOU!
+zh 雪橇到达了！
+ja そりが着いた！
+hi स्लेज पहुँच गई!
+
+@B22
+it SLITTA
+en SLEDGE
+es TRINEO
+pt TRENÓ
+zh 雪橇
+ja そり
+hi स्लेज
+
+# Mini-boss: il nome in alto (B13), l'arrivo e la sconfitta (T32).
+@B22
+it RE DEI PATTINATORI
+en SKATER KING
+es REY PATINADOR
+pt REI PATINADOR
+zh 滑冰之王
+ja スケート王
+hi स्केटिंग का राजा
+
+@T32
+it ARRIVA IL RE DEI PATTINATORI!
+en HERE COMES THE SKATER KING!
+es ¡LLEGA EL REY PATINADOR!
+pt VEM AÍ O REI PATINADOR!
+zh 滑冰之王来了！
+ja スケート王がやってくる！
+hi स्केटिंग का राजा आ रहा है!
+
+@T32
+it RE DEI PATTINATORI SCONFITTO!
+en SKATER KING DEFEATED!
+es ¡REY PATINADOR DERROTADO!
+pt REI PATINADOR DERROTADO!
+zh 击败滑冰之王！
+ja スケート王をたおした！
+hi स्केटिंग का राजा हार गया!
+
+@B22
+it GRAN FROMBOLIERE
+en GREAT SLINGER
+es GRAN HONDERO
+pt GRANDE FUNDIBULÁRIO
+zh 投石大师
+ja 投石名人
+hi महान गुलेलबाज़
+
+@T32
+it ARRIVA IL GRAN FROMBOLIERE!
+en HERE COMES THE GREAT SLINGER!
+es ¡LLEGA EL GRAN HONDERO!
+pt VEM AÍ O FUNDIBULÁRIO!
+zh 投石大师来了！
+ja 投石名人がやってくる！
+hi महान गुलेलबाज़ आ रहा है!
+
+@T32
+it GRAN FROMBOLIERE SCONFITTO!
+en GREAT SLINGER DEFEATED!
+es ¡GRAN HONDERO DERROTADO!
+pt FUNDIBULÁRIO DERROTADO!
+zh 击败投石大师！
+ja 投石名人をたおした！
+hi महान गुलेलबाज़ हार गया!
+
+@B22
+it COLOSSO DI CASSINI
+en CASSINI COLOSSUS
+es COLOSO DE CASSINI
+pt COLOSSO DE CASSINI
+zh 卡西尼巨像
+ja カッシーニの巨人
+hi कैसिनी का महाकाय
+
+@T32
+it ARRIVA IL COLOSSO DI CASSINI!
+en HERE COMES THE COLOSSUS!
+es ¡LLEGA EL COLOSO!
+pt VEM AÍ O COLOSSO!
+zh 卡西尼巨像来了！
+ja カッシーニの巨人が来る！
+hi महाकाय आ रहा है!
+
+@T32
+it COLOSSO DI CASSINI SCONFITTO!
+en COLOSSUS DEFEATED!
+es ¡COLOSO DERROTADO!
+pt COLOSSO DERROTADO!
+zh 击败卡西尼巨像！
+ja カッシーニの巨人をたおした！
+hi महाकाय हार गया!
+
+# Il Guardiano degli Anelli: quando fa muovere i blocchi dell'arena (a 2/3 e a 1/3 della vita), quando il suo anello e' rotto
+# (e' scoperto per 5 secondi), sconfitto (la prima volta Anello si unisce agli eroi, poi gli anelli tornano quieti).
+@T32
+it IL GUARDIANO MUOVE GLI ANELLI!
+en THE GUARDIAN MOVES THE RINGS!
+es ¡EL GUARDIÁN MUEVE LOS ANILLOS!
+pt O GUARDIÃO MOVE OS ANÉIS!
+zh 守护者转动了土星环！
+ja 番人が輪を動かした！
+hi रक्षक ने छल्ले हिलाए!
+
+it attenti ai blocchi che scivolano
+en watch out for the sliding blocks
+es cuidado con los bloques que se deslizan
+pt cuidado com os blocos que deslizam
+zh 小心滑动的冰块
+ja すべるブロックに気をつけて
+hi फिसलते खंडों से सावधान
+
+@T32
+it L'ANELLO È ROTTO!
+en THE RING IS BROKEN!
+es ¡EL ANILLO ESTÁ ROTO!
+pt O ANEL PARTIU-SE!
+zh 冰环碎了！
+ja 輪がこわれた！
+hi छल्ला टूट गया!
+
+it colpitelo adesso!
+en hit it now!
+es ¡golpeadlo ahora!
+pt ataquem-no agora!
+zh 趁现在攻击！
+ja 今だ、攻撃しろ！
+hi अभी मारो!
+
+@T32
+it IL GUARDIANO È SCONFITTO!
+en THE GUARDIAN IS DEFEATED!
+es ¡GUARDIÁN DERROTADO!
+pt GUARDIÃO DERROTADO!
+zh 击败守护者！
+ja 番人をたおした！
+hi रक्षक हार गया!
+
+it gli anelli tornano quieti
+en the rings are calm again
+es los anillos vuelven a la calma
+pt os anéis voltam a acalmar
+zh 土星环恢复了平静
+ja 輪がまた静かになる
+hi छल्ले फिर शांत हो गए
+
+it Anello si unisce a voi!
+en Anello joins you!
+es ¡Anello se une al equipo!
+pt O Anello junta-se à equipa!
+zh 阿内洛加入了队伍！
+ja アネッロが仲間になった！
+hi अनेल्लो तुम्हारे साथ आ गया!

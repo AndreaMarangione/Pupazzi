@@ -1808,7 +1808,7 @@ void level_reset_dynamic(Level* L, int z) {
     s.x = s.a.x;
     s.z = s.a.z;
     s.v = 0.0f;
-    s.state = SLIDE_REST;
+    s.state = L->boss != BOSS_NONE ? SLIDE_HELD : SLIDE_REST;
     s.at = 0;
     s.t = -SLIDE_APART * (i % 4);
     s.stuck = 0;

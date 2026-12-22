@@ -95,6 +95,7 @@ enum { STYLE_PIRAMIDI = 0, STYLE_CHICHENITZA, STYLE_MURAGLIA, STYLE_COLOSSEO,
        STYLE_CUPOLE, STYLE_VALLIS, STYLE_MAXWELL, STYLE_MAAT,                   // 0.9, Venus
        STYLE_RUPI, STYLE_TERMINATORE, STYLE_CAVITA, STYLE_CALORIS,              // 0.10, Mercury
        STYLE_FASCE, STYLE_AURORE, STYLE_OVALE, STYLE_MACCHIA,                   // 0.11, Jupiter
+       STYLE_ANELLI, STYLE_ENCELADO, STYLE_ESAGONO, STYLE_CASSINI,              // 0.12, Saturn
        NSTYLES };
 // Map items: talisman (heals), bomb to pick up, power-up hidden in an 'x' crate (0.5.4: which one
 // is decided when the crate breaks, see PW_* in game_int.h).
@@ -111,6 +112,7 @@ enum { MO_SCORPIONE = 0, MO_ARCIERE, MO_SCARABEO, MO_GUERRIERO,
        MO_SALAMANDRA, MO_SPUTACIDO, MO_MOSCERINO, MO_TARTARUGA,                  // 0.9, Venus
        MO_LUCERTOLA, MO_CRISTALLO, MO_SCINTILLA, MO_GOLEM_FERRO,                 // 0.10, Mercury
        MO_ARIETE, MO_ANGUILLA, MO_MEDUSA, MO_BALENA,                             // 0.11, Jupiter
+       MO_PATTINATORE, MO_FROMBOLIERE, MO_SCHEGGIA, MO_COLOSSO,                  // 0.12, Saturn
        MO_NTYPES };
 enum { BOSS_NONE = -1, BOSS_GLADIATORE = 0,
        BOSS_VERME,                                                               // 0.7, the Moon: the worm of the craters
@@ -118,6 +120,7 @@ enum { BOSS_NONE = -1, BOSS_GLADIATORE = 0,
        BOSS_DRAGO,                                                               // 0.9, Venus: the lava dragon, it swims in the lava and flies
        BOSS_MESSAGGERO,                                                          // 0.10, Mercury: the winged messenger, it flies and lands on the spires
        BOSS_MACCHIA,                                                             // 0.11, Jupiter: the Great Red Spot, a hurricane with an eye that opens
+       BOSS_GUARDIANO,                                                           // 0.12, Saturn: the Guardian of the Rings, its ring of blocks round it
        NBOSSES };
 // The step whoever walks climbs without jumping (PL_STEP in the game).
 constexpr float LV_WALK_STEP = 0.36f;
@@ -216,9 +219,9 @@ struct Draft {
 // pass over it), that slides along its groove from one end to the other and back. The way of its middle goes from a to b (on
 // the same row or column); (x, z) is its middle now, v its speed along the way (towards b positive, m/s). state: SLIDE_REST
 // still at an end (at: 0 at a, 1 at b), SLIDE_WARN about to go (it trembles, its groove lights up), SLIDE_GO on its way to the
-// other end; t the frames in the state; stuck the frames it has stood against somebody who has no way out; hit the monsters
+// other end, SLIDE_HELD still for good in the arena of a boss until it calls them (slides_call); t the frames in the state; stuck the frames it has stood against somebody who has no way out; hit the monsters
 // it has struck in this run (bits). How it moves is in slide.cpp; the collisions here take it where it is.
-enum { SLIDE_REST = 0, SLIDE_WARN, SLIDE_GO };
+enum { SLIDE_REST = 0, SLIDE_WARN, SLIDE_GO, SLIDE_HELD };
 const float SLIDE_H = CRATE_H, SLIDE_HALF = 1.0f;
 constexpr int SLIDE_APART = 60;        // at the start of a zone they set off one after the other, this many frames apart
 struct Slide {

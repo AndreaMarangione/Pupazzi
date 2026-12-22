@@ -8,6 +8,7 @@
 #include "game/sim/worlds/venere.h"
 #include "game/sim/worlds/mercurio.h"
 #include "game/sim/worlds/giove.h"
+#include "game/sim/worlds/saturno.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -26,7 +27,7 @@ const WorldDef WORLDS[NWORLDS] = {
   { "venere",    N_("VENERE"),   22.0f,   N_("lava e acido bruciano: saltateli") },
   { "mercurio",  N_("MERCURIO"), 22.0f,   N_("al sole si brucia: all'ombra!") },
   { "giove",     N_("GIOVE"),    22.0f,   N_("le raffiche spingono verso il vuoto: al riparo!") },
-  { "saturno",   N_("SATURNO"),  22.0f,   "" },
+  { "saturno",   N_("SATURNO"),  22.0f,   N_("i blocchi di ghiaccio scivolano: attenti al solco!") },
   { "urano",     N_("URANO"),    22.0f,   "" },
   { "nettuno",   N_("NETTUNO"),  22.0f,   "" },
 };
@@ -185,6 +186,30 @@ const MapStyleDef MAP_STYLES[NSTYLES] = {
     { N_("SCORTATE LA SONDA!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
     { N_("LA SONDA È ARRIVATA!"), N_("ora i mostri rimasti") },
     false, PC_HURRICANE, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL VUOTO!"), "nel vuoto", 0, 0, 0, 0, 0, 0, true, 0, 0, true },
+  // Saturn (0.12): the targets of "abbatti" are the magnets that hold the rings together (the shards are born from them), the escort is
+  // a sledge on its rails, the pits 'O' are the dark between the rings (drawn as the void of Jupiter, pit_clouds, with the colours
+  // of space; no push carries a hero into it: pit_guard). No storm, lava, sun nor gust: its novelty are the blocks that slide (the
+  // "blocco:" lines). The texts are in lang/saturno.txt.
+  { "anelli",       WORLD_SATURNO, STYLE_DEF_MAP,  0.18f, PC_SNOW,
+    { N_("ABBATTETE I MAGNETI!"), N_("i magneti fanno nascere le schegge") },
+    { N_("SCORTATE LA SLITTA!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
+    { N_("LA SLITTA È ARRIVATA!"), N_("ora i mostri rimasti") },
+    false, PC_SNOW, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL VUOTO!"), "nel vuoto", 0, 0, 0, 0, 0, 0, true, 0, 0, true },
+  { "encelado",     WORLD_SATURNO, STYLE_DEF_NONE, 0.18f, PC_SNOW,
+    { N_("ABBATTETE I MAGNETI!"), N_("i magneti fanno nascere le schegge") },
+    { N_("SCORTATE LA SLITTA!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
+    { N_("LA SLITTA È ARRIVATA!"), N_("ora i mostri rimasti") },
+    false, PC_SNOW, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL VUOTO!"), "nel vuoto", 0, 0, 0, 0, 0, 0, true, 0, 0, true },
+  { "esagono",      WORLD_SATURNO, STYLE_DEF_NONE, 0.18f, PC_SNOW,
+    { N_("ABBATTETE I MAGNETI!"), N_("i magneti fanno nascere le schegge") },
+    { N_("SCORTATE LA SLITTA!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
+    { N_("LA SLITTA È ARRIVATA!"), N_("ora i mostri rimasti") },
+    false, PC_SNOW, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL VUOTO!"), "nel vuoto", 0, 0, 0, 0, 0, 0, true, 0, 0, true },
+  { "cassini",      WORLD_SATURNO, STYLE_DEF_ARENA, 0.18f, PC_SNOW,
+    { N_("ABBATTETE I MAGNETI!"), N_("i magneti fanno nascere le schegge") },
+    { N_("SCORTATE LA SLITTA!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
+    { N_("LA SLITTA È ARRIVATA!"), N_("ora i mostri rimasti") },
+    false, PC_SNOW, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL VUOTO!"), "nel vuoto", 0, 0, 0, 0, 0, 0, true, 0, 0, true },
 };
 
 // Monsters (MO_*). Every row, in the order of MonDef:
@@ -410,6 +435,37 @@ const MonDef MONS[MO_NTYPES] = {
     2, 3.0f, giove::whale,
     3.0f, N_("BALENA DEL TEMPORALE"), { N_("LA BALENA DEL TEMPORALE!"), N_("battetela per finire la mappa") },
     N_("BALENA DEL TEMPORALE VINTA!"), giove::storm_whale, 0, false, 0, false },
+  // Saturn (0.12, docs/pianeti/saturno.md; worlds/saturno.cpp). The skater's damage is that of its pass along a marked lane (whoever
+  // touches it takes a share), the slinger's that of its stone (its pieces six tenths), the shards' their dart (they fly), the
+  // colossus's its pound (the crack seven tenths); defeated it breaks into three shards. Mini-bosses of about the health of
+  // those of Jupiter.
+  { "pattinatore degli anelli", "pattinatore", "pattinatori", { 0, 0 }, WORLD_SATURNO,
+    60.0f, 4.0f, 15.0f, 0.38f, 1.2f, false,
+    7, 5, PC_SNOW, 0.0f, 1.0f,
+    14, 40, 30,
+    1, 0.0f, saturno::skater,
+    15.0f, N_("RE DEI PATTINATORI"), { N_("ARRIVA IL RE DEI PATTINATORI!"), N_("battetelo per finire la mappa") },
+    N_("RE DEI PATTINATORI SCONFITTO!"), saturno::skater_king, 0, false, 0, false },
+  { "fromboliere di ghiaccio", "fromboliere", "frombolieri", { 0, 0 }, WORLD_SATURNO,
+    42.0f, 2.8f, 14.0f, 0.38f, 1.2f, false,
+    6, 6, PC_SNOW, 0.0f, 1.0f,
+    16, 60, 50,
+    1, 0.0f, saturno::slinger,
+    22.0f, N_("GRAN FROMBOLIERE"), { N_("ARRIVA IL GRAN FROMBOLIERE!"), N_("battetelo per finire la mappa") },
+    N_("GRAN FROMBOLIERE SCONFITTO!"), saturno::great_slinger, 0, false, 0, false },
+  { "scheggia degli anelli", "scheggia", "schegge", { 0, 0 }, WORLD_SATURNO,
+    11.0f, 3.4f, 5.0f, 0.24f, 0.6f, true,
+    1, 2, PC_SNOW, 0.0f, 1.6f,
+    6, 50, 40,
+    1, 0.0f, saturno::shard,
+    0.0f, 0, { 0, 0 }, 0, 0, 0, false, 0, false },
+  { "colosso di ghiaccio", "colosso", "colossi", { 0, 0 }, WORLD_SATURNO,
+    340.0f, 1.2f, 22.0f, 0.7f, 1.7f, false,
+    34, 12, PC_SNOW, 0.16f, 0.25f,
+    20, 30, 0,
+    2, 3.0f, saturno::colossus,
+    3.0f, N_("COLOSSO DI CASSINI"), { N_("ARRIVA IL COLOSSO DI CASSINI!"), N_("battetelo per finire la mappa") },
+    N_("COLOSSO DI CASSINI SCONFITTO!"), saturno::cassini, saturno::cassini_hurt, false, saturno::colossus_defeated, false },
 };
 
 // Bosses (BOSS_*). Every row, in the order of BossDef: word of the "boss:" line; name for the log;
@@ -453,6 +509,14 @@ const BossDef BOSSES[NBOSSES] = {
   // of it.
   { "macchia", "GRANDE MACCHIA ROSSA", WORLD_GIOVE, 2.6f, 5.0f, 5000.0f,
     giove::spot_start, giove::spot_update, giove::spot_force_act, giove::spot_hurt, giove::spot_on_lane,
+    0.0f, 0, 150, 3.5f },
+  // The Guardian of the Rings (0.12, worlds/saturno_guardiano.cpp): a giant of ice and gold in the dark in the middle of its arena, its
+  // ring of eight blocks turning round it: the straight shots stop on them and break them, or pass between two (Boss::ring_*);
+  // the ring broken, five seconds uncovered (half as much damage again); it throws a block out and back along a lane, sends rings
+  // of shock, rains blocks of ice; at 2/3 and 1/3 the cards, "IL GUARDIANO MUOVE GLI ANELLI!" and the blocks of the arena slide
+  // (slides_call). Beaten, 150 frames before "MAPPA COMPLETATA!" ("Anello si unisce a voi!").
+  { "guardiano", "GUARDIANO DEGLI ANELLI", WORLD_SATURNO, saturno::GUARD_R, 5.0f, 4600.0f,
+    saturno::guardian_start, saturno::guardian_update, saturno::guardian_force_act, saturno::guardian_hurt, saturno::guardian_on_lane,
     0.0f, 0, 150, 3.5f },
 };
 

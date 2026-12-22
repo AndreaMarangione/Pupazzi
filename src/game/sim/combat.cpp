@@ -1,6 +1,8 @@
 // Shots, damage, explosions, bombs, talismans, breakable crates (with power-ups since 0.5.4) and
 // effects (particles, damage numbers, marks on the ground, screen shake).
 #include "game/sim/game_int.h"
+#include "game/sim/monsters_int.h"
+#include "game/sim/worlds/saturno.h"
 #include "platform/plat.h"
 #include <stdio.h>
 #include <string.h>
@@ -144,6 +146,14 @@ void update_straight(Game& g, Shot& s, int) {
   }
   if (s.owner >= 0) {
     const Vec3 dir = normalize(v3(s.vel.x, 0.0f, s.vel.z));
+    const int block = boss_ring_at(g, s.pos, s.r);            // (0.12) a block of the ring round the boss stops it
+    if (block >= 0) {
+      boss_ring_hit(g, block, s.dmg, s.owner, !s.special);
+      card_shot_blast(g, s, s.pos, -1);
+      burst(g, s.pos, 2, shot_col(s), 1.8f);
+      s.alive = false;
+      return;
+    }
     for (int k = 0; k < MAX_MONSTERS; ++k) {
       Monster& m = g.mo[k];
       if (!m.alive || m.rise > 0 || m.under || ((s.hit >> k) & 1u)) continue;     // (0.7) under the ground: the shot passes over
@@ -575,6 +585,24 @@ Shot* fist_new(Game& g, int owner, Vec3 from, float yaw, float len, float speed,
   return s;
 }
 
+// (0.12) Saturn: the ice slingers' stone (SK_SLING): as a block of ice where it lands, then it breaks into three pieces (SK_ICE)
+// that land PIECE_FAR metres further on, fanned out round the way it came (Shot::yaw), each on its own circle marked while it
+// flies; a piece only where there is ground of the zone, and nobody already under another mark.
+void update_sling(Game& g, Shot& s, int i) {
+  const float yaw = s.yaw, dmg = s.dmg;
+  const int owner = s.owner;
+  update_ice(g, s, i);
+  if (s.alive) return;
+  const Vec3 at = v3(s.pos.x, 0.0f, s.pos.z);
+  for (int k = -1; k <= 1; ++k) {
+    const Vec3 c = at + dir_yaw(yaw + 0.95f * (float)k) * saturno::PIECE_FAR;
+    int cx, cz;
+    if (!level_cell(&g.L, c.x, c.z, &cx, &cz) || g.L.zone[cz][cx] != g.zone || level_hole_at(&g.L, c.x, c.z) || level_top_at(&g.L, c.x, c.z) > 1.05f) continue;
+    if (level_blocked(&g.L, at + v3(0, 1.2f, 0), c + v3(0, 1.2f, 0))) continue;
+    mon::lob(g, SK_ICE, owner, at + v3(0, 0.4f, 0), c, saturno::PIECE_T, dmg * 0.6f, saturno::PIECE_R, saturno::PIECE_R);
+  }
+}
+
 // (0.12) Anello's ring (SK_RING): out along its way until its range is over or something stops it (what breaks takes its blow, as
 // from any other shot), then back to his hand, following him; every monster it passes over takes its damage once on the way out
 // and once on the way back, the boss too. Coming back a wall ends it, and so does its thrower going down.
@@ -641,6 +669,12 @@ void update_ring(Game& g, Shot& s, int) {
       puff(g, s.pos, PK_SNOW, PC_SNOW, v3(0, 0.6f, 0), 0.8f, 14);
     }
   }
+  const int block = boss_ring_at(g, s.pos, s.r);              // a block of the ring round the boss: it takes the blow and turns it back
+  if (block >= 0 && !s.hit_boss) {
+    s.hit_boss = true;
+    boss_ring_hit(g, block, s.dmg, s.owner, !s.special);
+    if (s.target == 0) turn = true;
+  }
   if (g.boss.alive && !g.boss.under && !s.hit_boss && dist2d(s.pos, g.boss.pos) < boss_r(g) + s.r && s.pos.y < boss_h(g)) {
     s.hit_boss = true;
     damage_boss(g, s.dmg, s.owner, !s.special);
@@ -675,6 +709,8 @@ const ShotDef SHOTS[NSHOTKINDS] = {
   { 0.0f,  PC_LIGHTNING, update_bolt },     // SK_BOLT (0.11, Jupiter: a flash of lightning)
   { 0.0f,  PC_SNOW,   update_ice },         // SK_ICE (0.11, Jupiter: a block of ice of the Great Red Spot)
   { 0.4f,  PC_SNOW,   update_ring },        // SK_RING (0.12, Saturn: Anello's ring of ice)
+  { 0.0f,  PC_SNOW,   update_sling },       // SK_SLING (0.12, Saturn: the ice slingers' stone, it breaks in three)
+  { 0.0f,  PC_SNOW,   update_fist },        // SK_BLOCK (0.12, Saturn: a block of the ring of the Guardian, out and back)
 };
 
 // --- effects --------------------------------------------------------------------
@@ -1044,6 +1080,48 @@ void damage_monster(Game& g, int k, float dmg, int owner, Vec3 dir, float knock,
     }
   }
   if (m.hp <= 0.0f) kill_monster(g, k, owner);
+}
+
+Vec3 boss_ring_pos(const Boss& b, int k) {
+  const float a = b.phase + D_TWO_PI * (float)k / (float)(b.ring_n > 0 ? b.ring_n : 1);
+  return v3(b.pos.x + d_sin(a) * b.ring_r, 0.0f, b.pos.z + d_cos(a) * b.ring_r);
+}
+
+int boss_ring_at(const Game& g, Vec3 p, float r) {
+  const Boss& b = g.boss;
+  if (b.ring_n <= 0 || !b.alive || p.y > 2.2f) return -1;
+  const float d = dist2d(p, b.pos);
+  if (d > b.ring_r + b.ring_half + r || d < b.ring_r - b.ring_half - r) return -1;
+  for (int k = 0; k < b.ring_n; ++k)
+    if (b.ring_hp[k] > 0.0f && dist2d(p, boss_ring_pos(b, k)) < b.ring_half + r) return k;
+  return -1;
+}
+
+void boss_ring_hit(Game& g, int k, float dmg, int owner, bool charges) {
+  Boss& b = g.boss;
+  if (k < 0 || k >= b.ring_n || b.ring_hp[k] <= 0.0f || g.phase == PH_WIPE) return;
+  dmg = fury(g, dmg, owner);
+  b.ring_hp[k] -= dmg;
+  const Vec3 p = boss_ring_pos(b, k);
+  add_float(g, p + v3(0, 1.9f, 0), 0x9FE0F0, 100 + k, (int)(dmg + 0.5f), 0);
+  if (owner >= 0 && owner < MAX_PLAYERS) {
+    Player& q = g.pl[owner];
+    b.aggro[owner] += 0.5f * dmg;
+    q.dmg_done += dmg;
+    if (charges) {
+      const bool was = q.charge >= pl_special_cost(q);
+      q.charge = fminf(pl_special_cost(q), q.charge + dmg);
+      if (!was && q.charge >= pl_special_cost(q) && q.alive) ev_sound(g, SND_SPECIAL_READY, q.pos);
+    }
+  }
+  if (b.ring_hp[k] > 0.0f) {
+    if (dmg >= 4.0f) ev_sound(g, SND_CRATE_HIT, p);
+    return;
+  }
+  b.ring_hp[k] = 0.0f;
+  burst(g, p + v3(0, 0.8f, 0), 10, PC_SNOW, 4.0f);
+  for (int j = 0; j < 4; ++j) puff(g, p + v3(0, 0.6f, 0), PK_SNOW, PC_SNOW, rng_vec(g, 2.0f, 0.5f, 1.0f, 2.0f), 0.9f, 24);
+  ev_sound(g, SND_CRATE_BREAK, p);
 }
 
 void damage_boss(Game& g, float dmg, int owner, bool charges) {

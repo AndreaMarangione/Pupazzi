@@ -1,0 +1,87 @@
+# Saturno, mappa 1: Gli Anelli. Legenda dei caratteri in LEGGIMI.txt
+# Pezzi larghi degli anelli, ghiaccio crema e grigio-azzurro sopra lo spazio (O), con Saturno all'orizzonte. Zona 1: lo sbarco, il
+# vuoto ai due lati e i primi due blocchi, uno davanti all'altro, da guardare con calma. Zona 2: la fascia di vuoto da ovest a est
+# con tre passaggi, un magnete (K) per angolo e uno a sud; un blocco a sud e due a nord. Zona 3: la piana del Re dei Pattinatori:
+# due blocchi lunghi, su cui la sua passata rimbalza; la capsula nell'angolo a nord-est.
+# I blocchi stanno ad almeno 3 caselle dal vuoto e non chiudono mai una strada (il gioco lo controlla).
+nome: Gli Anelli
+mondo: saturno
+stile: anelli
+zona 1: schegge 4, pattinatori 2 | schegge 5, pattinatori 3
+zona 2: schegge 5, pattinatori 2 | pattinatori 4, schegge 4 | pattinatori 4, schegge 7
+zona 3: pattinatori 4, schegge 4 | pattinatori 5, schegge 6 | pattinatori 5, schegge 8
+compito 2: abbatti
+miniboss: pattinatore
+blocco: 11 53 20 53
+blocco: 22 59 13 59
+blocco: 12 27 20 27
+blocco: 14 41 22 41
+blocco: 10 11 21 11
+blocco: 22 6 12 6
+---
+#################################
+#...............................#
+#..m....m.......o.......m....m.p#
+#...............................#
+#......o.................o......#
+#..o.........................o..#
+#...............m...............#
+#.+.............................#
+#...........o...................#
+#OOOO.......................OOOO#
+#OOOO.......................OOOO#
+#OOOO.......................OOOO#
+#OOOO...............o.......OOOO#
+#OOOO.......................OOOO#
+#OOOO.......................OOOO#
+#...............................#
+#....b...o.............o........#
+#.m...........................m.#
+#.....o.....x.......x......o....#
+#...............................#
+#...............................#
+##############GGGG###############
+#...............................#
+#.............................m.#
+#.m.......o.o.........o.........#
+#...............................#
+#..........................K....#
+#....K..........................#
+#.......................m.......#
+#.......m...o...................#
+#..o.................o.......o..#
+#...............................#
+#OOO,,,,OOOOOO,,,,,OOOOOO,,,,OOO#
+#OOO,,,,OOOOOO,,,,,OOOOOO,,,,OOO#
+#OOO,,,,OOOOOO,,,,,OOOOOO,,,,OOO#
+#...............................#
+#.X.............................#
+#...o...............m.......o...#
+#........x......K...............#
+#..m.....................x......#
+#..........o.........o.......m..#
+#...............................#
+#.o..........m..........o.....+.#
+#...............................#
+########GGGG#####################
+#...............................#
+#..........m............m.......#
+#..m.........o...............o..#
+#....................o..........#
+#OOOOO.....................OOOOO#
+#OOOOO...o.................OOOOO#
+#OOOOO..................o..OOOOO#
+#OOOOO..............m......OOOOO#
+#OOOOO.....................OOOOO#
+#OOOOO....x................OOOOO#
+#OOOOO.....................OOOOO#
+#OOOOO..........o......x...OOOOO#
+#OOOOO.....................OOOOO#
+#.......o.......................#
+#.m......................o....m.#
+#...............................#
+#...o.......o..1.2...........o..#
+#.....................o.........#
+#.....+........3.4.........b....#
+#...............................#
+#################################

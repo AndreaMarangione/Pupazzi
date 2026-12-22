@@ -75,6 +75,13 @@ enum SoundId {
   SND_GUST_RISE, SND_GUST_BLOW, SND_UPDRAFT, SND_RAM_PAW, SND_RAM_CHARGE, SND_EEL_RISE, SND_EEL_BOLT,            // giove
   SND_JELLY_STING, SND_WHALE_BLOW, SND_WHALE_DIVE, SND_THUNDER, SND_ICE_DEBRIS, SND_SPOT_ROAR, SND_SPOT_EYE,     // giove
   SND_NEMBO_SHOT, SND_NEMBO_RAIN,                                                                                 // giove
+  // 0.12, Saturn (sounds/saturno.cpp). The blocks that slide: about to go, stopping at an end. Ring skater: crouching, its pass; ice
+  // slinger: the sling turning, the stone that leaves; a shard's dart; ice colossus: raising its arms, the pound, the spikes
+  // along the crack, Cassini coming out of its shell. The Guardian of the Rings: its roar, a block of its ring thrown (and the
+  // blocks called back), a ring of shock, its ring that breaks. Anello: his ring, the rings that gather round him
+  SND_SLIDE_WARN, SND_SLIDE_STOP, SND_SKATE_CROUCH, SND_SKATE_PASS, SND_SLING_SWING, SND_SLING, SND_SHARD_DART,  // saturno
+  SND_COL_RAISE, SND_COL_POUND, SND_ICE_SPIKES, SND_COL_SHED, SND_GUARD_ROAR, SND_GUARD_THROW, SND_GUARD_WAVE,   // saturno
+  SND_RING_BREAK, SND_ANELLO_SHOT, SND_ANELLO_ORBIT,                                                            // saturno
   NSOUNDS
 };
 // Tunes: title and menus, one for each map of the Earth (map style), the Colosseo boss, the victory.
@@ -90,6 +97,7 @@ enum MusicId {
   MUS_CUPOLE, MUS_VALLIS, MUS_MAXWELL, MUS_MAAT,                // venere (0.9)
   MUS_RUPI, MUS_TERMINATORE, MUS_CAVITA, MUS_CALORIS,           // mercurio (0.10)
   MUS_FASCE, MUS_AURORE, MUS_OVALE, MUS_MACCHIA,                // giove (0.11)
+  MUS_ANELLI, MUS_ENCELADO, MUS_ESAGONO, MUS_CASSINI,           // saturno (0.12)
   NMUSIC
 };
 void audio_init(int rate);                       // once at startup (48000)

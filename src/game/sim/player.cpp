@@ -447,7 +447,7 @@ void attack_normal(Game& g, int i, float yaw) {
         if (!two) break;
       }
       p.sq_v -= 0.6f;
-      ev_sound(g, SND_SHARD, p.pos);
+      ev_sound(g, SND_ANELLO_SHOT, p.pos);
       break;
     }
     case CH_NEMBO:
@@ -626,7 +626,7 @@ void special(Game& g, int i, float yaw) {
       // (0.12) The rings turn round him for five seconds (update_orbit).
       p.orbit_t = ORBIT_FRAMES;
       p.sq_v -= 1.0f;
-      ev_sound(g, SND_BLIZZARD, p.pos);
+      ev_sound(g, SND_ANELLO_ORBIT, p.pos);
       break;
     case CH_NEMBO: {
       // (0.11) The rain of lightning on the circle of the aim (as far as the stick says, as the lava of Zolfo; GRANDE PIOGGIA:

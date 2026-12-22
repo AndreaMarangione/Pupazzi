@@ -161,15 +161,29 @@ bool slide_step(Game& g, Slide& s, float nx, float nz) {
 
 }  // namespace
 
+int slides_call(Game& g, int n) {
+  int moving = 0;
+  for (int k = 0; k < g.L.nslides; ++k) {
+    Slide& s = g.L.slide[k];
+    if (s.state == SLIDE_HELD && k < n) {
+      s.state = SLIDE_REST;
+      s.t = SLIDE_REST_T - SLIDE_WARN_T - 1 - SLIDE_APART * (k % 4);
+    }
+    moving += s.state != SLIDE_HELD;
+  }
+  return moving;
+}
+
 void slides_update(Game& g) {
   for (int k = 0; k < g.L.nslides; ++k) {
     Slide& s = g.L.slide[k];
+    if (s.state == SLIDE_HELD) continue;             // (still until its boss calls it: slides_call)
     const Vec3 end = s.at ? s.a : s.b;               // (where the next run goes)
     if (s.state == SLIDE_REST) {
       if (++s.t < SLIDE_REST_T - SLIDE_WARN_T) continue;
       s.state = SLIDE_WARN;
       s.t = 0;
-      if (s.zone == g.zone) ev_sound(g, SND_GATE, v3(s.x, 0.5f, s.z));
+      if (s.zone == g.zone) ev_sound(g, SND_SLIDE_WARN, v3(s.x, 0.5f, s.z));
       continue;
     }
     if (s.state == SLIDE_WARN) {
@@ -202,6 +216,6 @@ void slides_update(Game& g) {
     s.at = 1 - s.at;
     s.state = SLIDE_REST;
     s.t = 0;
-    if (s.zone == g.zone) ev_sound(g, SND_GATE_SHUT, v3(s.x, 0.5f, s.z));
+    if (s.zone == g.zone) ev_sound(g, SND_SLIDE_STOP, v3(s.x, 0.5f, s.z));
   }
 }

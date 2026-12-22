@@ -1210,6 +1210,15 @@ uint64_t game_state_hash(Game& g) {
   const uint8_t pf = g.explorer_free;
   mix(&pf, 1);
   if (g.expl_t >= 0) mix(&g.expl_pos, sizeof(Vec3));
+  // --- 0.12: the ring of blocks round the boss (the Guardian of the Rings of Saturn). ---
+  if (g.boss.alive && g.boss.ring_n > 0) {
+    mix(g.boss.ring_hp, sizeof(g.boss.ring_hp));
+    const float rf[2] = { g.boss.phase, g.boss.lane };
+    const int rs[4] = { (int)g.boss.exposed, g.boss.shots, g.boss.alt, g.boss.stage };
+    mix(rf, sizeof(rf));
+    mix(rs, sizeof(rs));
+  }
+
   // --- 0.12: Anello's rings round him, his ring on its way back: only when there are any. ---
   for (int i = 0; i < MAX_PLAYERS; ++i)
     if (g.pl[i].orbit_t != 0) {

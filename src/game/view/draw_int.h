@@ -295,4 +295,23 @@ void draw_spot(const Game& g, const Boss& b, uint8_t flash, uint8_t dim);
 void build_ice(void);
 void draw_ice(const Game& g, const Shot& s);
 
+// --- Saturno (0.12): worlds/saturno.cpp (monsters, the slingers' stone SK_SLING), worlds/saturno_guardiano.cpp (the Guardian of the
+// Rings and the blocks of its ring, SK_BLOCK) -----------------------------------------------------------------------------------
+void build_skater(void);
+void build_skater_elite(void);
+void draw_skater(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_slinger(void);
+void build_slinger_elite(void);
+void draw_slinger(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_shard(void);
+void draw_shard_mob(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_colossus(void);
+void build_colossus_elite(void);
+void draw_colossus(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_sling_stone(void);
+void draw_sling_stone(const Game& g, const Shot& s);
+void build_guardian(void);
+void draw_guardian(const Game& g, const Boss& b, uint8_t flash, uint8_t dim);
+void draw_ring_block(const Game& g, const Shot& s);
+
 }  // namespace look
