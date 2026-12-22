@@ -446,8 +446,8 @@ const BossDef BOSSES[NBOSSES] = {
     0.0f, 4, 150, 0.0f },
   // The Great Red Spot (0.11, worlds/giove_macchia.cpp): a living hurricane in the middle of its arena, over the void, that
   // turns and drifts slowly round the middle; its vortex pulls the heroes gently; the hits pass only while its eye is open
-  // (Boss::shut: grey numbers when it is shut; 4 s every 8-10 s, so a hit in the open eye does 15% more, spot_hurt: the bots
-  // beat it in about as long as the messenger, tests/test_giove_boss); its arms of storm, its lightning on marked circles, its blocks of ice; at 2/3 and 1/3 the
+  // (Boss::shut: grey numbers when it is shut; 4 s every 8-9 s: the bots beat it in about as long as the messenger,
+  // tests/test_giove_boss); its arms of storm, its lightning on marked circles, its blocks of ice; at 2/3 and 1/3 the
   // cards, "LA MACCHIA ROSSA SI GONFIA!" and a gust in the arena (gust_call). Beaten, 150 frames before "MAPPA COMPLETATA!"
   // ("Nembo si unisce a voi!", as the messenger's). Its arena: the void all round B within 3.5 m, the ring of islands within 6 m
   // of it.

@@ -137,8 +137,8 @@ const int WIDE_BLOW_T = 60, SURFACE_T = 60, WHALE_SINK_T = 30, WHALE_RISE_T = 24
 // Boss::act of the Great Red Spot (worlds/giove_macchia.cpp; its look in view/worlds/giove_macchia.cpp). Besides what every
 // boss has, it uses these fields of Boss:
 //   shut       its eye is shut: the hits are lost in the wind (damage_boss, grey numbers). Open EYE_OPEN_T frames, then shut
-//              EYE_SHUT_MIN..EYE_SHUT_MAX (one number of the game's generator each time): it opens every 8-10 s, for 4 s; in the
-//              last phase EYE_OPEN_LAST and EYE_SHUT_LAST_MIN..EYE_SHUT_LAST_MAX: every 11-13 s, for 5.5 s (more rarely, longer);
+//              EYE_SHUT_MIN..EYE_SHUT_MAX (one number of the game's generator each time): it opens every 8-9 s, for 4 s; in the
+//              last phase EYE_OPEN_LAST and EYE_SHUT_LAST_MIN..EYE_SHUT_LAST_MAX: every 11-12.5 s, for 6 s (more rarely, longer);
 //   check_t    frames before the eye opens or shuts again; idle_t: how many frames it stays open (or shut) this time (the
 //              drawing: the lid that opens at the start and comes down at the end, the lid that trembles before it opens);
 //   phase      how far it has turned on itself (radians, faster while its arms wind up and strike and while it swells: the
@@ -164,8 +164,8 @@ enum {
 };
 // What the drawing needs: its size, how it turns, the eye, the windups and the lengths (frames), the reach of its moves.
 const float SPOT_R = 2.6f, SPOT_PULL_R = 15.0f, SPOT_PULL_V = 0.7f, SPOT_PULL_V_LAST = 1.2f;
-const int EYE_OPEN_T = 240, EYE_SHUT_MIN = 240, EYE_SHUT_MAX = 360;
-const int EYE_OPEN_LAST = 330, EYE_SHUT_LAST_MIN = 330, EYE_SHUT_LAST_MAX = 450;
+const int EYE_OPEN_T = 240, EYE_SHUT_MIN = 240, EYE_SHUT_MAX = 290;
+const int EYE_OPEN_LAST = 360, EYE_SHUT_LAST_MIN = 320, EYE_SHUT_LAST_MAX = 390;
 const int EYE_LID_T = 12;                          // frames the lid takes to open (and, at the end, to come down)
 const float ARM_R = 8.5f, ARM_HALF = 0.42f;      // (the half span of the dragon's breath of Venus: in SWEEP_SPANS)
 const int ARM_WIND = 72, ARM_STEPS = 3;

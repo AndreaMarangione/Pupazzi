@@ -9,15 +9,14 @@
 //    SPOT_PULL_V_LAST in the last phase: against it one walks out), never into the void (pull_player stops short of the
 //    edge, and in the lee of a gust it does not pull: the lee shelters from all the wind);
 //  - the hits pass only while its eye is open (Boss::shut, damage_boss: shut, they are lost in the wind with their grey
-//    numbers), and in the open eye they do EYE_WEAK times their damage: every 8-10 s it opens for 4 s, with SND_SPOT_EYE (the
-//    drawing: the lid of cloud that trembles before it opens, the eye that looks at its target); in the last phase more rarely,
-//    but longer;
+//    numbers): every 8-9 s it opens for 4 s, with SND_SPOT_EYE (the drawing: the lid of cloud that trembles before it opens,
+//    the eye that looks at its target); in the last phase more rarely, but longer;
 //  - its moves, one after the other with a pause between them (MA_SPIN), each one marked on the ground before it strikes and
 //    striking only where it was marked:
 //      the arms of storm (MA_ARMS): two sectors (three in the last phase) round it, marked ARM_WIND frames, then they sweep:
 //      whoever is in one with the feet low (on a platform or a crate too) is hit and pushed along the turn (never into the
-//      void: the push goes along the ring, turned outwards as much as it takes); then a sector further round, marked again, ARM_STEPS times. Whoever
-//      steps out of the sector, against the turn or outwards beyond ARM_R, is not hit;
+//      void: the push goes along the ring, turned outwards as much as it takes); then a sector further round, marked again,
+//      ARM_STEPS times. Whoever steps out of the sector, against the turn or outwards beyond ARM_R, is not hit;
 //      the lightning (MA_BOLTS): a circle under every hero (BOLT_R, marked BOLT_WIND frames; AIM_OFF off its middle, on
 //      the side opposite to the shortest way out: stepping out away from its middle leads into the open), then the bolt from
 //      the sky on it; more volleys in the later phases, each under where they are then;
@@ -65,8 +64,7 @@ const float SPIN_FAST = 1.8f;                         // that many times faster 
 const float DRIFT_V = 0.25f, DRIFT_MAX = 1.2f, DRIFT_GAP = 0.25f;
 const int LAND_GRACE = 20;                            // who has just landed from an updraft: this long to get out of a mark
 const float AGGRO_FADE = 0.995f;
-const int EYE_FIRST = 270;                            // its eye opens the first time after this long
-const float EYE_WEAK = 1.15f;                         // the hits in its open eye, its weak point, do this many times their damage
+const int EYE_FIRST = 210;                            // its eye opens the first time after this long
 const float LOOK_RATE = 2.5f;                         // how fast its eye turns to its target (radians a second)
 // The arms: their blow (on whoever stands, on a platform or a crate too, or is in the air with the feet lower than ARM_TOP over
 // the ground: a jump at the right moment passes over it, as over a shock wave), how far it pushes along the turn; the windup of
@@ -529,7 +527,7 @@ bool next_move(Game& g) {
 
 float spot_hurt(const Game& g, float dmg) {
   (void)g;
-  return dmg * EYE_WEAK;                             // (its eye shut: damage_boss loses the hit before this)
+  return dmg;                                        // (its eye shut: damage_boss loses the hit before this)
 }
 
 bool spot_on_lane(const Game& g) {

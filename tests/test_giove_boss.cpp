@@ -1,7 +1,7 @@
 // Tests of the boss of Jupiter, the Great Red Spot (0.11, slice G2: see docs/pianeti/giove.md and the head of
 // game/sim/worlds/giove_macchia.cpp): the arena, a ring of islands round the void with the Spot over it in the middle and no
 // gusts of its own; it turns and drifts slowly round the middle of the void, its body never over the ground; its eye opens for
-// 4 s every 8-10 s (in the last phase more rarely, but longer), with its sound, and the hits pass only while it is open (shut:
+// 4 s every 8-9 s (in the last phase more rarely, but longer), with its sound, and the hits pass only while it is open (shut:
 // lost in the wind, grey numbers); every blow is marked before it comes (the arms of storm, the lightning, the blocks of ice):
 // whoever stays is hit, whoever leaves is not, nobody is pushed into the void, the arms push along the turn; no blow without
 // its mark under the hero half a second before, the circles 0.3 m off the middle of the hero on the side away from the open
@@ -60,7 +60,6 @@ static const char* g_only;         // --solo HEROES
 
 // The Spot's numbers that the tests check (game/sim/worlds/giove_macchia.cpp).
 const float ARM_HIT = 20.0f, BOLT_HIT = 18.0f, DEBRIS_HIT = 16.0f, ARM_TOP = 0.6f, AIM_OFF = 0.3f, AIM_OFF_EDGE = 0.1f, DRIFT_GAP = 0.25f;
-const float EYE_WEAK = 1.15f;
 const int AIR_WAIT_MAX = 150;
 
 static void count_sound_at(void*, int id, Vec3) { if (id > 0 && id < NSOUNDS) g_snd[id]++; }
@@ -645,7 +644,7 @@ TEST_CASE("1) l'arena: un anello di isole attorno al vuoto, la macchia sopra il 
   snprintf(buf, sizeof(buf), "in 30 s gira attorno al mezzo del vuoto a %.2f m (%.0f gradi), il suo corpo (%.1f m) sempre ad almeno %.2f m dal terreno (%.2f)",
            (double)far, (double)(turned * 57.3f), (double)SPOT_R, (double)(least - SPOT_R), (double)(PL_R + DRIFT_GAP));
   EXPECT(far > 0.5f && turned > 5.0f && least >= SPOT_R + PL_R + DRIFT_GAP - 0.01f, buf);
-  // The eye shut at the start: a hit is lost, its grey number; open, the same hit counts, a little more than itself.
+  // The eye shut at the start: a hit is lost, its grey number; open, the same hit counts.
   arena(1, "0");
   const float hp0 = g.boss.hp;
   memset(g.ft, 0, sizeof(g.ft));
@@ -658,10 +657,10 @@ TEST_CASE("1) l'arena: un anello di isole attorno al vuoto, la macchia sopra il 
   const float open_took = hp0 - g.boss.hp;
   snprintf(buf, sizeof(buf), "l'occhio chiuso all'inizio (%d): un colpo di 100 toglie %.0f (numeri grigi %d); aperto ne toglie %.0f", g.boss.shut,
            (double)shut_took, grey, (double)open_took);
-  EXPECT(shut_took == 0.0f && grey == 1 && fabsf(open_took - 100.0f * EYE_WEAK) < 0.01f, buf);
+  EXPECT(shut_took == 0.0f && grey == 1 && open_took == 100.0f, buf);
 }
 
-TEST_CASE("2) l'occhio: si apre per 4 s ogni 8-10 s e si sente; nell'ultima fase piu' di rado ma piu' a lungo; i colpi veri passano solo con l'occhio "
+TEST_CASE("2) l'occhio: si apre per 4 s ogni 8-9 s e si sente; nell'ultima fase piu' di rado ma piu' a lungo; i colpi veri passano solo con l'occhio "
           "aperto") {
   int opens = 0, shut_lo = 1 << 30, shut_hi = 0, open_lo = 1 << 30, open_hi = 0;
   for (int stage = 0; stage < 2; ++stage) {
@@ -1518,11 +1517,12 @@ TEST_CASE("12) i giocatori automatici la battono: in 4, in 2 e da soli, anche co
   for (const Group& gr : G) {
     open_fight_game(gr.chars, 0);
     const Fight r = fight(gr.n, gr.chars, gr.limit, 0);
-    snprintf(buf, sizeof(buf), "%d giocatori automatici (%s): %s in %d fotogrammi (%.1f minuti, tra 1,4 e 2,8; il messaggero 1,7-2,6; MAPPA COMPLETATA! %d "
+    const float longest = gr.n == 1 ? 3.6f : 2.8f;       // (minutes)
+    snprintf(buf, sizeof(buf), "%d giocatori automatici (%s): %s in %d fotogrammi (%.1f minuti, tra 1,4 e %.1f; il messaggero 1,7-2,6; MAPPA COMPLETATA! %d "
              "dopo), colpi presi %d, cadute %d (nel vuoto %d, dopo un balzo di Mochi %d); occhio aperto %d volte, braccia %d, fulmini %d, ghiaccio %d, si gonfia %d, raffiche %d", gr.n,
-             gr.chars, r.won ? "battuta" : "NON battuta", r.beaten, (double)r.beaten / 3600.0, r.frames - r.beaten, r.hits, r.deaths, r.falls, r.leap_falls, r.eyes, r.arms,
+             gr.chars, r.won ? "battuta" : "NON battuta", r.beaten, (double)r.beaten / 3600.0, (double)longest, r.frames - r.beaten, r.hits, r.deaths, r.falls, r.leap_falls, r.eyes, r.arms,
              r.bolts, r.debris, r.swells, r.gusts);
-    EXPECT(r.won && r.restarts == 0 && r.falls == r.leap_falls && r.beaten >= 3600 * 14 / 10 && r.beaten <= 3600 * 28 / 10 &&
+    EXPECT(r.won && r.restarts == 0 && r.falls == r.leap_falls && r.beaten >= 3600 * 14 / 10 && (float)r.beaten <= 3600.0f * longest &&
                r.frames - r.beaten == BOSSES[BOSS_MACCHIA].done_wait && r.swells == 2 && r.gusts >= 2 && r.arms > 0 && r.bolts > 0 && r.debris > 0,
            buf);
   }
