@@ -363,7 +363,7 @@ bool monster_spawn(Game& g, int type, bool summoned, const Vec3* where) {
   m.summoned = summoned;
   m.pos = v3(pos.x, 0.0f, pos.z);
   const float var = 0.92f + 0.16f * rng_f(g);
-  m.hp_max = m.hp = d.hp * diff_hp(g);
+  m.hp_max = m.hp = d.hp * diff_hp(g) * planet_hp(g);
   m.speed = d.speed * diff_speed(g) * var;
   m.dmg = d.dmg * diff_dmg(g);
   m.fly = d.flying ? 1.2f : 0.0f;
@@ -1325,7 +1325,7 @@ float swim(Game& g, Monster& m, Vec3 to, float spd) {
 
 float miniboss_hp(Game& g, int type) {
   const int np = count_in_play(g) > 0 ? count_in_play(g) : 1;
-  return MONS[type].hp * MONS[type].elite_hp_k * (0.5f + 0.5f * (float)np) * diff_hp(g);
+  return MONS[type].hp * MONS[type].elite_hp_k * (0.5f + 0.5f * (float)np) * diff_hp(g) * planet_hp(g);
 }
 
 int miniboss_find(const Game& g) {

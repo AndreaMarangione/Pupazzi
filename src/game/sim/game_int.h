@@ -1026,6 +1026,8 @@ int count_monsters(const Game& g);
 void show_msg(Game& g, const char* big, const char* small, uint32_t rgb, int size, int frames);
 float diff_hp(Game& g);          // monster multipliers according to the campaign round
 float diff_dmg(Game& g);
+const float PLANET_DMG_UP = 0.08f, PLANET_HP_UP = 0.03f;     // (1.0) more for each planet after the Earth
+float planet_hp(Game& g);
 float diff_speed(Game& g);
 void start_map(Game& g, int idx);      // loads the map and starts from zone 1
 void game_request_quit(Game& g);

@@ -756,9 +756,12 @@ bool map_unlocked(int i) {
   return map_in_world(i) < (w == 0 && open < 1 ? 1 : open);   // the first map of Terra is always open
 }
 
-// Stronger monsters at every round of the planet (g.loop: round - 1).
+// Stronger monsters at every round of the planet (g.loop: round - 1), and (1.0) at every planet of the journey: the heroes grow on the way
+// (+3% damage and +4% health a level), and measured with the bots the last planets were easier than the Earth. The blows do 8% more for
+// each planet after the Earth (on Neptune 64%), the monsters have 3% more health (planet_hp: not the bosses, made each for its planet).
 float diff_hp(Game& g) { return 1.0f + 0.6f * (float)g.loop; }
-float diff_dmg(Game& g) { return 1.0f + 0.25f * (float)g.loop; }
+float diff_dmg(Game& g) { return (1.0f + 0.25f * (float)g.loop) * (1.0f + PLANET_DMG_UP * (float)g.L.world); }
+float planet_hp(Game& g) { return 1.0f + PLANET_HP_UP * (float)g.L.world; }
 float diff_speed(Game& g) { return fminf(1.0f + 0.05f * (float)g.loop, 1.25f); }
 
 void show_msg(Game& g, const char* big, const char* small, uint32_t rgb, int size, int frames) {
