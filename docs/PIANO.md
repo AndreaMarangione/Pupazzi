@@ -16,7 +16,7 @@ gioco stanno in `SPECIFICA.md`; qui c'è l'ordine dei lavori, come si lavora e a
 | 0.12 | **Saturno**: blocchi di ghiaccio che si muovono. Pattinatore, fromboliere di ghiaccio, schegge degli anelli, colosso di ghiaccio. Boss: il Guardiano degli Anelli. Eroe: Anello | fatta il 22/12 |
 | 0.13 | **Urano**: ghiaccio che fa scivolare. Lupo del gelo, pinguino lanciapalle, pipistrelli del gelo, tricheco di metano. Boss: lo yeti di metano. Eroe: Rotolo | fatta il 22/12 |
 | 0.14 | **Nettuno**: correnti che trascinano. Squalo delle correnti, pesce lanterna, banco di piranha, granchio corazzato. Boss: il Kraken. Eroe: Marea | fatta il 22/12 |
-| 0.15 | **Contro** 2 contro 2 come da specifica, posti vuoti al computer, un'arena per pianeta, anche in rete | |
+| 0.15 | **Contro** 2 contro 2 come da specifica, posti vuoti al computer, un'arena per pianeta, anche in rete | fatta il 22/12 |
 | 1.0 | finale dopo il Kraken, bilanciamento di tutto il gioco con le partite di Andrea, pulizia | |
 
 Dopo la 1.0, da valutare: app per le console-controller, gioco via internet (amici non nella stessa
@@ -798,7 +798,8 @@ comandi); le spinte spingono di meno.
 
 **Regole che la specifica non dice** (proposte: Andrea le corregge dopo averle giocate):
 - Conto alla rovescia di 3 secondi, fermi al proprio posto; poi "VIA!".
-- Danni tra eroi al 70% circa (da tarare: un eroe pieno regge 4–6 colpi buoni). Niente livelli, niente carte, niente
+- Danni tra eroi al 62%, e per ogni eroe un fattore suo (`DUEL_HERO_K`: Nembo la metà, Anello e Rotolo quasi una
+  volta e mezza), tarati con 360 partite tra computer: ognuno vince tra il 40 e il 60% delle sue. Niente livelli, niente carte, niente
   esperienza né stelle: non si salva niente.
 - Chi rientra è intoccabile 2 secondi, o finché non colpisce. Vita e colpi pieni; la carica dello speciale resta.
 - Chi cade in un buco o brucia da solo vale un'eliminazione per gli altri.
@@ -811,7 +812,7 @@ con le squadre (su e giù cambiano squadra; i posti che restano sono del compute
 il tempo; gli anelli sotto gli eroi rossi o blu) → fine partita (chi ha vinto, eliminazioni, danni, cadute; A la
 rivincita, B un'altra arena). In rete uguale: i menu e il computer stanno nella partita, identici su ogni console.
 
-**Arene** (`contro_<pianeta>.txt`, riga `contro: si`; 25 x 17 caselle circa, speculari da ovest a est; 1 e 2 la base dei
+**Arene** (`contro_<pianeta>.txt`, riga `contro: si`; 21 x 15 caselle dentro i muri (25 x 17 era troppo piccolo a vedersi), speculari da ovest a est; 1 e 2 la base dei
 rossi a ovest, 3 e 4 quella dei blu a est): nomi di lune e di luoghi veri dei pianeti.
 
 ## Da sistemare più avanti

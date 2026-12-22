@@ -14,6 +14,9 @@ MENU="0:A@30-31,0:START@80-81,0:A@130-131,0:A@180-181,0:A@240-241,0:A@320-321,0:
 PLAY="0:ly=-1@480-700,0:rx=0.7@500-900,0:ry=-0.7@500-900,0:R@520-880,0:R2@600-610,0:L2@650-652,0:lx=1@700-800"
 PAUSE="0:START@900-902,0:DOWN@915-916,0:DOWN@925-926,0:DOWN@935-936,0:A@945-946,0:RIGHT@960-961,0:DOWN@970-971,0:RIGHT@980-981,0:B@1000-1001,0:START@1020-1022"
 AFTER="0:ly=-1@1040-1400,0:R@1040-1400,0:L@1200-1202,0:lx=-1@1250-1400"
+# (0.15) Contro through the menus: COME SI GIOCA?, CONTRO, the third arena, one player (the other three are the computer), the pause.
+DUEL="0:A@30-31,0:START@80-81,0:RIGHT@110-111,0:A@130-131,0:RIGHT@150-151,0:RIGHT@165-166,0:A@200-201,0:A@250-251,0:UP@280-281,0:A@320-321"
+DUEL2="0:lx=1@700-760,0:rx=1@740-1400,0:R@760-1390,0:R2@900-910,0:L@1100-1104,0:START@1450-1452,0:DOWN@1465-1466,0:START@1480-1482,0:lx=-1@1500-1600"
 scenari() {
   cat <<SCN
 bot2|3000|PUPAZZI_BOT=2 PUPAZZI_GIOCATORI=2 PUPAZZI_MAPPA=1|
@@ -48,6 +51,10 @@ urano_rotolo|3000|PUPAZZI_BOT=2 PUPAZZI_GIOCATORI=2 PUPAZZI_MAPPA=31 PUPAZZI_PER
 nettuno_bot2|3000|PUPAZZI_BOT=2 PUPAZZI_GIOCATORI=2 PUPAZZI_MAPPA=33||nettuno
 nettuno_boss4|3000|PUPAZZI_BOT=4 PUPAZZI_GIOCATORI=4 PUPAZZI_MAPPA=36||nettuno
 nettuno_marea|3000|PUPAZZI_BOT=2 PUPAZZI_GIOCATORI=2 PUPAZZI_MAPPA=35 PUPAZZI_PERSONAGGI=81||nettuno
+contro|2500|PUPAZZI_LINGUA=it|$DUEL,$DUEL2|
+contro_venere|7900|PUPAZZI_BOT=4 PUPAZZI_GIOCATORI=4 PUPAZZI_MAPPA=40 PUPAZZI_PERSONAGGI=0578||nettuno
+contro_saturno|4000|PUPAZZI_BOT=2 PUPAZZI_GIOCATORI=2 PUPAZZI_MAPPA=43||nettuno
+contro_nettuno|4000|PUPAZZI_BOT=2 PUPAZZI_GIOCATORI=2 PUPAZZI_MAPPA=45||nettuno
 SCN
 }
 # The "intera" ones (0.6) play a whole map: the task of zone 2, the mini-boss, the end of the map
@@ -69,7 +76,9 @@ SCN
 # first map of Uranus (the slick ice), the arena of the methane yeti (maps 29 and 32) and Miranda with Rotolo (map 31: Rotolo and Mochi),
 # from a save where every planet up to Saturn is done and Uranus is open. The "nettuno" ones (0.14): the first map of Neptune (the
 # currents and the tide), the arena of the Kraken (maps 33 and 36) and La Macchia Scura with Marea (map 35: Marea and Mochi), from a
-# save where every planet up to Uranus is done and Neptune is open.
+# save where every planet up to Uranus is done and Neptune is open. The "contro" ones (0.15): a match on Mars through the menus, one player and
+# three computers; a whole match on Venus with four heroes of the later planets; the blocks of Saturn and the currents of Neptune (maps 40,
+# 43 and 45: the arenas come after the maps of the campaign).
 
 # Saves a scenario starts from: salva_NAME DIR writes them before the run.
 salva_livelli() {   # Astro level 4, Mochi 6, Marzio 3, Zolfo 10: level cards and multipliers in play

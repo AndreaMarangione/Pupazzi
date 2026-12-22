@@ -533,6 +533,30 @@ if want nettuno; then
   else bad "b: esperienza di Marea '${xa:-}' (attesa 2100)"; fi
 fi
 
+# 20) (0.15) Contro: two consoles, a red and a blue, two computers; whole matches with the same score, a console that leaves and the
+# computer that takes its hero over.
+if want contro; then
+  say "20) Contro in rete: due console una contro l'altra e due computer, il punteggio, una console che esce"
+  D=$OUT/contro; P=PUPAZZI_RETE_PORTA=$((BASE + 190))
+  start "$D/a" 9600 $P $BOT PUPAZZI_MAPPA=40 PUPAZZI_PERSONAGGI=0 PUPAZZI_RETE=crea:2 PUPAZZI_RETE_DOPO=240
+  sleep 0.3
+  start "$D/b" 9500 $P $BOT PUPAZZI_RETE=unisciti
+  sleep 0.3
+  start "$D/c" 3000 $P $BOT PUPAZZI_RETE=unisciti
+  wait_all
+  has "$D/a" "si comincia con 3 console" "si comincia in tre"
+  for x in a b; do has "$D/$x" "=== contro: Lakshmi" "si gioca nell'arena di Venere ($x)"; done
+  for x in a b; do has "$D/$x" "contro: il computer prende il posto del giocatore" "la terza console esce: il suo eroe al computer ($x)"; done
+  for x in a b; do has "$D/$x" "contro: finita" "la partita finisce ($x)"; done
+  nb=$(both_upto "$D/a" "$D/b")
+  ga=$(lines_upto "$D/a" "^contro: " "$nb"); gb=$(lines_upto "$D/b" "^contro: " "$nb")
+  if [ -n "$ga" ] && [ "$ga" = "$gb" ]; then ok "stessi punti sulle due console fino al fotogramma $nb ($(nlines "$ga") righe)"
+  else bad "punti diversi: '$(printf '%s' "$ga" | tr '\n' '/')' e '$(printf '%s' "$gb" | tr '\n' '/')'"; fi
+  same "$D/a" "$D/b" 8000
+  same "$D/a" "$D/c" 2000
+  for x in a b; do hasnt "$D/$x" "ERRORE" "nessun errore ($x)"; done
+fi
+
 if [ "$FAILS" -eq 0 ]; then say "tutto bene"; exit 0; fi
 say "$FAILS errori"
 exit 1

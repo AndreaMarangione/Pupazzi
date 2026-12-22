@@ -32,6 +32,9 @@ Le mappe di Urano, nell'ordine:     urano1.txt Ariel, urano2.txt Titania,
                                     urano3.txt Miranda, urano_boss.txt La Rupe di Verona (arena)
 Le mappe di Nettuno, nell'ordine:   nettuno1.txt Il Mare di Diamanti, nettuno2.txt Tritone,
                                     nettuno3.txt La Macchia Scura, nettuno_boss.txt L'Abisso (arena)
+Le arene di Contro (2 contro 2), una per pianeta: contro_terra.txt, contro_luna.txt, contro_marte.txt,
+                                    contro_venere.txt, contro_mercurio.txt, contro_giove.txt,
+                                    contro_saturno.txt, contro_urano.txt, contro_nettuno.txt
 
 INTESTAZIONE
   nome: Le Piramidi            nome mostrato nei menu (i nomi delle mappe di serie sono tradotti
@@ -196,6 +199,14 @@ INTESTAZIONE
                                Nell'arena di Saturno i blocchi stanno fermi finche' non li chiama
                                il Guardiano. Va con ogni stile
   # commento                 le righe che cominciano con # nell'intestazione si ignorano
+  contro: si                   questa mappa e' un'arena di Contro (2 contro 2): una zona sola, senza
+                               mostri ne' boss ne' righe "zona N:", con tutte e quattro le partenze:
+                               1 e 2 la base dei rossi, 3 e 4 quella dei blu. Conviene farla
+                               specchiata da ovest a est, grande come quelle di serie (21 x 15
+                               caselle dentro i muri): sta tutta nello schermo, piu' grande si vede
+                               piu' piccola. Casse, talismani e bombe tornano da soli dopo 20-25
+                               secondi. Tempeste, sole, raffiche, correnti e blocchi vanno come
+                               nelle altre mappe
 
 CARATTERI DELLA GRIGLIA
   .   terreno                  ,   sentiero lastricato    spazio   fuori dalla mappa

@@ -182,6 +182,14 @@ stessi file.
   aria in `venere_lancio.cpp`), quelli di Mercurio in `sim/worlds/mercurio.cpp` e `mercurio_messaggero.cpp`
   (0.10), quelli di Giove in `sim/worlds/giove.cpp` e `giove_macchia.cpp` (0.11), con gli aiuti comuni di
   `sim/monsters_int.h` (namespace `mon`). `grav(g)` è la gravità del pianeta della mappa.
+- Contro (0.15, `sim/duel.cpp`): ogni eroe ha un doppio tra i mostri (`MO_RIVALE`, `Game::mo[0..3]`), di solito
+  "sotto terra". Mentre si muove un eroe, un suo colpo o una sua bomba (`duel_view`) affiorano i doppi degli
+  avversari: mira, colpi, speciali ed esplosioni li trovano come trovano i mostri, e quello che prende il doppio
+  lo prende l'eroe (`duel_hit`). Così nessun colpo ha un caso a parte. `Game::duel` è la partita (squadre,
+  punteggio, tempo); fuori dalle arene (`Level::duel`) non si legge mai. Le arene stanno dopo le mappe della
+  campagna (`maps_count()` conta solo quelle, `maps_total()` anche le arene). Schermate in
+  `screens/contro.cpp` e `chars.cpp`, telecamera fissa in `camera.cpp` (`duel_frame`), tabellone in
+  `game_draw.cpp` (`duel_board`).
 - Vista: `view/draw_int.h` e le tabelle di `view/worlds/looks.cpp` (`MONSTER_LOOKS`, `BOSS_LOOKS`,
   `SHOT_LOOKS`: costruzione delle mesh, pose, barre); `view/level_look.h` e la tabella degli stili di
   `view/worlds/styles.cpp` (colori, parametri e funzioni di uno stile: alberi, rocce, muri, cancelli,

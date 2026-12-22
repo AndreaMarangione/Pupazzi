@@ -118,7 +118,7 @@ Prima schermata (gli eroi a sinistra, le voci a destra):
   giapponese, hindi; vale subito e resta salvata.
 - **ESCI**: torna al menu della console.
 
-Poi **Insieme** (Contro arriva con la 0.15) → mappa → ogni giocatore sceglie il suo eroe col suo pad (A per entrare,
+Poi **Insieme** (la campagna) o **Contro** (due contro due, vedi **Contro**). Insieme → mappa → ogni giocatore sceglie il suo eroe col suo pad (A per entrare,
 ← → per scegliere, A per "pronto") → partita → fine mappa con le statistiche (mostri sconfitti,
 danni, cadute e il migliore), l'esperienza degli eroi e le stelle → si sceglie di nuovo e si passa
 alla mappa successiva.
@@ -748,6 +748,39 @@ di mostri o boss porta un eroe in una fossa.
     e la corrente comincia a girare attorno alla fossa; ogni tanto cambia verso.
   - Battuto, "Marea si unisce a voi!" si legge prima di "MAPPA COMPLETATA!".
 
+## Contro
+
+Dalla 0.15: rossi contro blu, due per squadra, da 1 a 4 giocatori sullo stesso schermo o in rete. I posti che
+restano li prende il **computer**.
+
+- **COME SI GIOCA? → CONTRO → l'arena** (← →, una per pianeta, tutte aperte) **→ CHI GIOCA?**: ← → l'eroe tra
+  quelli sbloccati, ↑ ↓ la squadra (se l'altra è piena si scambia con chi non è ancora pronto), A pronto.
+- Due minuti; vince la squadra che **elimina** di più. In parità i supplementari: decide la prima eliminazione.
+- Chi cade rientra dopo 3 secondi nella sua base, pieno di vita e intoccabile per 2 secondi o finché non
+  colpisce. Un buco o la lava danno un punto agli altri (a chi l'aveva colpito negli ultimi 5 secondi). Chi
+  elimina riprende un po' di vita.
+- I compagni non si colpiscono, e Marea li guarisce. Chi è rallentato o stordito va piano per un secondo e
+  mezzo, senza perdere i comandi.
+- Tutti alla pari: livello 1, senza carte; ogni eroe fa agli altri eroi danni tarati apposta. Non si guadagna
+  esperienza e non si salva niente.
+- L'arena sta tutta nello schermo, 21×15 m, con la novità del suo pianeta:
+
+| Arena | Pianeta | Cosa c'è |
+|---|---|---|
+| Il Cenote Sacro | Terra | erba alta e cespugli per nascondersi (il computer non mira a chi non vede), il cenote in mezzo |
+| Mare della Serenità | Luna | salti altissimi, una terrazza al centro |
+| Syrtis Major | Marte | la tempesta di sabbia ogni mezzo minuto, quattro burroni |
+| Lakshmi | Venere | il fiume di lava con due ponti |
+| Bacino Rembrandt | Mercurio | il sole: all'ombra dei muri! |
+| Europa | Giove | le raffiche, e i buchi tra le nubi |
+| Mimas | Saturno | due blocchi che vanno su e giù |
+| Oberon | Urano | il ghiaccio liscio al centro |
+| Proteo | Nettuno | quattro correnti che ogni tanto girano |
+
+- Casse, talismani e bombe tornano da soli.
+- In pausa **LASCIA LA PARTITA** passa l'eroe al computer; chi arriva dopo preme A e prende quello del suo
+  posto. Alla fine la classifica: A la rivincita, B un'altra arena.
+
 ## Cosa si vede a schermo
 
 La telecamera va da 15 a 30 m sullo schermo della console e da 22 a 30 m con l'HDMI collegato
@@ -774,7 +807,7 @@ in rete anche il tempo di andata e ritorno e, su chi si è unito, la scorta di f
 ## Sonoro
 
 Effetti per colpi, speciali, esplosioni, salti, raccolte, mostri, capsula, cancelli, tempesta,
-lava, sole, raffiche, blocchi, ghiaccio, correnti e menu; trentotto musiche: titolo e menu, una per ogni mappa della Terra (Egitto, Cina, i Maya,
+lava, sole, raffiche, blocchi, ghiaccio, correnti e menu; trentanove musiche: titolo e menu, le arene di Contro, una per ogni mappa della Terra (Egitto, Cina, i Maya,
 l'arena di Roma per il boss), della Luna (dalla 0.7: la Tranquillità, i Crateri, il Lato Nascosto,
 la tana del verme), di Marte (dalla 0.8: le dune, il canyon, il polo, la lotta con le due lune) e
 di Venere (dalla 0.9: le cupole, la valle di lava, i monti, la lotta con il drago), di Mercurio
@@ -1134,6 +1167,7 @@ Le cartelle, i livelli e gli schemi usati (Model-View, Observer, State, Strategy
 | `tests/test_maps.cpp` | prove delle mappe: chiuse, tutte giocabili, niente passaggi tra le zone (anche saltando e spinti), cenote |
 | `tests/test_boss.cpp` | prove del gladiatore: inseguimento, fendente, carica, stordito, giavellotti, fasi, niente blocchi |
 | `tests/test_luna_mostri.cpp`, `test_luna_boss.cpp` | (0.7) prove dei mostri, dei mini-boss e del verme della Luna: ogni colpo segnato prima, chi esce dal segno non è colpito, mai bloccati, battuti dai giocatori automatici |
+| `src/game/sim/duel.cpp`, `src/game/screens/contro.cpp`, `tests/test_contro.cpp` | (0.15) Contro: i doppi degli eroi che i colpi degli avversari trovano, la partita, le squadre; la scelta dell'arena e la classifica; le prove (chi colpisce chi, rientri, supplementari, arene specchiate, nessuna base favorita) |
 | `tests/test_save.cpp` | prove dei salvataggi: file rotti, troncati, enormi, chiavi sconosciute, salvataggi della 0.4 e della 0.5.2, partite nuove, copiate, eliminate |
 | `tests/test_lang.cpp` | prove delle lingue: ogni testo in ogni lingua si disegna, a capo e puntini (anche cinese, giapponese, hindi) |
 | `tests/test_audio.cpp` | prove del sonoro: livelli, picchi, voci, tempi, equilibrio musica/effetti; scrive i WAV |
@@ -1147,7 +1181,7 @@ Le cartelle, i livelli e gli schemi usati (Model-View, Observer, State, Strategy
 
 Variabili d'ambiente del core, per le prove: `PUPAZZI_RENDERER` (`gpu`, `software`), `PUPAZZI_RES`
 (`320`, `640`, `960`, `1280`: fissa la risoluzione al posto di quella della GRAFICA), `PUPAZZI_BOT=n` (i primi n giocatori li guida il computer),
-`PUPAZZI_MAPPA=n` (si parte subito dalla mappa n, 1-36: da 5 a 8 la Luna, da 9 a 12 Marte, da 13 a 16 Venere, da 17 a 20 Mercurio, da 21 a 24 Giove, da 25 a 28 Saturno, da 29 a 32 Urano, da 33 a 36 Nettuno), `PUPAZZI_GIOCATORI`, `PUPAZZI_PERSONAGGI` (una cifra per giocatore: 0 Astro ... 4 Lesto, 5 Nembo)
+`PUPAZZI_MAPPA=n` (si parte subito dalla mappa n, 1-45: da 5 a 8 la Luna, da 9 a 12 Marte, da 13 a 16 Venere, da 17 a 20 Mercurio, da 21 a 24 Giove, da 25 a 28 Saturno, da 29 a 32 Urano, da 33 a 36 Nettuno, da 37 a 45 le arene di Contro), `PUPAZZI_GIOCATORI`, `PUPAZZI_PERSONAGGI` (una cifra per giocatore: 0 Astro ... 4 Lesto, 5 Nembo)
 (per esempio `0123`), `PUPAZZI_FRAMES=n`, `PUPAZZI_PERF=1`, `PUPAZZI_HUD` (`0`, `fisso`),
 `PUPAZZI_TRACE` (stato della partita a ogni fotogramma), `PUPAZZI_MAPS` (cartella delle mappe
 personalizzate), `PUPAZZI_OUT` (cartella del registro), `PUPAZZI_MIRA` (`0` extra morbida,

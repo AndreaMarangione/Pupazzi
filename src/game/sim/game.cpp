@@ -1466,6 +1466,10 @@ void game_net_begin(Game& g, const NetStart* s) {
   g.rng = s->seed ? s->seed : 0x9E3779B9u;
   g.map_sel = s->map_sel >= 0 && s->map_sel < maps_count() ? s->map_sel : 0;
   go_screen(g, SC_MODE);
+  if (s->map_sel >= maps_count() && s->map_sel < maps_total()) {      // (0.15) whoever created it was at Contro: from there, in that arena
+    g.menu_sel = 1;
+    g.duel.arena = maps_world(s->map_sel);
+  }
   plat_log("partita in rete: questa console e' il giocatore %d (console: %s%s%s%s)", g.session.net_local + 1, (s->consoles & 1) ? "1" : "",
            (s->consoles & 2) ? " 2" : "", (s->consoles & 4) ? " 3" : "", (s->consoles & 8) ? " 4" : "");
 }

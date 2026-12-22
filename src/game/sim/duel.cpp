@@ -343,7 +343,6 @@ void duel_pads(Game& g, Pad pads[MAX_PLAYERS]) {
     if (!g.duel.cpu[i] && !still) continue;
     memset(&pads[i], 0, sizeof(Pad));
     if (still || !g.duel.cpu[i] || !g.pl[i].alive) continue;
-    duel_view_eyes(g, i);
     game_bot_pad(g, i, &pads[i]);
     // It does not aim like a machine: a few degrees to one side and to the other, slowly.
     const float t = (float)g.tick * 0.045f + 2.1f * (float)i, off = DUEL_BOT_OFF * (0.65f * d_sin(t) + 0.35f * d_sin(t * 2.7f + 1.0f));
@@ -351,7 +350,6 @@ void duel_pads(Game& g, Pad pads[MAX_PLAYERS]) {
     pads[i].rx = rx * c - ry * s;
     pads[i].ry = rx * s + ry * c;
   }
-  duel_view(g, -1);
 }
 
 void duel_end(Game& g) {

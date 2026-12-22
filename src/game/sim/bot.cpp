@@ -567,6 +567,7 @@ void bot_one(Game& g, int i, Pad& pad) {
     Bot& b = g.session.bot[i];
     if (g.screen != SC_PLAY) {
       // Menu: A every now and then (forward from the statistics, ready in the character choice).
+      if (g.screen == SC_LOBBY && net_view(g).mode == NV_HOST) return;    // (0.15) the game starts when they are as many as PUPAZZI_RETE says
       if (++b.menu_t >= 40) {
         b.menu_t = 0;
         pad.btn = 1u << PAD_A;
@@ -1025,9 +1026,12 @@ void bot_set_lag(Game& g, int frames) { g.session.bot_lag = frames > 0 ? frames 
 void game_bot_pads(Game& g, Pad pads[MAX_PLAYERS], int n) {
   if (n > MAX_PLAYERS) n = MAX_PLAYERS;
   g.bots = n;
-  for (int i = 0; i < n; ++i) bot_one(g, i, pads[i]);
+  for (int i = 0; i < n; ++i) game_bot_pad(g, i, &pads[i]);
 }
 
 void game_bot_pad(Game& g, int player, Pad* out) {
-  if (player >= 0 && player < MAX_PLAYERS) bot_one(g, player, *out);
+  if (player < 0 || player >= MAX_PLAYERS) return;
+  duel_view_eyes(g, player);              // (0.15) Contro: the rivals it can see (elsewhere nothing)
+  bot_one(g, player, *out);
+  duel_view(g, -1);
 }

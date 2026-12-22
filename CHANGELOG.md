@@ -6,6 +6,37 @@ Le note di ogni release su GitHub si prendono da qui (la sezione con il numero d
 
 ## [Non rilasciato]
 
+## [0.15.0] - 2026-12-22
+
+**Contro**: due squadre di due, rossi contro blu, in nove arene, una per pianeta. Si gioca da 1 a 4 sullo
+stesso schermo o in rete; i posti che restano li prende il computer. La campagna è identica alla 0.14. In rete
+gioca solo con console alla 0.15.
+
+### Aggiunto
+
+- COME SI GIOCA? → **CONTRO**: si sceglie l'arena (tutte aperte da subito), poi in CHI GIOCA? l'eroe con ← → e
+  la squadra con ↑ ↓. Si gioca con gli eroi già sbloccati; quelli del computer cambiano a ogni partita.
+- La partita: tre secondi di conto alla rovescia, due minuti, vince chi elimina di più; in parità i
+  **supplementari**, fino alla prima eliminazione. Chi cade rientra dopo 3 secondi nella sua base, intoccabile
+  per due secondi o finché non colpisce. Chi finisce in un buco o nella lava dà un punto agli altri. I compagni
+  non si colpiscono.
+- Tutti alla pari: niente livelli, carte né esperienza, e i danni di ogni eroe tarati per il due contro due.
+  Non si salva niente: stelle, livelli e pianeti restano com'erano.
+- Le nove arene, tutte intere nello schermo: *Il Cenote Sacro*, *Mare della Serenità*, *Syrtis Major*, *Lakshmi*,
+  *Bacino Rembrandt*, *Europa*, *Mimas*, *Oberon*, *Proteo*. Ognuna ha la novità del suo pianeta: erba alta,
+  gravità bassa, tempesta di sabbia, fiume di lava, sole, raffiche sul vuoto, blocchi che scivolano, ghiaccio
+  liscio, correnti. Casse, talismani e bombe tornano dopo 20–25 secondi.
+- A schermo il tabellone con le squadre, il punteggio e il tempo; anelli e barre del colore della squadra. Alla
+  fine la classifica con il migliore; A la rivincita, B un'altra arena.
+- Durante la partita: chi lascia passa il suo eroe al computer, chi preme A prende quello del suo posto. In rete
+  la console che si scollega lascia l'eroe al computer e la partita va avanti.
+- Una musica e tre suoni nuovi; i testi nelle 7 lingue.
+- Mappe personalizzate: `contro: si` fa di una mappa un'arena (`maps/LEGGIMI.txt`).
+
+### Cambiato
+
+- `PUPAZZI_MAPPA` va da 1 a 45 (da 37 a 45 le arene di Contro).
+
 ## [0.14.0] - 2026-12-22
 
 Nettuno, il nono e ultimo pianeta: le correnti marine che trascinano, quattro mostri nuovi con i loro
