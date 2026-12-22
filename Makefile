@@ -44,7 +44,8 @@ MAPS := maps/terra1.txt maps/terra2.txt maps/terra3.txt maps/terra_boss.txt \
         maps/venere1.txt maps/venere2.txt maps/venere3.txt maps/venere_boss.txt \
         maps/mercurio1.txt maps/mercurio2.txt maps/mercurio3.txt maps/mercurio_boss.txt \
         maps/giove1.txt maps/giove2.txt maps/giove3.txt maps/giove_boss.txt \
-        maps/saturno1.txt maps/saturno2.txt maps/saturno3.txt maps/saturno_boss.txt
+        maps/saturno1.txt maps/saturno2.txt maps/saturno3.txt maps/saturno_boss.txt \
+        maps/urano1.txt maps/urano2.txt maps/urano3.txt maps/urano_boss.txt
 GEN := build/gen/maps_data.cpp
 
 # -ffp-contract=off: the same arithmetic on every platform (see src/engine/dmath.h and src/engine/swr.cpp).

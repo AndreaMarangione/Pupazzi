@@ -82,6 +82,13 @@ enum SoundId {
   SND_SLIDE_WARN, SND_SLIDE_STOP, SND_SKATE_CROUCH, SND_SKATE_PASS, SND_SLING_SWING, SND_SLING, SND_SHARD_DART,  // saturno
   SND_COL_RAISE, SND_COL_POUND, SND_ICE_SPIKES, SND_COL_SHED, SND_GUARD_ROAR, SND_GUARD_THROW, SND_GUARD_WAVE,   // saturno
   SND_RING_BREAK, SND_ANELLO_SHOT, SND_ANELLO_ORBIT,                                                            // saturno
+  // 0.13, Uranus (sounds/urano.cpp). A hero closed in the ice, the ice that breaks. Frost wolf: crouching, the leap, the howl; penguin:
+  // its call, a snowball thrown, a snowball that lands, the slide on the belly; frost bat: the swoop; methane walrus: its grunt, the
+  // tusks, the crash against a wall; the penguin king's giant snowball. The methane yeti: its roar, the jump, the stomp, drawing its
+  // breath, the breath, the crash against a pillar. Rotolo: his lump of ice, the lump that shatters, his avalanche (the yeti's too)
+  SND_ICED, SND_ICED_OUT, SND_WOLF_CROUCH, SND_WOLF_LEAP, SND_HOWL, SND_PENGUIN, SND_SNOWBALL, SND_SNOW_HIT,       // urano
+  SND_BELLY, SND_BAT_SWOOP, SND_WALRUS, SND_TUSKS, SND_WALRUS_CRASH, SND_BIGBALL, SND_YETI_ROAR, SND_YETI_JUMP,    // urano
+  SND_YETI_STOMP, SND_BREATH_IN, SND_BREATH, SND_PILLAR, SND_LUMP, SND_LUMP_BREAK, SND_ROLL,                      // urano
   NSOUNDS
 };
 // Tunes: title and menus, one for each map of the Earth (map style), the Colosseo boss, the victory.
@@ -98,6 +105,7 @@ enum MusicId {
   MUS_RUPI, MUS_TERMINATORE, MUS_CAVITA, MUS_CALORIS,           // mercurio (0.10)
   MUS_FASCE, MUS_AURORE, MUS_OVALE, MUS_MACCHIA,                // giove (0.11)
   MUS_ANELLI, MUS_ENCELADO, MUS_ESAGONO, MUS_CASSINI,           // saturno (0.12)
+  MUS_ARIEL, MUS_TITANIA, MUS_MIRANDA, MUS_VERONA,              // urano (0.13)
   NMUSIC
 };
 void audio_init(int rate);                       // once at startup (48000)

@@ -1,0 +1,82 @@
+# Urano, mappa 1: Ariel. Legenda dei caratteri in LEGGIMI.txt
+# Le valli della luna piu' chiara, neve e roccia verde acqua. Zona 1: lo sbarco e la prima lastra di ghiaccio liscio (i), larga e
+# senza buchi attorno, per imparare a scivolare. Zona 2 (resistere 60 secondi al branco): due valli lunghe da ovest a est con il
+# fondo liscio, e in mezzo una striscia di neve con i muretti dove ci si ferma. Zona 3: la conca del Capobranco, liscia in mezzo,
+# con una roccia al centro e due creste ai lati: chi viene spinto sul ghiaccio va a sbatterci. La capsula nell'angolo a nord-est.
+# Il ghiaccio liscio sta ad almeno due caselle da ogni buco e da ogni cancello (il gioco controlla i buchi).
+nome: Ariel
+mondo: urano
+stile: ariel
+zona 1: pipistrelli 4, lupi 2 | pipistrelli 4, lupi 4
+zona 2: lupi 3, pipistrelli 3 | lupi 4, pipistrelli 4 | lupi 5, pipistrelli 5
+zona 3: lupi 4, pipistrelli 4 | lupi 5, pipistrelli 5 | lupi 6, pipistrelli 7
+compito 2: resisti 60
+miniboss: lupo
+---
+#################################
+#t................t............p#
+#..m......m....o......m.........#
+#............................m..#
+#.....o...................o.....#
+#.............iiiii.............#
+#............iiiiiii............#
+#...........iiiiiiiii...........#
+#..........iiiiiiiiiii..........#
+#.m.....#.iiiiiiiiiiiii.#.....m.#
+#.......#.iiiiii##iiiii.#.......#
+#.......#.iiiiii##iiiii.#.......#
+#...o.....iiiiiiiiiiiii.....o...#
+#..........iiiiiiiiiii..........#
+#.+.........iiiiiiiii...........#
+#............iiiiiii............#
+#......x......iiiii......x......#
+#..o.........................o..#
+#.........o............o........#
+#...m......................b....#
+#...............................#
+#t.............tt..............t#
+########GGGG#####################
+#t............................m.#
+#.m.....m.......o.......m.......#
+#...............................#
+#...o...iiiiiiiiiiiiiiiii.......#
+#......iiiiiiiiiiiiiiiiiii..o...#
+#.X...iiiiiiii#iiiiiiiiiiii....t#
+#.....iiiiiiii#iiiiiiiiiiii.....#
+#....x.iiiiiiiiiiiiiiiiiii......#
+#t......iiiiiiiiiiiiiiiii.......#
+#...............................#
+#........###....o....###.....o..#
+#..o............................#
+#.......iiiiiiiiiiiiiiiii.......#
+#......iiiiiiiiiiiiiiiiiii......#
+#.....iiiiiiiiiiiiiiiiiiiiix....#
+#.m...iiiiiiiiiiii#iiiiiiii...m.#
+#......iiiiiiiiiii#iiiiiii......#
+#.......iiiiiiiiiiiiiiiii.......#
+#......o..................o...+.#
+#...............................#
+#.m.........o....m...........m..#
+#####################GGGG########
+#t.............................t#
+#..m........o...o........m......#
+#...............................#
+#..........m..................m.#
+#.....o.....iiiiiiii............#
+#..........iiiiiiiiii......o....#
+#.........iiiiiiiiiiii..........#
+#......#.iiiiiiiiiiiiii.#.......#
+#..o...#.iiiiiiiiiiiiii.#.......#
+#......#..iiiiiiiiiiii..#.......#
+#.....x....iiiiiiiiii.........o.#
+#...........iiiiiiii......x.....#
+#...............................#
+#...o..............##...........#
+#...........................o...#
+#.m............1.2..............#
+#.............................m.#
+#........o.....3.4.....o........#
+#...............................#
+#.+...........................b.#
+#t...........t....t............t#
+#################################

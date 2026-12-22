@@ -100,6 +100,8 @@ void bounce_shot(Game& g, Shot& s, Vec3 hp, int cx, int cz) {
   s.bounce--;
 }
 
+}  // namespace
+
 void update_straight(Game& g, Shot& s, int) {
   const Vec3 old = s.pos;
   const float speed = length(s.vel);
@@ -210,6 +212,8 @@ void update_straight(Game& g, Shot& s, int) {
     return;
   }
 }
+
+namespace {
 
 // (0.6) The standing target of the current zone's task nearest to p (within 16 m), for the rockets.
 bool rocket_target(Game& g, Vec3 p, Vec3* out) {
@@ -712,6 +716,10 @@ const ShotDef SHOTS[NSHOTKINDS] = {
   { 0.4f,  PC_SNOW,   update_ring },        // SK_RING (0.12, Saturn: Anello's ring of ice)
   { 0.0f,  PC_SNOW,   update_sling },       // SK_SLING (0.12, Saturn: the ice slingers' stone, it breaks in three)
   { 0.0f,  PC_SNOW,   update_fist },        // SK_BLOCK (0.12, Saturn: a block of the ring of the Guardian, out and back)
+  { 1.6f,  PC_SNOW,   update_lump },        // SK_LUMP (0.13, Uranus: Rotolo's lump of ice, worlds/urano_gelo.cpp)
+  { 0.8f,  PC_SNOW,   update_straight },    // SK_CHIP (0.13, a chip of it)
+  { 0.0f,  PC_SNOW,   update_snowball },    // SK_SNOWBALL (0.13, the penguins' and the yeti's)
+  { 0.0f,  PC_SNOW,   update_bigball },     // SK_BIGBALL (0.13, the penguin king's giant snowball)
 };
 
 // --- effects --------------------------------------------------------------------

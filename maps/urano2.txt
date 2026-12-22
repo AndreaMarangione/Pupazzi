@@ -1,0 +1,81 @@
+# Urano, mappa 2: Titania. Legenda dei caratteri in LEGGIMI.txt
+# Neve sporca, rosa e grigia. Zona 1: lo sbarco a sud di un ramo della gola (O), con un ponte (,) e la strada libera a ovest. Zona 2:
+# il grande canyon da ovest a est con tre ponti; le tane dei pipistrelli (K), due a nord e una a sud; il ghiaccio liscio (i) sta
+# lontano dagli orli. Zona 3: la conca del Re Pinguino tra due gole, liscia in mezzo, con i muretti che fermano la sua palla di neve.
+# La capsula nell'angolo a nord-est.
+nome: Titania
+mondo: urano
+stile: titania
+zona 1: pinguini 2, pipistrelli 4 | pinguini 2, lupi 3
+zona 2: pinguini 2, pipistrelli 4 | lupi 4, pinguini 2 | pinguini 3, lupi 3, pipistrelli 5
+zona 3: pinguini 3, pipistrelli 4 | lupi 5, pinguini 2 | pinguini 4, lupi 3, pipistrelli 6
+compito 2: abbatti
+miniboss: pinguino
+---
+#################################
+#t............t................p#
+#..m.......m........m........m..#
+#.......o.......o.......o.......#
+#..o.........................o..#
+#...............................#
+#.........x..iiiiiiii.x.........#
+#OOOOO......iiiiiiiiii.....OOOOO#
+#OOOOO.....iiiiiiiiiiii....OOOOO#
+#OOOOO....iiiiiiiiiiiiii...OOOOO#
+#OOOOO...iiiiiiiiiiiiiiii..OOOOO#
+#OOOOO...i#iiiiiiiiiii#ii..OOOOO#
+#OOOOO...i#iiiiiiiiiii#ii..OOOOO#
+#.........iiiiiiiiiiiiii........#
+#..........iiiii##iiiii.........#
+#...........iiiiiiiiii..........#
+#.m....o.....iiiiiiii....o....m.#
+#...............................#
+#...........o...m...............#
+#.+..o......................b...#
+#...............................#
+#t..............t..............t#
+####################GGGG#########
+#.................t...........m.#
+#.m.......o..m..o.....##........#
+#..........iiiiiiiiii.##...K....#
+#....K..##iiiiiiiiiiii..........#
+#.......##iiiiiiiiiiii..........#
+#..........iiiiiiiiii...........#
+#..o........o........o....m...o.#
+#...............................#
+#OO,,,,OOOOOOO,,,,,OOOOOOO,,,,OO#
+#OO,,,,OOOOOOO,,,,,OOOOOOO,,,,OO#
+#OO,,,,OOOOOOO,,,,,OOOOOOO,,,,OO#
+#OO,,,,OOOOOOO,,,,,OOOOOOO,,,,OO#
+#OO,,,,OOOOOOO,,,,,OOOOOOO,,,,OO#
+#...............................#
+#.X.....................x......t#
+#....o...xiii#iiiiii#iii....o...#
+#.......iiiii#iiiiii#iiii.......#
+#......iiiiiiiiiiiiiiiiioi......#
+#.m.....iiioiiiiiKiiiiiii.....m.#
+#............iiiiiiiiiii........#
+#t.............t....m.........+.#
+#######GGGG######################
+#t..............t............m..#
+#.m...........m.................#
+#...........o.....OOOOO,,,,OOOOO#
+#....o............OOOOO,,,,OOOOO#
+#.................OOOOO,,,,OOOOO#
+#...........m.....OOOOO,,,,OOOOO#
+#......##.........OOOOO,,,,OOOOO#
+#.m....##.......................#
+#......iiiiiiiii................#
+#.....iiiiiiiiiioiiiiiiiiii....t#
+#...oiiiiixiiiiiiiiiiiiiiiiio...#
+#....iiiiiiiiiiiiiiiiixiiiii....#
+#.....iiiiiiiiiiiiiiiiiiiii.....#
+#t.....iiiiiiiiiiiii##iiii....m.#
+#........o......................#
+#..............1.2.....o........#
+#...............................#
+#..............3.4..............#
+#..o.........................o..#
+#...............................#
+#t+......t..........t.........bt#
+#################################

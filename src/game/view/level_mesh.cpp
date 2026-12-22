@@ -480,10 +480,10 @@ void setup_keys(void) {
         prio = 9; rr = 0.06f;
         c = S.block_base; break;
       case TK_HOT:     // (0.9) lava and acid a little below the ground, the crust level with it
-        y = tone == HOT_CRUST_T ? 0.0f : HOT_Y;
-        prio = tone == HOT_CRUST_T ? 4 : 7;
+        y = tone >= HOT_CRUST_T ? 0.0f : HOT_Y;
+        prio = tone >= HOT_CRUST_T ? 4 : 7;
         rr = tone == HOT_CRUST_T ? 0.3f : 0.45f;
-        c = tone == HOT_LAVA_T ? style_lava(B.L->style) : (tone == HOT_ACID_T ? style_acid(B.L->style) : style_crust(B.L->style));
+        c = tone == SLICK_ICE_T ? style_ice(B.L->style) : tone == HOT_LAVA_T ? style_lava(B.L->style) : (tone == HOT_ACID_T ? style_acid(B.L->style) : style_crust(B.L->style));
         break;
     }
     B.ky[k] = y;
@@ -569,7 +569,8 @@ void compute_keys(void) {
           bool rim = false;
           for (int dz = -1; dz <= 1; ++dz)
             for (int dx = -1; dx <= 1; ++dx) rim |= cell_ext(i + dx, j + dz) == C_PIT;
-          if (level_night(B.L, i - B.MW, j - B.MN)) tone = 3;
+          if (level_ice(B.L, i - B.MW, j - B.MN)) { kind = TK_HOT; tone = SLICK_ICE_T; }      // (0.13) slick ice
+          else if (level_night(B.L, i - B.MW, j - B.MN)) tone = 3;
           else if (rim) { kind = TK_PAVE; tone = fbm(wx, wz, 43, 2.0f) < 0.5f ? 1 : 2; }
           break;
         }
@@ -1069,6 +1070,28 @@ void ground_deco(MeshBuilder* mb, const Style& S, int cx, int cz, Vec3 c, int cc
   else if (v < 2) pebble(mb, at, 0.8f, S.rock_dark);
 }
 
+// (0.13) The slick ice: slanting strokes of light all the same way, now and then a thin crack.
+void ice_shine(MeshBuilder* mb, const Style& S, int cx, int cz, Vec3 at) {
+  const uint32_t c = style_ice(B.L->style), h = hash2(cx, cz, 131);
+  (void)S;
+  if (h % 5u < 2u) {
+    const float l = 0.3f + 0.25f * hf(cx, cz, 132), w = 0.035f + 0.02f * hf(cx, cz, 133);
+    for (int k = 0; k < 2; ++k) {
+      const Vec3 o = at + v3(0.25f * hs(cx, cz, 134) + 0.13f * (float)k, 0.014f, 0.2f * hs(cx, cz, 135)), d = v3(0.7f, 0, -0.7f) * (l * (k ? 0.6f : 1.0f)), s = v3(w, 0, w) * 0.7f;
+      quad_f(mb, o - d * 0.5f - s, o + d * 0.5f - s, o + d * 0.5f + s, o - d * 0.5f + s, v3(0, 1, 0), mix(c, 0xFFFFFF, 0.55f));
+    }
+  } else if (h % 5u == 4u) {
+    Vec3 a = at + v3(0.3f * hs(cx, cz, 136), 0.012f, 0.3f * hs(cx, cz, 137));
+    float yaw = 6.28f * hf(cx, cz, 138);
+    for (int k = 0; k < 3; ++k) {
+      yaw += 0.8f * hs(cx, cz, 139 + k);
+      const Vec3 d = v3(d_sin(yaw), 0, d_cos(yaw)), s = v3(d.z, 0, -d.x) * 0.018f, b = a + d * 0.32f;
+      quad_f(mb, a - s, a + s, b + s * 0.6f, b - s * 0.6f, v3(0, 1, 0), lighten(c, -0.22f));
+      a = b;
+    }
+  }
+}
+
 // Static objects of the chunk of map cells [cx0, cx1) x [cz0, cz1).
 // (0.6) Track of the cart to escort: on every cell two rails and a few sleepers towards the cells
 // before and after it (the track cells are paved path for the ground); where it starts and where
@@ -1184,7 +1207,10 @@ void build_cells(MeshBuilder* mb, int cx0, int cz0, int cx1, int cz1) {
         case C_ROCK: rock_cell(mb, S, cx, cz, at, h); break;
         case C_LOW: low_wall(mb, S, cx, cz, at, h); break;
         case C_CRATE: block_cell(mb, S, cx, cz, at, h); break;
-        case C_FLOOR: case C_PATH: ground_deco(mb, S, cx, cz, at, c); break;
+        case C_FLOOR: case C_PATH:
+          if (level_ice(L, cx, cz)) ice_shine(mb, S, cx, cz, at);      // (0.13) the strokes of light on the slick ice
+          else ground_deco(mb, S, cx, cz, at, c);
+          break;
         case C_CRUST: crust_cracks(mb, cx, cz, at); break;     // (0.9) the dark cracks of the crust
         default: break;
       }
@@ -1570,6 +1596,7 @@ uint32_t style_lava_glow(int style) { const uint32_t c = style_of(style).info.ai
 uint32_t style_acid(int style) { const uint32_t c = style_of(style).info.air.acid; return c ? c : 0x6CC834; }
 uint32_t style_crust(int style) { const uint32_t c = style_of(style).info.air.crust; return c ? c : 0x3A2E2A; }
 uint32_t style_crack(int style) { const uint32_t c = style_of(style).info.air.crack; return c ? c : 0x1A1210; }
+uint32_t style_ice(int style) { const uint32_t c = style_of(style).info.air.ice; return c ? c : 0x9CDCE8; }
 uint32_t style_night(int style) {
   const Style& S = style_of(style);
   return S.info.air.night ? S.info.air.night : mix(lighten(S.floor, -0.35f), 0x1A2A4A, 0.35f);

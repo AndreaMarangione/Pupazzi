@@ -64,6 +64,10 @@ const CardDef CARDS[NCARDS] = {
   { N_("ANELLO GRANDE"), N_("l'anello è più largo del 50% e va più lontano del 30%"), N_("anello più largo e più lontano"), false },
   { N_("DUE ANELLI"), N_("lanci due anelli insieme, un po' più leggeri"), N_("lanci due anelli insieme"), false },
   { N_("ANELLI GELATI"), N_("chi è colpito dall'anello rallenta del 40% per 2 secondi"), N_("chi è colpito rallenta del 40%"), false },
+  // (0.13) Rotolo's (levels 3, 6 and 9).
+  { N_("SCHEGGE FITTE"), N_("il pezzo di ghiaccio si frantuma in 5 schegge invece di 3"), N_("si frantuma in 5 schegge"), false },
+  { N_("VALANGA LUNGA"), N_("la valanga dura un secondo e mezzo di più"), N_("la valanga dura 1,5 secondi in più"), false },
+  { N_("VALANGA GELATA"), N_("chi è travolto dalla valanga resta stordito per 1 secondo"), N_("chi è travolto resta stordito"), false },
 };
 
 namespace {

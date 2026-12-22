@@ -1130,6 +1130,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         case 'A': t = C_ACID; break;
         case 'l': t = C_CRUST; break;
         case 'n': t = C_FLOOR; break;                  // (0.10) Mercury: floor in the shade for ever (Level::night)
+        case 'i': t = C_FLOOR; break;                  // (0.13) Uranus: slick ice (Level::ice)
         case '^': t = C_FLOOR; break;                  // (0.11) Jupiter: an updraft (Level::drafts, find_drafts): floor for the rest
         case 'k': case ':': t = C_PATH; break;         // (0.6) the cart's start and its track: paved ground
         case '+': case 'b': case 'm': case 'B': t = C_FLOOR; break;
@@ -1143,6 +1144,10 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
       if (ch == 'n') {
         L->night[cz][cx >> 3] |= (uint8_t)(1u << (cx & 7));
         L->night_cells++;
+      }
+      if (ch == 'i') {                                 // (0.13) slick ice
+        L->ice[cz][cx >> 3] |= (uint8_t)(1u << (cx & 7));
+        L->ice_cells++;
       }
       if (ch == '^') L->draft_at[cz][cx] = 0xFF;      // (0.11) an updraft: its index once the groups are known (find_drafts)
       if (ch >= '1' && ch <= '4') {
@@ -1794,6 +1799,18 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
     }
   }
   if (!check_slides(L, blk, nblk, err, errlen)) return false;   // (0.12) the blocks that slide
+  // (0.13) The slick ice: nobody who lets the stick go on it slides into a hole (a slide ends within two metres).
+  for (int z = 0; z < L->H && L->ice_cells > 0; ++z)
+    for (int x = 0; x < L->W; ++x) {
+      if (!level_ice(L, x, z)) continue;
+      for (int dz = -ICE_OFF; dz <= ICE_OFF; ++dz)
+        for (int dx = -ICE_OFF; dx <= ICE_OFF; ++dx) {
+          const int cx = x + dx, cz = z + dz;
+          if (cx < 0 || cz < 0 || cx >= L->W || cz >= L->H || (L->cell[cz][cx] != C_PIT && L->cell[cz][cx] != C_DEN)) continue;
+          fail(err, errlen, "riga %d: il ghiaccio liscio 'i' alla colonna %d e' a meno di %d caselle da un buco", grid_line[z], x + 1, ICE_OFF + 1);
+          return false;
+        }
+    }
   return check_miniboss(L, grid_line, err, errlen);
 }
 

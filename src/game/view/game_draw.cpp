@@ -44,7 +44,8 @@ float ground_under(const Game& g, Vec3 p) { return level_ground(&g.L, p.x, p.z, 
 // basalt where the style wants them (StyleAir::dark_shadows: Venus).
 const Mesh* shadow(const Game& g, int k) {
   if (g_low) return 0;
-  if (level_style_info(g.L.style).air.dark_shadows) return &M.shadow_tone[2][k];
+  const int dark = level_style_info(g.L.style).air.dark_shadows;
+  if (dark) return dark == 2 ? &M.shadow_snow[k] : &M.shadow_tone[2][k];
   static uint32_t seen = 0;
   static int tone = -1;
   if (g_lm->nchunks > 0 && g_lm->chunk[0].id != seen) {
@@ -297,8 +298,22 @@ void push_player(const View& v, const Game& g, int i) {
   a.aim = (p.aiming && !p.frozen) || p.burst_left > 0 || p.aim_hold > 0;
   if (g.screen == SC_PLAY && g.phase == PH_MAP_DONE) a.cheer = 1.0f;
   const float bob = p.grounded ? 0.03f * fabsf(a.swing) : 0.0f;
-  Vec3 tip[2];
-  draw_char(p.ch, i, p.pos + v3(0, bob, 0), p.yaw, a, tip);
+  Vec3 tip[2] = { p.pos + v3(0, 0.7f, 0), p.pos + v3(0, 0.7f, 0) };
+  if (p.roll_t > 0) {                  // (0.13) Rotolo's avalanche: rolled up, turning as he goes (the way made is in p.phase)
+    const float s = 1.0f + 0.04f * d_sin((float)g.tick * 0.9f), u = clampf((float)p.roll_t / 10.0f, 0.75f, 1.0f);
+    push(&M.roll_ball, scaled(xf_mul(at(p.pos.x, p.pos.y + 0.6f * u, p.pos.z, p.roll_yaw), xf_rot_x((float)g.tick * 0.24f)), s * u * 1.1f, s * u * 1.1f, s * u * 1.1f), a.flash);
+    push(&M.accent_roll[i], scaled(at(p.pos.x, p.pos.y + 0.6f, p.pos.z, p.roll_yaw), u, u, u), a.flash);
+    push(&M.glow[PC_SNOW], scaled(at(p.pos.x - 0.6f * d_sin(p.roll_yaw), p.pos.y + 0.3f, p.pos.z - 0.6f * d_cos(p.roll_yaw), 0.0f), 2.2f, 1.2f, 2.2f));
+  } else {
+    if (p.iced > 0) {                  // (0.13) closed in the ice: still, shaking as they press to get out, the ice round them
+      a.swing = 0.0f;
+      a.aim = false;
+      a.flash = 0;
+      push(&M.iced, scaled(at(p.pos.x + 0.02f * d_sin((float)g.tick * 1.3f) * clampf(p.sq_v, -2.0f, 2.0f), p.pos.y, p.pos.z, p.yaw), 1.05f, 1.05f, 1.05f), p.iced < 40 && ((p.iced >> 2) & 1) ? 90 : 0);
+    }
+    draw_char(p.ch, i, p.pos + v3(0, bob, 0), p.yaw, a, tip);
+  }
+  if (p.chill_t > 0 && ((g.tick >> 2) & 3u) == 0u) push(&M.glow[PC_SNOW], scaled(at(p.pos.x, p.pos.y + 0.35f, p.pos.z, 0.0f), 2.0f, 1.0f, 2.0f));   // (0.13) snow on them
   const float gy = ground_under(g, p.pos);
   push(shadow_at(g, 0, p.pos), xf_translate(v3(p.pos.x, gy, p.pos.z)));   // (0.10) cold on the cells 'n' (the night)
   push(&M.ring[i], xf_translate(v3(p.pos.x, gy, p.pos.z)));
@@ -717,6 +732,9 @@ void draw_flame(const Game& g, const Shot& s) {
 }
 void draw_lava(const Game& g, const Shot& s) { push(&M.lava, xf_mul(at(s.pos, s.yaw), xf_rot_x((float)s.life * 0.25f))); }
 void draw_drop(const Game& g, const Shot& s) { push(&M.drop, xf_mul(at(s.pos, s.yaw), xf_scale(s.r, s.r, s.r * 1.3f))); }   // (0.10) Lesto
+// (0.13) Rotolo's lump of ice, tumbling, and a chip of it, point first.
+void draw_lump(const Game& g, const Shot& s) { (void)g; push(&M.lump, xf_mul(xf_mul(at(s.pos, s.yaw), xf_rot_x((float)s.life * 0.3f)), xf_scale(s.r * 1.25f, s.r * 1.25f, s.r * 1.25f))); }
+void draw_chip(const Game& g, const Shot& s) { (void)g; push(&M.chip, xf_mul(at(s.pos, s.yaw), xf_scale(0.13f, 0.13f, 0.17f))); }
 // (0.12) Anello's ring of ice, spinning flat, a little tilted; a glimmer behind it on its way back.
 void draw_ring(const Game& g, const Shot& s) {
   push(&M.ice_ring, xf_mul(xf_mul(xf_translate(s.pos), xf_rot_x(0.22f)), xf_mul(xf_rot_y((float)s.life * 0.55f), xf_scale(s.r, s.r, s.r))));
@@ -860,7 +878,8 @@ void push_markers(const Game& g) {
                                                           xf_scale(m.r * k * b, m.r * k, m.r * k * b)));
           break;
         }
-        if (k > 0.02f && m.pool < NPOOLS) push(&M.pool[m.pool], xf_mul(at(m.pos.x, m.pos.y, m.pos.z, (float)i * 0.7f), xf_scale(m.r * k, 1.0f, m.r * k)));
+        const float turn = m.pool == POOL_ICE ? 0.0f : (float)i * 0.7f;      // (0.13: the strokes of light on the ice all the same way)
+        if (k > 0.02f && m.pool < NPOOLS) push(&M.pool[m.pool], xf_mul(at(m.pos.x, m.pos.y + (m.pool == POOL_ICE ? 0.0012f * (float)(i & 7) : 0.0f), m.pos.z, turn), xf_scale(m.r * k, 1.0f, m.r * k)));
         break;
       }
       case MK_WEB: {

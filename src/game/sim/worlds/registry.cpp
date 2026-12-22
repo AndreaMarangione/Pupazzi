@@ -9,6 +9,7 @@
 #include "game/sim/worlds/mercurio.h"
 #include "game/sim/worlds/giove.h"
 #include "game/sim/worlds/saturno.h"
+#include "game/sim/worlds/urano.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -28,7 +29,7 @@ const WorldDef WORLDS[NWORLDS] = {
   { "mercurio",  N_("MERCURIO"), 22.0f,   N_("al sole si brucia: all'ombra!") },
   { "giove",     N_("GIOVE"),    22.0f,   N_("le raffiche spingono verso il vuoto: al riparo!") },
   { "saturno",   N_("SATURNO"),  22.0f,   N_("i blocchi di ghiaccio scivolano: attenti al solco!") },
-  { "urano",     N_("URANO"),    22.0f,   "" },
+  { "urano",     N_("URANO"),    22.0f,   N_("il ghiaccio liscio fa scivolare: piano!") },
   { "nettuno",   N_("NETTUNO"),  22.0f,   "" },
 };
 
@@ -209,6 +210,29 @@ const MapStyleDef MAP_STYLES[NSTYLES] = {
     { N_("ABBATTETE I MAGNETI!"), N_("i magneti fanno nascere le schegge") },
     { N_("SCORTATE LA SLITTA!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
     { N_("LA SLITTA È ARRIVATA!"), N_("ora i mostri rimasti") },
+    false, PC_SNOW, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL VUOTO!"), "nel vuoto", 0, 0, 0, 0, 0, 0, true, 0, 0, true },
+  // Uranus (0.13): the targets of "abbatti" are the ice dens of the bats, the escort the probe (the first one that came here, in
+  // 1986), the pits 'O' its gorges full of methane fog (drawn as the void of Jupiter, pit_clouds, with their colours; no push carries
+  // a hero into them: pit_guard). Its novelty is the slick ice (the cells 'i'). The texts are in lang/urano.txt.
+  { "ariel",       WORLD_URANO, STYLE_DEF_MAP,  0.18f, PC_SNOW,
+    { N_("ABBATTETE LE TANE!"), N_("le tane fanno nascere i pipistrelli") },
+    { N_("SCORTATE LA SONDA!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
+    { N_("LA SONDA È ARRIVATA!"), N_("ora i mostri rimasti") },
+    false, PC_SNOW, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL VUOTO!"), "nel vuoto", 0, 0, 0, 0, 0, 0, true, 0, 0, true },
+  { "titania",     WORLD_URANO, STYLE_DEF_NONE, 0.18f, PC_SNOW,
+    { N_("ABBATTETE LE TANE!"), N_("le tane fanno nascere i pipistrelli") },
+    { N_("SCORTATE LA SONDA!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
+    { N_("LA SONDA È ARRIVATA!"), N_("ora i mostri rimasti") },
+    false, PC_SNOW, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL VUOTO!"), "nel vuoto", 0, 0, 0, 0, 0, 0, true, 0, 0, true },
+  { "miranda",     WORLD_URANO, STYLE_DEF_NONE, 0.18f, PC_SNOW,
+    { N_("ABBATTETE LE TANE!"), N_("le tane fanno nascere i pipistrelli") },
+    { N_("SCORTATE LA SONDA!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
+    { N_("LA SONDA È ARRIVATA!"), N_("ora i mostri rimasti") },
+    false, PC_SNOW, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL VUOTO!"), "nel vuoto", 0, 0, 0, 0, 0, 0, true, 0, 0, true },
+  { "verona",      WORLD_URANO, STYLE_DEF_ARENA, 0.18f, PC_SNOW,
+    { N_("ABBATTETE LE TANE!"), N_("le tane fanno nascere i pipistrelli") },
+    { N_("SCORTATE LA SONDA!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
+    { N_("LA SONDA È ARRIVATA!"), N_("ora i mostri rimasti") },
     false, PC_SNOW, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL VUOTO!"), "nel vuoto", 0, 0, 0, 0, 0, 0, true, 0, 0, true },
 };
 
@@ -466,6 +490,36 @@ const MonDef MONS[MO_NTYPES] = {
     2, 3.0f, saturno::colossus,
     3.6f, N_("COLOSSO DI CASSINI"), { N_("ARRIVA IL COLOSSO DI CASSINI!"), N_("battetelo per finire la mappa") },
     N_("COLOSSO DI CASSINI SCONFITTO!"), saturno::cassini, saturno::cassini_hurt, false, saturno::colossus_defeated, false },
+  // Uranus (0.13, docs/pianeti/urano.md; worlds/urano.cpp). The wolf's damage is that of its leap (whoever touches it takes a share), the
+  // penguin's that of one snowball, the bats' their bite (they fly), the walrus's that of its tusks and of its slide; dazed against a
+  // wall it takes half as much again. Mini-bosses of about the health of those of Saturn.
+  { "lupo del gelo", "lupo", "lupi", { 0, 0 }, WORLD_URANO,
+    58.0f, 4.2f, 14.0f, 0.38f, 1.0f, false,
+    6, 5, PC_SNOW, 0.0f, 1.0f,
+    12, 40, 40,
+    1, 0.0f, urano::wolf,
+    15.5f, N_("CAPOBRANCO"), { N_("ARRIVA IL CAPOBRANCO!"), N_("battetelo per finire la mappa") },
+    N_("CAPOBRANCO SCONFITTO!"), urano::pack_leader, 0, false, 0, false },
+  { "pinguino lanciapalle", "pinguino", "pinguini", { 0, 0 }, WORLD_URANO,
+    44.0f, 2.6f, 9.0f, 0.36f, 1.1f, false,
+    4, 6, PC_SNOW, 0.0f, 1.0f,
+    16, 60, 50,
+    1, 0.0f, urano::penguin,
+    21.0f, N_("RE PINGUINO"), { N_("ARRIVA IL RE PINGUINO!"), N_("battetelo per finire la mappa") },
+    N_("RE PINGUINO SCONFITTO!"), urano::penguin_king, 0, false, 0, false },
+  { "pipistrello del gelo", "pipistrello", "pipistrelli", { 0, 0 }, WORLD_URANO,
+    10.0f, 3.6f, 5.0f, 0.24f, 0.5f, true,
+    1, 2, PC_SNOW, 0.0f, 1.6f,
+    6, 50, 40,
+    1, 0.0f, urano::bat,
+    0.0f, 0, { 0, 0 }, 0, 0, 0, false, 0, false },
+  { "tricheco di metano", "tricheco", "trichechi", { 0, 0 }, WORLD_URANO,
+    350.0f, 1.3f, 22.0f, 0.7f, 1.3f, false,
+    35, 12, PC_SNOW, 0.16f, 0.3f,
+    20, 40, 0,
+    2, 3.0f, urano::walrus,
+    3.6f, N_("GRAN TRICHECO"), { N_("ARRIVA IL GRAN TRICHECO!"), N_("battetelo per finire la mappa") },
+    N_("GRAN TRICHECO SCONFITTO!"), urano::great_walrus, urano::walrus_hurt, false, 0, false },
 };
 
 // Bosses (BOSS_*). Every row, in the order of BossDef: word of the "boss:" line; name for the log;
@@ -518,6 +572,13 @@ const BossDef BOSSES[NBOSSES] = {
   { "guardiano", "GUARDIANO DEGLI ANELLI", WORLD_SATURNO, saturno::GUARD_R, 5.0f, 6600.0f,
     saturno::guardian_start, saturno::guardian_update, saturno::guardian_force_act, saturno::guardian_hurt, saturno::guardian_on_lane,
     0.0f, 0, 150, 3.5f },
+  // The methane yeti (0.13, worlds/urano_yeti.cpp): a big white giant on top of Verona Rupes. It rolls along marked lanes that bounce and
+  // is dazed when it ends against one of the four pillars of ice of its arena (Level::spire: half as much damage again); its
+  // breath closes the heroes in the ice; it stomps, it throws snowballs; at 2/3 and 1/3 the cards, "LO YETI GELA TUTTO!" and
+  // patches of slick ice. Beaten, 150 frames before "MAPPA COMPLETATA!" ("Rotolo si unisce a voi!").
+  { "yeti", "YETI DI METANO", WORLD_URANO, 1.4f, 3.6f, 6800.0f,
+    urano::yeti_start, urano::yeti_update, urano::yeti_force_act, urano::yeti_hurt, urano::yeti_on_lane,
+    0.0f, 4, 150, 0.0f },
 };
 
 int world_by_word(const char* s) {

@@ -341,7 +341,7 @@ float stick(Hud* h, float x, float cy, const char* s) {
 }
 
 void face(Hud* h, float x, float y, int px, int ch, int look, float a) {
-  static const uint32_t RGB[7][3] = {
+  static const uint32_t RGB[8][3] = {
     { 0xE9EEF5, 0x24324A, 0x9ED8FF },   // Astro: helmet, visor, reflection
     { 0xE4E0F4, 0xF59AB8, 0x2A2230 },   // Mochi: head and ears, pink, eyes and nose
     { 0xE8673C, 0xFFFFFF, 0x1E1A28 },   // Marzio: head and antennae, eye, pupil and mouth
@@ -349,8 +349,9 @@ void face(Hud* h, float x, float y, int px, int ch, int look, float a) {
     { 0xC9D3E0, 0xFFFFFF, 0x2A3040 },   // (0.10) Lesto: the drop of quicksilver, its light streak, eyes and smile
     { 0x8E9CD8, 0xFFE14D, 0x1C2240 },   // (0.11) Nembo: the storm cloud, its lightning, the eyes
     { 0xF4E3D0, 0x9FE0F0, 0x1B2A38 },   // (0.12) Anello: head and ears, the cap and the ring of ice, eyes and smile
+    { 0xA8E4F0, 0x2F7FA8, 0x142A38 },   // (0.13) Rotolo: the ball of ice, its spikes and brows, eyes and grin
   };
-  if (ch < 0 || ch > 6) return;
+  if (ch < 0 || ch > 7) return;
   const int base = px <= 20 ? HI_FACE20_0 : (px <= 24 ? HI_FACE24_0 : (px <= 30 ? HI_FACE30_0 : HI_FACE40_0));
   for (int l = 0; l < 3; ++l) {
     uint32_t c = RGB[ch][l];

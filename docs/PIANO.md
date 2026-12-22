@@ -615,6 +615,91 @@ colpi; Anello intero (eroe, colpi, aspetto, carte, salvataggi, rete, menu, gioca
 Il pianeta finto delle prove dei menu diventa Urano. Mostri, numeri e mappe sono proposte: Andrea le
 corregge dopo averle giocate.
 
+## Progetto della 0.13
+
+Fatta come la 0.12, in un lavoro solo: prima le meccaniche comuni (il ghiaccio che fa scivolare, il gelo che
+blocca, Rotolo), poi mostri, boss, mappe, stili, musiche e testi, prove, taratura, verifiche. Gli altri
+pianeti restano identici alla 0.12.0 (`riferimento.sh` contro `rif_0120`); nei menu cambia solo la scheda di
+Rotolo quando è sbloccato. I dettagli di quello che c'è sono in `docs/pianeti/urano.md`.
+
+### Urano
+
+**Il ghiaccio liscio**: la novità di Urano. Lastre azzurre e lucide su cui si scivola: si parte piano, ci si
+ferma due metri più in là, e una spinta porta lontano. Fuori dalle lastre si cammina come sempre.
+- Vale per gli eroi con i piedi a terra (in salto si comanda come sempre: saltare fa cambiare strada); contro
+  un muro lo scivolone finisce lì. Rotolo non scivola mai.
+- I mostri di Urano hanno gli artigli e ci camminano bene, ma **se li si spinge scivolano via**, e chi
+  finisce contro un muro ci **sbatte**: 25 danni e un secondo di stordimento. Conviene colpirli lì.
+- Mappa: caselle `i`, terreno per tutto il resto, ad almeno due caselle da ogni buco: scivolando ci si ferma
+  prima. Il gioco lo controlla quando legge la mappa.
+- Certi colpi gelano il terreno per qualche secondo: chiazze di ghiaccio liscio (`POOL_ICE`), stesse regole.
+
+**Il gelo che blocca**: il soffio dello yeti e di chi fa come lui chiude un eroe in un blocco di ghiaccio per 3
+secondi: fermo, non prende danno da nessuno. Si esce prima **premendo il salto tante volte** oppure
+**perché un compagno rompe il ghiaccio** colpendolo: il gioco di squadra di Urano. Dopo, un secondo e mezzo in
+cui non lo si può gelare di nuovo.
+
+Gravità come sulla Terra. Il cielo è verde acqua, con Urano coricato su un fianco e i suoi anelli sottili in
+verticale. I buchi sono le gole di ghiaccio (`O`, `pit_guard`).
+
+**Mostri** (parole per le mappe tra parentesi):
+- **lupo del gelo** (`lupo`, `lupi`; il veloce): caccia in branco. Ogni lupo prende un lato diverso attorno
+  all'eroe, a 4 m, poi si abbassa e segna il **balzo**: una corsia di 5 m (0,55 s), al 60% di danno se si è già
+  presi da un altro. Quando un lupo resta con almeno due compagni **ulula** (0,8 s, un cerchio): il branco
+  corre il 30% di più per 5 secondi; colpirlo mentre ulula lo zittisce. Vita 58, danno 14, 4,2 m/s.
+- **pinguino lanciapalle** (`pinguino`, `pinguini`; il tiratore): da 5–10 m tira tre palle di neve ad arco, una
+  dietro l'altra, sui cerchi segnati (0,9 m): chi è preso rallenta per un secondo e mezzo. Se lo si avvicina
+  si butta sulla pancia e **scivola via** 5 m. Vita 44, danno 9 a palla, 2,6 m/s.
+- **pipistrelli del gelo** (`pipistrello`, `pipistrelli`; lo sciame): volano a zig-zag tutti insieme; uno alla
+  volta plana sull'eroe lungo una corsia segnata, morde, e **risale** fuori tiro per un secondo e mezzo. Vita
+  10, danno 5, 3,6 m/s.
+- **tricheco di metano** (`tricheco`, `trichechi`; il grosso): lento; a meno di 2,5 m pianta le zanne (cerchio
+  di 2 m, 0,9 s). Da 4–10 m si butta sulla pancia e **scivola** lungo una corsia segnata di 10 m, lasciando una
+  striscia di ghiaccio liscio; se finisce contro un muro resta **stordito** 2 secondi e prende danni ×1,5.
+  Vita 350, danno 22, 1,3 m/s.
+
+**Mini-boss**: **il capobranco** (tre balzi di fila sui tre lati, poi riprende fiato 1,5 s; ulula a metà vita e a
+un quarto: arrivano i lupi), **il re pinguino** (la palla di neve gigante che rotola lungo una corsia di 14 m e
+cresce, poi una raffica di cinque palle; scivola via se lo si avvicina; chiama i pipistrelli a 2/3 e a 1/3),
+**il gran tricheco** (la scivolata che rimbalza due volte; stordito solo se l'ultimo tratto finisce contro un
+muro; la zannata con l'onda da saltare; chiama i pinguini a metà vita).
+
+**Boss: lo yeti di metano**, nell'arena *La Rupe di Verona*, la parete più alta del sistema solare. Vita 6800.
+- **La valanga**: si appallottola, segna due corsie (la seconda è il rimbalzo) e rotola lasciando ghiaccio
+  liscio. Nell'arena ci sono quattro **pilastri di ghiaccio**: se la corsa finisce contro un pilastro il
+  pilastro va in pezzi e lo yeti resta **stordito** 4 secondi (danni ×1,5). Farlo rotolare contro i pilastri è
+  il trucco. I pilastri ricrescono a 2/3 e a 1/3.
+- **Il soffio di metano**: un settore di 7 m (1,1 s di annuncio) che non fa danno ma **gela**.
+- **Il pestone**: salta sul cerchio segnato (2,4 m) e fa partire un'onda da saltare; il terreno sotto resta
+  gelato.
+- **Le palle di neve**: a chi sta lontano, tre alla volta, ad arco.
+- A 2/3 e a 1/3 della vita: carte, "LO YETI GELA TUTTO!": ulula, grandi chiazze di ghiaccio liscio in mezzo
+  all'arena per 20 secondi e i pilastri ricresciuti. Nell'ultima fase la valanga rimbalza due volte.
+- Battuto: "Rotolo si unisce a voi!" prima di "MAPPA COMPLETATA!".
+
+**Mappe** (3 zone ciascuna, compito nella zona 2, mini-boss alla fine):
+1. *Ariel* (`urano1`, stile `ariel`): le valli della luna più chiara, i fondi lisci come piste, la prima lastra
+   larga e senza pericoli. Lupi e pipistrelli. Compito: **resistere 60 secondi** al branco. Mini-boss: capobranco.
+2. *Titania* (`urano2`, stile `titania`): ghiaccio sporco, rosa e grigio, un grande canyon da passare sui
+   ponti. Arrivano i pinguini. Compito: **abbattere le tane** di ghiaccio da cui escono. Mini-boss: re pinguino.
+3. *Miranda* (`urano3`, stile `miranda`): la luna rotta e ricucita, scaglioni e solchi, buio e aurore verdi.
+   Tutti i mostri, arrivano i trichechi. Compito: **scortare la sonda** (la prima arrivata qui, a gennaio 1986).
+   Mini-boss: gran tricheco.
+4. *La Rupe di Verona* (`urano_boss`, stile `verona`): l'arena in cima alla rupe, con i quattro pilastri.
+
+**Rotolo** (eroe da sbloccare, battendo lo yeti; la scheda chiusa della 0.6 si apre): una palla di ghiaccio, il
+picchiatore. Vita 125, velocità 4,7; non scivola. Colpo: tre **schegge** corte (4,5 m, 16 l'una) che dove
+colpiscono **si frantumano** in tre pezzi (6 l'uno) addosso a chi sta dietro. Speciale: la **valanga**: rotola
+per 3 secondi a 8 m/s, guidato dalla leva, travolge i mostri (45 ogni mezzo secondo a ognuno, spinti via) e non
+può essere fermato né gelato; sul ghiaccio liscio va il 25% più forte. Carte: 3 SCHEGGE FITTE (si frantumano in
+cinque), 6 VALANGA LUNGA (+1,5 secondi), 9 VALANGA GELATA (chi è travolto resta stordito un secondo).
+
+**Meccaniche comuni del contratto**: il ghiaccio (`Level::ice`, `on_ice`, chiazze, mostri spinti che sbattono,
+giocatori automatici), il gelo (`Player::iced`, i compagni che lo rompono, HUD e aspetto), il colpo che si
+frantuma, la valanga di Rotolo, i pilastri che si rompono e ricrescono nell'arena; Rotolo intero. **Musiche**:
+una per mappa e quella del boss. **Sblocco**: Urano si apre battendo il Guardiano. Il pianeta finto delle prove
+dei menu diventa Nettuno. Mostri, numeri e mappe sono proposte: Andrea le corregge dopo averle giocate.
+
 ## Da sistemare più avanti
 
 - Telecamera e HUD: la telecamera tiene le barre degli eroi sotto il bordo dello schermo, ma negli

@@ -1578,6 +1578,14 @@ void build_mercury(void) {
   mb_disc(&B, v3(0.06f, 0.03f, -0.04f), 0.68f, 12, 0xFFE6A0);
   mb_disc(&B, v3(-0.04f, 0.034f, 0.05f), 0.34f, 10, 0xFFFBEA);
   M.pool[POOL_LIGHT] = end();
+  begin();                                             // (0.13) ground frozen for a while: pale ice with its strokes of light
+  mb_disc(&B, v3(0, 0.02f, 0), 1.0f, 18, 0x7CC4DC);
+  mb_disc(&B, v3(0, 0.024f, 0), 0.9f, 18, 0xA6E2EE);
+  for (int k = 0; k < 4; ++k) {
+    const float x = -0.45f + 0.3f * (float)k, z = 0.25f - 0.34f * (float)(k % 2), l = k & 1 ? 0.09f : 0.13f, w = 0.022f;
+    flat_quad(v3(x - l - w, 0.029f, z + l - w), v3(x - l + w, 0.029f, z + l + w), v3(x + l + w, 0.029f, z - l + w), v3(x + l - w, 0.029f, z - l - w), 0xF2FEFF);
+  }
+  M.pool[POOL_ICE] = end();
   static const float R[4] = { 0.32f, 0.46f, 0.66f, 1.5f };
   static const int SEG[4] = { 10, 10, 12, 16 };
   for (int k = 0; k < 4; ++k) M.shadow_night[k] = flat_disc(R[k], SEG[k], 0x141A2C);
@@ -1663,6 +1671,109 @@ void build_jupiter(void) {
   M.draft_dot = end();
   M.draft_ring = flat_ring(0.82f, 1.0f, 20, 0xE8F2FF, 0.035f);
   M.rain_ring = flat_ring(0.9f, 1.0f, 24, 0xFFE14D, 0.04f);
+}
+
+// (0.13) ROTOLO, the ball of ice of Uranus: the round shape of 0.6 turned into a hero: a big ball of pale ice, colder below, with a
+// crest of ice spikes on its back and head, a broad face low on it (two round eyes, thick brows of frost, a grin), stubby blue arms
+// with big mittens, short feet; his ring in the player's colour round the middle. Rolled up (the avalanche) he is M.roll_ball.
+void build_rotolo(CharMesh& m) {
+  const uint32_t ice = 0xA8E4F0, low = 0x6FC4DA, pale = 0xE4FAFC, spike = 0x4FA8D0, edge = 0x15384A, mitt = 0x2F7FA8, dark = 0x142A38;
+  m.sh_x = 0.42f; m.sh_y = 0.6f; m.hip_x = 0.17f; m.hip_y = 0.2f; m.arm_len = 0.24f; m.top = 1.4f;
+  m.rest_r = 0.35f; m.swing_r = 0.8f;
+  begin();
+  ball(0, 0.62f, 0, 0.47f, ice, 12, 7);
+  static const float S[7][3] = { { 0.0f, 1.0f, -0.12f }, { -0.55f, 0.9f, -0.2f }, { 0.55f, 0.9f, -0.2f }, { 0.0f, 0.65f, -0.8f }, { -0.7f, 0.35f, -0.62f }, { 0.7f, 0.35f, -0.62f }, { 0.0f, 0.05f, -1.0f } };
+  for (int k = 0; k < 7; ++k) {
+    const Vec3 d = normalize(v3(S[k][0], S[k][1], S[k][2]));
+    cone(v3(0, 0.62f, 0) + d * 0.42f, d, 0.13f, k == 0 ? 0.34f : 0.28f, spike, 5);
+  }
+  outline(OL, edge);
+  ell(0, 0.36f, 0.02f, 0.4f, 0.2f, 0.4f, low, 10, 3);                              // colder below
+  ell(0, 0.6f, 0.3f, 0.3f, 0.26f, 0.2f, pale, 10, 4);                              // the face, paler
+  eye(-0.13f, 0.7f, 0.46f, 0.085f, 0.055f);
+  eye(0.13f, 0.7f, 0.46f, 0.085f, 0.055f);
+  tube(v3(-0.24f, 0.86f, 0.4f), v3(-0.07f, 0.82f, 0.475f), 0.035f, spike, 4);      // the brows of frost
+  tube(v3(0.24f, 0.86f, 0.4f), v3(0.07f, 0.82f, 0.475f), 0.035f, spike, 4);
+  ell(0, 0.51f, 0.48f, 0.12f, 0.035f, 0.02f, dark, 8, 2);                          // the grin, two teeth
+  bbox(-0.05f, 0.505f, 0.488f, -0.005f, 0.54f, 0.505f, 0.0f, 0xFFFFFF);
+  bbox(0.005f, 0.505f, 0.488f, 0.05f, 0.54f, 0.505f, 0.0f, 0xFFFFFF);
+  shine(-0.2f, 0.98f, 0.24f, 0.05f);
+  skip_outline();
+  m.body = end();
+  for (int s = 0; s < 2; ++s) {
+    begin();
+    ell(0, -0.09f, 0, 0.075f, 0.11f, 0.075f, spike, 6, 4);
+    ball(0, -0.24f, 0.02f, 0.1f, mitt, 7, 4);
+    outline(OL, edge);
+    (s ? m.arm_r : m.arm_l) = end();
+  }
+  m.tip = v3(0, -0.28f, 0.1f);
+  begin();
+  cyl(v3(0, -0.15f, 0), v3(0, 1, 0), 0.075f, 0.085f, 0.16f, spike, 6);
+  ell(0, -0.15f, 0.06f, 0.11f, 0.065f, 0.15f, mitt, 7, 3);
+  outline(OL, edge);
+  m.leg = end();
+  for (int i = 0; i < 4; ++i) {
+    const uint32_t c = PLAYER_RGB[i];
+    begin();
+    torus(xf_translate(v3(0, 0.42f, 0.0f)), 0.45f, 0.045f, 16, 4, c);
+    ell(0, 0.4f, 0.49f, 0.06f, 0.05f, 0.03f, rgb_mix(c, 0xFFFFFF, 0.4f), 6, 3);
+    outline(0.02f);
+    m.accent[i] = end();
+  }
+}
+
+// (0.13) What Uranus shares: Rotolo rolled up in his avalanche, his lump of ice and its chips, the ice round a hero closed in it.
+void build_frost(void) {
+  const uint32_t ice = 0xA8E4F0, pale = 0xE4FAFC, spike = 0x4FA8D0, edge = 0x15384A;
+  begin();                                                                         // rolled up: snow and spikes all round (its middle at the origin)
+  ball(0, 0, 0, 0.56f, pale, 12, 7);
+  static const float S[8][3] = { { 1, 0.3f, 0.2f }, { -1, -0.2f, 0.3f }, { 0.2f, 1, 0.3f }, { -0.3f, -1, 0.1f }, { 0.3f, 0.2f, 1 }, { -0.2f, 0.4f, -1 }, { 0.75f, -0.7f, -0.4f }, { -0.7f, 0.75f, 0.5f } };
+  for (int k = 0; k < 8; ++k) {
+    const Vec3 d = normalize(v3(S[k][0], S[k][1], S[k][2]));
+    cone(d * 0.5f, d, 0.13f, 0.24f, spike, 5);
+  }
+  outline(OL, edge);
+  ell(0.22f, 0.3f, 0.36f, 0.2f, 0.17f, 0.16f, ice, 7, 3);
+  ell(-0.3f, -0.2f, -0.36f, 0.2f, 0.2f, 0.14f, ice, 7, 3);
+  ell(-0.32f, 0.3f, 0.3f, 0.14f, 0.12f, 0.14f, ice, 6, 3);
+  skip_outline();
+  M.roll_ball = end();
+  for (int i = 0; i < 4; ++i) {
+    begin();
+    torus(xf_rot_z(D_HALF_PI), 0.62f, 0.05f, 16, 4, PLAYER_RGB[i]);
+    outline(0.02f);
+    M.accent_roll[i] = end();
+  }
+  static const float R[4] = { 0.32f, 0.46f, 0.66f, 1.5f };
+  static const int SEG[4] = { 10, 10, 12, 16 };
+  for (int k = 0; k < 4; ++k) M.shadow_snow[k] = flat_disc(R[k], SEG[k], 0x5C788A);
+  begin();                                                                         // the lump (radius 1): a rough block, spikes
+  box_rot(v3(0, 0, 0), v3(0.7f, 0.62f, 0.8f), xf_mul(xf_rot_y(0.5f), xf_rot_x(0.4f)), ice, 0.2f);
+  cone(v3(0, 0.1f, 0.6f), v3(0.1f, 0.2f, 1), 0.4f, 0.8f, spike, 5);
+  cone(v3(-0.4f, 0.4f, 0), v3(-0.8f, 0.8f, 0.2f), 0.3f, 0.6f, spike, 5);
+  outline(0.12f, edge);
+  shine(0.3f, 0.5f, 0.6f, 0.16f);
+  M.lump = end();
+  begin();                                                                         // a chip (pointing along +Z)
+  cone(v3(0, 0, -0.4f), v3(0, 0, 1), 0.5f, 1.8f, ice, 5);
+  outline(0.12f, edge);
+  M.chip = end();
+  begin();                                                                         // the ice round a hero, up to the neck: blocks and spikes
+  static const float K[7][5] = { { 0.0f, 0.36f, 0.36f, 0.27f, 0.42f }, { 0.36f, 0.32f, 0.1f, 0.2f, 0.36f }, { -0.36f, 0.34f, 0.12f, 0.21f, 0.4f }, { 0.22f, 0.4f, -0.28f, 0.24f, 0.46f }, { -0.22f, 0.36f, -0.3f, 0.24f, 0.42f },
+                                 { 0.3f, 0.2f, 0.36f, 0.16f, 0.24f }, { -0.3f, 0.2f, 0.38f, 0.16f, 0.24f } };
+  for (int k = 0; k < 7; ++k)
+    box_rot(v3(K[k][0], K[k][1], K[k][2]), v3(K[k][3], K[k][4], K[k][3]), xf_mul(xf_rot_y(0.9f * (float)k), xf_rot_z(0.12f * (float)(k % 3 - 1))), k & 1 ? 0x8CD2EA : 0xB4E8F6, 0.05f);
+  cone(v3(0.3f, 0.66f, 0.2f), v3(0.35f, 1, 0.1f), 0.12f, 0.36f, pale, 5);
+  cone(v3(-0.34f, 0.66f, 0.12f), v3(-0.4f, 1, 0.1f), 0.12f, 0.32f, pale, 5);
+  cone(v3(0.05f, 0.74f, -0.4f), v3(0.0f, 1, -0.3f), 0.13f, 0.4f, pale, 5);
+  outline(0.035f, edge);
+  for (int k = 0; k < 4; ++k) {                                                    // glints on it
+    const float x = -0.2f + 0.13f * (float)k;
+    tube(v3(x, 0.3f + 0.08f * (float)(k & 1), 0.655f), v3(x + 0.07f, 0.44f + 0.08f * (float)(k & 1), 0.655f), 0.014f, 0xFFFFFF, 3);
+  }
+  skip_outline();
+  M.iced = end();
 }
 
 // (0.12) ANELLO, the sprite of the rings of Saturn: the closed shape of 0.6 turned into a hero: pale face with rosy cheeks, long
@@ -1804,7 +1915,9 @@ void models_build(void) {
   build_venus();          // (0.9) the meshes before it keep their ids
   build_mercury();        // (0.10) the meshes before it keep their ids
   build_jupiter();        // (0.11) the meshes before it keep their ids
-  build_saturn();         // (0.12) last: the meshes before it keep their ids
+  build_saturn();
+  build_rotolo(M.ch[CH_ROTOLO]);       // (0.13) Uranus: Rotolo, what the frost needs
+  build_frost();         // (0.12) last: the meshes before it keep their ids
 }
 
 void models_free(void) {
@@ -1824,8 +1937,11 @@ void models_free(void) {
                    &M.lava_blob, &M.acid_bubble, &M.crust_glow, &M.crust_lava,
                    &M.crust_lava_round, &M.drop, &M.trail,
                    &M.bolt, &M.gust_streak, &M.draft_wisp, &M.draft_dot, &M.draft_ring, &M.rain_ring,
-                   &M.ice_ring, &M.orbit_ring, &M.slide_block, &M.slide_rail, &M.slide_stop, &M.slide_chevron };
+                   &M.ice_ring, &M.orbit_ring, &M.slide_block, &M.slide_rail, &M.slide_stop, &M.slide_chevron,
+                   &M.roll_ball, &M.lump, &M.chip, &M.iced };
   for (Mesh& m : M.pool) mesh_free(&m);
+  for (Mesh& m : M.accent_roll) mesh_free(&m);
+  for (Mesh& m : M.shadow_snow) mesh_free(&m);
   for (Mesh* m : rest) mesh_free(m);
   for (int s = 0; s < NSWEEP_SPANS; ++s) {
     mesh_free(&M.mark_span[s]);

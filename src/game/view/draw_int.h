@@ -178,6 +178,8 @@ void draw_frost(const Game& g, const Shot& s);
 void draw_flame(const Game& g, const Shot& s);
 void draw_lava(const Game& g, const Shot& s);
 void draw_drop(const Game& g, const Shot& s);   // (0.10) Lesto's drop of quicksilver (SK_DROP)
+void draw_lump(const Game& g, const Shot& s);   // (0.13) Rotolo's lump of ice (SK_LUMP) and its chips (SK_CHIP)
+void draw_chip(const Game& g, const Shot& s);
 void draw_ring(const Game& g, const Shot& s);   // (0.12) Anello's ring of ice (SK_RING)
 void draw_bolt(const Game& g, const Shot& s);   // (0.11) a flash of lightning (SK_BOLT: Nembo's, the eels', the boss's)
 
@@ -313,5 +315,23 @@ void draw_sling_stone(const Game& g, const Shot& s);
 void build_guardian(void);
 void draw_guardian(const Game& g, const Boss& b, uint8_t flash, uint8_t dim);
 void draw_ring_block(const Game& g, const Shot& s);
+
+// --- Urano (0.13): worlds/urano.cpp (monsters, the snowballs SK_SNOWBALL and SK_BIGBALL), worlds/urano_yeti.cpp (the methane yeti) ------
+void build_wolf(void);
+void build_wolf_elite(void);
+void draw_wolf(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_penguin(void);
+void build_penguin_elite(void);
+void draw_penguin(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_bat(void);
+void draw_bat(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_walrus(void);
+void build_walrus_elite(void);
+void draw_walrus(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_snowball(void);
+void draw_snowball(const Game& g, const Shot& s);
+void draw_bigball(const Game& g, const Shot& s);
+void build_yeti(void);
+void draw_yeti(const Game& g, const Boss& b, uint8_t flash, uint8_t dim);
 
 }  // namespace look

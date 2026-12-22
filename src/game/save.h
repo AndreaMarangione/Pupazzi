@@ -89,7 +89,7 @@
 #define SAVE_NAME_LEN 13            // name of a game: at most 12 characters (save_name_char)
 #define SAVE_CAM_STEPS 2            // camera distance and pitch: from -2 to 2
 #define SAVE_MARGIN_MAX 4           // TV margin: from 0 to 4
-#define SAVE_HEROES 7               // heroes with their experience, like NCHARS in game.h (0.6; 0.10 Lesto, 0.11 Nembo, 0.12 Anello)
+#define SAVE_HEROES 8               // heroes with their experience, like NCHARS in game.h (0.6; 0.10 Lesto, 0.11 Nembo, 0.12 Anello, 0.13 Rotolo)
 #define SAVE_XP_MAX 999999u         // experience of a hero: from 0 to this
 
 // Stars of a map: finished, explorer rescued, without restarting the map from the start.

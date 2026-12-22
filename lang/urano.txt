@@ -1,0 +1,208 @@
+# Testi di Urano (0.13): nomi delle mappe, dei mini-boss e dello yeti di metano, messaggi propri delle sue mappe (il ghiaccio che fa
+# scivolare, le tane dei pipistrelli). Stesse regole di lang/testi.txt; i testi comuni a tutti i pianeti restano in testi.txt
+# (anche quelli di Rotolo, con gli altri eroi; la sonda e il vuoto sono quelli di Giove). @T32 solo per quello che si scrive
+# davvero in grande.
+
+# Mappe di Urano: nomi nel menu delle mappe e messaggio grande all'inizio. Ariel, Titania e Miranda sono lune di Urano; la Rupe di
+# Verona, su Miranda, e' la parete piu' alta del sistema solare.
+@T32
+it Ariel
+en Ariel
+es Ariel
+pt Ariel
+zh 天卫一
+ja アリエル
+hi एरियल
+
+@T32
+it Titania
+en Titania
+es Titania
+pt Titânia
+zh 天卫三
+ja チタニア
+hi टाइटेनिया
+
+@T32
+it Miranda
+en Miranda
+es Miranda
+pt Miranda
+zh 天卫五
+ja ミランダ
+hi मिरांडा
+
+@T32
+it La Rupe di Verona
+en Verona Rupes
+es El Acantilado de Verona
+pt O Penhasco de Verona
+zh 维罗纳断崖
+ja ヴェローナ断崖
+hi वेरोना की चट्टान
+
+# La riga sotto il nome della mappa: la novita' di Urano, il ghiaccio liscio.
+it il ghiaccio liscio fa scivolare: piano!
+en smooth ice makes you slip: easy!
+es el hielo liso resbala: ¡despacio!
+pt o gelo liso escorrega: devagar!
+zh 光滑的冰面会打滑：慢一点！
+ja つるつるの氷はすべる：ゆっくり！
+hi चिकनी बर्फ़ पर फिसलन है: धीरे!
+
+# Compito: le tane di ghiaccio da cui escono i pipistrelli.
+@T32
+it ABBATTETE LE TANE!
+en DESTROY THE DENS!
+es ¡DERRIBAD LAS GUARIDAS!
+pt DERRUBEM AS TOCAS!
+zh 摧毁巢穴！
+ja 巣穴をこわせ！
+hi मांद तोड़ दो!
+
+it le tane fanno nascere i pipistrelli
+en the dens spawn the bats
+es de las guaridas salen los murciélagos
+pt das tocas saem os morcegos
+zh 巢穴会放出蝙蝠
+ja 巣穴からコウモリが出てくる
+hi मांद से चमगादड़ निकलते हैं
+
+it TANE %d/%d
+en DENS %d/%d
+es GUARIDAS %d/%d
+pt TOCAS %d/%d
+zh 巢穴 %d/%d
+ja 巣穴 %d/%d
+hi मांद %d/%d
+
+# Mini-boss: nome nella barra, annuncio, vittoria.
+it CAPOBRANCO
+en PACK LEADER
+es LÍDER DE LA MANADA
+pt LÍDER DA MATILHA
+zh 狼王
+ja 群れのボス
+hi झुंड का सरदार
+
+@T32
+it ARRIVA IL CAPOBRANCO!
+en THE PACK LEADER IS HERE!
+es ¡LLEGA EL LÍDER!
+pt CHEGA O LÍDER!
+zh 狼王来了！
+ja 群れのボスが来る！
+hi झुंड का सरदार आया!
+
+@T32
+it CAPOBRANCO SCONFITTO!
+en PACK LEADER DEFEATED!
+es ¡LÍDER DERROTADO!
+pt LÍDER DERROTADO!
+zh 击败狼王！
+ja 群れのボスを倒した！
+hi सरदार हार गया!
+
+it RE PINGUINO
+en PENGUIN KING
+es REY PINGÜINO
+pt REI PINGUIM
+zh 企鹅王
+ja ペンギン王
+hi पेंगुइन राजा
+
+@T32
+it ARRIVA IL RE PINGUINO!
+en THE PENGUIN KING IS HERE!
+es ¡LLEGA EL REY PINGÜINO!
+pt CHEGA O REI PINGUIM!
+zh 企鹅王来了！
+ja ペンギン王が来る！
+hi पेंगुइन राजा आया!
+
+@T32
+it RE PINGUINO SCONFITTO!
+en PENGUIN KING DEFEATED!
+es ¡REY PINGÜINO VENCIDO!
+pt REI PINGUIM VENCIDO!
+zh 击败企鹅王！
+ja ペンギン王を倒した！
+hi पेंगुइन राजा हार गया!
+
+it GRAN TRICHECO
+en GREAT WALRUS
+es GRAN MORSA
+pt GRANDE MORSA
+zh 大海象
+ja 大セイウチ
+hi महा वालरस
+
+@T32
+it ARRIVA IL GRAN TRICHECO!
+en THE GREAT WALRUS IS HERE!
+es ¡LLEGA LA GRAN MORSA!
+pt CHEGA A GRANDE MORSA!
+zh 大海象来了！
+ja 大セイウチが来る！
+hi महा वालरस आया!
+
+@T32
+it GRAN TRICHECO SCONFITTO!
+en GREAT WALRUS DEFEATED!
+es ¡GRAN MORSA VENCIDA!
+pt GRANDE MORSA VENCIDA!
+zh 击败大海象！
+ja 大セイウチを倒した！
+hi महा वालरस हार गया!
+
+# Lo yeti di metano: le fasi, contro il pilastro, la sconfitta.
+@T32
+it LO YETI GELA TUTTO!
+en THE YETI FREEZES IT ALL!
+es ¡EL YETI LO CONGELA TODO!
+pt O YETI CONGELA TUDO!
+zh 雪怪冻住了一切！
+ja 雪男が全部こおらせる！
+hi यति सब जमा रहा है!
+
+it attenti: si scivola!
+en watch out: it's slippery!
+es ¡cuidado: resbala!
+pt cuidado: escorrega!
+zh 小心打滑！
+ja 気をつけて：すべるぞ！
+hi सावधान: फिसलन है!
+
+@T32
+it LO YETI È STORDITO!
+en THE YETI IS STUNNED!
+es ¡EL YETI ESTÁ ATURDIDO!
+pt O YETI ESTÁ ATORDOADO!
+zh 雪怪晕倒了！
+ja 雪男がふらふらだ！
+hi यति चकरा गया!
+
+@T32
+it LO YETI È SCONFITTO!
+en THE YETI IS DEFEATED!
+es ¡EL YETI HA CAÍDO!
+pt O YETI FOI DERROTADO!
+zh 雪怪被击败了！
+ja 雪男を倒した！
+hi यति हार गया!
+
+it sulla rupe torna il silenzio
+en silence returns to the cliff
+es vuelve el silencio al acantilado
+pt o silêncio volta ao penhasco
+zh 断崖重归寂静
+ja 断崖に静けさがもどった
+hi चट्टान पर फिर सन्नाटा है
+
+it Rotolo si unisce a voi!
+en Rotolo joins you!
+es ¡Rotolo se une a vosotros!
+pt Rotolo junta-se a vocês!
+zh 罗托洛加入了队伍！
+ja ロートロがなかまになった！
+hi रोतोलो आपके साथ आ गया!

@@ -178,7 +178,7 @@ void pools_scan(const Game& g) {
   g_npools = 0;
   for (int i = 0; i < MAX_MARKERS && g_npools < MAX_POOLS; ++i) {
     const Marker& m = g.mk[i];
-    if (!m.alive || m.kind != MK_POOL) continue;
+    if (!m.alive || m.kind != MK_POOL || m.pool == POOL_ICE) continue;      // (0.13: ice hurts nobody)
     const PoolSpot s = { m.pos.x, m.pos.z, m.r * pool_fade(m) };
     g_pools[g_npools++] = s;
   }

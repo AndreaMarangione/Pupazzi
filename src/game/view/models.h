@@ -85,7 +85,7 @@ struct Models {
   // a bubble of acid (radius 1), the glowing cracks of a cell of crust (1 x 1, centred at the origin) and a quarter
   // of a cell of crust turned to lava (from the origin to the corner +X +Z), square or with the outer corner round.
   Mesh mark_span[3], mark_span_fill[3], mark_span_hit[3];
-  Mesh pool[5], lava_blob, acid_bubble, crust_glow, crust_lava, crust_lava_round;   // pool: one per POOL_* (models.cpp checks it)
+  Mesh pool[6], lava_blob, acid_bubble, crust_glow, crust_lava, crust_lava_round;   // pool: one per POOL_* (models.cpp checks it)
   // (0.10) Mercury (build_mercury, after Venus): Lesto's drop of quicksilver (SK_DROP, facing +Z, radius 1: it is
   // scaled), a piece of his silver trail (MK_TRAIL: 1 long along +Z, 1 wide, flat, unlit: it is scaled) and the shade
   // of the sun on the ground is the view's (View::sun_shade); the pool of molten iron is pool[POOL_IRON], the pool of the
@@ -103,6 +103,11 @@ struct Models {
   // block that slides (its middle on the ground), the two runners of its groove (1 long along +X: scaled), the stop at its ends,
   // the chevron that lights up on it when the block is about to go (along +X).
   Mesh ice_ring, orbit_ring, slide_block, slide_rail, slide_stop, slide_chevron;
+  // (0.13) Uranus: Rotolo rolled up (his avalanche), his lump of ice (radius 1) and a chip of it (along +Z), the block of ice that closes a
+  // hero up to the neck (their feet at the origin).
+  Mesh roll_ball, lump, chip, iced;
+  Mesh shadow_snow[4];        // the shadows on snow (StyleAir::dark_shadows 2)
+  Mesh accent_roll[4];        // the band of the player's colour round him while he rolls
 };
 // (0.9) The half spans (radians) of the narrow sectors with meshes of their own (Models::mark_span): the breaths
 // of the monsters and of the boss of Venus (game/sim/worlds/venere.h). sweep_span: the index of a half span in

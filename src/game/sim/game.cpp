@@ -532,6 +532,7 @@ void play_update(Game& g, const Pad pads[MAX_PLAYERS]) {
   slides_update(g);   // (0.12) the blocks of the rings that slide (only on the maps that have them)
   for (int i = 0; i < MAX_PLAYERS; ++i) player_update(g, i, pads[i]);
   monsters_update(g);
+  if (g.L.world == WORLD_URANO) ice_slams(g);          // (0.13) whoever slid against something
   cracks_update(g);   // (0.7 review) the cracks of every planet, where the gladiator's step had them
   boss_update(g);
   shots_update(g);
@@ -1219,6 +1220,13 @@ uint64_t game_state_hash(Game& g) {
     mix(rs, sizeof(rs));
   }
 
+  // --- 0.13: Rotolo's avalanche, a hero closed in the ice (or just out of it): only when there are any. ---
+  for (int i = 0; i < MAX_PLAYERS; ++i)
+    if (g.pl[i].roll_t != 0 || g.pl[i].iced != 0 || g.pl[i].chill_t != 0) {
+      const int ri[4] = { i, g.pl[i].roll_t, g.pl[i].iced, g.pl[i].chill_t };
+      mix(ri, sizeof(ri));
+      mix(&g.pl[i].roll_yaw, sizeof(float));
+    }
   // --- 0.12: Anello's rings round him, his ring on its way back: only when there are any. ---
   for (int i = 0; i < MAX_PLAYERS; ++i)
     if (g.pl[i].orbit_t != 0) {

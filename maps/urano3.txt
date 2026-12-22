@@ -1,0 +1,81 @@
+# Urano, mappa 3: Miranda. Legenda dei caratteri in LEGGIMI.txt
+# La luna rotta e ricucita, scaglioni di roccia scura e solchi lisci sotto le aurore verdi. Zona 1: due solchi di ghiaccio (i) tra le
+# creste, una gola (O) a ovest e una a nord. Zona 2: la vecchia sonda (k) va a nord lungo i binari (:), poi a ovest fino all'arrivo;
+# il solco sta a ovest dei binari. Zona 3: la conca del Gran Tricheco, liscia tra due creste: le sue scivolate rimbalzano, e contro un
+# muro resta stordito. La capsula nell'angolo a nord-est.
+nome: Miranda
+mondo: urano
+stile: miranda
+zona 1: lupi 3, pipistrelli 3 | pinguini 2, lupi 2, trichechi 1
+zona 2: lupi 3, pipistrelli 3 | pinguini 2, trichechi 1 | lupi 4, pinguini 2, pipistrelli 4
+zona 3: trichechi 1, pipistrelli 5 | lupi 4, pinguini 3 | trichechi 2, lupi 3, pipistrelli 5
+compito 2: scorta
+miniboss: tricheco
+---
+#################################
+#t................t............p#
+#.m........m.........m..........#
+#...............................#
+#.....o.........o.........o.....#
+#..........iiiiiiiiiii........m.#
+#.........iiiiiiiiiiiii.........#
+#.......#iiiiiiiiiiiiiii#.......#
+#OOO....#iiiiiiiiiiiiiii#....OOO#
+#OOO....#iiiiiiiiiiiiiii#....OOO#
+#OOO....#iiiiiiiiiiiiiii#....OOO#
+#OOO.....iiiiiiiiiiiiiii.....OOO#
+#OOO......iiiiiiiiiiiii......OOO#
+#..........iiiiiiiiiii..........#
+#.+............###..............#
+#...............................#
+#o.............................o#
+#x..........o.......o..........x#
+#...............................#
+#.m..........m..........b.....m.#
+#...............................#
+#t............t.......t........t#
+######GGGG#######################
+#..................o......o....t#
+#.m....m......o.........m.......#
+#...o.......................OOOO#
+#...........................OOOO#
+#.+........:::::::::::::....OOOO#
+#......................:....OOOO#
+#......................:....OOOO#
+#OOOOO......iiiiii.....:....OOOO#
+#OOOOO..m.#iiiiiiii#...:........#
+#OOOOO....#iiiiiiii#...:........#
+#OOOOO....#iiiiiiii#...:......X.#
+#OOOOO....#iiiiiiii#...:...o....#
+#OOOOO.....iiiiiiii....:........#
+#..........iiiiiiii....:........#
+#...........iiiiii.....:......m.#
+#..o.....o....##.......:.....x..#
+#.............##.......k........#
+#...............................#
+#.....o.x...................o...#
+#...............o...............#
+#.m.........m....t...........m..#
+######################GGGG#######
+#t.......m.....................t#
+#...........OOOOOO........m...m.#
+#OOOO.......OOOOOO..o...........#
+#OOOO...o...OOOOOO..............#
+#OOOO.......................o...#
+#OOOO.....m...........iiii......#
+#OOOO......iiiiiii...iiiiii.....#
+#OOOO...#.iiiioiiii#.iiiiii#....#
+#OOOO...#.iiiiiiiii#.iiiiii#....#
+#.......#.iiiiiiiii#.iiiiii#....#
+#.......#.iiiiiiiii#.iiiiii#....#
+#......x..iiiiiiiii..iiiiii.....#
+#..o.......iiiiiii...iiiiii.....#
+#.....................iiii...o..#
+#...........##..................#
+#.m......................x......#
+#..............1.2............m.#
+#t........o............o........#
+#..............3.4.............t#
+#..o............................#
+#.+..........t......t.........b.#
+#################################

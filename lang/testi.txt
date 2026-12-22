@@ -3953,3 +3953,124 @@ pt GRANDE
 zh 加大
 ja 大きめ
 hi बड़ा
+
+# Rotolo (0.13), l'eroe di Urano: ruolo, colpi, le tre carte di livello (nome, descrizione, riga corta, etichetta).
+it picchiatore
+en brawler
+es luchador
+pt lutador
+zh 近战
+ja 接近戦
+hi लड़ाका
+
+it ghiaccio che si frantuma
+en ice that shatters
+es hielo que se hace añicos
+pt gelo que se estilhaça
+zh 会碎裂的冰块
+ja くだけ散る氷
+hi टूटकर बिखरने वाली बर्फ़
+
+it valanga: rotola e travolge
+en avalanche: rolls over them all
+es alud: rueda y arrolla
+pt avalanche: rola e atropela
+zh 雪崩：滚动碾压
+ja なだれ：転がってなぎ倒す
+hi हिमस्खलन: लुढ़ककर कुचलता है
+
+it SCHEGGE FITTE
+en MORE SHARDS
+es MÁS ASTILLAS
+pt MAIS LASCAS
+zh 更多碎冰
+ja たくさんの破片
+hi ज़्यादा टुकड़े
+
+it il pezzo di ghiaccio si frantuma in 5 schegge invece di 3
+en the lump of ice shatters into 5 shards instead of 3
+es el trozo de hielo se rompe en 5 astillas en vez de 3
+pt o pedaço de gelo parte-se em 5 lascas em vez de 3
+zh 冰块碎成5片，而不是3片
+ja 氷のかたまりが3つではなく5つにくだける
+hi बर्फ़ का टुकड़ा 3 की जगह 5 टुकड़ों में टूटता है
+
+it si frantuma in 5 schegge
+en shatters into 5 shards
+es se rompe en 5 astillas
+pt parte-se em 5 lascas
+zh 碎成5片
+ja 5つにくだける
+hi 5 टुकड़ों में टूटता है
+
+it VALANGA LUNGA
+en LONG AVALANCHE
+es ALUD LARGO
+pt AVALANCHE LONGA
+zh 长雪崩
+ja 長いなだれ
+hi लंबा हिमस्खलन
+
+it la valanga dura un secondo e mezzo di più
+en the avalanche lasts a second and a half longer
+es el alud dura un segundo y medio más
+pt a avalanche dura mais um segundo e meio
+zh 雪崩持续时间增加1.5秒
+ja なだれが1.5秒長く続く
+hi हिमस्खलन डेढ़ सेकंड ज़्यादा चलता है
+
+it la valanga dura 1,5 secondi in più
+en the avalanche lasts 1.5 s longer
+es el alud dura 1,5 s más
+pt a avalanche dura mais 1,5 s
+zh 雪崩延长1.5秒
+ja なだれが1.5秒のびる
+hi हिमस्खलन 1.5 सेकंड ज़्यादा
+
+it VALANGA GELATA
+en FROZEN AVALANCHE
+es ALUD HELADO
+pt AVALANCHE GELADA
+zh 冰冻雪崩
+ja こおるなだれ
+hi जमाने वाला हिमस्खलन
+
+it chi è travolto dalla valanga resta stordito per 1 secondo
+en whoever the avalanche hits is stunned for 1 second
+es a quien arrolla el alud queda aturdido 1 segundo
+pt quem é atropelado pela avalanche fica atordoado 1 segundo
+zh 被雪崩碾过的怪物会眩晕1秒
+ja なだれに巻きこまれた敵は1秒ふらふらになる
+hi हिमस्खलन की चपेट में आया राक्षस 1 सेकंड चकराता है
+
+it chi è travolto resta stordito
+en whoever it hits is stunned
+es quien es arrollado queda aturdido
+pt quem é atropelado fica atordoado
+zh 被碾过会眩晕
+ja 巻きこまれるとふらふら
+hi चपेट में आने पर चकराता है
+
+it FITTE
+en MORE
+es MÁS
+pt MAIS
+zh 更多
+ja たくさん
+hi ज़्यादा
+
+it LUNGA
+en LONG
+es LARGO
+pt LONGA
+zh 更久
+ja 長め
+hi लंबा
+
+it GELATA
+en FROZEN
+es HELADO
+pt GELADA
+zh 冰冻
+ja こおる
+hi जमा

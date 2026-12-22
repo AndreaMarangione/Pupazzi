@@ -29,6 +29,9 @@ const float AIM_FORESHORTEN = 0.83f;    // sin of the camera's tilt: aim "as on 
 // --- characters ---------------------------------------------------------------
 
 const float PL_R = 0.32f, PL_H = 1.4f, PL_STEP = LV_WALK_STEP;
+// (0.13) On slick ice a hero gets to the speed they want, and stops, ICE_ACCEL a step instead of PL_ACCEL (about two metres to
+// stop); what pushes them wears off at ICE_KICK instead of 0.82 a step.
+const float ICE_ACCEL = 0.045f, ICE_KICK = 0.93f;
 const float PL_ACCEL = 0.40f, PL_JUMP_V = 7.1f, PL_TURN = 20.0f;
 const float HEAL_KILL = 8.0f, HEAL_TALISMAN = 35.0f;
 const int RESPAWN_FRAMES = 300, INVULN_FRAMES = 90;
@@ -144,6 +147,10 @@ enum ShotKind {
   // pieces, SK_ICE, that land a little further on along Shot::yaw, on their own circles); a block of the ring of the Guardian
   // (as SK_FIST: out along its marked lane and back, once on each hero each way).
   SK_SLING, SK_BLOCK,
+  // (0.13) Uranus: Rotolo's lump of ice (it shatters where it ends) and its chips; the snowballs of the penguins and of the yeti
+  // (lobbed: whoever is in their circle goes slower for a while); the giant snowball of the penguin king, that rolls along its
+  // marked lane and grows (Shot::target: its whole way, in centimetres).
+  SK_LUMP, SK_CHIP, SK_SNOWBALL, SK_BIGBALL,
   NSHOTKINDS
 };
 const int BOLT_FRAMES = 8;           // (0.11) how long a flash of lightning (SK_BOLT) is seen
@@ -253,6 +260,14 @@ struct Player {
   int rain_t;
   // (0.12) Anello's rings turning round him (the special): frames still to go (0: none).
   int orbit_t;
+  // (0.13) Rotolo's avalanche (the special): frames still to go (0: none) and which way he rolls; whom he has just run over is in
+  // dash_hit and dash_boss.
+  int roll_t;
+  float roll_yaw;
+  // (0.13) Closed in a block of ice (freeze_player: the breath of the methane yeti of Uranus): frames still to go; below zero, just
+  // out of it: the frames in which nobody can close them in it again.
+  int iced;
+  int chill_t;                // (0.13) caught by a snowball or bitten by a frost bat: frames in which they still go at CHILL_K of their speed
   Vec3 rain_at;
   float rain_r;
 };
@@ -298,6 +313,7 @@ struct Monster {
   uint8_t nchain;
   // (0.11) Stunned (monster_stun: Nembo's rain with FULMINI STORDENTI): frames still standing still, its step skipped.
   int stun_t;
+  uint8_t slam;               // (0.13) pushed on slick ice it has just come up against something (ice_slams, then 0 again)
 };
 // Extra moves of the mini-bosses (Monster::el_act): tail slam of the royal scorpion (ring around it),
 // dive of the golden scarab (lane). The charge of the royal scorpion and the swing of the terracotta
@@ -379,6 +395,10 @@ struct Boss {
   int ring_n;
   float ring_r, ring_half, ring_hp[8];
   uint8_t exposed;
+  // (0.13) The way of its avalanche (the methane yeti of Uranus): the corners of its lanes marked on the ground, path_n stretches (0:
+  // none), path_i the one it is rolling along. Cleared by boss_start.
+  Vec3 path[4];
+  uint8_t path_n, path_i;
 };
 
 struct Shot {
@@ -507,6 +527,7 @@ enum CardId {
   CA_GOCCE_RIMBALZO, CA_SCATTO_LUNGO, CA_SCIA_ARGENTO,       // (0.10) Lesto
   CA_CATENA_LUNGA, CA_GRANDE_PIOGGIA, CA_FULMINI_STORDENTI,  // (0.11) Nembo
   CA_ANELLO_GRANDE, CA_DUE_ANELLI, CA_ANELLI_GELATI,         // (0.12) Anello
+  CA_SCHEGGE_FITTE, CA_VALANGA_LUNGA, CA_VALANGA_GELATA,     // (0.13) Rotolo
   NCARDS
 };
 const int CA_LEVEL_FIRST = CA_RAFFICA;
@@ -1100,7 +1121,8 @@ bool web_at(const Game& g, Vec3 p);
 // (0.10) POOL_IRON: the molten iron that the glowing golem of Mercury leaves where it stamps: it burns as the lava, with
 // its own colour. POOL_LIGHT: the trail of light the winged messenger leaves along its dive in its last phase: white and
 // gold, it burns as the molten iron.
-enum { POOL_LAVA = 0, POOL_ACID, POOL_SULFUR, POOL_IRON, POOL_LIGHT, NPOOLS };
+// (0.13) POOL_ICE: ground frozen for a while (Uranus: the walrus's slide, the yeti): it hurts nobody, whoever walks on it slides.
+enum { POOL_LAVA = 0, POOL_ACID, POOL_SULFUR, POOL_IRON, POOL_LIGHT, POOL_ICE, NPOOLS };
 const int MAX_POOLS = 12;
 const int ACID_POOL_T = 300, MAGMA_POOL_T = 180;   // the pools of SK_ACID (5 s) and of SK_MAGMA (3 s)
 const int IRON_POOL_T = 180;                       // (0.10) a pool of molten iron (3 s)
@@ -1251,6 +1273,37 @@ void lava_reset(Game& g);                        // nothing rises (map preview, 
 void lava_start(Game& g);                        // a map starts or a zone is replayed: the next one after half the period
 void lava_update(Game& g);                       // every step of play: the calendar
 void hot_step(Game& g, int i);                   // every step of hero i (player.cpp, after it moved): what burns them, and the burn
+// (0.13) Is p (feet on the ground) on slick ice: a cell 'i' of the map or ground frozen for a while (POOL_ICE)?
+bool on_ice(const Game& g, Vec3 p);
+// (0.13) A monster pushed on slick ice slides on (ICE_WEAR a step instead of 0.85); whoever ends against something solid faster
+// than SLAM_V slams into it: SLAM_DMG for whoever pushed them and SLAM_STUN frames stunned (ice_slams, after the monsters' step).
+const float ICE_WEAR = 0.955f, SLAM_V = 1.6f, SLAM_DMG = 25.0f;
+const int SLAM_STUN = 60;
+void ice_slams(Game& g);
+// (0.13) Caught in the snow: hero i goes at CHILL_K of their speed for `frames` (the longest one counts).
+const float CHILL_K = 0.6f;
+void chill_player(Game& g, int i, int frames);
+void update_snowball(Game& g, Shot& s, int idx);
+void update_bigball(Game& g, Shot& s, int idx);
+// (0.13) A hero closed in a block of ice for ICED_T frames: still, and nothing hurts them. Every press of the jump takes ICED_MASH
+// frames off; a team mate's shot that reaches the ice, or any attack of theirs within ICED_NEAR metres, breaks it at once. Then
+// for ICED_REST frames nobody can close them in again. freeze_player: false if they cannot be (in the air, rolling, untouchable, SCUDO).
+const int ICED_T = 180, ICED_MASH = 14, ICED_REST = 90;
+const float ICED_R = 0.7f, ICED_NEAR = 2.2f;
+bool freeze_player(Game& g, int i);
+bool iced_step(Game& g, int i, bool mash);
+// (0.13) Rotolo, the ball of ice of Uranus. His lump (SK_LUMP) of LUMP_DMG shatters where it ends into LUMP_CHIPS chips (SK_CHIP,
+// CHIP_DMG each, CHIP_LEN metres, over a fan of CHIP_FAN radians on each side). The avalanche: he rolls for ROLL_FRAMES frames
+// (VALANGA LUNGA: ROLL_LONG more) at ROLL_V metres a second, turned by the stick, and takes half of the damage; ROLL_DMG to
+// whoever he runs over, once every ROLL_AGAIN frames each. A hole stops him like a wall.
+const float LUMP_V = 14.0f, LUMP_DMG = 24.0f, CHIP_V = 11.0f, CHIP_LEN = 2.4f, CHIP_DMG = 8.0f, CHIP_FAN = 0.6f;
+const int LUMP_CHIPS = 3, LUMP_CHIPS_MORE = 5;
+const float ROLL_V = 8.0f, ROLL_ICE_K = 1.25f, ROLL_TURN = 4.5f, ROLL_R = 0.75f, ROLL_DMG = 45.0f, ROLL_KNOCK = 6.0f;
+const int ROLL_FRAMES = 180, ROLL_LONG = 90, ROLL_AGAIN = 30, ROLL_STUN = 60;
+void roll_steer(Game& g, int i, float ix, float iy, float mag);
+void roll_step(Game& g, int i, Vec3 from);
+void update_straight(Game& g, Shot& s, int idx);
+void update_lump(Game& g, Shot& s, int idx);
 bool acid_slows(const Game& g, const Player& p); // is hero p on the acid (a cell or a pool) with the feet on the ground, not Zolfo?
 // The boss makes the lava rise now (even where the map says no), the crust staying lava for `frames` frames:
 // announced as the others (it waits for the big message on the screen). If one is announced or up already, that one
@@ -1339,6 +1392,8 @@ bool gust_carries(const Game& g, const Monster& m, float* wx, float* wz);
 bool gust_call(Game& g, int frames);
 // Nembo, the storm cloud of Jupiter, rides the wind: the gusts never push him.
 static inline bool pl_gustproof(const Player& p) { return p.ch == CH_NEMBO; }
+// (0.13) Who never slides on slick ice: Rotolo.
+static inline bool pl_sure_footed(const Player& p) { return p.ch == CH_ROTOLO; }
 
 // --- flow.cpp ---
 // Distance field on a grid of half-metre cells: the monsters follow it to reach the players

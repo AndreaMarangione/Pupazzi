@@ -110,11 +110,18 @@ float move(Game& g, Monster& m, float dvx, float dvz, float accel, bool face) {
   const float mv = sqrtf(mvx * mvx + mvz * mvz);
   if (mv > 0.2f) { mvx *= 0.2f / mv; mvz *= 0.2f / mv; }
   const int body = body_of(m);
-  m.kx *= 0.85f;
-  m.kz *= 0.85f;
+  // (0.13) Pushed on the slick ice of Uranus it slides on; against something solid it slams into it (ice_slams).
+  const bool slick = (m.kx != 0.0f || m.kz != 0.0f) && !m.elite && !MONS[m.type].flying && on_ice(g, m.pos);
+  const float px = m.kx, pz = m.kz;
+  m.kx *= slick ? ICE_WEAR : 0.85f;
+  m.kz *= slick ? ICE_WEAR : 0.85f;
   float nx = m.pos.x + mvx, nz = m.pos.z + mvz;
   level_push_out(&g.L, &nx, &nz, 0.0f, monster_r(m), PL_STEP, body);
   level_body_guard(&g.L, m.pos.x, m.pos.z, &nx, &nz, 0.0f, monster_r(m), PL_STEP, body);   // never inside an obstacle
+  if (slick && ((fabsf(px) > SLAM_V && fabsf(nx - m.pos.x) < 0.3f * fabsf(mvx)) || (fabsf(pz) > SLAM_V && fabsf(nz - m.pos.z) < 0.3f * fabsf(mvz)))) {
+    m.slam = 1;
+    m.kx = m.kz = 0.0f;
+  }
   const float moved = sqrtf((nx - m.pos.x) * (nx - m.pos.x) + (nz - m.pos.z) * (nz - m.pos.z));
   if (windy) {
     if (face && m.vx * m.vx + m.vz * m.vz > 0.04f) {

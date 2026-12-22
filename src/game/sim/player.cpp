@@ -32,6 +32,11 @@ const CharDef CHARS[NCHARS] = {
   // shots that come in end there). The blocks that slide do not push him.
   { N_("ANELLO"), N_("folletto degli anelli di ghiaccio"), N_("lanciatore"), N_("anello che va e torna"), N_("gli anelli gli girano attorno"), 0x9FE0F0,
     95.0f, 5.0f, 4.0f, 1.0f, 26, 30, 92, 7.0f, AIM_LINE, 0.0f, 160.0f, AIM_AREA, ORBIT_R, 0.0f },
+  // (0.13) Rotolo, the ball of ice of Uranus (docs/PIANO.md): a lump of ice, 5 m, that shatters where it ends over whoever is
+  // behind (24, then 8 a chip); the avalanche: he rolls for 3 s, turned by the stick, over the monsters (45 each, every half
+  // second). He never slides on slick ice.
+  { N_("ROTOLO"), N_("palla di ghiaccio che rotola"), N_("picchiatore"), N_("ghiaccio che si frantuma"), N_("valanga: rotola e travolge"), 0x7FD8E8,
+    125.0f, 4.7f, 5.0f, 1.0f, 24, 30, 92, 5.0f, AIM_LINE, 0.0f, 160.0f, AIM_AREA, 1.4f, 0.0f },
 };
 
 // Name, name in the pause menu, threshold, minimum filter cutoff (Hz), beta (Hz per rad/s).
@@ -78,6 +83,7 @@ void reset_body(Player& p, Vec3 pos) {
   p.draft_cd = 0;
   p.rain_t = 0;                  // (0.11) no rain of lightning of Nembo
   p.orbit_t = 0;                 // (0.12) nor the rings of Anello round him
+  p.roll_t = p.iced = p.chill_t = 0;   // (0.13) nor the avalanche of Rotolo; out of the ice and of the snow
 }
 
 // Does the player's circle fit at (x, z) without touching obstacles, in the right zone (and not
@@ -438,6 +444,12 @@ void attack_normal(Game& g, int i, float yaw) {
       p.sq_v -= 0.4f;
       ev_sound(g, SND_LESTO_SHOT, p.pos);
       break;
+    case CH_ROTOLO:
+      // (0.13) The lump of ice that shatters where it ends (update_lump).
+      fire_shot(g, i, SK_LUMP, yaw, LUMP_V, range, LUMP_DMG, 0.24f, false);
+      p.sq_v -= 0.8f;
+      ev_sound(g, SND_LUMP, p.pos);
+      break;
     case CH_ANELLO: {
       // (0.12) The ring that comes back (DUE ANELLI: two of them, a little apart, a little lighter).
       const bool two = has_card(p, CA_DUE_ANELLI);
@@ -621,6 +633,16 @@ void special(Game& g, int i, float yaw) {
       for (int k = 0; k < 6; ++k) puff(g, p.pos + v3(0, 0.3f, 0), PK_PUFF, PC_QUICKSILVER, rng_vec(g, 1.5f, 0.4f, 0.0f, 1.5f), 0.8f, 16);
       ev_sound(g, SND_LESTO_DASH, p.pos);
       plat_log("giocatore %d: scatto di %.1f m", i + 1, (double)dist2d(p.leap_a, p.leap_b));
+      break;
+    case CH_ROTOLO:
+      // (0.13) The avalanche: he rolls up and goes (roll_steer, roll_step).
+      p.roll_t = ROLL_FRAMES + (has_card(p, CA_VALANGA_LUNGA) ? ROLL_LONG : 0);
+      p.roll_yaw = yaw;
+      p.dash_hit = 0;
+      p.dash_boss = 0;
+      p.burst_left = 0;
+      p.sq_v -= 2.0f;
+      ev_sound(g, SND_ROLL, p.pos);
       break;
     case CH_ANELLO:
       // (0.12) The rings turn round him for five seconds (update_orbit).
@@ -1016,7 +1038,9 @@ bool hurt_player(Game& g, int i, float dmg, Vec3 from, float knock) {
     if (((g.tick + (unsigned)i) & 7u) == 0u) burst(g, player_chest(p), 5, PC_GOLD, 2.5f);   // sparks, not on every hit
     return false;
   }
+  if (p.iced > 0) return false;        // (0.13) closed in the ice: nothing gets to them
   if (card_shield_hit(g, i)) return false;   // SCUDO: this hit is stopped completely
+  if (p.roll_t > 0) { dmg *= 0.5f; knock = 0.0f; }     // (0.13) Rotolo's avalanche: half of it, and nothing stops him
   p.hp -= dmg;
   p.hurt = 10;
   p.reveal = 60;
@@ -1038,7 +1062,7 @@ bool hurt_player(Game& g, int i, float dmg, Vec3 from, float knock) {
 
 bool burn_player(Game& g, int i, float dmg, int hot) {
   Player& p = g.pl[i];
-  if (!p.active || !p.alive || p.invuln > 0 || p.leap_n > 0 || p.pw_t[PW_INVINCIBLE] > 0) return false;
+  if (!p.active || !p.alive || p.invuln > 0 || p.leap_n > 0 || p.pw_t[PW_INVINCIBLE] > 0 || p.iced > 0) return false;
   if (card_shield_hit(g, i)) return false;   // SCUDO: this burn is stopped
   // The numbers add up as burns of the same spell (Player::burn_got): each shows its share of the rounded total.
   const int shown0 = (int)(p.burn_got + 0.5f);
@@ -1102,6 +1126,7 @@ static void player_down(Game& g, int i, bool pit) {
   p.blizzard_t = p.burst_left = p.tramp_t = 0;
   p.rain_t = 0;                                         // (0.11) Nembo's rain stops with him
   p.orbit_t = 0;                                        // (0.12) and the rings round Anello
+  p.roll_t = p.iced = p.chill_t = 0;                    // (0.13) and Rotolo's avalanche
   p.hot = 0;                                            // (0.9) nothing burns whoever is down
   p.burn_cd = 0;
   for (int k = 0; k < NPW_TIMED; ++k) p.pw_t[k] = 0;   // power-ups end with the fall
@@ -1294,6 +1319,7 @@ void player_update(Game& g, int i, const Pad& raw) {
     update_leap(g, i);
     return;
   }
+  if (p.iced != 0 && iced_step(g, i, (pressed & (1u << PAD_R2)) != 0)) return;      // (0.13) closed in the ice
 
   // Left stick or d-pad: movement. Right stick: aim.
   float ix = pad.lx, iy = pad.ly;
@@ -1310,17 +1336,24 @@ void player_update(Game& g, int i, const Pad& raw) {
   float run = pl_speed(p);              // PASSO SVELTO
   // (0.8) in a cobweb (Mars), (0.9) on the acid (Venus: a cell or a pool, not Zolfo), feet on the ground: half speed
   if (p.grounded && (web_at(g, p.pos) || acid_slows(g, p))) run *= 0.5f;
+  if (p.chill_t > 0) {                  // (0.13) caught in the snow
+    p.chill_t--;
+    run *= CHILL_K;
+  }
 
-  // Movement: speed that reaches the requested one almost immediately (no sliding).
+  // Movement: speed that reaches the requested one almost immediately (no sliding); (0.13) on slick ice little by little.
+  const bool slick = p.grounded && on_ice(g, p.pos) && !pl_sure_footed(p);
+  const float acc = slick ? ICE_ACCEL : PL_ACCEL;
   if (p.tramp_t > 0) {
     p.vx = p.tvx;
     p.vz = p.tvz;
   } else {
-    p.vx += (ix * run - p.vx) * PL_ACCEL;
-    p.vz += (iy * run - p.vz) * PL_ACCEL;
+    p.vx += (ix * run - p.vx) * acc;
+    p.vz += (iy * run - p.vz) * acc;
     if (fabsf(p.vx) < 0.01f) p.vx = 0.0f;
     if (fabsf(p.vz) < 0.01f) p.vz = 0.0f;
   }
+  if (p.roll_t > 0) roll_steer(g, i, ix, iy, mag);     // (0.13) Rotolo's avalanche
   float mvx = (p.vx + p.kx) * DT, mvz = (p.vz + p.kz) * DT;
   bool pushed = p.kx != 0.0f || p.kz != 0.0f;
   // (0.8) Mars: the wind of a storm (not in the lee of a windbreak) and the pull towards a point, through
@@ -1348,14 +1381,15 @@ void player_update(Game& g, int i, const Pad& raw) {
   }
   const float mv = sqrtf(mvx * mvx + mvz * mvz);
   if (mv > 0.22f) { mvx *= 0.22f / mv; mvz *= 0.22f / mv; }
-  p.kx *= 0.82f;
-  p.kz *= 0.82f;
+  p.kx *= slick ? ICE_KICK : 0.82f;
+  p.kz *= slick ? ICE_KICK : 0.82f;
   if (fabsf(p.kx) < 0.01f) p.kx = 0.0f;
   if (fabsf(p.kz) < 0.01f) p.kz = 0.0f;
   float nx = p.pos.x + mvx, nz = p.pos.z + mvz;
   span_clamp(g, i, &nx, &nz);
   // Map finished: celebration, and the cenotes stop you like walls (no more falling in).
-  const int body = g.phase == PH_MAP_DONE ? (BODY_WALK | BODY_PIT) : BODY_WALK;
+  // (0.13) Rotolo's avalanche the same.
+  const int body = g.phase == PH_MAP_DONE || p.roll_t > 0 ? (BODY_WALK | BODY_PIT) : BODY_WALK;
   level_push_out(&g.L, &nx, &nz, p.pos.y, PL_R, PL_STEP, body);
   boss_shove(g, &nx, &nz);                             // (0.10) on Mercury never into a crack
   level_body_guard(&g.L, p.pos.x, p.pos.z, &nx, &nz, p.pos.y, PL_R, PL_STEP, body);   // 0.5.1: never inside an obstacle
@@ -1379,6 +1413,10 @@ void player_update(Game& g, int i, const Pad& raw) {
     boss_shove(g, &nx, &nz);
     level_body_guard(&g.L, p.pos.x, p.pos.z, &nx, &nz, p.pos.y, PL_R, PL_STEP, body);
     p.kx = p.kz = 0.0f;
+  }
+  if (slick) {                                         // (0.13) against a wall the slide ends there
+    if (fabsf(nx - p.pos.x) < 0.2f * fabsf(p.vx) * DT) p.vx *= 0.5f;
+    if (fabsf(nz - p.pos.z) < 0.2f * fabsf(p.vz) * DT) p.vz *= 0.5f;
   }
   const float moved = sqrtf((nx - p.pos.x) * (nx - p.pos.x) + (nz - p.pos.z) * (nz - p.pos.z));
   const float speed = moved / DT;
@@ -1461,7 +1499,7 @@ void player_update(Game& g, int i, const Pad& raw) {
     if (p.ammo >= full) { p.ammo = full; p.locked = false; }
   }
   const float attack_yaw = p.aiming ? p.aim_yaw : p.yaw;
-  if (fire && !p.locked && p.fire_cd == 0 && p.ammo >= cd.ammo_cost) attack_normal(g, i, attack_yaw);
+  if (fire && p.roll_t == 0 && !p.locked && p.fire_cd == 0 && p.ammo >= cd.ammo_cost) attack_normal(g, i, attack_yaw);
   if (p.burst_left > 0 && --p.burst_cd <= 0) {
     if (p.ch == CH_LESTO) {
       // (0.10) Lesto: the drops of the burst one after the other, straight along the aim of the burst.
@@ -1479,7 +1517,7 @@ void player_update(Game& g, int i, const Pad& raw) {
       p.burst_cd = 4;
     }
   }
-  if ((pressed & (1u << PAD_L)) && p.charge >= pl_special_cost(p)) special(g, i, attack_yaw);
+  if ((pressed & (1u << PAD_L)) && p.roll_t == 0 && p.charge >= pl_special_cost(p)) special(g, i, attack_yaw);
   if (pressed & (1u << PAD_L2)) {   // bomb: L2
     if (bomb_drop(g, i)) p.sq_v -= 1.5f;
   }

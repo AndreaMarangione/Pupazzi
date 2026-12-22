@@ -48,6 +48,10 @@ const MonsterLook MONSTER_LOOKS[] = {   // (one row less or more than MO_NTYPES:
   { build_slinger,  build_slinger_elite,  draw_slinger,   1.4f,  24.0f, 1,      2 },   // MO_FROMBOLIERE (great slinger)
   { build_shard,    0,                    draw_shard_mob, 0.5f,  20.0f, 0,      0 },   // MO_SCHEGGIA
   { build_colossus, build_colossus_elite, draw_colossus,  2.0f,  40.0f, 2,      2 },   // MO_COLOSSO (colossus of Cassini)
+  { build_wolf,     build_wolf_elite,     draw_wolf,      1.4f,  22.0f, 0,      2 },   // MO_LUPO (0.13, Uranus; the leader of the pack)
+  { build_penguin,  build_penguin_elite,  draw_penguin,   1.45f, 22.0f, 0,      2 },   // MO_PINGUINO (the penguin king)
+  { build_bat,      0,                    draw_bat,       0.5f,  20.0f, 0,      0 },   // MO_PIPISTRELLO
+  { build_walrus,   build_walrus_elite,   draw_walrus,    1.7f,  40.0f, 2,      1 },   // MO_TRICHECO (the great walrus)
 };
 
 static_assert(sizeof(MONSTER_LOOKS) / sizeof(MONSTER_LOOKS[0]) == MO_NTYPES, "a row for every MO_* id of game/sim/level.h");
@@ -69,6 +73,8 @@ const BossLook BOSS_LOOKS[] = {
                                                                                          // clouds and fades
   { build_guardian,  draw_guardian,  140,         2,           0,             0.0f },    // BOSS_GUARDIANO (0.12): it bows and sinks
                                                                                          // into the dark, its blocks after it
+  { build_yeti,      draw_yeti,      130,         2,           0,             0.5f },    // BOSS_YETI (0.13): it falls on its face and
+                                                                                         // sinks into the snow
 };
 const int NBOSS_LOOKS = (int)(sizeof(BOSS_LOOKS) / sizeof(BOSS_LOOKS[0]));
 static_assert(sizeof(BOSS_LOOKS) / sizeof(BOSS_LOOKS[0]) == NBOSSES, "a row for every BOSS_* id of game/sim/level.h");
@@ -96,6 +102,10 @@ const ShotLook SHOT_LOOKS[] = {
   { 0,              draw_ring,    0.7f },   // SK_RING     (0.12, Anello: his ring of ice, built with the heroes')
   { build_sling_stone, draw_sling_stone, 0.5f }, // SK_SLING    (0.12, Saturn: the slingers' stone)
   { 0,              draw_ring_block, 0.9f }, // SK_BLOCK    (0.12, Saturn: a block of the Guardian's ring, built with it)
+  { 0,              draw_lump,    0.6f },   // SK_LUMP     (0.13, Rotolo: his lump of ice, built with the heroes')
+  { 0,              draw_chip,    0.0f },   // SK_CHIP     (0.13, a chip of it)
+  { build_snowball, draw_snowball, 0.5f },  // SK_SNOWBALL (0.13, Uranus: the penguins' and the yeti's snowballs)
+  { 0,              draw_bigball, 0.0f },   // SK_BIGBALL  (0.13, the penguin king's giant snowball: its shadow is in draw_bigball)
 };
 static_assert(sizeof(SHOT_LOOKS) / sizeof(SHOT_LOOKS[0]) == NSHOTKINDS, "a row for every SK_* id of game/sim/game_int.h");
 
