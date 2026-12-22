@@ -701,6 +701,88 @@ frantuma, la valanga di Rotolo; Rotolo intero. **Musiche**:
 una per mappa e quella del boss. **Sblocco**: Urano si apre battendo il Guardiano. Il pianeta finto delle prove
 dei menu diventa Nettuno. Mostri, numeri e mappe sono proposte: Andrea le corregge dopo averle giocate.
 
+## Progetto della 0.14
+
+Fatta come la 0.13, in un lavoro solo: prima le meccaniche comuni (le correnti che trascinano, la presa dei
+tentacoli, Marea), poi mostri, boss, mappe, stili, musiche e testi, prove, taratura, verifiche. Gli altri
+pianeti restano identici alla 0.13.0 (`riferimento.sh` contro `rif_0130`); nei menu cambia solo la scheda di
+Marea quando è sbloccata. I dettagli di quello che c'è sono in `docs/pianeti/nettuno.md`.
+
+### Nettuno
+
+**Le correnti marine**: la novità di Nettuno, l'ultimo pianeta. Strisce di fondale dove l'acqua corre, con le
+frecce chiare che scorrono nel suo verso: chi ci sta coi piedi a terra è **trascinato** a 2,4 m/s. Controcorrente
+si va piano, a favore si vola; saltando non si è trascinati.
+- Vale per gli eroi e per i mostri che camminano (e per quelli degli altri pianeti); i colpi no. Gli squali le
+  usano: a favore di corrente vanno il doppio.
+- **La corrente gira**: ogni 30 secondi (riga `marea: OGNI`) un annuncio di 2 secondi, le frecce si fermano e
+  lampeggiano, poi tutte le correnti della mappa corrono al contrario.
+- Mappa: caselle `>` verso est, `<` verso ovest, `u` verso nord, `d` verso sud: terreno per tutto il resto, ad
+  almeno due caselle da ogni buco: nessuna corrente porta in un buco. Il gioco lo controlla.
+
+Si gioca sul fondo del mare, con la gravità della Terra: bolle che salgono, alghe che ondeggiano, la luce che
+trema sul fondo. I buchi sono le fosse degli abissi (`O`, `pit_guard`).
+
+**Mostri** (parole per le mappe tra parentesi):
+- **squalo delle correnti** (`squalo`, `squali`; il corridore): gira attorno al suo eroe a 4,5 m con la pinna
+  fuori dalla sabbia; poi segna un cerchio (1,3 m, 0,75 s) e **salta** a mordere, da 7 m al massimo; dopo il
+  salto resta spiaggiato 0,8 s. Vita 64, danno 16, 4,4 m/s.
+- **pesce lanterna** (`lanterna`, `lanterne`; il tiratore; nuota a mezz'aria): da 5–10 m lancia due **lumi** ad
+  arco, uno sotto l'eroe e uno dove sta andando: restano accesi un secondo sul loro cerchio (1,4 m), poi
+  scoppiano. Se lo si avvicina spegne la lampada e guizza via. Vita 46, danno 14, 2,8 m/s.
+- **piranha** (`piranha`; lo sciame): un **banco** solo, stretto attorno a un capo; il capo segna una corsia di 7
+  m e il banco intero la attraversa: ogni morso è piccolo (5), al più tre a testa per passata. Senza capo ne
+  prendono un altro. Vita 11, danno 5, 3,8 m/s.
+- **granchio corazzato** (`granchio`, `granchi`; il grosso): tiene la chela verso il suo eroe: **da davanti** i
+  colpi fanno un terzo; di lato e da dietro tutto. Cammina di lato, pesta la chela (cerchio di 2 m, 0,9 s) e
+  la chela resta **piantata** un secondo e mezzo: allora si colpisce da ogni parte. Da 4–8 m parte di lato lungo
+  una corsia di 7 m. Vita 340, danno 22, 1,4 m/s.
+
+**Mini-boss**: **lo squalo martello** (tre salti di fila, poi spiaggiato 1,5 s; chiama gli squali a 2/3 e a 1/3),
+**la gran lanterna** (cinque lumi in fila o un anello di lumi attorno a sé, con un varco; chiama i piranha),
+**il granchio imperatore** (tre pestate, sinistra, destra e tutte e due con l'onda da saltare; a metà vita perde
+la corazza: più veloce, e i colpi passano da ogni parte; chiama i piranha).
+
+**Boss: il Kraken**, nell'arena *L'Abisso*: sta nella fossa in mezzo (le regole della `B` nel vuoto, come la
+macchia e il Guardiano). Vita 8200.
+- **I tentacoli**: quattro (poi cinque, poi sei) escono sull'orlo della fossa, ognuno con la sua vita. Finché ce
+  n'è uno in piedi la testa sta sotto e non si colpisce; ogni tentacolo abbattuto toglie vita anche a lui.
+- Ogni tentacolo ha i suoi colpi, sempre uno alla volta: la **frustata** lungo una corsia di 9 m; la
+  **spazzata**, un settore di 5,5 m; la **presa**: un cerchio sotto l'eroe (1,2 m, 1 s): chi ci resta è afferrato e
+  sollevato, perde vita piano, e si libera premendo il salto tante volte o quando un compagno colpisce il
+  tentacolo. Mai due eroi afferrati insieme se sono in due.
+- Abbattuti i tentacoli la testa **emerge** stordita per 7 secondi: ogni colpo fa il 50% in più. Poi si
+  immerge, e i tentacoli tornano.
+- **L'inchiostro**: macchie nere che rallentano, sui cerchi segnati.
+- A 2/3 e a 1/3 della vita: carte, "IL KRAKEN SMUOVE IL MARE!": l'anello di correnti dell'arena comincia a girare
+  attorno alla fossa, e ogni 15 secondi gira al contrario.
+- Battuto: "Marea si unisce a voi!" prima di "MAPPA COMPLETATA!".
+
+**Mappe** (3 zone ciascuna, compito nella zona 2, mini-boss alla fine):
+1. *Il Mare di Diamanti* (`nettuno1`, stile `diamanti`): su Nettuno piovono diamanti: il fondale blu chiaro
+   coperto di gemme, coralli bianchi. Le prime correnti, dritte e larghe. Squali e piranha. Compito: **abbattere
+   i coralli** da cui escono i piranha. Mini-boss: squalo martello.
+2. *Tritone* (`nettuno2`, stile `tritone`): la luna che gira al contrario, il terreno a scorza di melone, i
+   geyser d'azoto neri. Arrivano le lanterne. Compito: **resistere 60 secondi** tra due correnti opposte.
+   Mini-boss: gran lanterna.
+3. *La Macchia Scura* (`nettuno3`, stile `macchia_scura`): il fondo più buio, alghe e funghi che fanno luce. Tutti
+   i mostri, arrivano i granchi. Compito: **scortare il batiscafo**. Mini-boss: granchio imperatore.
+4. *L'Abisso* (`nettuno_boss`, stile `abisso`): l'arena attorno alla fossa, con l'anello di correnti.
+
+**Marea** (eroe da sbloccare, battendo il Kraken; l'ultima scheda chiusa della 0.6 si apre): una creatura del mare
+con il tridente, la **curatrice**. Vita 100, velocità 4,9. Colpo: tre **bolle** (10 l'una, 7 m), lente e larghe:
+ai mostri fanno danno, un compagno che ne tocca una guarisce di 4. Speciale: l'**onda**: un cerchio che si allarga
+fino a 5 m, spinge via i mostri (40 danni) e guarisce lei e i compagni di 35. Le correnti la portano solo se
+vuole (a favore sì, contro no). Carte: 3 BOLLE GRANDI (più larghe, guariscono di 6), 6 ONDA ALTA (fino a 7 m), 9
+ACQUA CHIARA (dove è nata l'onda resta per 5 secondi una pozza che guarisce).
+
+**Meccaniche comuni del contratto**: le correnti (`Level::flow`, il verso che gira, i mostri e i giocatori
+automatici che ne tengono conto), la presa (`Player::held`, sulle regole del gelo), i tentacoli come mostri piantati
+(`MO_TENTACOLO`: mira, colpi, speciali e giocatori automatici li vedono come gli altri), le bolle che guariscono,
+la pozza che guarisce; Marea intera. **Musiche**: una per mappa e quella del Kraken. **Sblocco**: Nettuno si apre
+battendo lo yeti. Dopo il Kraken il viaggio è finito: per ora "MAPPA COMPLETATA!" e il giro dopo; il finale vero è
+della 1.0. Mostri, numeri e mappe sono proposte: Andrea le corregge dopo averle giocate.
+
 ## Da sistemare più avanti
 
 - Telecamera e HUD: la telecamera tiene le barre degli eroi sotto il bordo dello schermo, ma negli
