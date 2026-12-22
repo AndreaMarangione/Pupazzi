@@ -12,7 +12,8 @@ Ciò che è indicato come *prototipo* è il comportamento della versione 0.2.0, 
 console l'11/10/2026; *0.3*, *0.4* indicano come quella versione realizza una voce (valori da
 provare sulla console e da confermare).
 
-Ultimo aggiornamento: 22/12/2026 (0.11 fatta: Giove con le isole sopra il vuoto, le raffiche, le
+Ultimo aggiornamento: 22/12/2026 (0.12 fatta: Saturno con i blocchi degli anelli che scivolano,
+quattro mostri con i loro mini-boss, il Guardiano degli Anelli e Anello; 0.11 lo stesso giorno: Giove con le isole sopra il vuoto, le raffiche, le
 correnti ascensionali, quattro mostri con i loro mini-boss, la Grande Macchia Rossa e Nembo; 0.10 il
 9/12: Mercurio con il sole che brucia fuori dall'ombra, il lato
 della notte, le crepe, quattro mostri con i loro mini-boss, il Messaggero alato e Lesto, il primo eroe
@@ -628,6 +629,21 @@ triangoli a 60 fps fissi; con la visuale larga della 0.3.2 se ne inquadrano circ
   - Grande Macchia Rossa (boss, 5000): sopra il vuoto in mezzo; il vortice tira a 0,7 m/s (1,2 nell'ultima
     fase); i colpi passano solo con l'occhio aperto (4 s ogni 8–9; alla fine 6 s ogni 11–12); braccia di
     tempesta (8,5 m, tre passi), fulmini, blocchi di ghiaccio; a 2/3 e a 1/3 le carte e la raffica.
+- [fatto 0.12, proposta di Claude: Andrea la corregge dopo averla giocata] **Saturno**. Ogni colpo è segnato
+  a terra prima che arrivi; nessuna spinta di mostri o boss porta nel vuoto.
+  - Pattinatore degli anelli (corridore; vita 60, danno 15, 4 m/s): la passata di 9 m a 11 m/s, segnata 0,8
+    s; contro un muro o un blocco rimbalza una volta.
+  - Fromboliere di ghiaccio (tiratore; 42, 14): da 5–11 m il sasso ad arco (cerchio di 1,2 m) che si rompe in
+    tre pezzi, ognuno con il suo cerchio (0,8 m).
+  - Schegge degli anelli (sciame; 11, 5): volano in cerchio attorno all'eroe e scattano una alla volta.
+  - Colosso di ghiaccio (grosso; 340, 22, 1,2 m/s): la pestata (2,2 m) e gli spuntoni lungo una corsia di
+    6,5 m; sconfitto si rompe in tre schegge.
+  - Mini-boss: Re dei pattinatori (900: tre passate, poi fermo 1,5 s), Gran fromboliere (924: cinque sassi in
+    fila, poi scivola via), Colosso di Cassini (1224: tre file di spuntoni; a metà vita perde il guscio).
+  - Guardiano degli Anelli (boss, 6600): sopra il vuoto in mezzo; otto blocchi da 90 di vita gli girano
+    attorno e fermano i colpi; rotti sei, è scoperto 5 s (danni +50%), poi li richiama; il lancio di un blocco
+    che va e torna (12 m), due onde da saltare, la pioggia di blocchi; a 2/3 e a 1/3 le carte e i blocchi
+    dell'arena che si mettono a scivolare.
 - [deciso 13/10, sostituito il 17/10 dalla tabella qui sopra] Mostri e boss:
 
   | Mondo | Mostri | Boss |
@@ -753,6 +769,12 @@ triangoli a 60 fps fissi; con la visuale larga della 0.3.2 se ne inquadrano circ
   secondi; Re delle anguille), *L'Ovale Bianco* (scortare la sonda; Balena del temporale) e l'arena *La
   Grande Macchia Rossa*. Una musica per mappa. Si apre battendo il messaggero. Righe `raffica: OGNI DURATA`
   o `raffica: no`, e `corrente: X Z`.
+- [fatto 0.12] **Saturno**: i blocchi degli anelli (2 x 2 m, alti 1 m) che scivolano lungo il loro solco a 3
+  m/s, fermi 3 s a ogni capo con un secondo di annuncio; spingono gli eroi senza danno, fanno 20 danni ai
+  mostri, fermano i colpi, portano chi ci sale sopra. *Gli Anelli* (abbattere i magneti; Re dei
+  pattinatori), *Encelado* (resistere 60 secondi tra i blocchi; Gran fromboliere), *L'Esagono* (scortare la
+  slitta; Colosso di Cassini) e l'arena *La Divisione di Cassini*. Una musica per mappa. Si apre battendo la
+  Grande Macchia Rossa. Righe `blocco: X1 Z1 X2 Z2`.
 - **Ambientazione** [deciso 13/10, sostituita il 17/10 dai pianeti]: 4 mondi all'aperto, classici da cartone animato:
   1. Prateria — elemento speciale: erba alta dove si nascondono anche i nemici;
   2. Deserto — sabbie mobili che rallentano;
@@ -1027,7 +1049,7 @@ Il gioco completo si consegna a tappe; ognuna si prova sulla console prima della
 | 0.9 | **Venere**: lava, acido e crosta che bruciano, la lava che sale; salamandra di lava, sputacido, moscerini di zolfo, tartaruga vulcano e i loro mini-boss; il drago di lava; tre mappe con i compiti e l'arena — fatta l'8/12, da provare |
 | 0.10 | **Mercurio** (eroe: **Lesto**): il sole che brucia fuori dall'ombra, il lato della notte, le crepe; lucertola del sole, cristallo, scintille, golem di ferro e i loro mini-boss; il Messaggero alato, che battuto fa unire Lesto alla squadra; tre mappe con i compiti e l'arena — fatta il 9/12, da provare |
 | 0.11 | **Giove** (eroe: **Nembo**): isole sopra il vuoto delle nubi, raffiche, correnti ascensionali; ariete di tempesta, anguilla dei fulmini, meduse del vento, balena delle nubi e i loro mini-boss; la Grande Macchia Rossa, che battuta fa unire Nembo alla squadra; tre mappe con i compiti e l'arena — fatta il 22/12, da provare |
-| 0.12 | Saturno (eroe: Anello) |
+| 0.12 | **Saturno** (eroe: **Anello**): i blocchi degli anelli che scivolano; pattinatore, fromboliere di ghiaccio, schegge degli anelli, colosso di ghiaccio e i loro mini-boss; il Guardiano degli Anelli, che battuto fa unire Anello alla squadra; tre mappe con i compiti e l'arena — fatta il 22/12, da provare |
 | 0.13 | Urano (eroe: Rotolo) |
 | 0.14 | Nettuno (eroe: Marea) |
 | 0.15 | modalità Contro, 2 contro 2, con un'arena per pianeta, anche in rete |
@@ -1158,4 +1180,5 @@ versione in corso. Ordine dei lavori e stato: `docs/PIANO.md`.
   averle giocate.
 - **22/12/2026**: 0.11 (Giove) fatta; nessuna decisione nuova sul gioco ("prosegui", "continua"). Raffiche,
   correnti, mostri, mini-boss, Grande Macchia Rossa, Nembo e mappe di Giove restano proposte da correggere
-  dopo averle giocate.
+  dopo averle giocate. Lo stesso giorno 0.12 (Saturno): blocchi, mostri, mini-boss, Guardiano degli Anelli,
+  Anello e mappe di Saturno sono proposte allo stesso modo.

@@ -6,6 +6,63 @@ Le note di ogni release su GitHub si prendono da qui (la sezione con il numero d
 
 ## [Non rilasciato]
 
+## [0.12.0] - 2026-12-22
+
+Saturno, il settimo pianeta: il ghiaccio degli anelli sospeso nello spazio, i blocchi che scivolano,
+quattro mostri nuovi con i loro mini-boss, il Guardiano degli Anelli e **Anello**, che si unisce alla
+squadra battendolo. Saturno si apre battendo la Grande Macchia Rossa (anche nei salvataggi in cui è già
+stata battuta). In rete gioca solo con console alla 0.12.
+
+### Aggiunto
+
+- Le mappe di Saturno, ognuna con il suo aspetto e la sua musica: *Gli Anelli* (pezzi larghi degli anelli,
+  ghiaccio crema e grigio-azzurro, con Saturno enorme all'orizzonte), *Encelado* (la luna bianca: neve,
+  ghiaccio azzurro e i geyser lontani), *L'Esagono* (la tempesta a sei lati del polo nord, nubi d'oro e
+  blu) e l'arena *La Divisione di Cassini*, un disco di ghiaccio scuro nel varco tra due anelli.
+- I blocchi degli anelli: grandi blocchi di ghiaccio che scivolano avanti e indietro lungo un solco
+  segnato a terra. Fermi 3 secondi a ogni capo, un secondo prima di partire tremano e si accendono le
+  frecce del solco. Spingono via gli eroi senza fargli male, mai nel vuoto e mai schiacciandoli; ai mostri
+  fanno 20 danni. Riparano dai colpi, e ci si sale saltando per farsi portare.
+- Il vuoto tra gli anelli: chi ci finisce coi piedi a terra cade e perde una vita; nessuna spinta ci porta
+  dentro.
+- **Anello**, un folletto degli anelli di ghiaccio (vita 95, 5 m/s): lancia il suo anello, che va fino a 7
+  metri e torna, e colpisce ogni mostro all'andata e al ritorno (13 ogni volta); il suo speciale sono gli
+  anelli che gli girano attorno per 5 secondi, 20 danni ogni mezzo secondo a chi li tocca, e fermano i
+  colpi dei nemici. I blocchi in corsa non lo spingono: ci sale sopra con un passo. Carte: al livello 3
+  l'anello è più largo e va più lontano (ANELLO GRANDE), al 6 ne lancia due a ventaglio (DUE ANELLI), al 9 chi
+  è colpito rallenta (ANELLI GELATI). Si sceglie dopo aver battuto il Guardiano; i salvataggi della 0.11 si
+  leggono (Anello parte da zero).
+- Mostri di Saturno, ognuno con il suo colpo segnato a terra prima che arrivi:
+  - **pattinatore degli anelli**: gira largo attorno all'eroe, poi passa veloce lungo una corsia segnata;
+    contro un muro o un blocco rimbalza una volta (sono segnati tutti e due i tratti);
+  - **fromboliere di ghiaccio**: lancia un sasso ad arco che, cadendo, si rompe in tre pezzi, ognuno con il
+    suo cerchio;
+  - **scheggia degli anelli**: vola in cerchio attorno all'eroe e scatta attraverso (una alla volta);
+  - **colosso di ghiaccio**: lento; pesta il cerchio davanti a sé e fa uscire una fila di spuntoni; sconfitto
+    si rompe in tre schegge.
+- Mini-boss di Saturno: il **Re dei pattinatori** (tre passate di fila, poi il fiatone; chiama i
+  pattinatori), il **Gran fromboliere** (cinque sassi in fila e la scivolata via; chiama le schegge), il
+  **Colosso di Cassini** (tre file di spuntoni a ventaglio; a metà vita perde il guscio: più veloce e più
+  fragile; chiama le schegge).
+- Il **Guardiano degli Anelli**, il boss di Saturno: un gigante di ghiaccio e oro seduto nel vuoto, con otto
+  blocchi che gli girano attorno e fermano i colpi. Rotti i blocchi resta scoperto 5 secondi e prende il
+  50% di danni in più, poi li richiama. Lancia un blocco che va e torna lungo una corsia, manda due onde da
+  saltare, fa piovere blocchi sui cerchi segnati. A due terzi e a un terzo della vita le carte, "IL
+  GUARDIANO MUOVE I BLOCCHI!" e i blocchi dell'arena cominciano a scivolare, due e poi quattro. Battuto,
+  "Anello si unisce a voi!".
+- Compiti di Saturno nella seconda zona: *Abbattete i magneti* che fanno nascere le schegge (Gli Anelli),
+  *Resistete* 60 secondi tra quattro blocchi in moto (Encelado), *Scortate la slitta* (L'Esagono).
+- Diciassette effetti e quattro musiche nuove; i testi di Saturno e di Anello nelle 7 lingue.
+- Mappe personalizzate su Saturno: `mondo: saturno`, stili `anelli`, `encelado`, `esagono` e `cassini`, `O` il
+  vuoto, mostri `pattinatore`, `fromboliere`, `scheggia` e `colosso`, boss `guardiano` (sopra il vuoto, con
+  la terra attorno), e la riga `blocco: X1 Z1 X2 Z2` per ogni blocco che scivola, anche su stili di altri
+  pianeti (`maps/LEGGIMI.txt`).
+
+### Cambiato
+
+- `PUPAZZI_MAPPA` va da 1 a 28 (da 25 a 28 le mappe di Saturno).
+- Le prove si compilano una volta sola insieme al gioco: `make` ci mette un minuto invece di un quarto d'ora.
+
 ## [0.11.0] - 2026-12-22
 
 Giove, il sesto pianeta: isole sospese sopra il mare di nubi, raffiche di vento, correnti ascensionali,

@@ -13,7 +13,7 @@ gioco stanno in `SPECIFICA.md`; qui c'è l'ordine dei lavori, come si lavora e a
 | 0.9 | **Venere**: pozze d'acido e lava che bruciano. Salamandra di lava, sputacido, moscerini di zolfo, tartaruga vulcano. Boss: drago di lava | fatta l'8/12 |
 | 0.10 | **Mercurio**: al sole ci si scotta, all'ombra no. Lucertola del sole, cristallo che spara un raggio, scintille, golem di ferro. Boss: il Messaggero alato. Eroe: Lesto | fatta il 9/12 |
 | 0.11 | **Giove**: raffiche di vento, isole da cui si cade. Ariete di tempesta, anguilla dei fulmini, meduse del vento, balena delle nubi. Boss: la Grande Macchia Rossa. Eroe: Nembo | fatta il 22/12 |
-| 0.12 | **Saturno**: blocchi di ghiaccio che si muovono. Pattinatore, fromboliere di ghiaccio, schegge degli anelli, colosso di ghiaccio. Boss: il Guardiano degli Anelli. Eroe: Anello | |
+| 0.12 | **Saturno**: blocchi di ghiaccio che si muovono. Pattinatore, fromboliere di ghiaccio, schegge degli anelli, colosso di ghiaccio. Boss: il Guardiano degli Anelli. Eroe: Anello | fatta il 22/12 |
 | 0.13 | **Urano**: ghiaccio che fa scivolare. Lupo del gelo, pinguino lanciapalle, pipistrelli del gelo, tricheco di metano. Boss: lo yeti di metano. Eroe: Rotolo | |
 | 0.14 | **Nettuno**: correnti che trascinano. Squalo delle correnti, pesce lanterna, banco di piranha, granchio corazzato. Boss: il Kraken. Eroe: Marea | |
 | 0.15 | **Contro** 2 contro 2 come da specifica, posti vuoti al computer, un'arena per pianeta, anche in rete | |
@@ -514,6 +514,106 @@ che salta da uno all'altro (Nembo e il re delle anguille); l'occhio del boss che
 rete, menu, giocatori automatici). **Musiche**: una per mappa e quella del boss. **Sblocco**: Giove si
 apre battendo il Messaggero alato. Il pianeta finto delle prove dei menu diventa Saturno. Mostri,
 numeri e mappe sono proposte: Andrea le corregge dopo averle giocate.
+
+## Progetto della 0.12
+
+Fatta in un lavoro solo, senza fette: le meccaniche comuni (i blocchi, il boomerang, Anello), poi mostri,
+boss, mappe, stili, musiche e testi, prove, taratura, verifiche. Gli altri pianeti restano identici alla
+0.11.0 (`riferimento.sh` contro `rif_0110`); nei menu cambia solo la scheda di Anello quando è sbloccato. I
+dettagli di quello che c'è sono in `docs/pianeti/saturno.md`.
+
+### Saturno
+
+**I blocchi degli anelli**: la novità di Saturno. Grandi blocchi di ghiaccio (2 × 2 m, alti 1 m come le
+casse) scivolano avanti e indietro lungo un solco segnato a terra. Fermi 3 secondi a ogni capo; un secondo
+prima di partire tremano, si sentono e il solco si accende nel verso in cui andranno; poi corrono a 3 m/s
+fino all'altro capo.
+- Chi ci sta davanti è spinto via, senza danno, mai in un buco e mai schiacciato: se dietro c'è un muro il
+  blocco si ferma finché c'è qualcuno in mezzo.
+- Ci si sale saltando, come sulle casse: chi è sopra viaggia con il blocco.
+- Fermano i colpi e i raggi, degli eroi e dei mostri: sono un riparo che si sposta.
+- I mostri che camminano sono spinti anche loro, e un blocco in corsa fa loro 20 danni (una volta per
+  corsa): conviene attirarceli davanti.
+- Mappa: riga `blocco: X1 Z1 X2 Z2` (colonna e riga dell'angolo a nord-ovest del blocco ai due capi, sulla
+  stessa riga o colonna, da 4 a 12 caselle; al più 8 per mappa). Il gioco controlla che la striscia sia
+  tutta terreno libero, a 3 caselle da ogni buco, lontana da partenze, uscite dei mostri, cancelli, compiti e
+  capsula, e che togliendola la zona resti tutta collegata: un blocco non chiude mai una strada.
+- Mostri e giocatori automatici passano attorno alla striscia; chi ci si trova dentro ne esce dal lato più
+  vicino.
+
+Gravità come sulla Terra. Fuori dalle mappe lo spazio nero con gli anelli; il vuoto tra i pezzi degli
+anelli è quello di Giove (`O`, con l'aspetto dello spazio: `pit_guard`).
+
+**Mostri** (parole per le mappe tra parentesi):
+- **pattinatore** (`pattinatore`, `pattinatori`; il veloce): gira largo attorno all'eroe pattinando; a 3–8 m
+  si abbassa e segna la **passata**: una corsia di 9 m che, se trova un muro o un blocco, **rimbalza** una
+  volta (segnato anche il secondo tratto, 0,8 s; i rimbalzi di Mercurio), poi la percorre a 11 m/s. Chi ci
+  resta prende il danno. Vita 60, danno 15, 4 m/s.
+- **fromboliere di ghiaccio** (`fromboliere`, `frombolieri`; il tiratore): da 5–11 m lancia un sasso di
+  ghiaccio ad arco sul cerchio segnato sotto l'eroe (1,2 m, 1 s); cadendo il sasso **si spezza in tre** e
+  i pezzi cadono 2 m più in là, su tre cerchi piccoli segnati anche loro prima. Tira sopra i muri e i
+  blocchi; se lo si avvicina arretra. Vita 42, danno 14, 2,8 m/s.
+- **schegge degli anelli** (`scheggia`, `schegge`; lo sciame): volano in cerchio attorno all'eroe a 2,5 m,
+  come un piccolo anello; una alla volta si fermano, brillano 0,6 secondi e si lanciano dritte
+  attraverso il cerchio (corsia corta segnata). Vita 11, danno 5, 3,4 m/s.
+- **colosso di ghiaccio** (`colosso`, `colossi`; il grosso): lento; a meno di 3 m alza le braccia (cerchio di
+  2,2 m davanti a sé, 0,9 s) e pesta: dal colpo parte una **crepa di spuntoni** lunga 6,5 m, segnata insieme
+  al cerchio, che arriva mezzo secondo dopo. Sconfitto **si spezza in tre schegge**. Vita 340, danno 22,
+  1,2 m/s.
+
+**Mini-boss**: **re dei pattinatori** (tre passate di fila, ognuna segnata, poi si
+ferma stanco 1,5 s: è il momento di colpirlo; chi sta dove nessuna passata arriva se lo trova addosso, che
+gira su se stesso su un cerchio segnato; chiama i pattinatori a metà vita), **gran fromboliere**
+(cinque sassi uno dopo l'altro lungo una fila di cerchi che insegue l'eroe, poi scivola via dagli
+eroi; chiama le schegge a 2/3 e a 1/3), **colosso di Cassini** (la pestata con tre crepe a
+ventaglio; a metà vita si toglie il guscio: più veloce, più fragile; chiama le schegge a 2/3 e a 1/3).
+
+**Boss: il Guardiano degli Anelli**, nell'arena *La Divisione di Cassini*. Vita 6600. Un gigante di
+ghiaccio e oro, seduto nello spazio in mezzo all'arena, con **il suo anello di otto blocchi** che gli gira
+attorno.
+- **L'anello lo protegge**: i blocchi girano piano e fermano i colpi; si spara nei varchi, che si vedono
+  arrivare. I colpi sui blocchi li rompono (90 di vita l'uno) e metà di quelli che passano va a un blocco; con due
+  blocchi rimasti l'anello cede e il Guardiano resta
+  **scoperto** e stordito per 5 secondi (danni ×1,5), poi richiama i blocchi.
+- Attacchi, tutti segnati prima: **il lancio dell'anello** (un blocco va e torna lungo una corsia di 12 m:
+  l'andata e il ritorno, come il boomerang di Anello); **le onde** (due anelli che si allargano da lui, uno
+  dopo l'altro: si saltano); **la pioggia di blocchi** (cerchi segnati sotto gli eroi).
+- A 2/3 e a 1/3 della vita: carte, "IL GUARDIANO MUOVE I BLOCCHI!" e i blocchi dell'arena cominciano a
+  scivolare (due, poi quattro).
+- Nell'ultima fase l'anello gira più veloce e il lancio è doppio.
+- Battuto: i blocchi cadono piano, "Anello si unisce a voi!" prima di "MAPPA COMPLETATA!".
+
+**Mappe** (3 zone ciascuna, compito nella zona 2, mini-boss alla fine):
+1. *Gli Anelli* (`saturno1`, stile `anelli`): pezzi larghi di anello, ghiaccio crema e grigio-azzurro,
+   sopra lo spazio, con Saturno enorme all'orizzonte; i primi blocchi, lenti da capire. Pattinatori e
+   schegge. Compito: **abbattere i magneti** che tengono insieme gli anelli e fanno nascere le schegge.
+   Mini-boss: re dei pattinatori.
+2. *Encelado* (`saturno2`, stile `encelado`): la luna bianca, distese di ghiaccio con le crepe azzurre e i
+   geyser lontani; molti blocchi in file parallele. Arrivano i frombolieri. Compito: **resistere 60 secondi**
+   tra i blocchi che si muovono. Mini-boss: gran fromboliere.
+3. *L'Esagono* (`saturno3`, stile `esagono`): la tempesta a sei lati del polo nord, nubi oro e blu, muri a
+   prismi, il vuoto a esagoni, cinque blocchi. Tutti i mostri, arrivano i colossi. Compito: **scortare la slitta**
+   lungo i binari. Mini-boss: colosso di Cassini.
+4. *La Divisione di Cassini* (`saturno_boss`, stile `cassini`): l'arena, un disco di ghiaccio nel varco
+   scuro tra due anelli.
+
+**Anello** (eroe da sbloccare, battendo il Guardiano; la scheda chiusa della 0.6 si apre): folletto degli
+anelli di ghiaccio, il lanciatore. Vita 95, velocità 5,0. Colpo: un **anello boomerang** che va fino a 7 m
+e torna, e colpisce ogni mostro all'andata e al ritorno (13 l'una; un muro lo fa tornare prima). Speciale:
+**gli anelli gli girano attorno** per 5 secondi (raggio 1,8 m): 20 danni ogni mezzo secondo a chi li tocca, e
+fermano i colpi dei mostri. Carte di livello: 3 l'anello è più largo (+50%) e va il 30% più lontano; 6 ne lancia due a
+ventaglio; 9 chi è colpito rallenta del 40% per 2 secondi. I blocchi in corsa non lo spingono: ci sale sopra
+con un passo.
+
+**Meccaniche comuni del contratto**: i blocchi (`sim/slide.cpp`: stato nel `Level` e nell'impronta solo
+quando ci sono, riga `blocco:`, collisioni di chi cammina, vola, dei colpi dritti e ad arco e dei raggi,
+spinta, chi viaggia sopra, danno ai mostri, giocatori automatici, solco e annuncio nella vista); la passata
+che rimbalza anche sui blocchi; il colpo ad arco che si spezza; la crepa di spuntoni lungo una corsia che
+arriva dopo; il boomerang (di Anello e del Guardiano); l'anello di blocchi attorno a un boss che ferma i
+colpi; Anello intero (eroe, colpi, aspetto, carte, salvataggi, rete, menu, giocatori automatici).
+**Musiche**: una per mappa e quella del boss. **Sblocco**: Saturno si apre battendo la Grande Macchia Rossa.
+Il pianeta finto delle prove dei menu diventa Urano. Mostri, numeri e mappe sono proposte: Andrea le
+corregge dopo averle giocate.
 
 ## Da sistemare più avanti
 
