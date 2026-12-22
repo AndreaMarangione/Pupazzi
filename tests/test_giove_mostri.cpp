@@ -2075,16 +2075,17 @@ TEST_CASE("17) nessun danno inevitabile, anche nella raffica: da ogni mossa segn
              "vento %d)", mv.name, seen, least, stuck_at);
     EXPECT((mv.part == 2 ? seen >= 4 : seen == 9) && least >= 1, buf);   // (the second charge: not when its hero could not get out of it)
   }
-  // On a bridge three cells wide over the void, 14 m long, the monster along it: out of it walking or with a jump, or (the whales)
-  // no blow at all.
+  // On a bridge three cells wide over the void (one for the whales), 14 m long, the monster along it: out of it walking or with a
+  // jump, or no blow at all (the whales, the second charge).
   for (const Move& mv : MOVES) {
     int worst = 99, seen = 0;
     for (int d = 0; d < 4; ++d)                            // the hero at 4 distances
       for (int w = -1; w < 2; ++w) {                       // no wind; along the bridge
         start_giove(mv.map, 1, "0");
         const Vec3 c = bare(13, 8);
-        cells(c.x - 7.0f, c.z - 7.0f, c.x + 7.0f, c.z - 2.0f, C_PIT);
-        cells(c.x - 7.0f, c.z + 2.0f, c.x + 7.0f, c.z + 7.0f, C_PIT);
+        const float side = mv.jump ? 2.0f : 1.0f;          // (one cell wide for the breath of the whales: no room to step aside)
+        cells(c.x - 7.0f, c.z - 7.0f, c.x + 7.0f, c.z - side, C_PIT);
+        cells(c.x - 7.0f, c.z + side, c.x + 7.0f, c.z + 7.0f, C_PIT);
         if (w >= 0) gust_now(w ? D_HALF_PI : -D_HALF_PI, 100000);
         const float dist = mv.act == EM_STOMP ? mv.dist : fmaxf(2.5f, mv.dist - 2.0f + 1.0f * (float)d);
         const Vec3 h = c + v3(1.0f, 0.0f, 0.0f);
