@@ -217,6 +217,18 @@ static int way_out(int i, int lag, Vec3* d) {
   return best < 1e8f || late < 1e8f ? 1 : -1;
 }
 
+// The front of the nearest wave still running that has not reached hero i yet: how far it is from them (1e9: none).
+static inline float wave_dist(int i) {
+  float best = 1e9f;
+  for (int k = 0; k < MAX_MARKERS; ++k) {
+    const Marker& m = g.mk[k];
+    if (!m.alive || m.kind != MK_WAVE || ((m.hitmask >> i) & 1u)) continue;
+    const float d = dist2d(g.pl[i].pos, m.pos) - wave_front(m);
+    if (d > -0.3f && d < best) best = d;
+  }
+  return best;
+}
+
 // Hits taken by every hero in a frame (the health is then put back): the damage, and whether it was a blow (hurt_player:
 // Player::hurt fresh).
 struct Hits { float dmg[MAX_PLAYERS]; bool blow[MAX_PLAYERS]; };

@@ -184,10 +184,11 @@ bool begin_breath(Game& g) {
   if (marked_at(g, t) || dist2d(t, b.pos) > BREATH_R - 0.8f) return false;
   const float yaw = yaw_of(t.x - b.pos.x, t.z - b.pos.z);
   if (!clear_of_blows(g, b.pos, yaw, BREATH_R, 0.0f, breath_half())) return false;
-  sector_mark(g, b.pos, yaw, BREATH_R, breath_half(), BREATH_WIND);
+  const int wind = BREATH_WIND + (slips(g, b.target) ? ICE_MORE : 0);
+  sector_mark(g, b.pos, yaw, BREATH_R, breath_half(), wind);
   b.act_yaw = yaw;
   b.vx = b.vz = 0.0f;
-  act_begin(g, YA_BREATH, BREATH_WIND);
+  act_begin(g, YA_BREATH, wind);
   ev_sound(g, SND_BREATH_IN, b.pos);
   return true;
 }
@@ -238,8 +239,9 @@ bool begin_stomp(Game& g) {
   b.aim = spot;
   b.check = b.pos;
   b.vx = b.vz = 0.0f;
-  act_begin(g, YA_STOMP, STOMP_WIND);
-  marker_new(g, MK_LOB, spot, STOMP_R, STOMP_WIND + 2);
+  const int wind = STOMP_WIND + (slips(g, b.target) ? ICE_MORE : 0);
+  act_begin(g, YA_STOMP, wind);
+  marker_new(g, MK_LOB, spot, STOMP_R, wind + 2);
   b.act_yaw = yaw_of(spot.x - b.pos.x, spot.z - b.pos.z);
   ev_sound(g, SND_YETI_JUMP, b.pos);
   return true;
@@ -247,7 +249,7 @@ bool begin_stomp(Game& g) {
 
 void stomp_update(Game& g) {
   Boss& b = g.boss;
-  const int up = 22;                                     // it crouches, then it is in the air until the end
+  const int up = b.wind - (STOMP_WIND - 22);              // it crouches, then it is in the air until the end
   face_yaw_to(b, b.act_yaw, 6.0f);
   if (b.act_t < up) {
     if (b.act_t == up - 8) b.sq_v -= 3.0f;

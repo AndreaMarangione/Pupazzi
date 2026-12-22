@@ -24,7 +24,7 @@
 //  - wolves: strafe_t the frames in which they still run faster; el_cd the frames before they may howl again; el_len, while they
 //    howl, the health they had when they began; el_yaw, el_len, el_run, hitmask the leap (mon::charge_*);
 //  - penguins: chain[0..2] where the snowballs of the volley go, el_swarm those thrown; el_yaw the way it slips;
-//    strafe_t the frames they still look for a place their snowballs fly from freely; the king's strafe: 0 the giant snowball is next;
+//    strafe_t the frames they still look for a place their snowballs fly from freely; the king's nchain: 0 the giant snowball is next;
 //  - bats: strafe their side of the curtain; chain[0], el_yaw, el_len, el_run the lane of the swoop;
 //  - walruses: chain[0] the middle of the tusks; el_* the slide; el_fan[0] the metres at the last patch of ice left behind; the great
 //    one's slide: chain[], nchain its corners, el_swarm the stretch in progress, el_fan[1] 1 when it ends against something.
@@ -84,6 +84,12 @@ Vec3 pack_place(const Game& g, const Monster& m, int k, Vec3 to, float ring) {
   return to + dir_yaw(base + D_TWO_PI * (float)rank / (float)(n > 0 ? n : 1)) * ring;
 }
 
+// The lane of a move that is over goes at once: it is not over whoever the next one aims at.
+void lane_over(Game& g, const Monster& m) {
+  for (int i = 0; i < MAX_MARKERS; ++i)
+    if (g.mk[i].alive && g.mk[i].kind == MK_LANE && g.mk[i].yaw == m.el_yaw) g.mk[i].alive = false;
+}
+
 // The leap towards hero j: its lane marked (through them, as far as it can go), if it reaches them and lies over nobody already
 // under another blow.
 bool begin_leap(Game& g, Monster& m, int j) {
@@ -121,7 +127,7 @@ bool leap_step(Game& g, Monster& m, float dmg) {
   if (m.state != WOLF_LEAP) return false;
   const int r = charge_run(g, m, LEAP_SPEED, dmg, LEAP_TOP, LEAP_SIDE);
   if (r == CHARGE_RUN && --m.state_t > 0) return true;
-  lane_marks_off(g);
+  lane_over(g, m);
   puff(g, m.pos + v3(0, 0.08f, 0), PK_SNOW, PC_SNOW, v3(0, 0.7f, 0), 0.8f, 16);
   m.sq_v -= 2.5f;
   return false;
@@ -192,7 +198,7 @@ bool belly_step(Game& g, Monster& m) {
 
 // --- the walruses -------------------------------------------------------------------------------------------------------------
 
-const float WAL_TOUCH_K = 0.45f, TUSK_KNOCK = 6.0f, SLIDE_SIDE = 9.0f, SLIDE_TOP = 0.8f, TUSK_WAVE_K = 0.6f;
+const float WAL_TOUCH_K = 0.45f, TUSK_KNOCK = 6.0f, SLIDE_SIDE = 9.0f, SLIDE_TOP = 0.4f, TUSK_WAVE_K = 0.6f;
 const int WAL_CD = 150, WAL_REST_T = 36, GREAT_CD = 150;
 
 bool begin_tusks(Game& g, Monster& m, int j) {
@@ -200,14 +206,15 @@ bool begin_tusks(Game& g, Monster& m, int j) {
   const Vec3 t = g.pl[j].pos;
   if (marked_at(g, t)) return false;
   const float yaw = yaw_to(m, t), kr = m.elite ? 1.3f : 1.0f;
+  const int wind = TUSK_T + (slips(g, j) ? ICE_MORE : 0) + (m.elite ? 8 : 0);
   const Vec3 c = m.pos + dir_yaw(yaw) * (TUSK_AHEAD * kr);
   for (int i = 0; i < MAX_PLAYERS; ++i)
-    if (in_play(g, i) && dist2d(g.pl[i].pos, c) < TUSK_R * kr + PL_R && !walks_out(g, i, c, yaw, 0.0f, 0.0f, 0.0f, TUSK_T, TUSK_R * kr)) return false;
-  marker_new(g, MK_LOB, v3(c.x, 0.0f, c.z), TUSK_R * kr, TUSK_T + 2);
+    if (in_play(g, i) && dist2d(g.pl[i].pos, c) < TUSK_R * kr + PL_R && !walks_out(g, i, c, yaw, 0.0f, 0.0f, 0.0f, wind, TUSK_R * kr)) return false;
+  marker_new(g, MK_LOB, v3(c.x, 0.0f, c.z), TUSK_R * kr, wind + 2);
   m.chain[0] = v3(c.x, 0.0f, c.z);
   m.el_yaw = m.yaw = yaw;
   m.vx = m.vz = 0.0f;
-  phase(m, WAL_TUSKS, TUSK_T);
+  phase(m, WAL_TUSKS, wind);
   ev_sound(g, SND_WALRUS, m.pos);
   return true;
 }
@@ -291,7 +298,7 @@ bool slide_step(Game& g, Monster& m, float dmg) {
   ice_trail(g, m, m.el_run);
   if ((m.state_t & 1) == 0) puff(g, m.pos + v3(0, 0.1f, 0), PK_SNOW, PC_SNOW, v3(0, 0.8f, 0), 0.8f, 16);
   if (r == CHARGE_RUN && --m.state_t > 0) return true;
-  lane_marks_off(g);
+  lane_over(g, m);
   if (r == CHARGE_WALL) daze(g, m);
   else phase(m, WAL_REST, WAL_REST_T);
   return true;
@@ -786,7 +793,7 @@ void penguin_king(Game& g, Monster& m, int k) {
   }
   if (m.el_cd <= 0 && m.target >= 0 && aimable(g, m.target) && !marked_at(g, to)) {
     const float yaw = yaw_to(m, to);
-    const bool ball = m.strafe == 0.0f;                  // (the ball and the volley in turn)
+    const bool ball = m.nchain == 0;                  // (the ball and the volley in turn)
     if (ball && d > 2.0f && d <= BIG_LEN - 2.0f) {
       bool wall;
       const float len = charge_len(g, m, yaw, BIG_LEN, &wall);
@@ -796,7 +803,7 @@ void penguin_king(Game& g, Monster& m, int k) {
         m.el_t = 0;
         m.el_yaw = yaw;
         m.el_len = len;
-        m.strafe = 1.0f;
+        m.nchain = 1;
         m.vx = m.vz = 0.0f;
         phase(m, PEN_PUSH, BIG_WIND);
         ev_sound(g, SND_PENGUIN, m.pos);
@@ -807,7 +814,7 @@ void penguin_king(Game& g, Monster& m, int k) {
       m.el_act = EM_VOLLEY;
       m.el_t = 0;
       m.el_swarm = 0;
-      m.strafe = 0.0f;
+      m.nchain = 0;
       m.vx = m.vz = 0.0f;
       phase(m, PEN_THROW, THROW_WIND + 6);
       ev_sound(g, SND_PENGUIN, m.pos);

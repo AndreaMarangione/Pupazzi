@@ -164,8 +164,9 @@ void draw_yeti(const Game& g, const Boss& b, uint8_t flash, uint8_t dim) {
         break;
       }
       case YA_STOMP: {
-        const float u = clampf((float)(b.act_t - 22) / (float)(b.wind - 22), 0.0f, 1.0f), c = clampf((float)b.act_t / 22.0f, 0.0f, 1.0f);
-        if (b.act_t < 22) {
+        const int up = b.wind - (STOMP_WIND - 22);                                   // (in the air from here on)
+        const float u = clampf((float)(b.act_t - up) / (float)(b.wind - up), 0.0f, 1.0f), c = clampf((float)b.act_t / (float)up, 0.0f, 1.0f);
+        if (b.act_t < up) {
           crouch = 0.45f * smooth01(c);
           lean = 0.5f * c;
           ax[0] = ax[1] = 0.6f * c;

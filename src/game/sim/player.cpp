@@ -1457,7 +1457,9 @@ void player_update(Game& g, int i, const Pad& raw) {
     if (p.pos.y - gnd <= 0.18f) ny = gnd;          // small height difference: stays on the ground
     else { p.grounded = false; p.vy = 0.0f; }       // walked off an edge: falls
   }
+  const Vec3 rolled_from = p.pos;
   p.pos = v3(nx, ny, nz);
+  if (p.roll_t > 0) roll_step(g, i, rolled_from);      // (0.13) Rotolo's avalanche: whoever he runs over, the walls
   // Cenote: on the ground with the center over the pit you fall in (jumping over it, no).
   if (g.phase != PH_MAP_DONE && p.grounded && p.pos.y < 0.05f && level_pit_at(&g.L, p.pos.x, p.pos.z)) {
     player_fall(g, i);

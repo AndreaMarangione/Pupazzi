@@ -17,6 +17,17 @@ bool on_ice(const Game& g, Vec3 p) {
   return false;
 }
 
+bool slips(const Game& g, int j) { return g.pl[j].grounded && !pl_sure_footed(g.pl[j]) && on_ice(g, g.pl[j].pos); }
+
+float ice_steps(int n) {
+  float v = 0.0f, s = 0.0f;
+  for (int k = 0; k < n; ++k) {
+    v += (1.0f - v) * ICE_ACCEL;
+    s += v;
+  }
+  return s;
+}
+
 // Whoever slid against something solid in this step (Monster::slam, mon move): the blow, for whoever pushed them, and a second
 // stunned. After the monsters have moved, never in the middle of their step.
 void ice_slams(Game& g) {

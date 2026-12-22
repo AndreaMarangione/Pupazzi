@@ -98,17 +98,17 @@ void build_wolf_elite(void) {
 
 void build_penguin(void) {
   begin();
-  ell(0, 0.48f, 0, 0.28f, 0.4f, 0.25f, PE_BLACK, 9, 6);
-  ball(0, 0.92f, 0.02f, 0.21f, PE_BLACK, 9, 5);
+  ell(0, 0.48f, 0, 0.28f, 0.4f, 0.25f, PE_BLACK, 8, 5);
+  ball(0, 0.92f, 0.02f, 0.21f, PE_BLACK, 8, 4);
   cone(v3(0, 1.06f, -0.01f), v3(0.1f, 1.0f, -0.12f), 0.19f, 0.26f, PE_HAT, 7);      // the bobble hat
   outline(0.028f, 0x141A2A);
-  ell(0, 0.44f, 0.09f, 0.21f, 0.32f, 0.19f, PE_WHITE, 8, 5);                       // the white belly and face
+  ell(0, 0.44f, 0.09f, 0.21f, 0.32f, 0.19f, PE_WHITE, 7, 4);                       // the white belly and face
   ell(-0.075f, 0.93f, 0.13f, 0.09f, 0.1f, 0.1f, PE_WHITE, 7, 3);
   ell(0.075f, 0.93f, 0.13f, 0.09f, 0.1f, 0.1f, PE_WHITE, 7, 3);
   eye(-0.075f, 0.95f, 0.225f, 0.04f, 0.026f);
   eye(0.075f, 0.95f, 0.225f, 0.04f, 0.026f);
   cone(v3(0, 0.875f, 0.2f), v3(0, -0.12f, 1.0f), 0.055f, 0.16f, PE_BEAK, 5);
-  torus(xf_translate(v3(0, 1.07f, -0.01f)), 0.19f, 0.045f, 10, 4, PE_HAT2);
+  torus(xf_translate(v3(0, 1.07f, -0.01f)), 0.19f, 0.045f, 8, 3, PE_HAT2);
   ball(0.03f, 1.33f, -0.04f, 0.065f, PE_HAT2, 6, 4);
   skip_outline();
   end(&UR.pe_body);
@@ -124,7 +124,7 @@ void build_penguin(void) {
 
 void build_penguin_elite(void) {
   begin();
-  torus(xf_translate(v3(0, 0.77f, 0.02f)), 0.21f, 0.06f, 12, 4, PE_GOLD);
+  torus(xf_translate(v3(0, 0.77f, 0.02f)), 0.21f, 0.06f, 10, 3, PE_GOLD);
   bbox(0.06f, 0.42f, 0.24f, 0.18f, 0.76f, 0.29f, 0.02f, PE_GOLD);
   outline(0.02f, 0x141A2A);
   end(&UR.pe_scarf);
@@ -157,18 +157,18 @@ void build_bat(void) {
 
 void build_walrus(void) {
   begin();
-  ell(0, 0.55f, 0.08f, 0.52f, 0.5f, 0.6f, WA_HIDE, 10, 6);
-  ell(0, 0.36f, -0.5f, 0.38f, 0.32f, 0.5f, WA_HIDE, 9, 5);
+  ell(0, 0.55f, 0.08f, 0.52f, 0.5f, 0.6f, WA_HIDE, 8, 5);
+  ell(0, 0.36f, -0.5f, 0.38f, 0.32f, 0.5f, WA_HIDE, 7, 4);
   outline(0.036f, WA_DARK);
-  for (int k = 0; k < 3; ++k) torus(xf_mul(xf_translate(v3(0, 0.52f - 0.05f * (float)k, 0.1f - 0.28f * (float)k)), xf_rot_x(D_HALF_PI)), 0.5f - 0.05f * (float)k, 0.022f, 12, 3, WA_HIDE2);
+  for (int k = 0; k < 2; ++k) torus(xf_mul(xf_translate(v3(0, 0.52f - 0.06f * (float)k, 0.02f - 0.34f * (float)k)), xf_rot_x(D_HALF_PI)), 0.5f - 0.06f * (float)k, 0.026f, 8, 3, WA_HIDE2);
   skip_outline();
   end(&UR.wa_body);
   begin();
-  ball(0, 0.14f, 0.1f, 0.33f, WA_HIDE, 10, 6);
-  ell(-0.13f, 0.0f, 0.36f, 0.17f, 0.14f, 0.14f, WA_SNOUT, 8, 4);                   // the two cheeks of the snout
-  ell(0.13f, 0.0f, 0.36f, 0.17f, 0.14f, 0.14f, WA_SNOUT, 8, 4);
-  cone(v3(-0.13f, -0.08f, 0.4f), v3(-0.08f, -1.0f, 0.12f), 0.055f, 0.5f, WA_TUSK, 6);
-  cone(v3(0.13f, -0.08f, 0.4f), v3(0.08f, -1.0f, 0.12f), 0.055f, 0.5f, WA_TUSK, 6);
+  ball(0, 0.14f, 0.1f, 0.33f, WA_HIDE, 8, 5);
+  ell(-0.13f, 0.0f, 0.36f, 0.17f, 0.14f, 0.14f, WA_SNOUT, 6, 3);                   // the two cheeks of the snout
+  ell(0.13f, 0.0f, 0.36f, 0.17f, 0.14f, 0.14f, WA_SNOUT, 6, 3);
+  cone(v3(-0.13f, -0.08f, 0.4f), v3(-0.08f, -1.0f, 0.12f), 0.055f, 0.5f, WA_TUSK, 5);
+  cone(v3(0.13f, -0.08f, 0.4f), v3(0.08f, -1.0f, 0.12f), 0.055f, 0.5f, WA_TUSK, 5);
   outline(0.034f, WA_DARK);
   ell(0, 0.12f, 0.45f, 0.07f, 0.05f, 0.04f, WA_DARK, 6, 3);
   eye(-0.14f, 0.24f, 0.36f, 0.055f, 0.034f);
@@ -176,11 +176,11 @@ void build_walrus(void) {
   tube(v3(-0.24f, 0.36f, 0.32f), v3(-0.07f, 0.33f, 0.4f), 0.03f, WA_DARK, 4);
   tube(v3(0.24f, 0.36f, 0.32f), v3(0.07f, 0.33f, 0.4f), 0.03f, WA_DARK, 4);
   for (int s = -1; s <= 1; s += 2)                                                  // the whiskers
-    for (int k = 0; k < 3; ++k) tube(v3(0.2f * (float)s, 0.02f - 0.05f * (float)k, 0.45f), v3(0.4f * (float)s, 0.05f - 0.09f * (float)k, 0.5f), 0.011f, 0xFFFFFF, 3);
+    for (int k = 0; k < 2; ++k) tube(v3(0.2f * (float)s, 0.02f - 0.05f * (float)k, 0.45f), v3(0.4f * (float)s, 0.05f - 0.09f * (float)k, 0.5f), 0.011f, 0xFFFFFF, 3);
   skip_outline();
   end(&UR.wa_head);
   begin();
-  ell(0.0f, -0.3f, 0.1f, 0.1f, 0.3f, 0.17f, WA_HIDE2, 7, 4);
+  ell(0.0f, -0.3f, 0.1f, 0.1f, 0.3f, 0.17f, WA_HIDE2, 6, 3);
   outline(0.03f, WA_DARK);
   end(&UR.wa_flip);
   begin();
@@ -193,8 +193,8 @@ void build_walrus(void) {
 void build_walrus_elite(void) {
   begin();
   for (int s = -1; s <= 1; s += 2) {
-    torus(xf_mul(xf_translate(v3(0.126f * (float)s, -0.16f, 0.41f)), xf_rot_x(-0.1f)), 0.055f, 0.026f, 9, 3, WA_GOLD);
-    torus(xf_mul(xf_translate(v3(0.11f * (float)s, -0.32f, 0.43f)), xf_rot_x(-0.1f)), 0.042f, 0.022f, 9, 3, WA_GOLD);
+    torus(xf_mul(xf_translate(v3(0.126f * (float)s, -0.16f, 0.41f)), xf_rot_x(-0.1f)), 0.055f, 0.026f, 7, 3, WA_GOLD);
+    torus(xf_mul(xf_translate(v3(0.11f * (float)s, -0.32f, 0.43f)), xf_rot_x(-0.1f)), 0.042f, 0.022f, 7, 3, WA_GOLD);
   }
   outline(0.014f, WA_DARK);
   end(&UR.wa_gold);
@@ -202,14 +202,13 @@ void build_walrus_elite(void) {
 
 void build_snowball(void) {
   begin();
-  ball(0, 0, 0, 1.0f, SNOW, 9, 6);
+  ball(0, 0, 0, 1.0f, SNOW, 7, 5);
   outline(0.12f, 0x3E6A88);
   ell(0.45f, -0.3f, 0.6f, 0.4f, 0.35f, 0.35f, SNOW2, 6, 3);
-  ell(-0.5f, 0.3f, -0.5f, 0.42f, 0.4f, 0.4f, SNOW2, 6, 3);
   skip_outline();
   end(&UR.ball);
   begin();
-  ball(0, 0, 0, 1.0f, SNOW, 14, 9);
+  ball(0, 0, 0, 1.0f, SNOW, 12, 7);
   outline(0.05f, 0x3E6A88);
   static const float P[6][3] = { { 0.6f, 0.5f, 0.55f }, { -0.7f, 0.2f, 0.6f }, { 0.1f, -0.85f, 0.45f }, { -0.4f, 0.75f, -0.45f }, { 0.75f, -0.2f, -0.55f }, { -0.3f, -0.4f, -0.8f } };
   for (int k = 0; k < 6; ++k) ell(P[k][0], P[k][1], P[k][2], 0.32f, 0.28f, 0.3f, SNOW2, 7, 3);

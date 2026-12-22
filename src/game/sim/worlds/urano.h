@@ -59,7 +59,7 @@ const int LEAP_WIND = 34, HOWL_T = 48, HOWL_LAST = 300, HOWL_EVERY = 600, LEAPS 
 // The penguin: from THROW_NEAR to THROW_FAR; THROW_WIND frames, then a snowball every THROW_EVERY, on circles of BALL_R side by
 // side (BALL_SIDE apart), in the air BALL_T seconds; whoever is caught goes slower CHILL_T frames. With a hero within BELLY_NEAR it
 // slips away BELLY_LEN metres. The king's giant snowball: BIG_LEN metres, from BIG_R0 to BIG_R1 wide, marked BIG_WIND frames.
-const float THROW_NEAR = 5.0f, THROW_FAR = 10.0f, BALL_R = 0.95f, BALL_SIDE = 2.05f, BALL_T = 0.9f, BELLY_NEAR = 3.2f, BELLY_LEN = 5.0f, BELLY_SPEED = 8.0f;
+const float THROW_NEAR = 5.0f, THROW_FAR = 10.0f, BALL_R = 0.95f, BALL_SIDE = 2.05f, BALL_T = 1.0f, BELLY_NEAR = 3.2f, BELLY_LEN = 5.0f, BELLY_SPEED = 8.0f;
 const float BIG_LEN = 14.0f, BIG_R0 = 0.55f, BIG_R1 = 1.15f, BIG_SPEED = 8.5f;
 const int THROW_WIND = 26, THROW_EVERY = 12, CHILL_T = 90, BIG_WIND = 56;
 // The bats: BAT_RING from their hero, BAT_HOVER over the ground; the swoop SWOOP_LEN long, marked SWOOP_WIND frames; then

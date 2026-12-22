@@ -34,18 +34,6 @@ static void sit(void) {
   g.boss.wind = 100000;
 }
 
-// The front of the nearest wave still running that has not reached hero i yet: how far it is from them (1e9: none).
-static float wave_dist(int i) {
-  float best = 1e9f;
-  for (int k = 0; k < MAX_MARKERS; ++k) {
-    const Marker& m = g.mk[k];
-    if (!m.alive || m.kind != MK_WAVE || ((m.hitmask >> i) & 1u)) continue;
-    const float d = dist2d(g.pl[i].pos, m.pos) - wave_front(m);
-    if (d > -0.3f && d < best) best = d;
-  }
-  return best;
-}
-
 TEST_CASE("1) l'arena: il Guardiano sopra il vuoto in mezzo, terra tutto attorno, il suo anello di otto blocchi che gira; i blocchi dell'arena fermi finche' "
           "non li chiama") {
   EXPECT(arena(1, "0"), "l'arena del Guardiano degli Anelli con un eroe");

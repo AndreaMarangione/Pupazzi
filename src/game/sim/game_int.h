@@ -1279,6 +1279,11 @@ bool on_ice(const Game& g, Vec3 p);
 // than SLAM_V slams into it: SLAM_DMG for whoever pushed them and SLAM_STUN frames stunned (ice_slams, after the monsters' step).
 const float ICE_WEAR = 0.955f, SLAM_V = 1.6f, SLAM_DMG = 25.0f;
 const int SLAM_STUN = 60;
+// Does hero j slide where they stand? What is marked under them on the ground must then wait ICE_MORE frames longer: starting on the
+// ice they need that much more to walk out of it. ice_steps: how far they get in n frames from a standstill, in steps of their full speed.
+const int ICE_MORE = 28;
+bool slips(const Game& g, int j);
+float ice_steps(int n);
 void ice_slams(Game& g);
 // (0.13) Caught in the snow: hero i goes at CHILL_K of their speed for `frames` (the longest one counts).
 const float CHILL_K = 0.6f;
@@ -1298,7 +1303,7 @@ bool iced_step(Game& g, int i, bool mash);
 // whoever he runs over, once every ROLL_AGAIN frames each. A hole stops him like a wall.
 const float LUMP_V = 14.0f, LUMP_DMG = 24.0f, CHIP_V = 11.0f, CHIP_LEN = 2.4f, CHIP_DMG = 8.0f, CHIP_FAN = 0.6f;
 const int LUMP_CHIPS = 3, LUMP_CHIPS_MORE = 5;
-const float ROLL_V = 8.0f, ROLL_ICE_K = 1.25f, ROLL_TURN = 4.5f, ROLL_R = 0.75f, ROLL_DMG = 45.0f, ROLL_KNOCK = 6.0f;
+const float ROLL_V = 8.0f, ROLL_ICE_K = 1.25f, ROLL_TURN = 4.5f, ROLL_R = 0.75f, ROLL_DMG = 45.0f, ROLL_KNOCK = 8.0f;
 const int ROLL_FRAMES = 180, ROLL_LONG = 90, ROLL_AGAIN = 30, ROLL_STUN = 60;
 void roll_steer(Game& g, int i, float ix, float iy, float mag);
 void roll_step(Game& g, int i, Vec3 from);

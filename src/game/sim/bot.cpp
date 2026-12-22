@@ -583,6 +583,10 @@ void bot_one(Game& g, int i, Pad& pad) {
       return;
     }
     if (!p.alive || g.paused || p.leap_n > 0) return;
+    if (p.iced > 0) {                 // (0.13) closed in the ice: the jump over and over, about six times a second
+      if ((g.tick / 5u) & 1u) pad.btn = 1u << PAD_R2;
+      return;
+    }
     pools_scan(g);                    // (0.9) the pools of this step, for hot_under
     const CharDef& cd = CHARS[p.ch];
 
@@ -912,6 +916,32 @@ void bot_one(Game& g, int i, Pad& pad) {
         if (!turned) mx = mz = 0.0f;
       }
     }
+    // (0.13) A team mate closed in the ice, within 8 m and in sight, with no monster on this one's heels: up to them and a shot at the ice.
+    bool thaw = false;
+    for (int j = 0; j < MAX_PLAYERS && !thaw; ++j) {
+      const Player& q = g.pl[j];
+      if (j == i || !q.active || !q.alive || q.iced < 30 || (have && td < 2.0f)) continue;
+      const float qd = dist2d(q.pos, p.pos);
+      if (qd > 8.0f || level_blocked(&g.L, player_chest(p), player_chest(q))) continue;
+      thaw = true;
+      have = true;
+      tp = player_chest(q);
+      td = qd;
+      ttype = BOT_TARGET;
+      trad = tkeep = 0.0f;
+      at_target = false;
+      if (qd > range * 0.7f && qd > 1e-3f && !burns_between(g, p.pos, q.pos)) {
+        mx = (q.pos.x - p.pos.x) / qd;
+        mz = (q.pos.z - p.pos.z) / qd;
+      }
+    }
+    if (p.roll_t > 0 && have && !thaw && td > 0.4f) {      // (0.13) Rotolo rolling: at the nearest one, then through and back
+      const float dx = tp.x - p.pos.x, dz = tp.z - p.pos.z, dl = sqrtf(dx * dx + dz * dz);
+      if (dl > 0.8f) {
+        mx = dx / dl;
+        mz = dz / dl;
+      }
+    }
     float wx, wz;
     if (storm_push(g, p.pos, &wx, &wz)) wind_lean(g, p, wx, wz, &mx, &mz);
     // (0.11) ...and in the wind of a gust the same: away from the edges of the void, leaning into it.
@@ -951,11 +981,14 @@ void bot_one(Game& g, int i, Pad& pad) {
           case CH_NEMBO: sp = rain_count(g, p, tp) >= 3 || (ttype == BOT_BOSS && !g.boss.shut && td < cd.sp_range); break;
           // (0.12) the rings: at least 3 monsters within them (or nearly), or the boss
           case CH_ANELLO: sp = orbit_count(g, p) >= 3 || (ttype == BOT_BOSS && !g.boss.shut && td < boss_r(g) + ORBIT_R); break;
+          // (0.13) the avalanche: at least 3 monsters within reach of it, or the boss
+          case CH_ROTOLO: sp = monsters_near(g, p.pos, 5.0f) >= 3 || (ttype == BOT_BOSS && td < 5.0f); break;
           default: sp = td < cd.sp_range && (los || p.ch != CH_ASTRO || !at_target); break;
         }
       }
       // A lob is thrown only when the range shown on the ground is the wanted one.
       if (cd.aim_sp == AIM_LOB && (!p.aiming || fabsf(p.aim_k - k) > 0.1f)) sp = false;
+      if (thaw) sp = false;                                // (0.13: not at a team mate)
       if (sp && !b.l1_prev) pad.btn |= 1u << PAD_L;
       b.l1_prev = sp && !b.l1_prev;
     }

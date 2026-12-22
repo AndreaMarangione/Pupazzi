@@ -82,7 +82,8 @@ TESTS := build/native/test_lang build/native/test_sys build/native/test_netin bu
          build/native/test_luna_mostri build/native/test_luna_boss build/native/test_marte_mostri build/native/test_marte_boss \
          build/native/test_venere_mostri build/native/test_venere_boss build/native/test_mercurio_mostri build/native/test_mercurio_boss \
          build/native/test_giove_mostri build/native/test_giove_boss \
-         build/native/test_blocchi build/native/test_saturno_mostri build/native/test_saturno_boss
+         build/native/test_blocchi build/native/test_saturno_mostri build/native/test_saturno_boss \
+         build/native/test_urano_mostri build/native/test_urano_boss
 
 .PHONY: all native tools tests console arm32 arm64 pc clang hosts-arm dist test test-gl test-audio test-net test-remote clean
 all: native tools tests
@@ -160,20 +161,20 @@ build/native/test_aim build/native/test_maps build/native/test_netin: build/nati
 #   tasks   zone tasks and mini-bosses (0.6)                           levels  hero levels, level cards, power-ups (0.6)
 #   blocchi the blocks of the rings that slide (0.12)
 #   and for each planet its monsters and mini-bosses (_mostri) and its boss (_boss), each in a program of its own.
-PLANET_TESTS := $(foreach p,luna marte venere mercurio giove saturno,test_$(p)_mostri test_$(p)_boss)
+PLANET_TESTS := $(foreach p,luna marte venere mercurio giove saturno urano,test_$(p)_mostri test_$(p)_boss)
 $(patsubst %,build/native/%,test_rules test_boss test_tasks test_levels test_blocchi $(PLANET_TESTS)): build/native/%: tests/%.cpp \
     $(GAME_OBJ) build/native/engine/swr.o $(MAPS_OBJ) $(TEST_MAIN)
 	$(LINK_TEST)
 
-# Menus (0.6): the nine planets of the map menu and the heroes still to unlock. The game with the campaign maps plus an eighth planet
-# made of copies of the Earth's ("mondo: urano"; it was the Moon, then each planet in turn until it got its own maps), to try a
+# Menus (0.6): the nine planets of the map menu and the heroes still to unlock. The game with the campaign maps plus a ninth planet
+# made of copies of the Earth's ("mondo: nettuno"; it was the Moon, then each planet in turn until it got its own maps), to try a
 # planet that has maps but is closed until the boss of the one before is beaten.
 GEN_MENUS := build/gen/maps_menus_data.cpp
 MAPS_TERRA := $(filter maps/terra%,$(MAPS))
-MAPS_FINTE := $(patsubst maps/terra%,build/gen/menus/urano%,$(MAPS_TERRA))
+MAPS_FINTE := $(patsubst maps/terra%,build/gen/menus/nettuno%,$(MAPS_TERRA))
 $(GEN_MENUS): $(MAPS) tools/embed_maps.sh
 	@mkdir -p build/gen/menus
-	for f in $(MAPS_TERRA); do sed -e 's/^mondo: terra/mondo: urano/' $$f > build/gen/menus/urano$${f#maps/terra} || exit 1; done
+	for f in $(MAPS_TERRA); do sed -e 's/^mondo: terra/mondo: nettuno/' $$f > build/gen/menus/nettuno$${f#maps/terra} || exit 1; done
 	sh tools/embed_maps.sh $(MAPS) $(MAPS_FINTE) > $@
 build/native/maps_menus_data.o: $(GEN_MENUS)
 	$(CXX) $(CXXFLAGS) -MMD -MP -c -o $@ $<
@@ -224,6 +225,8 @@ test: native tools tests
 	./build/native/test_blocchi
 	./build/native/test_saturno_mostri
 	./build/native/test_saturno_boss
+	./build/native/test_urano_mostri
+	./build/native/test_urano_boss
 	./build/native/host build/native/pupazzi_libretro.so --frames 120 --quiet
 
 # Sound tests: every effect and every tune in build/wav (levels, peaks, time per frame). The synthesizer

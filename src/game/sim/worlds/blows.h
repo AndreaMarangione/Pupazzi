@@ -92,7 +92,8 @@ constexpr int REACT = 20;
 constexpr float OUT_BY = 0.25f;
 inline bool walks_out(const Game& g, int j, Vec3 from, float yaw, float len, float half, float half_a, int wind, float body = 0.0f) {
   const Player& p = g.pl[j];
-  const float run = pl_speed(p), t = (float)(wind - REACT) * DT, d0 = dist2d(p.pos, from);
+  // (0.13: on slick ice they start slowly)
+  const float run = pl_speed(p), t = (slips(g, j) ? ice_steps(wind - REACT) : (float)(wind - REACT)) * DT, d0 = dist2d(p.pos, from);
   float gx = 0.0f, gz = 0.0f;
   if (g.gust != GUST_NONE && !pl_gustproof(p) && !gust_lee_at(g, p.pos.x, p.pos.z)) {
     const Vec3 d = gust_dir(g);
