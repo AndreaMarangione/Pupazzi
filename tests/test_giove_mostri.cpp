@@ -414,7 +414,8 @@ static Run fight(int frames) {
       bool near = false;
       for (int i = 0; i < MAX_PLAYERS; ++i) near |= g.pl[i].active && dist2d(g.pl[i].pos, m.pos) < waits_within(m);
       const int now = m.state * 64 + m.el_act * 2 + (m.under ? 1 : 0);
-      if (near || now != what[k] || dist2d(m.pos, anchor[k]) > 0.5f) {
+      const bool held = MONS[m.type].windborne && gust_on(g);   // (a jellyfish held by the wind at the edge of the void)
+      if (near || held || now != what[k] || dist2d(m.pos, anchor[k]) > 0.5f) {
         anchor[k] = m.pos;
         what[k] = now;
         still[k] = 0;
@@ -987,6 +988,28 @@ TEST_CASE("7) balena delle nubi: galleggia a 1,3 m (i colpi dritti degli eroi la
   }
   snprintf(buf, sizeof(buf), "nata tra un muro e un masso: ci sta dopo %d fotogrammi; arriva a 6 m dall'eroe dietro un muro dopo %.1f s", fit, (double)there / 60.0);
   EXPECT(fit >= 0 && fit <= 2 && there >= 0, buf);
+
+  // In a trap: walls on three sides of it, its hero behind the closed end (a whale that only tried to get nearer would stay there);
+  // the way out is a gap of two cells, just wider than it.
+  start_giove(2, 1, "0");
+  c = bare(11, 7);
+  cells(c.x - 3.0f, c.z - 3.0f, c.x + 3.0f, c.z - 3.0f, C_WALL);
+  cells(c.x - 3.0f, c.z - 3.0f, c.x - 3.0f, c.z + 3.0f, C_WALL);
+  cells(c.x + 3.0f, c.z - 3.0f, c.x + 3.0f, c.z + 3.0f, C_WALL);
+  cells(c.x - 3.0f, c.z + 3.0f, c.x - 1.0f, c.z + 3.0f, C_ROCK);
+  cells(c.x + 2.0f, c.z + 3.0f, c.x + 3.0f, c.z + 3.0f, C_ROCK);
+  const Vec3 far = c + v3(0.0f, 0.0f, -6.5f);
+  put(0, far);
+  k = spawn_at(MO_BALENA, c + v3(0.0f, 0.0f, -1.0f));
+  there = -1;
+  for (int f = 0; f < 2400 && k >= 0 && there < 0; ++f) {
+    put(0, far);
+    g.mo[k].cd = 1000;
+    step_hits();
+    if (dist2d(g.mo[k].pos, far) < 6.0f && !level_blocked(&g.L, g.mo[k].pos + v3(0, 1.0f, 0), far + v3(0, 1.0f, 0))) there = f;
+  }
+  snprintf(buf, sizeof(buf), "chiusa su tre lati, con un varco di due caselle dalla parte opposta all'eroe: lo raggiunge dopo %.1f s", (double)there / 60.0);
+  EXPECT(there >= 0, buf);
 }
 
 // --- 8) thunder ram -------------------------------------------------------------------------------------------------
@@ -1005,7 +1028,7 @@ TEST_CASE("8) ariete del tuono: due cariche su due corsie segnate una dopo l'alt
     memset(g_jump, 0, sizeof(g_jump));
     for (; f < 900 && k >= 0; ++f) {
       Monster& m = g.mo[k];
-      if (circle < 0) put(0, g.pl[0].pos);
+      if (lanes == 0) put(0, g.pl[0].pos);
       if (how == 1 && circle >= 0 && f < circle + 30) {   // out of the circle: away from it
         const float dx = g.pl[0].pos.x - m.pos.x, dz = g.pl[0].pos.z - m.pos.z, l = sqrtf(dx * dx + dz * dz);
         g_pads[0].lx = l > 1e-3f ? dx / l : 1.0f;
@@ -1028,6 +1051,9 @@ TEST_CASE("8) ariete del tuono: due cariche su due corsie segnate una dopo l'alt
         circle = f;
         circle_t = lob->life;
         circle_r = lob->r;
+        // (the hero in it, 1.6 m from its middle towards the middle of the stretch, wherever the charges ended)
+        const float bx = c.x - m.pos.x, bz = c.z - m.pos.z, bl = sqrtf(bx * bx + bz * bz);
+        put(0, bl > 0.5f ? v3(m.pos.x + bx / bl * 1.6f, 0.0f, m.pos.z + bz / bl * 1.6f) : m.pos + v3(1.6f, 0.0f, 0.0f));
         if (how == 0) shot("ariete_tuono_pestata");
       }
       if (wave < 0 && count_marks(MK_WAVE) > 0) wave = f;
@@ -1578,7 +1604,7 @@ static void phase_at(Monster* m, int state, int windup, int t) {
 static void pose_sheets(void) {
   start_giove(0, 2, "05");
   Vec3 c;
-  if (!open_spot(3.0f, &c)) return;
+  if (!open_spot(3.0f, &c) && !open_spot(2.0f, &c)) return;
   const float face = 0.0f;                               // (towards the camera)
   Monster* m;
   // Rams: trotting, pawing (the lane of its charge filling), charging, dazed.
@@ -1690,7 +1716,7 @@ static void pose_sheets(void) {
   // lane and its bolt, a whale's fan.
   for (int gust = 0; gust < 2; ++gust) {
     start_giove(0, 2, "05");
-    if (!open_spot(3.0f, &c)) break;
+    if (!open_spot(3.0f, &c) && !open_spot(2.0f, &c)) break;
     quiet();
     if (gust) gust_now(0.9f, 100000);
     const Vec3 h0 = c + v3(-1.5f, 0.0f, 2.0f), h1 = c + v3(1.5f, 0.0f, 2.0f);
@@ -1719,7 +1745,7 @@ TEST_CASE("14) (con --immagini) tutti i mostri di Giove insieme sulle tre mappe,
     // The four, then the three mini-bosses, standing in a row in front of the heroes.
     start_giove(map, 2, "05");
     Vec3 c;
-    if (!open_spot(3.0f, &c)) continue;
+    if (!open_spot(3.0f, &c) && !open_spot(2.0f, &c)) continue;
     char name[64];
     for (int pass = 0; pass < 2; ++pass) {
       quiet();
