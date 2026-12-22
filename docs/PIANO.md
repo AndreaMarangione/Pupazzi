@@ -979,14 +979,21 @@ rossi a ovest, 3 e 4 quella dei blu a est): nomi di lune e di luoghi veri dei pi
   prove. I colpi segnati prima sono ora in comune (`blows.h`), le prove dei boss anche (`tests/boss_test.h`):
   servono ai pianeti dopo. Le prove si compilano una volta sola insieme al gioco. Riferimento della 0.12.0 in
   `build/verifica/rif_0120` (gli altri sei pianeti identici alla 0.11.0, tranne il numero della versione nei
-  menu): è la base per Urano. Le verifiche lunghe si fanno insieme a quelle della 0.14.
+  menu): è la base per Urano. Le verifiche lunghe si fanno sulla 1.0.
 - 22/12/2026: 0.13.0 fatta, in un lavoro solo: il ghiaccio liscio e il gelo (`urano_gelo.cpp`), Rotolo, poi
   mostri, yeti, mappe, stili, musiche, testi e prove. Chi sta sul ghiaccio parte piano: i colpi segnati sotto di
   lui aspettano mezzo secondo in più (`slips`), altrimenti non si schivavano. I pilastri dell'arena restano in
   piedi (nel progetto si rompevano): sono anche il riparo dal soffio. Ora che ogni pianeta ha le sue mappe le
   prove dei menu usano quelle vere. Riferimento della 0.13.0 in `build/verifica/rif_0130` (gli altri sette
   pianeti identici alla 0.12.0, tranne il numero della versione nei menu): è la base per Nettuno. Le verifiche
-  lunghe si fanno insieme a quelle della 0.14.
+  lunghe si fanno sulla 1.0.
+- 22/12/2026: 0.14.0 fatta, in un lavoro solo: prima le correnti e la presa dei tentacoli (`nettuno_mare.cpp`),
+  Marea e le cure, poi mostri, mini-boss, Kraken, mappe, stili, musiche, testi e prove. I colpi segnati contano la
+  corrente (`walks_out` in `blows.h`): chi ci sta sopra deve avere il tempo di uscirne. Nel provarlo: il Kraken non
+  dava le carte ai terzi della vita, i tentacoli si facevano spingere dagli eroi, le frecce delle correnti non si
+  vedevano nelle zone a nord; corretti con le loro prove. I tentacoli hanno la vita secondo quanti eroi ci sono.
+  Riferimento della 0.14.0 in `build/verifica/rif_0140` (gli altri otto pianeti identici alla 0.13.0, tranne il
+  numero della versione nei menu): è la base per Contro. Le verifiche lunghe si fanno una volta sola, sulla 1.0.
 - 22/12/2026: 0.15.0 fatta: Contro. Il punto era far trovare gli eroi ai colpi degli altri senza riscrivere ogni colpo: i
   doppi (`MO_RIVALE`, `sim/duel.cpp`). Arene rifatte più piccole (da 25 x 17 a 21 x 15) dopo averle viste a schermo:
   così la telecamera sta a 21 m invece di 26. Nembo vinceva il 99% delle partite tra computer (il suo fulmine non
