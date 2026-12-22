@@ -9,7 +9,7 @@ T="$OUT/albero"
 rm -rf "$OUT"; mkdir -p "$T"
 (cd "$ROOT" && cp -a Makefile src maps tools tests third_party lang "$T/")
 SAN="-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer -g"
-make -s -C "$T" all build/native/test_audio CXX="g++ $SAN" CC="gcc $SAN" > "$OUT/build.log" 2>&1 || { echo "ERRORE: build (vedi $OUT/build.log)"; exit 2; }
+make -s -j"$LAVORI" -C "$T" all build/native/test_audio CXX="g++ $SAN" CC="gcc $SAN" > "$OUT/build.log" 2>&1 || { echo "ERRORE: build (vedi $OUT/build.log)"; exit 2; }
 export ASAN_OPTIONS=detect_leaks=1:abort_on_error=0:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1
 H="$T/build/native/host"; C="$T/build/native/pupazzi_libretro.so"
 bad=0
@@ -23,19 +23,35 @@ echo "prove:"
 # Every test program of the Makefile (TESTS), the planets' too; test_raster wants its argument (below).
 TPROGS=$(sed -n '/^TESTS :=/,/^$/p' "$ROOT/Makefile" | tr ' \\' '\n\n' | sed -n 's#^build/native/\(test_[a-z0-9_]*\)$#\1#p' | grep -v '^test_raster$')
 [ -n "$TPROGS" ] || { echo "ERRORE: nessuna prova in TESTS del Makefile"; exit 2; }
+# (0.12) As many at a time as processors (LAVORI=n), then the outcomes in order.
+k=1
+while [ "$k" -le "$LAVORI" ]; do
+  printf '%s\n' $TPROGS | parte "$k" "$LAVORI" | while read -r t; do
+    (cd "$T" && ./build/native/$t > "$OUT/$t.txt" 2>&1); echo $? > "$OUT/$t.rc"
+  done &
+  k=$((k + 1))
+done
+wait
 for t in $TPROGS; do
-  (cd "$T" && ./build/native/$t > "$OUT/$t.txt" 2>&1); rc=$?
-  [ $rc -eq 0 ] || { echo "  ERRORE $t: uscita $rc"; bad=$((bad + 1)); }
+  rc=$(cat "$OUT/$t.rc" 2>/dev/null || echo 99)
+  [ "$rc" -eq 0 ] || { echo "  ERRORE $t: uscita $rc"; bad=$((bad + 1)); }
   check "$t" "$OUT/$t.txt"
 done
 (cd "$T" && ./build/native/test_raster 60 > "$OUT/test_raster.txt" 2>&1); check test_raster "$OUT/test_raster.txt"
 (cd "$T" && mkdir -p build/wav && ./build/native/test_audio build/wav > "$OUT/test_audio.txt" 2>&1); check test_audio "$OUT/test_audio.txt"
 echo "scenari:"
 scenari > "$OUT/scenari.txt"
+k=1
+while [ "$k" -le "$LAVORI" ]; do
+  parte "$k" "$LAVORI" < "$OUT/scenari.txt" | while IFS='|' read -r name frames envs in sav; do
+    GIRA_SAV=$sav
+    # ASan needs its own environment variables: gira() cleans the environment, so pass them in.
+    gira "$OUT/$name" "$H" "$C" "$frames" "PUPAZZI_RENDERER=software ASAN_OPTIONS=$ASAN_OPTIONS UBSAN_OPTIONS=$UBSAN_OPTIONS $envs" "$in"
+  done &
+  k=$((k + 1))
+done
+wait
 while IFS='|' read -r name frames envs in sav; do
-  GIRA_SAV=$sav
-  # ASan needs its own environment variables: gira() cleans the environment, so pass them in.
-  gira "$OUT/$name" "$H" "$C" "$frames" "PUPAZZI_RENDERER=software ASAN_OPTIONS=$ASAN_OPTIONS UBSAN_OPTIONS=$UBSAN_OPTIONS $envs" "$in"
   n=$(traccia "$OUT/$name" | wc -l)
   [ "$n" -eq "$frames" ] || { echo "  ERRORE $name: $n fotogrammi su $frames"; bad=$((bad + 1)); }
   check "$name" "$OUT/$name/host.txt"

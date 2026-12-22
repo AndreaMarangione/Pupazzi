@@ -110,5 +110,10 @@ gira() {
   (cd "$g_dir" && env -i PATH=/usr/bin:/bin HOME=/tmp PUPAZZI_REMOTO=0 PUPAZZI_OUT="$g_dir" PUPAZZI_SALVATAGGI="$g_dir/sav" \
      PUPAZZI_TRACE=1 PUPAZZI_AA_ADATTA=0 $g_env $g_run "$g_core" "$@" > "$g_dir/host.txt" 2>&1)
 }
+# (0.12) Part P of N of a list on standard input, one line every N: to share it among as many jobs as processors (what does not
+# depend on time only: never the LAN checks).
+parte() { awk -v p="$1" -v n="$2" 'NR % n == p % n'; }
+LAVORI=${LAVORI:-$(nproc 2>/dev/null || echo 1)}
+
 # Game hashes of a run, one per line.
 traccia() { grep -a "traccia [0-9]" "$1/pupazzi_log.txt" | sed 's/.*\(traccia [0-9]* [0-9a-f]*\).*/\1/'; }
