@@ -19,14 +19,15 @@ namespace giove {
 // eel (the shooter): it swims in the clouds round the islands (Monster::under: nothing reaches it, as the salamander under the
 // lava) to the edge of an island near its target, rises onto it (EEL_RISE_T) and stays out EEL_OUT_T in all: the lane of its
 // bolt marked (EEL_BOLT_LEN at most, beam_len: the walls stop it; EEL_AIM_T, its stripes lighting up), then the bolt along it
-// (no farther than it was marked; the flash SK_BOLT); then back into the clouds. One bolt at a time on the same hero (several eels never make a
-// grid of lanes with no way out). Out of clouds that do not come near its target (a pocket of void), after it on foot.
+// (no farther than it was marked; the flash SK_BOLT); then back into the clouds. One bolt at a time on the same hero (several
+// eels never make a grid of lanes with no way out). Out of clouds that do not come near its target (a pocket of void), after it on foot.
 // jelly (the swarm): it floats slowly towards the nearest hero, swaying, and the gusts carry it (MonDef::windborne: never out
 // over the void); it stings by touching, one at a time on the same hero (JELLY_LOCK), and floats back a little.
 // whale (the big one): huge and slow, it floats WHALE_HOVER over the islands and the void, round walls and rocks with its
 // width, on the side of its target away from the camera when it can; at WHALE_NEAR..WHALE_FAR it swells with the fan of its
-// blow marked in front of it (WHALE_BLOW_*), then whoever is in it takes the damage and is pushed back WHALE_BACK (never into
-// the void: the pushes of the styles of Jupiter stop on the edge); whoever touches it takes half its damage. Never wedged.
+// blow marked in front of it (WHALE_BLOW_*; only where its hero can walk out of it), then whoever is in it takes the damage and is
+// pushed back WHALE_BACK (never into the void: the pushes of the styles of Jupiter stop on the edge); whoever touches it takes
+// half its damage. Never wedged.
 void ram(Game& g, Monster& m, int k);
 void eel(Game& g, Monster& m, int k);
 void jelly(Game& g, Monster& m, int k);
@@ -35,12 +36,12 @@ void whale(Game& g, Monster& m, int k);
 // --- mini-bosses (MonDef::elite_update) ----------------------------------------------------------------
 // thunder_ram: two charges one after the other along two lanes marked (THUNDER_WIND each); at the end of the second the stomp
 // (RAM_STOMP: the circle STOMP_R round itself marked STOMP_T, then the shock wave out to it: jump it or step out); a hero in a
-// nook it cannot enter, or beside it with no room for a lane, gets the stomp alone; two rams at half health. eel_king: it swims in the clouds and comes out at edges
-// of the islands in turn (never twice at the same: KING_APART), for KING_OUT_T; out, the lightning that jumps (the lane to the
-// nearest hero within CHAIN_RANGE and from there to the next within CHAIN_HOP, marked together CHAIN_T, then chain_fire);
-// jellies at 2/3 and 1/3. storm_whale: the wide blow (WIDE_BLOW_*); it dives into the clouds (WHALE_DIVE) and comes up under a
-// hero on the circle SURFACE_R marked SURFACE_T: whoever is in it is thrown up onto safe ground (venere::toss_safe, as the
-// dragon of Venus); jellies at 2/3 and 1/3.
+// nook it cannot enter, or beside it with no room for a lane, gets the stomp alone; two rams at half health. eel_king: it swims
+// in the clouds and comes out at edges of the islands in turn (never twice at the same: KING_APART), for KING_OUT_T; out, the
+// lightning that jumps (the lane to the nearest hero within CHAIN_RANGE and from there to the next within CHAIN_HOP, marked
+// together CHAIN_T, then the bolts along them); jellies at 2/3 and 1/3. storm_whale: the wide blow (WIDE_BLOW_*); it dives into
+// the clouds (WHALE_DIVE) and comes up under a hero on the circle SURFACE_R marked SURFACE_T: whoever is in it is thrown up onto
+// safe ground (venere::toss_safe, as the dragon of Venus); jellies at 2/3 and 1/3.
 void thunder_ram(Game& g, Monster& m, int k);
 void eel_king(Game& g, Monster& m, int k);
 void storm_whale(Game& g, Monster& m, int k);

@@ -1,17 +1,19 @@
 // Jupiter (0.11): its monsters (storm rams, lightning eels, wind jellyfish, cloud whales) and their mini-bosses (the thunder
 // ram, the eel king, the storm whale). Their rows are in MONS (worlds/registry.cpp), the states they share with their drawings
 // in worlds/giove.h; what they share with the monsters of the other planets is in monsters.cpp (namespace mon,
-// monsters_int.h: the charge along a lane is mon::charge_*, the lightning that jumps mon::chain_fire, swimming in the void of
-// the clouds mon::swim and mon::swim_land), the gusts that carry the jellyfish in storm.cpp (gust_carries, through mon::move),
-// where whoever the storm whale throws up lands in worlds/venere_lancio.cpp (venere::toss_safe, as the dragon of Venus). The
-// design is in docs/PIANO.md (Giove), the work of this file in docs/pianeti/giove.md (slice G1).
+// monsters_int.h: the charge along a lane is mon::charge_*, swimming in the void of the clouds mon::swim and mon::swim_land),
+// the gusts that carry the jellyfish in storm.cpp (gust_carries, through mon::move), where whoever the storm whale throws up
+// lands in worlds/venere_lancio.cpp (venere::toss_safe, as the dragon of Venus). The design is in docs/PIANO.md (Giove), the work
+// of this file in docs/pianeti/giove.md (slice G1).
 //
 // Every blow of theirs is marked on the ground before it comes, hits only as far as it was marked, and each one asks something
 // different of the heroes. One blow at a time on the same hero: none is aimed at a hero standing where another one is marked
-// (a lane, a sector, a circle), nor marked over one (several rams, eels or whales never make a grid with no way out). Whoever
-// has been thrown up (the storm whale coming up under them) or flies an updraft has no control until they land: no blow is
-// aimed at them, and until they have been back on the ground for a moment (thrown(), a third of a second) no lane, sector or
-// touch finds them, so that the next blow is always one they can see coming. No push of theirs carries a hero into the void
+// (a lane, a sector, a circle), nor marked over one (several rams, eels or whales never make a grid with no way out). A blow that
+// a jump does not avoid (the breath of the whales), or not in time (a charge begun beside its hero), is not marked over a hero
+// who could not walk out of it, also against a gust (walks_out: on a bridge over the void, in a corner). Whoever has been thrown up
+// (the storm whale coming up under them) or flies an updraft has no control until they land: no blow is aimed at them, and until
+// they have been back on the ground for a moment (thrown(), a third of a second) no lane, sector, wave or touch finds them, so
+// that the next blow is always one they can see coming. No push of theirs carries a hero into the void
 // (the styles of Jupiter guard it: push_falls in player.cpp; their bodies: task_nudge_player); the wind of a gust does, and
 // that is announced.
 //  - storm ram (the charger): it trots with purpose after its target, its head low. 4 to 9 m from it, seen straight, it paws
@@ -19,8 +21,8 @@
 //    it never charges into the void, its lane stops on the edge), then it charges along it at 9 m/s: whoever it meets with the
 //    feet on the ground takes its damage and is thrown aside 1.5 m, out of the lane on the side they were on. Step out of the
 //    lane, or jump over it. Against a wall or on the edge of the void it stands stunned 1 s (the little stars: lure it there).
-//    Too near for a charge, it backs off a few steps to take its run-up; waiting for its next one it stands within reach of it,
-//    facing its target. Whoever touches it is hurt a little.
+//    Too near for a charge (and after its touch, which hurts a little), it backs off to take its run-up; waiting for its next one
+//    it stands within reach of it, facing its target.
 //  - lightning eel (the shooter): it swims in the clouds round the islands (Monster::under: nothing reaches it, as the
 //    salamander under the lava) to the edge of an island near its target, rises onto it and stays out 2.5 s: the lane of its
 //    bolt marked 0.8 s (9 m long, as far as the first wall), its stripes lighting up, then the bolt along it: step out of the
@@ -32,8 +34,8 @@
 //    and float back a little. Struck down they leave nothing that hurts (a bomb or Nembo's rain that strikes ten of them down
 //    hurts nobody).
 //  - cloud whale (the big one): huge and slow, it floats 1.3 m over the islands and the void (within reach of the heroes'
-//    straight shots), round walls and rocks with its width (never wedged: born where its body does not fit, it moves to where
-//    it does), north of its target when it can (on the side away from the camera: it does not hide the heroes nor the marks).
+//    straight shots), round walls and rocks with its width (float_way: never wedged; born where its body does not fit, it moves to
+//    where it does), north of its target when it can (on the side away from the camera: it does not hide the heroes nor the marks).
 //    3 to 7.5 m from its target, seen straight, it swells, the fan of its blow marked in front of it 1 s (8 m), then whoever is
 //    in it takes its damage and is pushed back 2 m (never into the void; a wall between stops the blow). Whoever touches it
 //    takes half its damage.
@@ -45,7 +47,7 @@
 //    void behind them), gets the stomp alone. After its touch it steps back: nobody is pinned in a corner. Two rams at half health.
 //  - eel king: it swims in the clouds and comes out at the edges of the islands in turn, never twice at the same one (5 m
 //    apart), for 7 s; out, the lightning that jumps: the lane to the nearest hero within 10 m and from there to the next within
-//    7 m, marked together 0.9 s (never through a wall), then the bolts along them (chain_fire: whoever left them is not hit).
+//    7 m, marked together 0.9 s (never through a wall), then the bolts along them (king_fire: whoever left them is not hit).
 //    Four jellyfish round it at 2/3 and at 1/3 of its health.
 //  - storm whale: the wide blow (6 m, marked 1 s); it sinks into the clouds where it floats and comes up under a hero, the
 //    circle of 2 m marked there 1 s (0.3 m off its middle, on the side of the hero away from the open ground: whoever stands
@@ -265,7 +267,9 @@ int touch(Game& g, Monster& m, float dmg, float knock, int cd) {
 }
 
 // Does hero j see the point `from` straight, from their chest to EYE over it (the line the automatic players shoot along)?
-bool sees(const Game& g, Vec3 from, float eye, int j) { return j >= 0 && !level_blocked(&g.L, v3(from.x, from.y + eye, from.z), player_chest(g.pl[j])); }
+bool sees(const Game& g, Vec3 from, float eye, int j) {
+  return j >= 0 && !level_blocked(&g.L, v3(from.x, from.y + eye, from.z), player_chest(g.pl[j]));
+}
 
 // Reinforcements of a mini-boss at 2/3 and 1/3 of its health (`half`: only one call, at half of it), `n` of `type` each time
 // (round it, `around`, or from the spawn points), while there are fewer than `cap` monsters around (0: no cap).
@@ -572,7 +576,10 @@ bool clouds_near(Game& g, const Monster& m, Vec3* water, Vec3* edge) {
   const float r = monster_r(m);
   if (!lava_nearest(g, m.pos, EEL_SEEK, &c, r) || !swim_land(g, c, m.pos, r, edge)) return false;
   if (dist2d(*edge, m.pos) > 0.2f && !walk_clear(g, m.pos, *edge, r * 0.9f, false)) return false;
-  if (m.target >= 0 && (!shore_pick(g, c, g.pl[m.target].pos, r, c, 0.0f, &w, &l) || dist2d(l, g.pl[m.target].pos) > EEL_REACH)) return false;
+  if (m.target >= 0) {
+    const Vec3 to = g.pl[m.target].pos;
+    if (!shore_pick(g, c, to, r, c, 0.0f, &w, &l) || dist2d(l, to) > EEL_REACH) return false;
+  }
   *water = c;
   return true;
 }
@@ -663,8 +670,9 @@ const float WHALE_TOUCH_K = 0.5f, WHALE_KEEP = 5.0f, WHALE_TOP = 1.5f;
 const float BLOW_KNOCK = 26.0f;
 const int WHALE_REST_T = 40, WHALE_CD = 200;
 // The storm whale: its moves WHALE_ELITE_CD apart, the wide blow and the dive in turn (the dive also when its target is out of
-// the reach of the blow, or WHALE_PATIENCE frames after its last move without being able to mark it); coming up it hits with SURFACE_K of its damage and throws up SURFACE_UP metres, 1.9 to 3.6 m away
-// (2.6 if it can: out of its body), never faster than 4.5 m/s (venere::toss_safe).
+// the reach of the blow, or WHALE_PATIENCE frames after its last move without being able to mark it); coming up it hits with
+// SURFACE_K of its damage and throws up SURFACE_UP metres, 1.9 to 3.6 m away (2.6 if it can: out of its body), never faster than
+// 4.5 m/s (venere::toss_safe).
 const int WHALE_ELITE_CD = 150, WHALE_PATIENCE = 420;
 const float SURFACE_K = 0.8f, SURFACE_UP = 1.6f, SINK_DEPTH = 0.6f;
 const venere::TossReach SURFACE_TOSS = { 1.9f, 2.6f, 3.6f, 4.5f };
@@ -1015,7 +1023,7 @@ void eel(Game& g, Monster& m, int k) {
     dvz = ez / el * spd;
   } else {
     if (m.target >= 0 && m.cd == 0 && d <= EEL_REACH && aim_bolt(g, m)) return;
-    if (d > 4.0f || !sees(g, m.pos, EEL_BOLT_Y, m.target)) steer(g, m, to, spd, &dvx, &dvz);   // (near: still, unless behind a rock)
+    if (d > 4.0f || !sees(g, m.pos, EEL_BOLT_Y, m.target)) steer(g, m, to, spd, &dvx, &dvz);   // (near: still, but not behind a rock)
   }
   move(g, m, dvx, dvz, 0.2f, true);
   if (slipped_in(g, m)) return;
@@ -1057,7 +1065,8 @@ void jelly(Game& g, Monster& m, int k) {
   // The sting: whoever it touches (not who was thrown up, nor who another one has just stung), then back a little.
   for (int j = 0; j < MAX_PLAYERS; ++j) {
     const Player& p = g.pl[j];
-    if (!in_play(g, j) || thrown(p) || p.pos.y > m.fly + 0.5f || dist2d(p.pos, m.pos) > monster_r(m) + PL_R + 0.12f || stung_lately(g, m, j)) continue;
+    if (!in_play(g, j) || thrown(p) || p.pos.y > m.fly + 0.5f || dist2d(p.pos, m.pos) > monster_r(m) + PL_R + 0.12f) continue;
+    if (stung_lately(g, m, j)) continue;
     if (hurt_player(g, j, m.dmg, m.pos, JELLY_KNOCK)) ev_sound(g, SND_JELLY_STING, m.pos);
     burst(g, v3(m.pos.x, m.fly - 0.2f, m.pos.z), 3, PC_LIGHTNING, 1.5f);
     m.hitmask = (uint8_t)(1u << j);
@@ -1276,7 +1285,8 @@ void eel_king(Game& g, Monster& m, int k) {
     ev_sound(g, SND_EEL_RISE, m.pos);
     return;
   }
-  if (d > KING_NEAR || !sees(g, m.pos, EEL_BOLT_Y, m.target)) elite_steer(g, m, to, spd, &dvx, &dvz);   // (near: still, unless behind a rock)
+  // (Near it stands still, unless it does not see its target: behind a rock.)
+  if (d > KING_NEAR || !sees(g, m.pos, EEL_BOLT_Y, m.target)) elite_steer(g, m, to, spd, &dvx, &dvz);
   move(g, m, dvx, dvz, 0.2f, true);
   if (m.target >= 0) face_to(m, to, 4.0f);
   touch(g, m, m.dmg * KING_TOUCH_K, 5.0f, 60);
@@ -1349,7 +1359,8 @@ void storm_whale(Game& g, Monster& m, int k) {
       m.vx = m.vz = m.kx = m.kz = 0.0f;
       for (int s = 0; s < 12; ++s) {
         const float a = D_TWO_PI * (float)s / 12.0f;
-        puff(g, c + v3(d_cos(a) * SURFACE_R * 0.7f, 0.3f, d_sin(a) * SURFACE_R * 0.7f), PK_PUFF, PC_CLOUD, v3(d_cos(a) * 2.5f, 2.0f, d_sin(a) * 2.5f), 1.3f, 26);
+        puff(g, c + v3(d_cos(a) * SURFACE_R * 0.7f, 0.3f, d_sin(a) * SURFACE_R * 0.7f), PK_PUFF, PC_CLOUD,
+             v3(d_cos(a) * 2.5f, 2.0f, d_sin(a) * 2.5f), 1.3f, 26);
       }
       burst(g, c + v3(0, 0.5f, 0), 8, PC_LIGHTNING, 3.0f);
       add_shake(g, 0.3f);

@@ -39,7 +39,8 @@ const float EEL_SEG = 0.2f, EEL_Y = 0.1f;
 const float EEL_TAPER[EEL_N] = { 1.0f, 0.82f, 0.92f, 1.0f, 1.0f, 0.95f, 0.88f };   // (the first is the tail's own mesh)
 enum { JELLY_TENTS = 6 };
 const float JELLY_TENT_R = 0.19f, JELLY_TENT_Y = -0.03f;
-const float WHALE_FIN_X = 0.55f, WHALE_FIN_Y = -0.14f, WHALE_FIN_Z = 0.32f, WHALE_TAIL_Z = -1.15f, WHALE_HOLE_Y = 0.6f, WHALE_HOLE_Z = 0.62f;
+const float WHALE_FIN_X = 0.55f, WHALE_FIN_Y = -0.14f, WHALE_FIN_Z = 0.32f, WHALE_TAIL_Z = -1.15f;
+const float WHALE_HOLE_Y = 0.6f, WHALE_HOLE_Z = 0.62f;
 // The profile of the whale's body along its length (z from its tail to its nose, radius; squashed in height by 0.82).
 const float WHALE_PR[9][2] = { { -1.35f, 0.0f }, { -1.15f, 0.15f }, { -0.8f, 0.36f }, { -0.35f, 0.58f }, { 0.12f, 0.71f },
                                { 0.6f, 0.73f }, { 0.95f, 0.61f }, { 1.2f, 0.37f }, { 1.31f, 0.0f } };
@@ -207,8 +208,10 @@ void whale_parts(const uint32_t* cols, uint32_t fin, uint32_t puff, uint32_t dar
 // The radius of the whale's body at z (its profile, as in whale_parts), and a point on its surface there at the angle a round
 // its axis (0: its back; the body is squashed in height), `out` metres outside it.
 float whale_r(float z) {
-  for (int k = 0; k < 8; ++k)
-    if (z <= WHALE_PR[k + 1][0]) return WHALE_PR[k][1] + (WHALE_PR[k + 1][1] - WHALE_PR[k][1]) * (z - WHALE_PR[k][0]) / (WHALE_PR[k + 1][0] - WHALE_PR[k][0]);
+  for (int k = 0; k < 8; ++k) {
+    const float *a = WHALE_PR[k], *b = WHALE_PR[k + 1];
+    if (z <= b[0]) return a[1] + (b[1] - a[1]) * (z - a[0]) / (b[0] - a[0]);
+  }
   return 0.0f;
 }
 Vec3 on_whale(float z, float a, float out) {
@@ -243,7 +246,8 @@ void push_cloud_wake(const Game& g, Vec3 p, float yaw, float vx, float vz, float
 // The shadow of a flyer on the ground under it, `s` times its size (none over the void of the clouds: it falls far below).
 void flyer_shadow(const Game& g, const Monster& m, float s) {
   if (level_pit_at(&g.L, m.pos.x, m.pos.z)) return;
-  push(monster_shadow(g, m), xf_mul(xf_translate(v3(m.pos.x, ground_under(g, v3(m.pos.x, 9.0f, m.pos.z)) + 0.01f, m.pos.z)), xf_scale(s, 1.0f, s)));
+  const float y = ground_under(g, v3(m.pos.x, 9.0f, m.pos.z)) + 0.01f;
+  push(monster_shadow(g, m), xf_mul(xf_translate(v3(m.pos.x, y, m.pos.z)), xf_scale(s, 1.0f, s)));
 }
 
 }  // namespace
@@ -310,14 +314,16 @@ void build_eel(void) {
 // two little black eyes; pink frilly arms under it and six thin wavy tentacles that sway.
 void build_jelly(void) {
   begin();                                                                    // the bell (origin in its middle)
-  static const float PR[6][2] = { { -0.01f, 0.0f }, { -0.045f, 0.29f }, { 0.03f, 0.3f }, { 0.12f, 0.26f }, { 0.18f, 0.16f }, { 0.2f, 0.0f } };
+  static const float PR[6][2] = { { -0.01f, 0.0f }, { -0.045f, 0.29f }, { 0.03f, 0.3f },
+                                  { 0.12f, 0.26f }, { 0.18f, 0.16f }, { 0.2f, 0.0f } };
   static const uint32_t COLS[5] = { JELLY_UNDER, JELLY_RIM, JELLY_BELL, JELLY_BELL, JELLY_TOP };
   lathe(PR, 6, 12, 0.0f, 0.0f, 0.0f, 1.0f, xf_identity(), JELLY_BELL, COLS);
   outline(0.025f);
   unlit(true);
   for (int k = 0; k < 4; ++k) {                                               // its insides, through the bell
     const float a = D_HALF_PI * (float)k + 0.785f;
-    ell_rot(v3(0.08f * d_sin(a), 0.196f, 0.08f * d_cos(a)), v3(0.038f, 0.012f, 0.066f), xf_mul(xf_rot_y(a), xf_rot_x(0.12f)), JELLY_ORGAN, 5, 2);
+    const Xform turn = xf_mul(xf_rot_y(a), xf_rot_x(0.12f));
+    ell_rot(v3(0.08f * d_sin(a), 0.196f, 0.08f * d_cos(a)), v3(0.038f, 0.012f, 0.066f), turn, JELLY_ORGAN, 5, 2);
   }
   unlit(false);
   for (int s = -1; s <= 1; s += 2) {                                          // two little black eyes
@@ -328,15 +334,17 @@ void build_jelly(void) {
   end(&GI.jelly_bell);
   begin();                                                                    // a tentacle (root frame, hanging along -Y), wavy
   for (int k = 0; k < 5; ++k) {                                          // (a gentle S, thinner and thinner)
-    const float y0 = -0.11f * (float)k, y1 = -0.11f * (float)(k + 1);
-    tube(v3(0.018f * d_sin(1.6f * (float)k), y0, 0), v3(0.018f * d_sin(1.6f * (float)(k + 1)), y1, 0), 0.016f - 0.0022f * (float)k, JELLY_TENT, 3);
+    const Vec3 a = v3(0.018f * d_sin(1.6f * (float)k), -0.11f * (float)k, 0);
+    const Vec3 b = v3(0.018f * d_sin(1.6f * (float)(k + 1)), -0.11f * (float)(k + 1), 0);
+    tube(a, b, 0.016f - 0.0022f * (float)k, JELLY_TENT, 3);
   }
   outline(0.011f);
   end(&GI.jelly_tent);
   begin();                                                                    // the frilly arms under the bell
   for (int k = 0; k < 4; ++k) {
     const float a = D_HALF_PI * (float)k;
-    ell_rot(v3(0.05f * d_sin(a), -0.24f, 0.05f * d_cos(a)), v3(0.028f, 0.24f, 0.055f), xf_mul(xf_rot_y(a), xf_rot_x(0.1f)), JELLY_ARM, 4, 2);
+    const Xform turn = xf_mul(xf_rot_y(a), xf_rot_x(0.1f));
+    ell_rot(v3(0.05f * d_sin(a), -0.24f, 0.05f * d_cos(a)), v3(0.028f, 0.24f, 0.055f), turn, JELLY_ARM, 4, 2);
   }
   outline(0.014f);
   end(&GI.jelly_arms);
@@ -365,7 +373,8 @@ void build_ram_elite(void) {
     const float k = v ? -1.0f : 1.0f;
     for (int s = -1; s <= 1; s += 2) {
       const float sx = (float)s;
-      zigzag(v3(sx * 0.16f, 0.24f, -0.06f), v3(sx * (0.3f + 0.04f * k), 0.36f + 0.04f * k, -0.12f + 0.08f * k), v3(0, 0, 1), 3, 0.04f * k, 0.014f, SPARK);
+      const Vec3 a = v3(sx * 0.16f, 0.24f, -0.06f), b = v3(sx * (0.3f + 0.04f * k), 0.36f + 0.04f * k, -0.12f + 0.08f * k);
+      zigzag(a, b, v3(0, 0, 1), 3, 0.04f * k, 0.014f, SPARK);
     }
     zigzag(v3(-0.13f, 0.27f, -0.03f + 0.04f * k), v3(0.13f, 0.27f, -0.03f - 0.04f * k), v3(0, 1, 0), 3, 0.05f, 0.012f, SPARK2);
     unlit(false);
@@ -382,7 +391,8 @@ void build_eel_elite(void) {
     for (int k = 0; k < 5; ++k) {
       const float a = D_TWO_PI * ((float)k + 0.5f * (float)v) / 5.0f;
       const Vec3 d = v3(d_sin(a), 0.0f, d_cos(a)), side = v3(d_cos(a), 0.0f, -d_sin(a));
-      zigzag(d * 0.075f + v3(0, 0.04f, 0), d * 0.17f + v3(0, 0.1f + 0.03f * (float)(k & 1), 0), side, 2, 0.025f, 0.012f, (k & 1) ? SPARK : SPARK2);
+      const Vec3 p = d * 0.075f + v3(0, 0.04f, 0), q = d * 0.17f + v3(0, 0.1f + 0.03f * (float)(k & 1), 0);
+      zigzag(p, q, side, 2, 0.025f, 0.012f, (k & 1) ? SPARK : SPARK2);
     }
     unlit(false);
     end(&GI.king_sparks[v]);
@@ -555,13 +565,15 @@ void draw_eel(const Game& g, const Monster& m, int k, uint8_t flash, float rise,
   at_[EEL_N] = p;
   const float mx = 0.5f * (at_[3].x + at_[4].x), mz = 0.5f * (at_[3].z + at_[4].z);
   const float y = m.pos.y - 0.5f * rise * es + dy * es;
-  const Xform root = scaled(xf_mul(at(m.pos.x, y, m.pos.z, m.yaw), xf_mul(xf_translate(v3(-mx, 0.0f, dz - mz)), xf_rot_x(pitch))), sxz, sy, sxz);
+  const Xform lie = xf_mul(xf_translate(v3(-mx, 0.0f, dz - mz)), xf_rot_x(pitch));
+  const Xform root = scaled(xf_mul(at(m.pos.x, y, m.pos.z, m.yaw), lie), sxz, sy, sxz);
   const Mesh* ring = m.elite ? &GI.king_stripe : &GI.eel_stripe;
   for (int i = 0; i < EEL_N; ++i) {
     const Xform piece = xf_mul(root, xf_mul(at(at_[i], yw[i]), xf_mul(xf_rot_x(-pt[i]), xf_scale(EEL_TAPER[i], EEL_TAPER[i], 1.0f))));
     push(i == 0 ? &GI.eel_tail : &GI.eel_seg, piece, flash);
     uint8_t lit = 0;
-    if (charge >= 0.0f && charge * 1.25f > (float)(i + 1) / (float)EEL_N) lit = (uint8_t)(130.0f + 120.0f * charge * (((g.tick >> 1) & 1u) ? 1.0f : 0.7f));
+    if (charge >= 0.0f && charge * 1.25f > (float)(i + 1) / (float)EEL_N)
+      lit = (uint8_t)(130.0f + 120.0f * charge * (((g.tick >> 1) & 1u) ? 1.0f : 0.7f));
     push(ring, piece, lit, lit ? 0 : dim);
   }
   const Xform head = xf_mul(root, xf_mul(at(at_[EEL_N], yw[EEL_N - 1]), xf_rot_x(hp)));
