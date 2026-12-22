@@ -7,7 +7,7 @@
 #   sh tests/test_net.sh            all the tests (a few minutes)
 #   sh tests/test_net.sh perdite    only that one (tre_console perdite scollegamento caduta
 #                                   chi_crea_esce rifiuto fine_al_titolo quattro_console progressi
-#                                   mappa_intera menu storia_prima salva_anche_qui livelli mercurio giove saturno)
+#                                   mappa_intera menu storia_prima salva_anche_qui livelli mercurio giove saturno urano)
 #   TEMPO=60 sh tests/test_net.sh   frames per second of each copy (120: twice the real rate)
 #   BASE=57010 sh tests/test_net.sh first UDP port, to run two of these at the same time on one machine
 set -u
@@ -482,6 +482,30 @@ if want saturno; then
   xa=$(cat "$D/b"/partita?.sav 2>/dev/null | sed -n 's/^esperienza.anello=//p' | head -1)
   if [ "${xa:-0}" -ge 2100 ]; then ok "b: nella partita salvata anche qui l'esperienza di Anello di chi l'ha creata ($xa)"
   else bad "b: esperienza di Anello '${xa:-}' (attesa 2100)"; fi
+fi
+
+# 18) (0.13) Uranus: the arena of the yeti, its avalanches (Boss::path), the slick ice and the heroes closed in the ice (in the game
+# hash), Rotolo's avalanche the same on both consoles; Rotolo's experience from whoever creates the game.
+if want urano; then
+  say "18) Urano in rete: lo yeti e le sue valanghe, il ghiaccio liscio, il gelo e l'esperienza di Rotolo"
+  D=$OUT/urano; P=PUPAZZI_RETE_PORTA=$((BASE + 170))
+  start "$D/a" 4200 $P $BOT PUPAZZI_MAPPA=32 PUPAZZI_PERSONAGGI=70 PUPAZZI_RETE=crea:1 PUPAZZI_RETE_DOPO=60
+  printf 'versione=2\nnome=CASA\nmappe.terra=4\nmappe.luna=4\nmappe.marte=4\nmappe.venere=4\nmappe.mercurio=4\nmappe.giove=4\nmappe.saturno=4\nmappe.urano=4\nesperienza.rotolo=2100\n' > "$D/a/partita1.sav"
+  sleep 0.3
+  start "$D/b" 4100 $P $BOT PUPAZZI_RETE=unisciti+salva
+  wait_all
+  has "$D/a" "si comincia con 2 console" "si comincia in due"
+  for x in a b; do has "$D/$x" "=== mappa 32: La Rupe di Verona (URANO" "si gioca nell'arena dello yeti ($x)"; done
+  for x in a b; do has "$D/$x" "yeti: contro il pilastro" "lo yeti finisce contro un pilastro ($x)"; done
+  nb=$(both_upto "$D/a" "$D/b")
+  ga=$(lines_upto "$D/a" "^yeti: [cfs]" "$nb"); gb=$(lines_upto "$D/b" "^yeti: [cfs]" "$nb")
+  if [ -n "$ga" ] && [ "$ga" = "$gb" ]; then ok "lo yeti uguale sulle due console fino al fotogramma $nb ($(nlines "$ga") righe)"
+  else bad "lo yeti diverso: '$(printf '%s' "$ga" | tr '\n' '/')' e '$(printf '%s' "$gb" | tr '\n' '/')'"; fi
+  same "$D/a" "$D/b" 3000
+  for x in a b; do hasnt "$D/$x" "ERRORE" "nessun errore ($x)"; done
+  xa=$(cat "$D/b"/partita?.sav 2>/dev/null | sed -n 's/^esperienza.rotolo=//p' | head -1)
+  if [ "${xa:-0}" -ge 2100 ]; then ok "b: nella partita salvata anche qui l'esperienza di Rotolo di chi l'ha creata ($xa)"
+  else bad "b: esperienza di Rotolo '${xa:-}' (attesa 2100)"; fi
 fi
 
 if [ "$FAILS" -eq 0 ]; then say "tutto bene"; exit 0; fi
