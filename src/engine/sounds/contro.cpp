@@ -79,9 +79,9 @@ static void song_contro(SongSrc& s) {
 // Calibration of the sounds of this file (see CalEntry in audio_int.h): name, hash, peak, skip (make test-audio prints it in
 // build/wav/taratura.txt).
 static const CalEntry CAL[] = {
-  { "contro_tic",  0x00000000u, 1.0f, 0 },
-  { "contro_via",  0x00000000u, 1.0f, 0 },
-  { "contro_fine", 0x00000000u, 1.0f, 0 },
+  { "contro_tic",          0x40FF81EBu, 1.009161f,    0 },
+  { "contro_via",          0xCFDDD711u, 1.548809f,    0 },
+  { "contro_fine",         0xD69E3060u, 0.7465522f,   0 },
 };
 
 void sounds_contro(SoundFile& f) {

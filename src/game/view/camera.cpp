@@ -66,7 +66,7 @@ const float DUEL_PITCH = 0.12f;      // more from above than in the campaign: th
 
 void duel_frame(const Game& g, const Framing& f, Vec3* want, float* dist) {
   const ZoneDef& z = g.L.zones[0];
-  const float x0 = z.wx0 + 1.5f, x1 = z.wx1 - 1.5f, z0 = z.wz0 + 1.5f - 1.6f, z1 = z.wz1 - 1.5f;   // (inside the walls; at the top clear of the board)
+  const float x0 = z.wx0 + 0.9f, x1 = z.wx1 - 0.9f, z0 = z.wz0 + 0.5f - 0.9f, z1 = z.wz1 - 0.5f;   // (at the top clear of the board)
   const Vec3 c[4] = { v3(x0, 0, z0), v3(x1, 0, z0), v3(x0, 0, z1), v3(x1, 0, z1) };
   const float cx = 0.5f * (x0 + x1), mid = 0.5f * (z0 + z1);
   float best = 1e30f, at = mid;

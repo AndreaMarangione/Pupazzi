@@ -188,6 +188,7 @@ void play_menus_update(Game& g) {
             back_to_title(g, TI_NEW);
             return;
           }
+          if (g.duel.on) return;        // (the A of this very step must not take the hero back)
         } else {
           plat_log("partita interrotta dalla pausa");
           g.pause_help = g.pause_gfx = false;

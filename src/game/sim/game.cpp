@@ -1024,7 +1024,7 @@ uint64_t game_state_hash(Game& g) {
       const uint8_t pw[2] = { (uint8_t)it, g.item_pw[it] };
       mix(pw, sizeof(pw));
     }
-  if (g.duel.on) duel_mix(g, &h);              // (0.15) Contro: teams, score, time
+  if (g.duel.on || g.duel.menu) duel_mix(g, &h);   // (0.15) Contro: teams, score, time; in its menus the arena and the teams
   // Round of the planet, current map and zone, map restarted from the start, lives of whoever left.
   const int st[6] = { g.loop, g.map_idx, g.zone, g.phase, g.map_wipes, (int)g.wipe_map };
   mix(st, sizeof(st));
@@ -1384,6 +1384,7 @@ void game_net_prepare(Game& g, NetStart* s) {
 // scratch (items, crates, gates, monsters, shots, particles). Only the things of this console
 // remain (camera, antialiasing, language).
 static void net_reset_sim(Game& g) {
+  g.duel = Duel();                      // (0.15) the menus of Contro start the same on every console
   for (int i = 0; i < MAX_PLAYERS; ++i) {
     memset(&g.pl[i], 0, sizeof(Player));
     g.joined[i] = g.ready[i] = false;

@@ -85,7 +85,7 @@ TESTS := build/native/test_lang build/native/test_sys build/native/test_netin bu
          build/native/test_luna_mostri build/native/test_luna_boss build/native/test_marte_mostri build/native/test_marte_boss \
          build/native/test_venere_mostri build/native/test_venere_boss build/native/test_mercurio_mostri build/native/test_mercurio_boss \
          build/native/test_giove_mostri build/native/test_giove_boss \
-         build/native/test_blocchi build/native/test_saturno_mostri build/native/test_saturno_boss \
+         build/native/test_blocchi build/native/test_contro build/native/test_saturno_mostri build/native/test_saturno_boss \
          build/native/test_urano_mostri build/native/test_urano_boss \
          build/native/test_nettuno_mostri build/native/test_nettuno_boss
 
@@ -163,10 +163,10 @@ build/native/test_aim build/native/test_maps build/native/test_netin: build/nati
 # With the software renderer too (--immagini writes the screens of the test):
 #   rules   lives, maps from the start, rounds                         boss    the Giant Gladiator (--lotte whole fights with the bots)
 #   tasks   zone tasks and mini-bosses (0.6)                           levels  hero levels, level cards, power-ups (0.6)
-#   blocchi the blocks of the rings that slide (0.12)
+#   blocchi the blocks of the rings that slide (0.12)                  contro  two against two (0.15)
 #   and for each planet its monsters and mini-bosses (_mostri) and its boss (_boss), each in a program of its own.
 PLANET_TESTS := $(foreach p,luna marte venere mercurio giove saturno urano nettuno,test_$(p)_mostri test_$(p)_boss)
-$(patsubst %,build/native/%,test_rules test_boss test_tasks test_levels test_blocchi $(PLANET_TESTS)): build/native/%: tests/%.cpp \
+$(patsubst %,build/native/%,test_rules test_boss test_tasks test_levels test_blocchi test_contro $(PLANET_TESTS)): build/native/%: tests/%.cpp \
     $(GAME_OBJ) build/native/engine/swr.o $(MAPS_OBJ) $(TEST_MAIN)
 	$(LINK_TEST)
 
@@ -217,6 +217,7 @@ test: native tools tests
 	./build/native/test_giove_mostri
 	./build/native/test_giove_boss
 	./build/native/test_blocchi
+	./build/native/test_contro
 	./build/native/test_saturno_mostri
 	./build/native/test_saturno_boss
 	./build/native/test_urano_mostri

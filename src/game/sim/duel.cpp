@@ -18,7 +18,7 @@
 // Made against the monsters, the nine of them are not even against each other: Nembo's lightning never misses and jumps from one rival to
 // the other, Anello's ring and Rotolo's avalanche are slow for somebody who dodges. Measured with the matches among computers (each
 // hero should win about half of theirs).
-const float DUEL_HERO_K[NHEROES] = { 0.95f, 0.9f, 0.92f, 1.25f, 1.2f, 0.5f, 1.4f, 1.5f, 0.92f };
+const float DUEL_HERO_K[NHEROES] = { 0.95f, 0.9f, 1.0f, 1.2f, 1.25f, 0.5f, 1.45f, 1.4f, 0.9f };
 
 int duel_team(const Game& g, int i) { return i >= 0 && i < MAX_PLAYERS ? g.duel.team[i] : -1; }
 bool duel_mates(const Game& g, int i, int j) { return !g.duel.on || duel_team(g, i) == duel_team(g, j); }
@@ -89,10 +89,10 @@ void duel_menu_find(Game& g) {
   const ZoneDef& zd = L.zones[0];
   const float mx = 0.5f * (zd.wx0 + zd.wx1);
   static const int DEEP = 5;
-  Vec3 at = v3(mx, 0.0f, zd.wz1 - 1.5f);
+  Vec3 at = v3(mx, 0.0f, zd.wz1 - 0.5f);
   float best = -1e30f;
-  for (float z = zd.wz1 - 1.5f; z > zd.wz0 + 1.0f; z -= 1.0f)
-    for (float x = zd.wx0 + 4.0f; x < zd.wx1 - 3.9f; x += 0.5f) {
+  for (float z = zd.wz1 - 0.5f; z > zd.wz0; z -= 1.0f)
+    for (float x = zd.wx0 + 3.0f; x < zd.wx1 - 2.9f; x += 0.5f) {
       int deep = 0;
       for (bool ok = true; ok && deep < DEEP; deep += ok)
         for (float dx = -2.4f; dx <= 2.5f && ok; dx += 0.8f) {
@@ -345,6 +345,11 @@ void duel_pads(Game& g, Pad pads[MAX_PLAYERS]) {
     if (still || !g.duel.cpu[i] || !g.pl[i].alive) continue;
     duel_view_eyes(g, i);
     game_bot_pad(g, i, &pads[i]);
+    // It does not aim like a machine: a few degrees to one side and to the other, slowly.
+    const float t = (float)g.tick * 0.045f + 2.1f * (float)i, off = DUEL_BOT_OFF * (0.65f * d_sin(t) + 0.35f * d_sin(t * 2.7f + 1.0f));
+    const float c = d_cos(off), s = d_sin(off), rx = pads[i].rx, ry = pads[i].ry;
+    pads[i].rx = rx * c - ry * s;
+    pads[i].ry = rx * s + ry * c;
   }
   duel_view(g, -1);
 }
@@ -422,9 +427,12 @@ void duel_mix(const Game& g, uint64_t* h) {
     const uint8_t* b = (const uint8_t*)p;
     for (size_t i = 0; i < n; ++i) *h = (*h ^ b[i]) * 1099511628211ull;
   };
+  const int m[3] = { (int)d.on, (int)d.menu, d.arena };
+  mix(m, sizeof(m));
+  mix(d.team, sizeof(d.team));
+  if (!d.on) return;
   const int v[5] = { d.state, d.t, d.score[0], d.score[1], d.winner };
   mix(v, sizeof(v));
-  mix(d.team, sizeof(d.team));
   mix(d.gone, sizeof(d.gone[0]) * (size_t)g.L.nitems);
   for (int k = 0; k < g.L.ndyn; ++k)
     if (g.L.dyn[k].type == C_BREAK) mix(&d.broken[k], sizeof(d.broken[k]));

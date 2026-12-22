@@ -1473,6 +1473,7 @@ bool held_step(Game& g, int i, bool mash);
 const int DUEL_READY = 180, DUEL_TIME = 120 * 60, DUEL_BACK = 180, DUEL_SAFE = 120, DUEL_CREDIT = 300, DUEL_SLOW_MAX = 90;
 const int DUEL_ITEM_BACK = 1200, DUEL_CRATE_BACK = 1500;     // talismans and bombs, crates: how long before they are there again
 const float DUEL_DMG_K = 0.62f, DUEL_KNOCK_K = 0.5f, DUEL_CHARGE_K = 1.4f, DUEL_OVER_Y = 1.25f;
+const float DUEL_BOT_OFF = 0.2f;     // how far the computer's aim wanders (radians)
 void reset_body(Player& p, Vec3 pos);                        // player.cpp
 extern const float DUEL_HERO_K[];                            // what each hero does to another, on top of DUEL_DMG_K
 const uint32_t DUEL_RGB[2] = { 0xE8463C, 0x3C82E8 };         // the colours of players 1 and 2 (ui::PLAYER): the rings are theirs
