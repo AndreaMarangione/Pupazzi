@@ -380,8 +380,9 @@ const MonDef MONS[MO_NTYPES] = {
   // (whoever touches it takes a share), the eel's that of its bolt (it swims in the clouds: nothing reaches it there), the
   // jellyfish's its sting (they fly, and the gusts carry them: windborne), the whale's its blow (it flies over the islands and
   // the void; the automatic players keep 3 m from it, as from a ram: its touch hurts). The numbers measured with the automatic
-  // players as on Mercury (test_giove_mostri --durate): maps of 2.1 to 3.4 minutes by 1, 2 and 4, mini-bosses of 12 to 36 s,
-  // with about the health of those of Venus and Mercury (the thunder ram 900, the eel king 990, the storm whale 1080).
+  // players as on Mercury (test_giove_mostri --durate, SEMI=20, on the maps of slice G3): on average maps of 2.6 to 4.2 minutes
+  // alone (whoever the hero) and of 2.1 to 2.8 by 2 and 4, mini-bosses of 17 to 50 s, with about the health of those of Venus and
+  // Mercury (the thunder ram 900, the eel king 990, the storm whale 1080).
   { "ariete di tempesta", "ariete", "arieti", { 0, 0 }, WORLD_GIOVE,
     90.0f, 3.4f, 18.0f, 0.45f, 1.1f, false,
     9, 6, PC_CLOUD, 0.06f, 0.6f,
