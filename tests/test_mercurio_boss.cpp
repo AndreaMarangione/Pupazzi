@@ -1662,10 +1662,10 @@ TEST_CASE("21) sconfitto, il suo messaggio si legge prima di MAPPA COMPLETATA! (
              !strcmp(r[0].last, "MAPPA COMPLETATA!") && down && won,
          buf);
   // The bosses of the other planets: "MAPPA COMPLETATA!" in the step of their defeat, as before (their references); (0.11) the
-  // Great Red Spot of Jupiter waits as the messenger does.
-  bool others = BOSSES[BOSS_MACCHIA].done_wait == wait;
-  for (int k = 0; k < NBOSSES; ++k) others &= k == BOSS_MESSAGGERO || k == BOSS_MACCHIA || BOSSES[k].done_wait == 0;
-  EXPECT(others, "gli altri boss senza attesa: la Terra, la Luna, Marte e Venere come prima; la macchia di Giove aspetta come il messaggero");
+  // Great Red Spot of Jupiter waits as the messenger does, (0.12) and so does the Guardian of Saturn.
+  bool others = BOSSES[BOSS_MACCHIA].done_wait == wait && BOSSES[BOSS_GUARDIANO].done_wait == wait;
+  for (int k = 0; k < NBOSSES; ++k) others &= k == BOSS_MESSAGGERO || k == BOSS_MACCHIA || k == BOSS_GUARDIANO || BOSSES[k].done_wait == 0;
+  EXPECT(others, "gli altri boss senza attesa: la Terra, la Luna, Marte e Venere come prima; la macchia di Giove e il Guardiano di Saturno aspettano come il messaggero");
 }
 
 // The cell nearest to p out of the shade of the sun now, with room for a hero.

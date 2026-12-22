@@ -7,7 +7,7 @@
 #   sh tests/test_net.sh            all the tests (a few minutes)
 #   sh tests/test_net.sh perdite    only that one (tre_console perdite scollegamento caduta
 #                                   chi_crea_esce rifiuto fine_al_titolo quattro_console progressi
-#                                   mappa_intera menu storia_prima salva_anche_qui livelli mercurio giove)
+#                                   mappa_intera menu storia_prima salva_anche_qui livelli mercurio giove saturno)
 #   TEMPO=60 sh tests/test_net.sh   frames per second of each copy (120: twice the real rate)
 #   BASE=57010 sh tests/test_net.sh first UDP port, to run two of these at the same time on one machine
 set -u
@@ -457,6 +457,31 @@ if want giove; then
   xn=$(cat "$D/b"/partita?.sav 2>/dev/null | sed -n 's/^esperienza.nembo=//p' | head -1)
   if [ "${xn:-0}" -ge 2100 ]; then ok "b: nella partita salvata anche qui l'esperienza di Nembo di chi l'ha creata ($xn)"
   else bad "b: esperienza di Nembo '${xn:-}' (attesa 2100)"; fi
+fi
+
+# 17) (0.12) Saturn: the arena of the Guardian of the Rings, its ring that breaks and comes back (Boss::ring_hp), the blocks of the
+# rings (their places are in the game hash) and Anello's rings the same on both consoles; Anello's experience from whoever creates
+# the game.
+if want saturno; then
+  say "17) Saturno in rete: il Guardiano e il suo anello, i blocchi che scivolano e l'esperienza di Anello"
+  D=$OUT/saturno; P=PUPAZZI_RETE_PORTA=$((BASE + 160))
+  start "$D/a" 4200 $P $BOT PUPAZZI_MAPPA=28 PUPAZZI_PERSONAGGI=60 PUPAZZI_RETE=crea:1 PUPAZZI_RETE_DOPO=60
+  printf 'versione=2\nnome=CASA\nmappe.terra=4\nmappe.luna=4\nmappe.marte=4\nmappe.venere=4\nmappe.mercurio=4\nmappe.giove=4\nmappe.saturno=4\nesperienza.anello=2100\n' > "$D/a/partita1.sav"
+  sleep 0.3
+  start "$D/b" 4100 $P $BOT PUPAZZI_RETE=unisciti+salva
+  wait_all
+  has "$D/a" "si comincia con 2 console" "si comincia in due"
+  for x in a b; do has "$D/$x" "=== mappa 28: La Divisione di Cassini (SATURNO" "si gioca nell'arena del Guardiano ($x)"; done
+  for x in a b; do has "$D/$x" "guardiano: anello rotto" "l'anello del Guardiano si rompe ($x)"; done
+  nb=$(both_upto "$D/a" "$D/b")
+  ga=$(lines_upto "$D/a" "^guardiano: [af]" "$nb"); gb=$(lines_upto "$D/b" "^guardiano: [af]" "$nb")
+  if [ -n "$ga" ] && [ "$ga" = "$gb" ]; then ok "il Guardiano uguale sulle due console fino al fotogramma $nb ($(nlines "$ga") righe)"
+  else bad "il Guardiano diverso: '$(printf '%s' "$ga" | tr '\n' '/')' e '$(printf '%s' "$gb" | tr '\n' '/')'"; fi
+  same "$D/a" "$D/b" 3000
+  for x in a b; do hasnt "$D/$x" "ERRORE" "nessun errore ($x)"; done
+  xa=$(cat "$D/b"/partita?.sav 2>/dev/null | sed -n 's/^esperienza.anello=//p' | head -1)
+  if [ "${xa:-0}" -ge 2100 ]; then ok "b: nella partita salvata anche qui l'esperienza di Anello di chi l'ha creata ($xa)"
+  else bad "b: esperienza di Anello '${xa:-}' (attesa 2100)"; fi
 fi
 
 if [ "$FAILS" -eq 0 ]; then say "tutto bene"; exit 0; fi
