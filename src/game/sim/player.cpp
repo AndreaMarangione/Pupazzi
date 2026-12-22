@@ -52,14 +52,7 @@ const AimTune AIM_TUNE[NAIMLEVELS] = {
   { "rapida", N_("RAPIDA"), 0.45f, 3.0f, 0.50f },
 };
 
-namespace {
-
-const int LEAP_FRAMES = 33;
-const float TRAMP_VY = 10.0f, TRAMP_SPEED = 5.6f;
-const float PULL_EDGE = 0.5f;         // (0.8) a pull towards a point stops this short of a ravine on its way
-
-Vec3 muzzle(const Player& p, float yaw) { return p.pos + dir_yaw(yaw) * 0.42f + v3(0, 0.85f, 0); }
-
+// A hero on their feet at pos, everything of before forgotten (start of a map, return after a fall; (0.15) Contro).
 void reset_body(Player& p, Vec3 pos) {
   p.pos = pos;
   p.vx = p.vz = p.vy = p.kx = p.kz = 0.0f;
@@ -92,6 +85,15 @@ void reset_body(Player& p, Vec3 pos) {
   p.held = p.surge_t = 0;               // (0.14) nor in the arms of a tentacle, nor the wave of Marea
   p.held_by = 0;
 }
+
+namespace {
+
+const int LEAP_FRAMES = 33;
+const float TRAMP_VY = 10.0f, TRAMP_SPEED = 5.6f;
+const float PULL_EDGE = 0.5f;         // (0.8) a pull towards a point stops this short of a ravine on its way
+
+Vec3 muzzle(const Player& p, float yaw) { return p.pos + dir_yaw(yaw) * 0.42f + v3(0, 0.85f, 0); }
+
 
 // Does the player's circle fit at (x, z) without touching obstacles, in the right zone (and not
 // over the cenote)?
@@ -155,6 +157,10 @@ bool place_near_group(Game& g, int i) {
 
 void respawn_player(Game& g, int i) {
   Player& p = g.pl[i];
+  if (g.duel.on) {                                       // (0.15) Contro: in the base of their team
+    duel_respawn(g, i);
+    return;
+  }
   if (!place_near_group(g, i)) {
     p.respawn = 1;     // no free teammate right now (in the air, out of the zone): try again
     return;
@@ -167,6 +173,7 @@ void respawn_player(Game& g, int i) {
 
 // Nobody moves away from the group further than the camera can frame.
 void span_clamp(Game& g, int i, float* nx, float* nz) {
+  if (g.duel.on) return;  // (0.15) Contro: the camera stands still, the arena is all in it
   if (g.net) return;      // in a LAN game (0.5.4) each has their own camera: no limit (the gates keep all in the zone)
   float mnx = 1e30f, mxx = -1e30f, mnz = 1e30f, mxz = -1e30f;
   int n = 0;
@@ -1160,6 +1167,11 @@ static void player_down(Game& g, int i, bool pit) {
   p.deaths++;
   g.deaths++;
   burst(g, v3(p.pos.x, p.pos.y + 0.7f, p.pos.z), 16, i, 4.0f);
+  if (g.duel.on) {                                      // (0.15) Contro: a point for the others, back in a while
+    p.out = false;
+    p.respawn = duel_down(g, i, pit);
+    return;
+  }
   // Every fall costs a life. With no lives left they stay out: alone, the map is restarted from the
   // start; with more players they don't come back (all down together: game.cpp restarts the map).
   if (p.lives > 0) p.lives--;
@@ -1225,6 +1237,10 @@ void player_join(Game& g, int i, int ch, bool mid_game) {
 void player_leave(Game& g, int i) {
   Player& p = g.pl[i];
   if (!p.active) return;
+  if (g.duel.on && g.screen == SC_PLAY) {        // (0.15) Contro: the computer takes the hero over
+    duel_leave(g, i);
+    return;
+  }
   // 0.6: the last one leaves the map: the attempt ends here, and what it earned goes to their hero.
   if (g.screen == SC_PLAY && count_active(g) == 1) xp_leave(g);
   if (p.alive) burst(g, v3(p.pos.x, p.pos.y + 0.6f, p.pos.z), 14, i, 3.0f);
@@ -1293,7 +1309,7 @@ void player_update(Game& g, int i, const Pad& raw) {
   // At rest: no button, left stick centered, right stick far from the aim threshold (a right
   // stick that stays a bit off-center at rest doesn't count as stuck input).
   const bool idle = raw.btn == 0 && raw.lx == 0.0f && raw.ly == 0.0f && raw.rx * raw.rx + raw.ry * raw.ry < 0.25f * 0.25f;
-  if (same && !idle && i >= g.bots) {
+  if (same && !idle && i >= g.bots && !(g.duel.on && g.duel.cpu[i])) {
     if (p.same_t < FROZEN_FRAMES) p.same_t++;
     if (p.same_t >= FROZEN_FRAMES && !p.frozen) {
       p.frozen = true;

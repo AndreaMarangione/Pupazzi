@@ -149,7 +149,7 @@ struct MonDef {
   bool undrifted = false;
   bool planted = false;
 };
-extern const MonDef MONS[MO_NTYPES];
+extern const MonDef MONS[MO_NTYPES + 1];   // (0.15) the last one: MO_RIVALE, the double of a hero in Contro
 int monster_by_word(const char* s);        // MO_* of that word (singular, plural or old), -1 if there is none
 static inline bool monster_elite_ok(int type) { return type >= 0 && type < MO_NTYPES && MONS[type].elite_hp_k > 0.0f; }
 // (0.9) The body of a walker of that kind for the collisions and the paths (BODY_*): the walkers of the other

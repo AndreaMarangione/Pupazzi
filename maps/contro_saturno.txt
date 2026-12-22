@@ -1,0 +1,29 @@
+# Arena di Contro (2 contro 2). Legenda in LEGGIMI.txt; la meta' a est e' lo specchio di quella a ovest: 1 e 2 la base dei rossi, 3 e 4
+# quella dei blu.
+# Saturno: due blocchi di ghiaccio che vanno su e giu', uno per parte: riparo che si sposta.
+nome: Mimas
+mondo: saturno
+stile: anelli
+contro: si
+blocco: 8 5 8 13
+blocco: 19 13 19 5
+---
+###########################
+#.........................#
+#..o......t.....t......o..#
+#...........x.x...........#
+#.........................#
+#..........o...o..........#
+#.........................#
+#...o.................o...#
+#.1..........o..........3.#
+#..........b.o.b..........#
+#.2..........o..........4.#
+#...o.................o...#
+#.........................#
+#..........o...o..........#
+#.........................#
+#...........x.x...........#
+#..o......t.....t......o..#
+#......+...........+......#
+###########################

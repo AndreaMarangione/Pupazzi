@@ -1,0 +1,27 @@
+# Arena di Contro (2 contro 2). Legenda in LEGGIMI.txt; la meta' a est e' lo specchio di quella a ovest: 1 e 2 la base dei rossi, 3 e 4
+# quella dei blu.
+# Urano: in mezzo il ghiaccio liscio: ci si ferma tardi, e una spinta porta lontano.
+nome: Oberon
+mondo: urano
+stile: ariel
+contro: si
+---
+###########################
+#............x............#
+#..o......o.....o......o..#
+#.......iiiiiiiiiii.......#
+#....c.iiiiiiiiiiiii.c....#
+#.....iiiiiiiiiiiiiii.....#
+#.....iiiiiiiiiiiiiii.....#
+#.....iiii#iiiii#iiii.....#
+#.1...iiiiiiiiiiiiiii...3.#
+#....x.iiiiiibiiiiii.x....#
+#.2...iiiiiiiiiiiiiii...4.#
+#.....iiii#iiiii#iiii.....#
+#.....iiiiiiiiiiiiiii.....#
+#.....iiiiiiiiiiiiiii.....#
+#....c.iiiiiiiiiiiii.c....#
+#.......iiiiiiiiiii.......#
+#..o......o.....o......o..#
+#......+...........+......#
+###########################

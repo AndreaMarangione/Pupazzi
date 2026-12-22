@@ -31,7 +31,7 @@ SRC := src/platform/core.cpp src/game/sim/game.cpp src/game/view/game_draw.cpp s
        src/game/screens/slots.cpp src/game/screens/name.cpp src/game/screens/language.cpp src/game/screens/lan.cpp \
        src/game/screens/mode.cpp src/game/screens/map_select.cpp src/game/screens/chars.cpp src/game/screens/stats.cpp \
        src/game/screens/pause.cpp src/game/screens/cards.cpp \
-       src/game/sim/bot.cpp src/game/sim/cards.cpp src/game/sim/levels.cpp src/game/sim/level.cpp src/game/view/level_mesh.cpp \
+       src/game/sim/bot.cpp src/game/sim/duel.cpp src/game/sim/cards.cpp src/game/sim/levels.cpp src/game/sim/level.cpp src/game/view/level_mesh.cpp \
        src/game/sim/maps.cpp src/game/view/models.cpp src/engine/swr.cpp src/engine/glr.cpp src/engine/hud.cpp \
        src/engine/ui.cpp src/engine/lang.cpp src/engine/mesh.cpp src/platform/plat.cpp src/game/save.cpp \
        src/engine/audio.cpp src/platform/sysinfo.cpp src/net/net.cpp src/game/sim/storm.cpp src/game/sim/lava.cpp src/game/sim/sun.cpp src/game/sim/slide.cpp
@@ -46,7 +46,9 @@ MAPS := maps/terra1.txt maps/terra2.txt maps/terra3.txt maps/terra_boss.txt \
         maps/giove1.txt maps/giove2.txt maps/giove3.txt maps/giove_boss.txt \
         maps/saturno1.txt maps/saturno2.txt maps/saturno3.txt maps/saturno_boss.txt \
         maps/urano1.txt maps/urano2.txt maps/urano3.txt maps/urano_boss.txt \
-        maps/nettuno1.txt maps/nettuno2.txt maps/nettuno3.txt maps/nettuno_boss.txt
+        maps/nettuno1.txt maps/nettuno2.txt maps/nettuno3.txt maps/nettuno_boss.txt \
+        maps/contro_terra.txt maps/contro_luna.txt maps/contro_marte.txt maps/contro_venere.txt maps/contro_mercurio.txt \
+        maps/contro_giove.txt maps/contro_saturno.txt maps/contro_urano.txt maps/contro_nettuno.txt
 GEN := build/gen/maps_data.cpp
 
 # -ffp-contract=off: the same arithmetic on every platform (see src/engine/dmath.h and src/engine/swr.cpp).

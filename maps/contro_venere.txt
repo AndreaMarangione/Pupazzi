@@ -1,0 +1,28 @@
+# Arena di Contro (2 contro 2). Legenda in LEGGIMI.txt; la meta' a est e' lo specchio di quella a ovest: 1 e 2 la base dei rossi, 3 e 4
+# quella dei blu.
+# Venere: il fiume di lava in mezzo, con due ponti; a piedi scotta, in salto no.
+nome: Lakshmi
+mondo: venere
+stile: cupole
+piena: no
+contro: si
+---
+###########################
+#......+....LLL....+......#
+#..o........LLL........o..#
+#.......c...LLL...c.......#
+#....x..c.........c..x....#
+#..........o...o..........#
+#...........LLL...........#
+#.....o.....LLL.....o.....#
+#.1.........LLL.........3.#
+#....c...b..LLL..b...c....#
+#.2.........LLL.........4.#
+#.....o.....LLL.....o.....#
+#...........LLL...........#
+#..........o...o..........#
+#....x..c.........c..x....#
+#.......c...LLL...c.......#
+#..o........LLL........o..#
+#...........LLL...........#
+###########################

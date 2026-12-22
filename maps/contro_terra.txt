@@ -1,0 +1,27 @@
+# Arena di Contro (2 contro 2). Legenda in LEGGIMI.txt; la meta' a est e' lo specchio di quella a ovest: 1 e 2 la base dei rossi, 3 e 4
+# quella dei blu.
+# La Terra: in mezzo il cenote, attorno erba alta e cespugli per nascondersi.
+nome: Il Cenote Sacro
+mondo: terra
+stile: chichenitza
+contro: si
+---
+###########################
+#.........................#
+#..**....t...x...t....**..#
+#..**.................**..#
+#......cc.........cc......#
+#...o......"""""......o...#
+#........o.""""".o........#
+#.....o.............o.....#
+#.1........OOOOO........3.#
+#....c.b...OOOOO...b.c....#
+#.2........OOOOO........4.#
+#.....o.............o.....#
+#........o.""""".o........#
+#...o......"""""......o...#
+#......cc.........cc......#
+#..**.................**..#
+#..**....t...x...t....**..#
+#......+...........+......#
+###########################

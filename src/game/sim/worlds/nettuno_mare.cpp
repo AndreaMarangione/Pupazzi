@@ -218,7 +218,7 @@ void update_bubble(Game& g, Shot& s, int idx) {
   if (s.owner >= 0 && s.owner < MAX_PLAYERS)
     for (int j = 0; j < MAX_PLAYERS; ++j) {
       const Player& q = g.pl[j];
-      if (j == s.owner || !q.active || !q.alive || q.hp >= q.hp_max || dist2d(s.pos, q.pos) > s.r + PL_R || s.pos.y > q.pos.y + 1.7f) continue;
+      if (j == s.owner || !duel_mates(g, s.owner, j) || !q.active || !q.alive || q.hp >= q.hp_max || dist2d(s.pos, q.pos) > s.r + PL_R || s.pos.y > q.pos.y + 1.7f) continue;
       heal_player(g, j, has_card(g.pl[s.owner], CA_BOLLE_GRANDI) ? SEA_BUBBLE_HEAL_MORE : SEA_BUBBLE_HEAL);
       burst(g, s.pos, 5, PC_WATER, 2.0f);
       ev_sound(g, SND_BUBBLE_POP, s.pos);
@@ -253,7 +253,7 @@ void surge_step(Game& g, int i) {
   }
   for (int j = 0; j < MAX_PLAYERS; ++j) {
     const Player& q = g.pl[j];
-    if (!q.active || !q.alive || ((p.surge_pl >> j) & 1u) || dist2d(q.pos, c) > front + PL_R) continue;
+    if (!q.active || !q.alive || !duel_mates(g, i, j) || ((p.surge_pl >> j) & 1u) || dist2d(q.pos, c) > front + PL_R) continue;
     p.surge_pl |= (uint8_t)(1u << j);
     heal_player(g, j, SURGE_HEAL);
   }

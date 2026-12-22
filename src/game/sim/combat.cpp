@@ -1061,6 +1061,7 @@ void damage_monster(Game& g, int k, float dmg, int owner, Vec3 dir, float knock,
   Monster& m = g.mo[k];
   if (!m.alive || m.flee > 0) return;        // (0.6) whoever is running away is nobody's kill
   if (m.under) return;                       // (0.7) under the ground nothing reaches it
+  if (m.type == MO_RIVALE) { duel_hit(g, k, dmg, owner, dir, knock, charges); return; }     // (0.15) Contro: it is the hero who takes it
   // (0.6) Everyone down, the zone is about to start again with the mini-boss at full health: like
   // the boss, it takes nothing more (a fire that still burns, a bomb in flight would defeat it now,
   // with its experience and its power-up, and then it would be back).
@@ -1284,6 +1285,7 @@ void bombs_update(Game& g) {
       radius *= 1.35f;                                // BOMBE GIGANTI: only those dropped by the card holder
       dmg *= 1.5f;
     }
+    if (g.duel.on) duel_view(g, b.owner);       // (0.15)
     explode(g, b.pos + v3(0, 0.3f, 0), radius, dmg, b.owner, BOMB_KNOCK, true);
     plat_log("bomba esplosa (accesa da %d): %d mostri sconfitti", b.owner + 1, g.kills - before);
   }
@@ -1422,6 +1424,7 @@ void shots_update(Game& g) {
     Shot& s = g.sh[i];
     if (!s.alive) continue;
     s.life++;
+    if (g.duel.on) duel_view(g, s.owner);       // (0.15) Contro: it finds the rivals of whoever fired it
     SHOTS[s.kind].update(g, s, i);
   }
 }

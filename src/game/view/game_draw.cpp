@@ -2088,7 +2088,8 @@ void view_build_frame(View& v, const Game& g, FrameDesc* fd, int w, int h, Hud* 
     if (g.screen == SC_PLAY && g.L.nslides > 0) push_slides(v, g);   // (0.12) the blocks that slide
     if (g.screen == SC_PLAY) {
       for (int i = 0; i < MAX_PLAYERS; ++i) push_player(v, g, i);
-      for (int k = 0; k < MAX_MONSTERS; ++k) push_monster(v, g, k);
+      for (int k = 0; k < MAX_MONSTERS; ++k)
+        if (g.mo[k].type != MO_RIVALE) push_monster(v, g, k);        // (0.15: the doubles of the heroes in Contro are not drawn)
       push_explorer(v, g);
       push_boss(g);
       push_shots(v, g);

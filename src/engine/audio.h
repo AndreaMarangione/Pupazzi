@@ -96,6 +96,8 @@ enum SoundId {
   SND_TIDE, SND_PLUNGE, SND_SHARK, SND_BITE, SND_LAMP, SND_LUME, SND_LUME_BURST, SND_LAMP_OUT,                     // nettuno
   SND_PIRANHA, SND_CRAB, SND_CLAW, SND_SHELL, SND_TENTACLE, SND_LASH, SND_GRAB, SND_KRAKEN,                       // nettuno
   SND_KRAKEN_ROAR, SND_INK_SPIT, SND_INK, SND_BUBBLE, SND_BUBBLE_POP, SND_SURGE,                                  // nettuno
+  // 0.15, Contro (sounds/contro.cpp): a second of the countdown, the start (and the extra time), the end of a match
+  SND_DUEL_TICK, SND_DUEL_GO, SND_DUEL_END,                                                                       // contro
   NSOUNDS
 };
 // Tunes: title and menus, one for each map of the Earth (map style), the Colosseo boss, the victory.
@@ -114,6 +116,7 @@ enum MusicId {
   MUS_ANELLI, MUS_ENCELADO, MUS_ESAGONO, MUS_CASSINI,           // saturno (0.12)
   MUS_ARIEL, MUS_TITANIA, MUS_MIRANDA, MUS_VERONA,              // urano (0.13)
   MUS_DIAMANTI, MUS_TRITONE, MUS_MACCHIA_SCURA, MUS_ABISSO,     // nettuno (0.14)
+  MUS_CONTRO,                                                   // (0.15) the arenas of Contro
   NMUSIC
 };
 void audio_init(int rate);                       // once at startup (48000)

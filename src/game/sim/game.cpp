@@ -445,6 +445,7 @@ void begin_map(Game& g, bool again) {
   for (int i = 0; i < LV_MAX_GATES; ++i) g.gate_want[i] = 0.0f;
   g.loop = world_giro(maps_world(g.map_idx)) - 1;   // difficulty: the planet's round
   levels_map_start(g, again);                       // 0.6: the heroes' levels, fixed until the next start
+  if (g.L.duel) memset(g.hero_lv, 1, sizeof(g.hero_lv));   // (0.15) Contro: everyone even
   for (int i = 0; i < MAX_PLAYERS; ++i) {
     g.lives_kept[i] = -1;
     g.vita_kept[i] = false;
@@ -479,6 +480,8 @@ void begin_map(Game& g, bool again) {
   place_players(g, 0);
   begin_zone(g, 0, false);
   g.wipe_cleared = g.wipe_map = false;
+  g.duel.on = g.L.duel;
+  if (g.duel.on) duel_start(g);     // (0.15) Contro: the empty places to the computer, everyone in their base
   g.screen = SC_PLAY;
   g.screen_t = 0;
   g.paused = false;
@@ -489,7 +492,7 @@ void begin_map(Game& g, bool again) {
   gust_start(g);      // (0.11) the gusts of the map (only where it has them: one number of the generator)
   map_start_msg(g, again);
   ev_camera(g, CAM_CUT_PLAY);
-  cards_offer(g);     // before the first wave; the map's message is shown after the cards
+  if (!g.duel.on) cards_offer(g);     // before the first wave; the map's message is shown after the cards
 }
 
 // Big message at the start of the map (name and "pronti... via!", or "si ricomincia"). (0.7) On the
@@ -497,6 +500,11 @@ void begin_map(Game& g, bool again) {
 static void map_start_msg(Game& g, bool again, bool log) {
   char big[160], sub[224];
   const int w = maps_world(g.map_idx);
+  if (g.duel.on) {                                 // (0.15) Contro: the arena and the rule
+    hud_upper(big, tr(g.L.name), sizeof(big));
+    show_msg(g, big, tr("vince chi elimina di più"), 0xFFE14D, 2, DUEL_READY - 10);
+    return;
+  }
   if (again) {
     snprintf(big, sizeof(big), "%s", tr("SI RICOMINCIA!"));
     if (count_active(g) > 1) snprintf(sub, sizeof(sub), tr("la mappa da capo: %d vite a testa"), START_LIVES);
@@ -533,7 +541,18 @@ void play_update(Game& g, const Pad pads[MAX_PLAYERS]) {
   tide_update(g);     // (0.14) the currents (only on the maps that have them)
   gust_update(g);     // (0.11) the gusts (only on the maps that have them, or when the boss calls one)
   slides_update(g);   // (0.12) the blocks of the rings that slide (only on the maps that have them)
-  for (int i = 0; i < MAX_PLAYERS; ++i) player_update(g, i, pads[i]);
+  // (0.15) Contro: the computer's heroes, and whose rivals the step of each hero finds.
+  Pad mine[MAX_PLAYERS];
+  if (g.duel.on) {
+    memcpy(mine, pads, sizeof(mine));
+    duel_pads(g, mine);
+    pads = mine;
+  }
+  for (int i = 0; i < MAX_PLAYERS; ++i) {
+    if (g.duel.on) duel_view(g, i);
+    player_update(g, i, pads[i]);
+  }
+  if (g.duel.on) duel_view(g, -1);
   monsters_update(g);
   if (g.L.world == WORLD_URANO) ice_slams(g);          // (0.13) whoever slid against something
   cracks_update(g);   // (0.7 review) the cracks of every planet, where the gladiator's step had them
@@ -545,11 +564,12 @@ void play_update(Game& g, const Pad pads[MAX_PLAYERS]) {
   explorer_update(g);
   update_gates(g);
   task_update(g);     // (0.6) targets, countdown, cart, mini-boss
+  if (g.duel.on) duel_update(g);      // (0.15) Contro: the match
 
   if (g.phase == PH_FIGHT || g.phase == PH_CLEAR) strays_back(g);
   switch (g.phase) {
     case PH_FIGHT:
-      update_spawning(g);
+      if (!g.duel.on) update_spawning(g);
       break;
     case PH_ENTER: {
       g.phase_t++;
@@ -583,6 +603,11 @@ void play_update(Game& g, const Pad pads[MAX_PLAYERS]) {
       break;
     }
     case PH_MAP_DONE:
+      if (g.duel.on) {                             // (0.15) Contro: the end of the match
+        if (++g.phase_t < 240) break;
+        go_screen(g, SC_DUEL);
+        return;
+      }
       if (++g.phase_t >= 210) {
         compute_mvp(g);
         g.maps_done++;
@@ -602,7 +627,7 @@ void play_update(Game& g, const Pad pads[MAX_PLAYERS]) {
   // won, even if the last player fell in the same frame (lava bubble, rocket or bomb arriving after
   // the boss's turn). (0.10) So it has while the boss just beaten waits before "MAPPA COMPLETATA!" (boss_waits).
   const bool boss_beaten = (g.boss.alive && g.boss.hp <= 0.0f) || task_map_won(g) || boss_waits(g);   // (0.6) or the mini-boss of the map
-  if (!boss_beaten && (g.phase == PH_FIGHT || g.phase == PH_CLEAR || g.phase == PH_ENTER) && count_active(g) > 0 &&
+  if (!boss_beaten && !g.duel.on && (g.phase == PH_FIGHT || g.phase == PH_CLEAR || g.phase == PH_ENTER) && count_active(g) > 0 &&
       count_alive(g) == 0) {
     // Everyone down. Playing alone (one active player) the fall has already taken a life: with
     // lives left the zone is replayed, out of lives the map restarts from the start. With more
@@ -759,7 +784,7 @@ void show_msg(Game& g, const char* big, const char* small, uint32_t rgb, int siz
 }
 
 bool load_map_preview(Game& g, int idx) {
-  if (idx < 0 || idx >= maps_count()) return false;
+  if (idx < 0 || idx >= maps_total()) return false;
   if (g.level_ok && g.map_shown == idx) return true;
   g.session.level_serial++;      // another map: the views build its geometry again
   g.level_ok = maps_load(idx, &g.L, g.map_note, sizeof(g.map_note));
@@ -850,7 +875,7 @@ void game_reset(Game& g) {
 }
 
 void game_quick_start(Game& g, int map, int players, const char* chars) {
-  if (map < 0 || map >= maps_count()) map = 0;
+  if (map < 0 || map >= maps_total()) map = 0;
   if (players < 1) players = 1;
   if (players > MAX_PLAYERS) players = MAX_PLAYERS;
   const int nc = chars ? (int)strlen(chars) : 0;
@@ -997,6 +1022,7 @@ uint64_t game_state_hash(Game& g) {
       const uint8_t pw[2] = { (uint8_t)it, g.item_pw[it] };
       mix(pw, sizeof(pw));
     }
+  if (g.duel.on) duel_mix(g, &h);              // (0.15) Contro: teams, score, time
   // Round of the planet, current map and zone, map restarted from the start, lives of whoever left.
   const int st[6] = { g.loop, g.map_idx, g.zone, g.phase, g.map_wipes, (int)g.wipe_map };
   mix(st, sizeof(st));

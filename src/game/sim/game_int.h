@@ -172,7 +172,8 @@ extern const ShotDef SHOTS[NSHOTKINDS];
 enum { PH_FIGHT = 0, PH_ENTER, PH_CLEAR, PH_MAP_DONE, PH_WIPE };
 // SC_NET: GIOCO IN RETE (create or join); SC_LOBBY: waiting room (0.5.4, only on this console:
 // the LAN game starts afterwards, from COME SI GIOCA?).
-enum { SC_TITLE = 0, SC_MODE, SC_MAPS, SC_CHARS, SC_PLAY, SC_STATS, SC_SLOTS, SC_LANG, SC_NAME, SC_NET, SC_LOBBY, NSCREENS };
+// SC_ARENA, SC_DUEL (0.15): Contro, the choice of the arena and the end of a match.
+enum { SC_TITLE = 0, SC_MODE, SC_MAPS, SC_CHARS, SC_PLAY, SC_STATS, SC_SLOTS, SC_LANG, SC_NAME, SC_NET, SC_LOBBY, SC_ARENA, SC_DUEL, NSCREENS };
 // First screen (0.5.3): new game, load, LAN game (0.5.4), manage saves, language, quit.
 enum { TI_NEW = 0, TI_LOAD, TI_NET, TI_MANAGE, TI_LANG, TI_QUIT, TITLE_ITEMS };
 // Saves screen: to load one, to manage them (duplicate, delete) or, with a new game and the slots
@@ -669,6 +670,20 @@ struct GameSession {
   uint32_t level_serial;        // grows at every map load: the views build the geometry of the new one
 };
 
+// (0.15) Contro (duel.cpp).
+enum { DU_READY = 0, DU_PLAY, DU_OVER, DU_END };
+struct Duel {
+  bool on, menu;
+  int arena;                    // planet of the arena under the cursor (WORLD_*)
+  uint8_t team[MAX_PLAYERS];
+  bool cpu[MAX_PLAYERS];
+  int state, t, winner;
+  int score[2], flash[2];
+  int8_t last_by[MAX_PLAYERS];
+  int last_t[MAX_PLAYERS];
+  float ammo[MAX_PLAYERS];
+};
+
 struct Game {
   // Screens and menus.
   int screen, screen_t;
@@ -850,6 +865,13 @@ struct Game {
   // to TIDE_FULL), tide_next the frames to the next announcement (0: none), tide_turned 1 while the currents run the other way round.
   int tide, tide_t, tide_next, tide_turned;
   uint8_t gust_lee[LV_MAX_H][(LV_MAX_W + 7) / 8];
+
+  // --- 0.15: Contro, two against two (duel.cpp) ----------------------------------------------------------
+  // on: the map in play is an arena of Contro (Level::duel); elsewhere all of the rest stays as the menus left it and the game never
+  // reads it. menu: the menus are those of Contro (the arena and the teams). team: 0 red, 1 blue; cpu: the computer plays that hero.
+  // state DU_*, t: frames left (DU_OVER: frames of extra time); score of the two teams; last_by, last_t: who struck a hero last (player
+  // + 1) and for how many more frames a fall is theirs; ammo: to see who has just struck; flash: a point just scored (HUD).
+  Duel duel;
 
   GameSession session;          // keep it last: game_init clears everything before it
 };
@@ -1440,6 +1462,30 @@ const int HELD_T = 240, HELD_MASH = 12, HELD_REST = 120, HELD_EVERY = 30;
 const float HELD_DMG = 3.0f, HELD_HP = 40.0f, HELD_UP = 1.5f;
 bool grab_player(Game& g, int i, int k);
 bool held_step(Game& g, int i, bool mash);
+// (0.15) Contro (duel.cpp): the countdown, the length of a match, how long who falls stays out and is then untouchable, for how long a
+// fall (a hole, the lava) is of whoever struck last, all in frames; of the damage of the heroes DUEL_DMG_K, of their pushes DUEL_KNOCK_K;
+// higher than DUEL_OVER_Y nothing reaches a hero; who is slowed or stunned goes slowly for DUEL_SLOW_MAX at most.
+const int DUEL_READY = 180, DUEL_TIME = 120 * 60, DUEL_BACK = 180, DUEL_SAFE = 120, DUEL_CREDIT = 300, DUEL_SLOW_MAX = 90;
+const float DUEL_DMG_K = 0.7f, DUEL_KNOCK_K = 0.5f, DUEL_CHARGE_K = 1.4f, DUEL_OVER_Y = 1.25f;
+void reset_body(Player& p, Vec3 pos);                        // player.cpp
+const uint32_t DUEL_RGB[2] = { 0xFF5A4A, 0x4A9CFF };
+int duel_team(const Game& g, int i);
+bool duel_mates(const Game& g, int i, int j);                // outside Contro everybody is
+int duel_humans(const Game& g);
+Vec3 duel_spot(const Game& g, int i);
+float duel_facing(const Game& g, int i);
+void duel_start(Game& g);
+void duel_view(Game& g, int owner);                          // what follows is of hero `owner`: only their rivals can be hit (-1: nobody)
+void duel_view_eyes(Game& g, int owner);                     // ...and seen (the computer)
+void duel_pads(Game& g, Pad pads[MAX_PLAYERS]);
+void duel_hit(Game& g, int k, float dmg, int owner, Vec3 dir, float knock, bool charges);
+int duel_down(Game& g, int i, bool pit);
+void duel_respawn(Game& g, int i);
+void duel_leave(Game& g, int i);
+void duel_update(Game& g);
+void duel_end(Game& g);
+void duel_mix(const Game& g, uint64_t* h);
+
 // Marea, the sea creature of Neptune, the healer. Her bubbles (SK_BUBBLE): SEA_BUBBLE_N of SEA_BUBBLE_DMG, or SEA_BUBBLE_HEAL to the team mate they
 // touch (BOLLE GRANDI: SEA_BUBBLE_HEAL_MORE, wider). The wave: a circle that grows to SURGE_R metres in SURGE_FRAMES frames (ONDA ALTA:
 // SURGE_R_MORE), SURGE_DMG and a push to whoever it reaches, SURGE_HEAL to her and to the team mates; ACQUA CHIARA: a pool of clear water

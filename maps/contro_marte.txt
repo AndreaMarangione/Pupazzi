@@ -1,0 +1,28 @@
+# Arena di Contro (2 contro 2). Legenda in LEGGIMI.txt; la meta' a est e' lo specchio di quella a ovest: 1 e 2 la base dei rossi, 3 e 4
+# quella dei blu.
+# Marte: le tempeste di sabbia spingono tutti; dietro i muri si e' al riparo.
+nome: Syrtis Major
+mondo: marte
+stile: dune
+tempesta: 35 5
+contro: si
+---
+###########################
+#.........................#
+#..o.......OO.OO.......o..#
+#..........OO.OO..........#
+#....cc.............cc....#
+#.......x.........x.......#
+#..""......o...o......""..#
+#..""....#.......#....""..#
+#.1......#.......#......3.#
+#........#..b.b..#........#
+#.2......#.......#......4.#
+#..""....#.......#....""..#
+#..""......o...o......""..#
+#.......x.........x.......#
+#....cc.............cc....#
+#..........OO.OO..........#
+#..o.......OO.OO.......o..#
+#......+...........+......#
+###########################

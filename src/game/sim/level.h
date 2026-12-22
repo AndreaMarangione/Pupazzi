@@ -117,7 +117,8 @@ enum { MO_SCORPIONE = 0, MO_ARCIERE, MO_SCARABEO, MO_GUERRIERO,
        MO_PATTINATORE, MO_FROMBOLIERE, MO_SCHEGGIA, MO_COLOSSO,                  // 0.12, Saturn
        MO_LUPO, MO_PINGUINO, MO_PIPISTRELLO, MO_TRICHECO,                        // 0.13, Uranus
        MO_SQUALO, MO_LANTERNA, MO_PIRANHA, MO_GRANCHIO, MO_TENTACOLO,            // 0.14, Neptune (the tentacles are the Kraken's)
-       MO_NTYPES };
+       MO_NTYPES,
+       MO_RIVALE = MO_NTYPES };                                                  // 0.15, Contro: the double of a hero (duel.cpp); not a kind of monster
 enum { BOSS_NONE = -1, BOSS_GLADIATORE = 0,
        BOSS_VERME,                                                               // 0.7, the Moon: the worm of the craters
        BOSS_FOBOS_DEIMOS,                                                        // 0.8, Mars: Phobos and Deimos, one boss with two bodies
@@ -303,6 +304,7 @@ struct Level {
   // somebody starts them (the arena of the Kraken: tide_call).
   int flow_cells, tide_every;
   bool tide_held;
+  bool duel;                    // (0.15) an arena of Contro ("contro: si"): no monsters, the starts 1-2 and 3-4 are the bases of the two teams
   uint8_t flow[LV_MAX_H][LV_MAX_W];
   // (0.12) The blocks that slide ("blocco:" lines, in their order): how many, each one (Slide above).
   int nslides;

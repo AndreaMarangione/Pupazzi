@@ -920,7 +920,7 @@ void bot_one(Game& g, int i, Pad& pad) {
     bool thaw = false;
     for (int j = 0; j < MAX_PLAYERS && !thaw; ++j) {
       const Player& q = g.pl[j];
-      if (j == i || !q.active || !q.alive || q.iced < 30 || (have && td < 2.0f)) continue;
+      if (j == i || !duel_mates(g, i, j) || !q.active || !q.alive || q.iced < 30 || (have && td < 2.0f)) continue;
       const float qd = dist2d(q.pos, p.pos);
       if (qd > 8.0f || level_blocked(&g.L, player_chest(p), player_chest(q))) continue;
       thaw = true;
@@ -985,7 +985,7 @@ void bot_one(Game& g, int i, Pad& pad) {
           case CH_MAREA: {       // (0.14) the wave: when somebody near needs it, or to push away those around her
             float need = p.hp_max - p.hp;
             for (int j = 0; j < MAX_PLAYERS; ++j)
-              if (j != i && g.pl[j].active && g.pl[j].alive && dist2d(g.pl[j].pos, p.pos) < surge_reach(p)) need += g.pl[j].hp_max - g.pl[j].hp;
+              if (j != i && duel_mates(g, i, j) && g.pl[j].active && g.pl[j].alive && dist2d(g.pl[j].pos, p.pos) < surge_reach(p)) need += g.pl[j].hp_max - g.pl[j].hp;
             sp = need > 45.0f || monsters_near(g, p.pos, 4.0f) >= 3 || (ttype == BOT_BOSS && td < 4.5f);
             break;
           }

@@ -160,3 +160,4 @@ void sounds_giove(SoundFile& f);      // (0.11) Jupiter: the gusts, the updrafts
 void sounds_saturno(SoundFile& f);    // (0.12) Saturn: the blocks that slide, monsters, mini-bosses, the Guardian of the Rings, Anello, its four tunes
 void sounds_urano(SoundFile& f);      // (0.13) Uranus: the ice that closes a hero, monsters, mini-bosses, the methane yeti, Rotolo, its four tunes
 void sounds_nettuno(SoundFile& f);    // (0.14) Neptune: the tide, monsters, mini-bosses, the Kraken, Marea, its four tunes
+void sounds_contro(SoundFile& f);     // (0.15) Contro: the countdown, the start, the end, its tune

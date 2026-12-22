@@ -261,6 +261,8 @@ const MapStyleDef MAP_STYLES[NSTYLES] = {
     false, PC_WATER, SND_PLUNGE, N_("GIÙ!"), N_("G%d È CADUTO NELL'ABISSO!"), "nell'abisso", 0, 0, 0, 0, 0, 0, true, 0, 0, true, 0 },
 };
 
+static void rival_step(Game&, Monster&, int) {}
+
 // Monsters (MO_*). Every row, in the order of MonDef:
 //   name for the log; words of the map files: singular, plural, old words; planet;
 //   health, speed, damage; body radius and height; flies;
@@ -272,7 +274,7 @@ const MapStyleDef MAP_STYLES[NSTYLES] = {
 //   the lava, the acid and the crust (the monsters of Venus), what it leaves when it is defeated (0: nothing); (0.11)
 //   whether the gusts carry it (the jellyfish of Jupiter).
 // The experience is a tenth of the health, rounded.
-const MonDef MONS[MO_NTYPES] = {
+const MonDef MONS[MO_NTYPES + 1] = {
   // The Earth. Since 0.5.1 the runner is the scorpion and the shooter the terracotta archer: the
   // old words (sciacallo, lama) still work in hand-made maps.
   { "scorpione", "scorpione", "scorpioni", { "sciacallo", "sciacalli" }, WORLD_TERRA,
@@ -581,6 +583,13 @@ const MonDef MONS[MO_NTYPES] = {
     20, 60, 0,
     2, 3.0f, nettuno::tentacle,
     0.0f, 0, { 0, 0 }, 0, 0, 0, false, nettuno::tentacle_defeated, false, 0, true, true },
+  // (0.15) Not a kind of monster: the double of a hero in Contro (duel.cpp), where the blows of the rivals find them. No map has it.
+  { "rivale", "", "", { 0, 0 }, WORLD_TERRA,
+    100.0f, 0.0f, 0.0f, 0.42f, 1.2f, false,
+    0, 0, PC_WHITE, 0.0f, 0.0f,
+    0, 0, 0,
+    1, 0.0f, rival_step,
+    0.0f, 0, { 0, 0 }, 0, 0, 0, false, 0, false, 0, true, true },
 };
 
 // Bosses (BOSS_*). Every row, in the order of BossDef: word of the "boss:" line; name for the log;

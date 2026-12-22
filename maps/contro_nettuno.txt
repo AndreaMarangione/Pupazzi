@@ -1,0 +1,28 @@
+# Arena di Contro (2 contro 2). Legenda in LEGGIMI.txt; la meta' a est e' lo specchio di quella a ovest: 1 e 2 la base dei rossi, 3 e 4
+# quella dei blu.
+# Nettuno: a nord le correnti portano verso il centro, a sud verso le basi; ogni tanto si scambiano.
+nome: Proteo
+mondo: nettuno
+stile: tritone
+marea: 20
+contro: si
+---
+###########################
+#.........................#
+#..o......o.....o......o..#
+#...>>>>>>>>...<<<<<<<<...#
+#...>>>>>>>>...<<<<<<<<...#
+#...........x.x...........#
+#....t...............t....#
+#........#.......#........#
+#.1......#.......#......3.#
+#....c...#..b.b..#...c....#
+#.2......#.......#......4.#
+#........#.......#........#
+#....t...............t....#
+#...........x.x...........#
+#...<<<<<<<<...>>>>>>>>...#
+#...<<<<<<<<...>>>>>>>>...#
+#..o......o.....o......o..#
+#......+...........+......#
+###########################

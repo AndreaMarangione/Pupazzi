@@ -1027,6 +1027,13 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         L->gust_every = every;
         L->gust_len = len;
         gust_given = true;
+      } else if (!strcmp(key, "contro")) {               // (0.15) an arena of Contro
+        lower(val);
+        if (strcmp(val, "si") && strcmp(val, "sì")) {
+          fail(err, errlen, "riga %d: contro vuole soltanto si (un'arena per il 2 contro 2)", line);
+          return false;
+        }
+        L->duel = true;
       } else if (!strcmp(key, "marea")) {
         // (0.14) The tide of Neptune: "marea: OGNI" (seconds, +-5: all the currents of the map turn round) or "marea: no". Without the
         // line, that of the style (MapStyleDef::tide_every).
@@ -1218,6 +1225,10 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
     fail(err, errlen, "manca la partenza del giocatore 1 (carattere 1)");
     return false;
   }
+  if (L->duel && (!have_start[1] || !have_start[2] || !have_start[3] || L->boss != BOSS_NONE || L->miniboss >= 0)) {
+    fail(err, errlen, "un'arena di Contro vuole le quattro partenze (1 e 2 la base dei rossi, 3 e 4 quella dei blu), senza boss ne' mini-boss");
+    return false;
+  }
   if (L->boss != BOSS_NONE && nboss != 1) {
     fail(err, errlen, "un'arena con il boss deve avere una casella B (ne ha %d)", nboss);
     return false;
@@ -1358,7 +1369,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
       return false;
     }
   for (int k = 0; k < L->nzones; ++k) {
-    if (L->boss == BOSS_NONE && (!zone_given[k] || L->zones[k].nwaves == 0)) {
+    if (L->boss == BOSS_NONE && !L->duel && (!zone_given[k] || L->zones[k].nwaves == 0)) {
       fail(err, errlen, "manca la riga \"zona %d: ...\" con i mostri della zona", k + 1);
       return false;
     }
