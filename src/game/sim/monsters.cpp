@@ -525,13 +525,16 @@ bool fits(Game& g, float x, float z, float r) {
 }
 
 // From a to b in a straight line without touching anything (r: the gladiator's radius, or that of
-// a mini-boss on foot, which since 0.6 uses these same paths).
+// a mini-boss on foot, which since 0.6 uses these same paths). (0.12) Nor across the way of a block of the rings, unless one of the
+// two is on it: then the block itself, where it is now.
 bool line_ok(Game& g, Vec3 a, Vec3 b, float r) {
   const float dx = b.x - a.x, dz = b.z - a.z, l = sqrtf(dx * dx + dz * dz);
   const int n = (int)(l / 0.3f) + 1;
+  const bool blocks = g.L.nslides > 0, on = blocks && (level_slide_way(&g.L, a.x, a.z, r) >= 0 || level_slide_way(&g.L, b.x, b.z, r) >= 0);
   for (int k = 1; k <= n; ++k) {
     const float f = (float)k / (float)n;
     if (!fits(g, a.x + dx * f, a.z + dz * f, r)) return false;
+    if (blocks && (on ? level_slide_at(&g.L, a.x + dx * f, a.z + dz * f, r) : level_slide_way(&g.L, a.x + dx * f, a.z + dz * f, r)) >= 0) return false;
   }
   return true;
 }
@@ -545,7 +548,7 @@ float lane_free(Game& g, Vec3 from, float yaw, float r, float max, bool flying, 
   while (s < max) {
     const float x = from.x + d.x * (s + 0.2f), z = from.z + d.z * (s + 0.2f);
     const bool ok = flying ? level_zone_at(&g.L, x, z) == g.zone && level_body_ok(&g.L, x, z, 0.0f, r - 0.02f, PL_STEP, BODY_FLY)
-                           : fits(g, x, z, r - 0.02f);
+                           : fits(g, x, z, r - 0.02f) && level_slide_at(&g.L, x, z, r - 0.02f) < 0;   // (0.12: the blocks, where they are now)
     if (!ok) {
       *wall = true;
       break;
@@ -628,10 +631,16 @@ void field_build(Game& g, Vec3 goal, bool part) {
   if (g.session.boss_hn == 0) return;
   while (g.session.boss_hn > 0) {
     const int c = hpop(g);
+    // (0.12) The way of a block of the rings costs more (where the block is now, much more): it goes round it if it can.
+    int more = 0;
+    if (g.L.nslides > 0) {
+      const Vec3 p = node_pos(g, c);
+      more = level_slide_at(&g.L, p.x, p.z, 0.9f) >= 0 ? 200 : (level_slide_way(&g.L, p.x, p.z, 0.9f) >= 0 ? 40 : 0);
+    }
     for (int j = 0; j < 8; ++j) {
       const int nb = bstep(g, c, j);
       if (nb < 0 || g.session.boss_hpos[nb] == -2) continue;
-      const int nd = g.session.boss_field[c] + (j < 4 ? 10 : 14);
+      const int nd = g.session.boss_field[c] + (j < 4 ? 10 : 14) + more;
       if (nd < g.session.boss_field[nb]) hset(g, nb, nd);
     }
   }

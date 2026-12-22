@@ -66,7 +66,7 @@ void colossus_arm(Mesh* dst) {
   begin();
   tube(v3(0, 0, 0), v3(0, -0.5f, 0.02f), 0.15f, CO_ICE, 6);
   box_rot(v3(0, -0.74f, 0.05f), v3(0.25f, 0.25f, 0.25f), xf_rot_y(0.2f), CO_ICE2, 0.07f);                       // the fist
-  box_rot(v3(0.0f, 0.03f, 0), v3(0.22f, 0.16f, 0.2f), xf_rot_z(0.2f), CO_ICE2, 0.05f);                          // the shoulder
+  box_rot(v3(0.0f, 0.03f, 0), v3(0.22f, 0.16f, 0.2f), xf_rot_z(0.2f), CO_ICE2, 0.0f);                          // the shoulder
   outline(0.035f);
   bbox(-0.17f, -0.7f, 0.29f, 0.17f, -0.66f, 0.315f, 0.0f, CO_GOLD);                                             // the vein of gold on it
   skip_outline();
@@ -78,7 +78,7 @@ void push_spikes(const Monster& m, int n, float u) {
   using namespace saturno;
   const float k = u < 0.2f ? u / 0.2f : clampf(1.0f - (u - 0.55f) / 0.45f, 0.0f, 1.0f);
   if (k <= 0.02f) return;
-  const Vec3 c = m.pos + dir_yaw(m.el_yaw) * (POUND_AHEAD * (m.elite ? 1.3f : 1.0f));
+  const Vec3 c = v3(m.chain[0].x, m.pos.y, m.chain[0].z);
   for (int q = 0; q < n; ++q) {
     const float y = m.el_yaw + CRACK_FAN * ((float)q - 0.5f * (float)(n - 1));
     const Vec3 d = dir_yaw(y), side = v3(d.z, 0.0f, -d.x);
@@ -96,13 +96,13 @@ void push_spikes(const Monster& m, int n, float u) {
 
 void build_skater(void) {
   begin();
-  ell(0, 0.76f, 0.02f, 0.2f, 0.3f, 0.16f, SK_BODY, 8, 5);
-  ell(0, 0.56f, 0.0f, 0.18f, 0.12f, 0.15f, SK_BODY2, 7, 3);
-  ball(0, 1.2f, 0.05f, 0.2f, SK_BODY, 8, 5);
+  ell(0, 0.76f, 0.02f, 0.2f, 0.3f, 0.16f, SK_BODY, 7, 4);
+  ell(0, 0.56f, 0.0f, 0.18f, 0.12f, 0.15f, SK_BODY2, 6, 3);
+  ball(0, 1.2f, 0.05f, 0.2f, SK_BODY, 7, 4);
   cone(v3(0, 1.3f, 0.0f), v3(0, 0.65f, -0.8f), 0.1f, 0.36f, SK_BODY2, 5);         // the crest, swept back
   outline(0.028f);
   ell(0, 1.2f, 0.215f, 0.15f, 0.05f, 0.04f, SK_VISOR, 8, 3);                      // the visor: one bright slit
-  torus(xf_translate(v3(0, 1.0f, 0.03f)), 0.15f, 0.055f, 10, 4, SK_SCARF);
+  torus(xf_translate(v3(0, 1.0f, 0.03f)), 0.15f, 0.055f, 8, 3, SK_SCARF);
   skip_outline();
   end(&SA.sk_body);
   skater_leg(&SA.sk_leg, SK_STEEL);
@@ -155,9 +155,8 @@ void build_slinger(void) {
 
 void build_slinger_elite(void) {
   begin();
-  torus(xf_mul(xf_translate(v3(0, 0.15f, 0.0f)), xf_scale(1.0f, 1.0f, 0.9f)), 0.335f, 0.045f, 14, 4, SK_GOLD);
-  torus(xf_translate(v3(0, 0.62f, 0.0f)), 0.275f, 0.03f, 12, 4, SK_GOLD);
-  outline(0.016f);
+  torus(xf_mul(xf_translate(v3(0, 0.15f, 0.0f)), xf_scale(1.0f, 1.0f, 0.9f)), 0.335f, 0.05f, 10, 3, SK_GOLD);
+  torus(xf_translate(v3(0, 0.62f, 0.0f)), 0.275f, 0.035f, 10, 3, SK_GOLD);
   end(&SA.great_hem);
 }
 
@@ -179,9 +178,9 @@ void build_shard(void) {
 void build_colossus(void) {
   begin();
   box_rot(v3(0, 1.0f, 0), v3(0.5f, 0.42f, 0.34f), xf_rot_y(0.0f), CO_ICE, 0.12f);
-  box_rot(v3(0, 0.55f, 0), v3(0.36f, 0.24f, 0.28f), xf_rot_y(0.1f), CO_DARK, 0.08f);
-  box_rot(v3(-0.26f, 1.36f, -0.08f), v3(0.22f, 0.2f, 0.22f), xf_mul(xf_rot_y(0.3f), xf_rot_z(0.3f)), CO_ICE2, 0.06f);
-  box_rot(v3(0.27f, 1.36f, -0.08f), v3(0.22f, 0.2f, 0.22f), xf_mul(xf_rot_y(-0.3f), xf_rot_z(-0.3f)), CO_ICE2, 0.06f);
+  box_rot(v3(0, 0.55f, 0), v3(0.36f, 0.24f, 0.28f), xf_rot_y(0.1f), CO_DARK, 0.0f);
+  box_rot(v3(-0.26f, 1.36f, -0.08f), v3(0.22f, 0.2f, 0.22f), xf_mul(xf_rot_y(0.3f), xf_rot_z(0.3f)), CO_ICE2, 0.0f);
+  box_rot(v3(0.27f, 1.36f, -0.08f), v3(0.22f, 0.2f, 0.22f), xf_mul(xf_rot_y(-0.3f), xf_rot_z(-0.3f)), CO_ICE2, 0.0f);
   outline(0.04f);
   static const float V[5][2] = { { -0.3f, 1.3f }, { -0.1f, 1.08f }, { -0.2f, 0.92f }, { 0.08f, 0.8f }, { 0.02f, 0.64f } };
   for (int k = 0; k < 4; ++k) tube(v3(V[k][0], V[k][1], 0.345f), v3(V[k + 1][0], V[k + 1][1], 0.345f), 0.026f, CO_GOLD, 4);   // the vein of gold
@@ -190,7 +189,7 @@ void build_colossus(void) {
   end(&SA.co_body);
   begin();
   box_rot(v3(0, 0.1f, 0.06f), v3(0.21f, 0.18f, 0.2f), xf_identity(), CO_ICE2, 0.06f);
-  bbox(-0.22f, 0.16f, 0.1f, 0.22f, 0.26f, 0.3f, 0.03f, CO_ICE);                    // the brow
+  bbox(-0.22f, 0.16f, 0.1f, 0.22f, 0.26f, 0.3f, 0.0f, CO_ICE);                    // the brow
   outline(0.034f);
   ell(-0.09f, 0.1f, 0.27f, 0.045f, 0.035f, 0.02f, CO_EYE, 5, 3);
   ell(0.09f, 0.1f, 0.27f, 0.045f, 0.035f, 0.02f, CO_EYE, 5, 3);
@@ -198,17 +197,17 @@ void build_colossus(void) {
   end(&SA.co_head);
   colossus_arm(&SA.co_arm);
   begin();
-  box_rot(v3(0, 0.16f, 0.04f), v3(0.2f, 0.17f, 0.25f), xf_identity(), CO_DARK, 0.05f);
+  box_rot(v3(0, 0.16f, 0.04f), v3(0.2f, 0.17f, 0.25f), xf_identity(), CO_DARK, 0.0f);
   outline(0.034f);
   end(&SA.co_foot);
 }
 
 void build_colossus_elite(void) {
   begin();                                                                         // the plates of rock: chest, back, shoulders
-  box_rot(v3(0, 1.06f, 0.33f), v3(0.44f, 0.3f, 0.08f), xf_rot_x(-0.08f), CO_ROCK, 0.05f);
-  box_rot(v3(0, 1.02f, -0.34f), v3(0.46f, 0.36f, 0.09f), xf_rot_x(0.05f), CO_ROCK, 0.05f);
-  box_rot(v3(-0.47f, 1.44f, -0.02f), v3(0.27f, 0.12f, 0.28f), xf_rot_z(0.35f), CO_ROCK2, 0.05f);
-  box_rot(v3(0.47f, 1.44f, -0.02f), v3(0.27f, 0.12f, 0.28f), xf_rot_z(-0.35f), CO_ROCK2, 0.05f);
+  box_rot(v3(0, 1.06f, 0.33f), v3(0.44f, 0.3f, 0.08f), xf_rot_x(-0.08f), CO_ROCK, 0.0f);
+  box_rot(v3(0, 1.02f, -0.34f), v3(0.46f, 0.36f, 0.09f), xf_rot_x(0.05f), CO_ROCK, 0.0f);
+  box_rot(v3(-0.47f, 1.44f, -0.02f), v3(0.27f, 0.12f, 0.28f), xf_rot_z(0.35f), CO_ROCK2, 0.0f);
+  box_rot(v3(0.47f, 1.44f, -0.02f), v3(0.27f, 0.12f, 0.28f), xf_rot_z(-0.35f), CO_ROCK2, 0.0f);
   for (int s = -1; s <= 1; s += 2) cone(v3(0.5f * (float)s, 1.5f, -0.02f), v3(0.4f * (float)s, 1.0f, -0.2f), 0.1f, 0.3f, CO_ROCK2, 5);
   outline(0.03f);
   end(&SA.cas_plates);
@@ -291,7 +290,7 @@ void draw_skater(const Game& g, const Monster& m, int k, uint8_t flash, float ri
   const int n = m.elite ? 5 : 3;
   for (int i = 0; i < n; ++i) {
     const float sag = -0.55f * (1.0f - run) + 0.12f * d_sin(tk * (0.16f + 0.1f * run) + (float)(i + k));
-    s = xf_mul(s, xf_mul(xf_rot_x(-sag * (i == 0 ? 1.4f : 0.5f) - (i == 0 ? lean : 0.0f)), xf_rot_y(0.2f * d_sin(tk * 0.13f + 0.9f * (float)i + (float)k))));
+    s = xf_mul(s, xf_mul(xf_rot_x(sag * (i == 0 ? 1.4f : 0.5f) - (i == 0 ? lean : 0.0f)), xf_rot_y(0.2f * d_sin(tk * 0.13f + 0.9f * (float)i + (float)k))));
     push(m.elite ? &SA.king_scarf : &SA.sk_scarf, s, flash);
     s = xf_mul(s, xf_translate(v3(0, 0, -0.32f)));
   }

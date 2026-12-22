@@ -17,19 +17,21 @@
 //  - ice colossus (the big one): slow; it raises its arms, a circle in front of it and the lane of a crack marked together; it
 //    pounds the circle, and half a second later the spikes come up along the lane. Defeated it breaks into three shards.
 // The mini-bosses are their giant, crowned versions with one move more: the king of the skaters makes three passes in a row, each
-// one marked, then stands out of breath a second and a half (it calls two skaters at half health); the great slinger throws
+// one marked, then stands out of breath a second and a half; up to who stands where no pass can reach it goes, and turns on itself on
+// a marked circle (it calls two skaters at half health); the great slinger throws
 // five stones along a row that runs after its hero, then slips away from them (it calls four shards at 2/3 and at 1/3); the
 // colossus of Cassini opens three cracks in a fan, and at half health it comes out of its shell, faster and frailer (it calls three
 // shards at 2/3 and at 1/3).
 //
 // Fields of Monster they use:
 //  - skaters: strafe the way they turn; chain[], nchain the corners of the lane of the pass; el_run the metres made, el_len all
-//    of them; hitmask the heroes hit in this pass; the king's el_swarm the passes begun, strafe_t (walking) the frames near its
-//    target without being able to touch it;
-//  - slingers: (cdx, cdz) where the stone will land; the great one's el_swarm the stones of its row thrown, el_yaw the way it
+//    of them; hitmask the heroes hit in this pass; the king's el_swarm the passes begun, strafe_t the frames in which he could have
+//    begun one and could not;
+//  - slingers: strafe_t the frames they still look for a place their stone flies from freely; the great one's el_swarm the stones of its row thrown, el_yaw the way it
 //    slips;
-//  - shards: strafe their place in the ring (radians); el_yaw, el_len, el_run the lane of the dart;
-//  - colossi: el_yaw the way of the pound; el_fan the length of every crack; el_len 1 when Cassini is out of its shell.
+//  - shards: strafe their place in the ring (radians); chain[0], el_yaw, el_len, el_run the lane of the dart;
+//  - colossi: chain[0] the middle of the pound, el_yaw its way; el_fan the length of every crack; el_len 1 when Cassini is out of its shell, strafe_t
+//    (walking) the frames near its target without being able to touch it.
 #include "game/sim/worlds/saturno.h"
 #include "game/sim/worlds/blows.h"
 #include "platform/plat.h"
@@ -105,6 +107,19 @@ bool begin_pass(Game& g, Monster& m, int j) {
   return true;
 }
 
+// The king's turn on himself: the circle round him marked, then his blades all round (no lane: nchain 0).
+bool begin_spin(Game& g, Monster& m, int j) {
+  if (!aimable(g, j) || marked_at(g, g.pl[j].pos) || dist2d(g.pl[j].pos, m.pos) > SPIN_R + PL_R * 0.5f) return false;
+  marker_new(g, MK_LOB, v3(m.pos.x, 0.0f, m.pos.z), SPIN_R, PASS_WIND + 2);
+  m.nchain = 0;
+  m.el_len = m.el_run = 0.0f;
+  m.el_yaw = m.yaw;
+  m.vx = m.vz = 0.0f;
+  phase(m, SKATE_CROUCH, PASS_WIND);
+  ev_sound(g, SND_SKATE_CROUCH, m.pos);
+  return true;
+}
+
 // One step of a pass already begun (crouching, then along its lane), with `dmg`: true while it lasts. It stops where it is if
 // something has come in its way (a block of the rings).
 bool pass_step(Game& g, Monster& m, float dmg) {
@@ -114,6 +129,14 @@ bool pass_step(Game& g, Monster& m, float dmg) {
     face_yaw(m, m.el_yaw, 12.0f);
     if (--m.state_t > 0) return true;
     m.yaw = m.el_yaw;
+    if (m.nchain == 0) {                               // (the king's turn on himself)
+      for (int j = 0; j < MAX_PLAYERS; ++j)
+        if (in_play(g, j) && !thrown(g.pl[j]) && g.pl[j].pos.y <= PASS_TOP && dist2d(g.pl[j].pos, m.pos) <= SPIN_R + PL_R * 0.5f) hurt_player(g, j, dmg, m.pos, 5.0f);
+      marker_new(g, MK_BLAST, v3(m.pos.x, 0.0f, m.pos.z), SPIN_R, 12);
+      burst(g, m.pos + v3(0, 0.3f, 0), 12, PC_SNOW, 4.0f);
+      ev_sound(g, SND_SKATE_PASS, m.pos);
+      return false;
+    }
     phase(m, SKATE_PASS, (int)(m.el_len / PASS_SPEED * 60.0f) + 20);
     ev_sound(g, SND_SKATE_PASS, m.pos);
     return true;
@@ -196,6 +219,18 @@ bool sling(Game& g, Monster& m, Vec3 dest, float dmg) {
   return true;
 }
 
+// Does a stone thrown from m at p fly over all that is between them (a hero right behind a high wall is in its shelter)?
+bool arc_free(Game& g, const Monster& m, Vec3 p) {
+  const Vec3 from = m.pos + dir_yaw(yaw_to(m, p)) * (monster_r(m) * 0.6f) + v3(0, monster_h(m) + 0.5f, 0);
+  const float T = lob_time(g, STONE_T), vy = (0.0f - from.y + 0.5f * grav(g) * T * T) / T;
+  for (int k = 1; k < 20; ++k) {
+    const float t = T * (float)k / 20.0f, y = from.y + vy * t - 0.5f * grav(g) * t * t;
+    const float x = from.x + (p.x - from.x) * (float)k / 20.0f, z = from.z + (p.z - from.z) * (float)k / 20.0f;
+    if (y < 3.5f && y < level_top_at(&g.L, x, z) + 0.05f) return false;
+  }
+  return true;
+}
+
 // May a stone be thrown at p: on the ground of the zone, no other blow marked there?
 bool stone_ok(const Game& g, Vec3 p) { return level_zone_at(&g.L, p.x, p.z) == g.zone && !level_hole_at(&g.L, p.x, p.z) && !marked_at(g, p); }
 
@@ -218,7 +253,7 @@ bool way_off(Game& g, const Monster& m, Vec3 from, float len, float* yaw) {
 
 // --- the cracks of the colossi --------------------------------------------------------------------------------------
 
-const float CRACK_K = 0.7f, COL_TOUCH_K = 0.5f, POUND_KNOCK = 5.0f, SPIKE_TOP = 0.6f;
+const float CRACK_K = 0.7f, COL_TOUCH_K = 0.5f, POUND_KNOCK = 5.0f, SPIKE_TOP = 0.6f, CASSINI_WALK = 1.45f;
 const int COL_CD = 150, COL_REST_T = 40, CASSINI_CD = 170;
 
 Vec3 pound_spot(const Monster& m, float yaw) { return m.pos + dir_yaw(yaw) * (POUND_AHEAD * (m.elite ? 1.3f : 1.0f)); }
@@ -245,6 +280,7 @@ bool begin_pound(Game& g, Monster& m, int j, int n) {
     lane_mark(g, c, yaw + CRACK_FAN * ((float)k - 0.5f * (float)(n - 1)), len[k], CRACK_HALF, POUND_T + CRACK_T, 6);
   }
   m.nchain = (uint8_t)n;                               // (how many cracks)
+  m.chain[0] = v3(c.x, 0.0f, c.z);                     // (where: jostled, its blow stays where it is marked)
   m.el_yaw = m.yaw = yaw;
   m.vx = m.vz = 0.0f;
   phase(m, COL_RAISE, POUND_T);
@@ -258,7 +294,7 @@ bool pound_step(Game& g, Monster& m, float dmg) {
   brace(m);
   move(g, m, 0.0f, 0.0f, 0.4f, false);
   face_yaw(m, m.el_yaw, 8.0f);
-  const Vec3 c = pound_spot(m, m.el_yaw);
+  const Vec3 c = m.chain[0];
   const int n = m.nchain;
   if (m.state == COL_RAISE) {
     if (--m.state_t > 0) return true;
@@ -358,19 +394,25 @@ void slinger(Game& g, Monster& m, int k) {
   const Vec3 to = goal_of(g, m);
   const float d = dist2d(to, m.pos), spd = m.speed * slow_of(m);
   if (m.target >= 0 && m.cd == 0 && d >= SLING_NEAR - 1.5f && d <= SLING_FAR && aimable(g, m.target) && stone_ok(g, to)) {
-    phase(m, SLING_SWING, SLING_T);
-    m.vx = m.vz = 0.0f;
-    ev_sound(g, SND_SLING_SWING, m.pos);
-    return;
+    if (!arc_free(g, m, to)) {                          // behind a wall: it looks for a better place
+      m.cd = 20;
+      m.strafe_t = 60;
+    } else {
+      phase(m, SLING_SWING, SLING_T);
+      m.vx = m.vz = 0.0f;
+      ev_sound(g, SND_SLING_SWING, m.pos);
+      return;
+    }
   }
+  if (m.strafe_t > 0) m.strafe_t--;
   float dvx = 0.0f, dvz = 0.0f;
-  if (m.target >= 0 && d < SLING_NEAR && d > 1e-3f) {   // too near: backing off (a wall stops it: then it slips along it)
+  if (m.target >= 0 && d < SLING_NEAR && d > 1e-3f && m.strafe_t == 0) {   // too near: backing off (a wall stops it: then it slips along it)
     dvx = (m.pos.x - to.x) / d * spd;
     dvz = (m.pos.z - to.z) / d * spd;
     move(g, m, dvx, dvz, 0.2f, false);
     face_to(m, to, 6.0f);
   } else {
-    if (d > SLING_FAR - 2.5f || m.target < 0) steer(g, m, to, spd, &dvx, &dvz);
+    if (d > SLING_FAR - 2.5f || m.target < 0 || m.strafe_t > 0) steer(g, m, to, spd, &dvx, &dvz);
     move(g, m, dvx, dvz, 0.2f, d > SLING_FAR - 2.5f);
     if (m.target >= 0 && d <= SLING_FAR - 2.5f) face_to(m, to, 6.0f);
   }
@@ -381,9 +423,13 @@ void shard(Game& g, Monster& m, int k) {
   if (m.state != SHARD_AIM && m.state != SHARD_DART) pick_target(g, m, k);
   m.fly += (SHARD_HOVER + 0.1f * d_sin((float)(g.tick + (unsigned)k * 11u) * 0.08f) - m.fly) * 0.12f;
   const float spd = m.speed * slow_of(m);
+  if (m.state == SHARD_AIM || m.state == SHARD_DART) {   // (its lane is where it was marked: the others that jostle it do not move it)
+    m.pos.x = m.chain[0].x + d_sin(m.el_yaw) * m.el_run;
+    m.pos.z = m.chain[0].z + d_cos(m.el_yaw) * m.el_run;
+  }
   if (m.state == SHARD_AIM) {
     brace(m);
-    move(g, m, 0.0f, 0.0f, 0.5f, false);
+    m.vx = m.vz = 0.0f;
     face_yaw(m, m.el_yaw, 12.0f);
     if (--m.state_t > 0) return;
     phase(m, SHARD_DART, (int)(m.el_len / SHARD_SPEED * 60.0f) + 10);
@@ -406,7 +452,7 @@ void shard(Game& g, Monster& m, int k) {
     const uint8_t skip = spared(g);
     for (int j = 0; j < MAX_PLAYERS; ++j) {
       const Player& p = g.pl[j];
-      if (!in_play(g, j) || (((m.hitmask | skip) >> j) & 1u) || p.pos.y > m.fly + 0.4f || dist2d(p.pos, m.pos) > monster_r(m) + PL_R + 0.05f) continue;
+      if (!in_play(g, j) || (((m.hitmask | skip) >> j) & 1u) || p.pos.y > m.fly + 0.4f || dist2d(p.pos, m.pos) > SHARD_HALF + PL_R) continue;   // (as wide as its lane)
       m.hitmask |= (uint8_t)(1u << j);
       hurt_player(g, j, m.dmg, m.pos - d, 1.5f);
     }
@@ -432,13 +478,17 @@ void shard(Game& g, Monster& m, int k) {
       dvz = ez * k2;
     }
     // Its dart across the ring, through its hero: one at a time on the same one.
-    if (m.cd == 0 && d > 1.6f && d < SHARD_RING + 0.8f && aimable(g, m.target) && !marked_at(g, to) &&
+    bool other = false;
+    for (int q = 0; q < MAX_MONSTERS && m.cd == 0; ++q)
+      other |= q != k && g.mo[q].alive && g.mo[q].type == MO_SCHEGGIA && g.mo[q].target == m.target && (g.mo[q].state == SHARD_AIM || g.mo[q].state == SHARD_DART);
+    if (m.cd == 0 && !other && d > 1.6f && d < SHARD_RING + 0.8f && aimable(g, m.target) && !marked_at(g, to) &&
         !level_blocked(&g.L, m.pos + v3(0, 0.7f, 0), v3(to.x, 0.7f, to.z))) {
       const float yaw = yaw_to(m, to);
       bool wall;
       const float len = lane_free(g, m.pos, yaw, monster_r(m), SHARD_LEN, true, &wall);
       if (len > d && clear_of_blows(g, m.pos, yaw, len, SHARD_HALF)) {
         lane_mark(g, m.pos, yaw, len, SHARD_HALF, SHARD_WIND, (int)(len / SHARD_SPEED * 60.0f) + 4);
+        m.chain[0] = v3(m.pos.x, 0.0f, m.pos.z);
         m.el_yaw = yaw;
         m.el_len = len;
         m.el_run = 0.0f;
@@ -516,9 +566,24 @@ void skater_king(Game& g, Monster& m, int k) {
     m.el_act = EM_THREE_PASSES;
     m.el_t = 0;
     m.el_swarm = 1;
+    m.strafe_t = 0;
     return;
   }
-  glide(g, m, k, to, m.speed * elite_slow(m));
+  m.strafe_t = m.el_cd <= 0 && m.target >= 0 && d < PASS_FAR ? m.strafe_t + 1 : 0;
+  if (m.strafe_t > NOOK_T) {                           // no pass can reach them: up to them, and a turn on himself
+    if (begin_spin(g, m, m.target)) {
+      m.el_act = EM_THREE_PASSES;
+      m.el_t = 0;
+      m.el_swarm = PASSES;
+      m.strafe_t = 0;
+      return;
+    }
+    float dvx = 0.0f, dvz = 0.0f;
+    if (d > SPIN_R * 0.7f) elite_steer(g, m, to, m.speed * elite_slow(m), &dvx, &dvz);
+    move(g, m, dvx, dvz, 0.12f, true);
+  } else {
+    glide(g, m, k, to, m.speed * elite_slow(m));
+  }
   touch(g, m, m.dmg * SKATE_TOUCH_K, 5.0f, 60);
 }
 
@@ -568,7 +633,8 @@ void great_slinger(Game& g, Monster& m, int k) {
   m.windup = m.state_t = 0;
   const Vec3 to = goal_of(g, m);
   const float d = dist2d(to, m.pos);
-  if (m.el_cd <= 0 && m.target >= 0 && d <= SLING_FAR + 1.0f && aimable(g, m.target)) {
+  const bool clear = m.target < 0 || arc_free(g, m, to);
+  if (m.el_cd <= 0 && m.target >= 0 && d <= SLING_FAR + 1.0f && clear && aimable(g, m.target)) {
     m.el_act = EM_ROW;
     m.el_t = 0;
     m.el_swarm = 0;
@@ -578,7 +644,7 @@ void great_slinger(Game& g, Monster& m, int k) {
     return;
   }
   float dvx = 0.0f, dvz = 0.0f;
-  if (d > SLING_FAR - 3.0f) elite_steer(g, m, to, spd, &dvx, &dvz);
+  if (d > SLING_FAR - 3.0f || (!clear && d > 2.5f)) elite_steer(g, m, to, spd, &dvx, &dvz);
   else if (d < 3.5f && d > 1e-3f) {
     dvx = (m.pos.x - to.x) / d * spd;
     dvz = (m.pos.z - to.z) / d * spd;
@@ -627,7 +693,7 @@ void cassini(Game& g, Monster& m, int k) {
   m.state = COL_WALK;
   m.windup = m.state_t = 0;
   const Vec3 to = goal_of(g, m);
-  const float d = dist2d(to, m.pos), r = monster_r(m), spd = m.speed * elite_slow(m) * (m.el_len > 0.5f ? SHED_SPEED : 1.0f);
+  const float d = dist2d(to, m.pos), r = monster_r(m), spd = m.speed * CASSINI_WALK * elite_slow(m) * (m.el_len > 0.5f ? SHED_SPEED : 1.0f);
   const bool nook = stuck(m, d);
   if (m.el_cd <= 0 && m.target >= 0 && (d <= POUND_NEAR + 2.5f || nook) && (nook || !level_blocked(&g.L, m.pos + v3(0, 0.7f, 0), v3(to.x, 0.7f, to.z))) &&
       begin_pound(g, m, m.target, 3)) {

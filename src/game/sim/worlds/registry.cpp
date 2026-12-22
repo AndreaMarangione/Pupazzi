@@ -464,7 +464,7 @@ const MonDef MONS[MO_NTYPES] = {
     34, 12, PC_SNOW, 0.16f, 0.25f,
     20, 30, 0,
     2, 3.0f, saturno::colossus,
-    3.0f, N_("COLOSSO DI CASSINI"), { N_("ARRIVA IL COLOSSO DI CASSINI!"), N_("battetelo per finire la mappa") },
+    3.6f, N_("COLOSSO DI CASSINI"), { N_("ARRIVA IL COLOSSO DI CASSINI!"), N_("battetelo per finire la mappa") },
     N_("COLOSSO DI CASSINI SCONFITTO!"), saturno::cassini, saturno::cassini_hurt, false, saturno::colossus_defeated, false },
 };
 

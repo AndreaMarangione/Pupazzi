@@ -1,10 +1,12 @@
-// Shared by the tests of the bosses of the planets from 0.12 on (included by one test program each, not a unit of its own): the arena
+// Shared by the tests of the planets from 0.12 on, their monsters and their boss (included by one test program each, not a unit of its
+// own; what a program does not use costs it nothing): the arena
 // with n heroes and nobody else around, heroes that stand, walk out of the marks or are driven by the computer, whole fights, the
 // pictures. Each program defines before including it:
 //   BT_WORLD, BT_BOSS   its planet and its boss (WORLD_SATURNO, BOSS_GUARDIANO)
 //   BT_ACTS             how many moves it has (Boss::act)
 //   BT_BASE             the temporary folder ("/tmp/pupazzi_test_saturno_boss_XXXXXX")
 #pragma once
+#pragma GCC diagnostic ignored "-Wunused-function"
 #include "game/sim/game_int.h"
 #include "game/sim/monsters_int.h"
 #include "game/view/view.h"
@@ -158,6 +160,8 @@ static bool in_mark(const Marker& m, Vec3 p, float tol) {
 // Can a hero walk through q, their feet at height feet: free of walls and rocks for the whole body, the feet not by the edge of a
 // hole (the body may lean out)?
 static bool walkable(Vec3 q, float feet) {
+  for (int k = 0; k < MAX_MONSTERS; ++k)                 // (nor through the body of a big monster)
+    if (g.mo[k].alive && !MONS[g.mo[k].type].flying && monster_r(g.mo[k]) > 0.6f && dist2d(q, g.mo[k].pos) < monster_r(g.mo[k]) + PL_R - 0.05f) return false;
   return level_zone_at(&g.L, q.x, q.z) == g.zone && level_body_ok(&g.L, q.x, q.z, feet, PL_R - 0.02f, PL_STEP, BODY_WALK) &&
          !level_pit_near(&g.L, q.x, q.z, 0.15f);
 }
@@ -250,6 +254,39 @@ static bool choose_cards(void) {
   }
   memset(g_pads, 0, sizeof(g_pads));
   return !g.cards_open;
+}
+
+// Triangles of the moving things of the frame, as the game would draw it now (the fixed geometry of the map is not counted).
+static int frame_tris(void) {
+  static Hud hud;
+  FrameDesc fd{};
+  view_camera(v, g, CAM_CUT_PLAY);
+  view_build_frame(v, g, &fd, 640, 480, &hud);
+  int n = 0;
+  for (int i = 0; i < fd.nitems; ++i)
+    if (!(fd.items[i].flags & ITEM_STATIC) && fd.items[i].mesh) n += fd.items[i].mesh->nt;
+  return n;
+}
+
+// Map k of the planet (0..2, 3 its arena) with n heroes of `chars`, in its zone `zone`, nobody else around.
+static bool field(int k, int n, const char* chars, int zone = 0) {
+  int map = -1;
+  for (int i = 0; i < maps_count(); ++i)
+    if (maps_world(i) == BT_WORLD && k-- == 0) map = i;
+  if (map < 0) return false;
+  game_init(g);
+  memset(g_pads, 0, sizeof(g_pads));
+  memset(g_snd, 0, sizeof(g_snd));
+  game_quick_start(g, map, n, chars);
+  if (zone > 0) {
+    g.zone = zone;
+    for (int i = 0; i < MAX_PLAYERS; ++i)
+      if (g.pl[i].active) put(i, g.L.zones[zone].start[i]);
+  }
+  step(3);
+  quiet();
+  for (int i = 0; i < MAX_PLAYERS; ++i) g.pl[i].invuln = 0;
+  return g.screen == SC_PLAY && g.L.world == BT_WORLD;
 }
 
 // --- fights: whole games with the bots -----------------------------------------------------------------------------------

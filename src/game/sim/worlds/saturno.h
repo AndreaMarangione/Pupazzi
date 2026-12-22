@@ -51,6 +51,10 @@ enum {
 // its body.
 const float SKATE_RING = 5.0f, PASS_NEAR = 2.5f, PASS_FAR = 8.0f, PASS_LEN = 9.0f, PASS_LEAST = 1.5f, PASS_SPEED = 11.0f;
 const int PASS_WIND = 48, PASSES = 3, PANT_T = 90;
+// The king, at a hero whom no pass of his can reach (a nook too narrow for him): after NOOK_T frames he goes up to them and turns on
+// himself, on a circle of SPIN_R round him marked as long as a pass.
+const float SPIN_R = 2.4f;
+const int NOOK_T = 120;
 // The slinger: from SLING_NEAR to SLING_FAR; the circle of its stone (STONE_R) marked with the swing (SLING_T) and the flight
 // (STONE_T seconds); the stone breaks into three pieces that land PIECE_FAR metres further on, on circles of PIECE_R, after
 // PIECE_T seconds.
