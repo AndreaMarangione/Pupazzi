@@ -1170,6 +1170,7 @@ static int drops_of(int type, Vec3 pos, int n, bool summoned, int* kinds, uint64
   for (int k = 0; k < n; ++k) {
     drops_clear(g);
     memset(g.pa, 0, sizeof(g.pa));
+    monsters_clear(g);                       // (0.12) the shards a colossus breaks into
     const int m = monster_at(type, pos, summoned);
     if (m < 0) return -1;
     defeat(m);

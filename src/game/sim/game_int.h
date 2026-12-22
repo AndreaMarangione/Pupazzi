@@ -877,17 +877,17 @@ const float BLAST_SHOT_K = 0.4f, BLAST_SHOT_R = 1.2f;     // COLPI ESPLOSIVI: sh
 static inline int pl_chain_n(const Player& p) { return has_card(p, CA_CATENA_LUNGA) ? 4 : 3; }
 const float NEMBO_CONE = 0.8f, NEMBO_HOP = 4.0f, NEMBO_DMG_FIRST = 14.0f, NEMBO_DMG_HOP = 10.0f, NEMBO_RAIN_DMG = 30.0f;
 const int NEMBO_RAIN_BOLTS = 6, NEMBO_RAIN_EVERY = 12, NEMBO_STUN = 60;
-// (0.12) Anello, the sprite of the rings of Saturn. His ring: RING_V metres a second out and back, RING_R wide (ANELLO GRANDE:
-// +50%, and 30% farther), RING_DMG to every monster (and to the boss) on the way out and again on the way back; with DUE ANELLI
-// two of them, RING_FAN radians on each side of the aim, RING_TWO_K of the damage each; ANELLI GELATI: whoever they strike goes
-// at RING_SLOW of its speed for RING_SLOW_T frames. The special: the rings turn round him for ORBIT_FRAMES frames, ORBIT_R from
+// (0.12) Anello, the sprite of the rings of Saturn. His ring: BOOM_V metres a second out and back, BOOM_R wide (ANELLO GRANDE:
+// +50%, and 30% farther), BOOM_DMG to every monster (and to the boss) on the way out and again on the way back; with DUE ANELLI
+// two of them, BOOM_FAN radians on each side of the aim, BOOM_TWO_K of the damage each; ANELLI GELATI: whoever they strike goes
+// at BOOM_SLOW of its speed for BOOM_SLOW_T frames. The special: the rings turn round him for ORBIT_FRAMES frames, ORBIT_R from
 // him: every ORBIT_EVERY frames ORBIT_DMG to whoever touches them, and the shots of the monsters and of the bosses that come
 // within them end there. A block that slides does not push him: he hops onto it (slide.cpp).
-const float RING_V = 15.0f, RING_R = 0.42f, RING_DMG = 13.0f, RING_FAN = 0.2f, RING_TWO_K = 0.75f, RING_SLOW = 0.6f;
-const int RING_SLOW_T = 120, RING_LIFE = 180;
+const float BOOM_V = 15.0f, BOOM_R = 0.42f, BOOM_DMG = 13.0f, BOOM_FAN = 0.2f, BOOM_TWO_K = 0.75f, BOOM_SLOW = 0.6f;
+const int BOOM_SLOW_T = 120, RING_LIFE = 180;
 const float ORBIT_R = 1.8f, ORBIT_DMG = 20.0f;
 const int ORBIT_FRAMES = 300, ORBIT_EVERY = 30;
-static inline float pl_boomerang_r(const Player& p) { return has_card(p, CA_ANELLO_GRANDE) ? RING_R * 1.5f : RING_R; }
+static inline float pl_boomerang_r(const Player& p) { return has_card(p, CA_ANELLO_GRANDE) ? BOOM_R * 1.5f : BOOM_R; }
 // Width of the special's aim: for Mochi the radius of the blast where the leap lands (GRANDE BALZO: +40%); (0.11) for Nembo the
 // radius of his rain of lightning (GRANDE PIOGGIA: +40%).
 static inline float pl_sp_w(const Player& p) {

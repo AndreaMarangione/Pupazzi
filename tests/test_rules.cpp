@@ -1027,9 +1027,10 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
     reg_check(d.elite_update != 0, "passo", k);
   }
   snprintf(buf, sizeof(buf), "%d mini-boss: nome, annuncio, sconfitta e passo%s", elites, g_reg_why);
-  EXPECT(g_reg_ok && elites == 18 && !monster_elite_ok(MO_ARCIERE) && !monster_elite_ok(MO_SPUTASASSI) && !monster_elite_ok(MO_SPUTASABBIA) &&
+  EXPECT(g_reg_ok && elites == 21 && !monster_elite_ok(MO_ARCIERE) && !monster_elite_ok(MO_SPUTASASSI) && !monster_elite_ok(MO_SPUTASABBIA) &&
              !monster_elite_ok(MO_MOSCERINO) && monster_elite_ok(MO_SPUTACIDO) && !monster_elite_ok(MO_SCINTILLA) && monster_elite_ok(MO_CRISTALLO) &&
              monster_elite_ok(MO_ARIETE) && monster_elite_ok(MO_ANGUILLA) && !monster_elite_ok(MO_MEDUSA) && monster_elite_ok(MO_BALENA) &&
+             monster_elite_ok(MO_PATTINATORE) && monster_elite_ok(MO_FROMBOLIERE) && !monster_elite_ok(MO_SCHEGGIA) && monster_elite_ok(MO_COLOSSO) &&
              !monster_elite_ok(-1) && !monster_elite_ok(MO_NTYPES),
          buf);
   // (0.11) The flyers the gusts carry (MonDef::windborne): only the jellyfish of Jupiter.
@@ -1037,19 +1038,19 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
   for (int k = 0; k < MO_NTYPES; ++k) carried &= MONS[k].windborne == (k == MO_MEDUSA);
   EXPECT(carried, "le raffiche portano solo le meduse di Giove (MonDef::windborne)");
   // (0.8) The damage a monster really takes (MonDef::hurt): the rover's (stunned against a wall); (0.9) the turtle's
-  // (in its shell it takes nothing).
+  // (in its shell it takes nothing); (0.12) the colossus of Cassini's (in its shell of ice a third).
   bool hurts = true;
-  for (int k = 0; k < MO_NTYPES; ++k) hurts &= (MONS[k].hurt != 0) == (k == MO_ROVER || k == MO_TARTARUGA);
-  EXPECT(hurts, "il danno che un mostro prende davvero (MonDef::hurt): solo il rover e la tartaruga ne hanno uno loro");
+  for (int k = 0; k < MO_NTYPES; ++k) hurts &= (MONS[k].hurt != 0) == (k == MO_ROVER || k == MO_TARTARUGA || k == MO_COLOSSO);
+  EXPECT(hurts, "il danno che un mostro prende davvero (MonDef::hurt): solo il rover, la tartaruga e il colosso ne hanno uno loro");
   // (0.9) Who walks on the lava, the acid and the crust (MonDef::hot: the monsters of Venus) and what a monster
-  // leaves when it falls (MonDef::defeated: the gnat's little cloud of sulfur).
+  // leaves when it falls (MonDef::defeated: the gnat's little cloud of sulfur; (0.12) the three shards of the colossus).
   bool hot_ok = true;
   for (int k = 0; k < MO_NTYPES; ++k) {
-    hot_ok &= MONS[k].hot == (MONS[k].world == WORLD_VENERE) && (MONS[k].defeated != 0) == (k == MO_MOSCERINO);
+    hot_ok &= MONS[k].hot == (MONS[k].world == WORLD_VENERE) && (MONS[k].defeated != 0) == (k == MO_MOSCERINO || k == MO_COLOSSO);
     hot_ok &= monster_walk_body(k) == (BODY_WALK | BODY_PIT | (MONS[k].hot ? 0 : BODY_HOT));
   }
   EXPECT(hot_ok, "sulla lava, sull'acido e sulla crosta camminano solo i mostri di Venere (gli altri le evitano come un burrone); il moscerino "
-                 "lascia la sua nuvoletta");
+                 "lascia la sua nuvoletta, il colosso le sue schegge");
 
   // Bosses: the word of the "boss:" line, name, planet, values and functions.
   g_reg_ok = true;
@@ -1068,7 +1069,9 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
              BOSSES[BOSS_MESSAGGERO].hp == 4800.0f && BOSSES[BOSS_MESSAGGERO].spires == 4 && BOSSES[BOSS_DRAGO].spires == 0 &&
              boss_by_word("macchia") == BOSS_MACCHIA && BOSSES[BOSS_MACCHIA].world == WORLD_GIOVE && BOSSES[BOSS_MACCHIA].hp == 5000.0f &&
              BOSSES[BOSS_MACCHIA].done_wait == BOSSES[BOSS_MESSAGGERO].done_wait && BOSSES[BOSS_MACCHIA].ring > 0.0f &&
-             BOSSES[BOSS_MESSAGGERO].ring == 0.0f && boss_r() == BOSSES[BOSS_GLADIATORE].r,
+             BOSSES[BOSS_MESSAGGERO].ring == 0.0f && boss_by_word("guardiano") == BOSS_GUARDIANO &&
+             BOSSES[BOSS_GUARDIANO].world == WORLD_SATURNO && BOSSES[BOSS_GUARDIANO].hp == 4600.0f && BOSSES[BOSS_GUARDIANO].ring > 0.0f &&
+             BOSSES[BOSS_GUARDIANO].done_wait == BOSSES[BOSS_MACCHIA].done_wait && boss_r() == BOSSES[BOSS_GLADIATORE].r,
          buf);
 
   // Map styles: word, planet, gates, the announcement of "abbatti"; the default ones.
@@ -1092,17 +1095,18 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
                                                 (d.world == WORLD_MARTE ? "nel burrone" : (d.world == WORLD_VENERE ? "nella voragine" :
                                                 (d.world == WORLD_MERCURIO ? "nella crepa" : "nel vuoto"))))),
               "nel registro: nel cenote sulla Terra, nel crepaccio sulla Luna, nel burrone su Marte, nella voragine su Venere, nella crepa su "
-              "Mercurio, nel vuoto su Giove", k);
+              "Mercurio, nel vuoto su Giove e su Saturno", k);
     // (0.10) The sun of Mercury: Le Rupi every 40 seconds, Il Terminatore every 30, Le Cavita' every 45, for 8; in Caloris only
     // when the messenger calls it; never on the other planets. Only there no push carries a hero into a hole (pit_guard).
     const int sun = k == STYLE_RUPI ? 40 : (k == STYLE_TERMINATORE ? 30 : (k == STYLE_CAVITA ? 45 : 0));
     reg_check(d.sun_every == sun && d.sun_len == (sun ? 8 : 0), "il sole", k);
-    reg_check(d.pit_guard == (d.world == WORLD_MERCURIO || d.world == WORLD_GIOVE), "spinte mai in una buca (su Mercurio e su Giove)", k);
+    reg_check(d.pit_guard == (d.world == WORLD_MERCURIO || d.world == WORLD_GIOVE || d.world == WORLD_SATURNO),
+              "spinte mai in una buca (su Mercurio, su Giove e su Saturno)", k);
     // (0.11) The gusts of Jupiter: the belts every 30 seconds, the auroras every 25, the white oval every 35, for 4; in the arena
-    // only when the Spot calls one; never on the other planets. The void of the clouds one swims in (pit_clouds) only there.
+    // only when the Spot calls one; never on the other planets. The void without a bottom (pit_clouds) there and, (0.12), on Saturn.
     const int gust = k == STYLE_FASCE ? 30 : (k == STYLE_AURORE ? 25 : (k == STYLE_OVALE ? 35 : 0));
     reg_check(d.gust_every == gust && d.gust_len == (gust ? 4 : 0), "le raffiche", k);
-    reg_check(d.pit_clouds == (d.world == WORLD_GIOVE), "il vuoto delle nubi (solo su Giove)", k);
+    reg_check(d.pit_clouds == (d.world == WORLD_GIOVE || d.world == WORLD_SATURNO), "il vuoto senza fondo (su Giove e su Saturno)", k);
     // (0.8) The sand storms: on the maps of Mars every 40 seconds for 8, none in the caldera nor on the other planets.
     const bool storms = d.world == WORLD_MARTE && d.dflt != STYLE_DEF_ARENA;
     reg_check(storms ? d.storm_every == 40 && d.storm_len == 8 : d.storm_every == 0 && d.storm_len == 0, "tempeste di sabbia", k);
@@ -1124,6 +1128,9 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
              style_default(WORLD_VENERE, false) == STYLE_CUPOLE && style_default(WORLD_VENERE, true) == STYLE_MAAT &&
              style_default(WORLD_MERCURIO, false) == STYLE_RUPI && style_default(WORLD_MERCURIO, true) == STYLE_CALORIS &&
              style_default(WORLD_GIOVE, false) == STYLE_FASCE && style_default(WORLD_GIOVE, true) == STYLE_MACCHIA &&
+             style_default(WORLD_SATURNO, false) == STYLE_ANELLI && style_default(WORLD_SATURNO, true) == STYLE_CASSINI &&
+             style_by_word("anelli") == STYLE_ANELLI && style_by_word("encelado") == STYLE_ENCELADO && style_by_word("esagono") == STYLE_ESAGONO &&
+             style_by_word("cassini") == STYLE_CASSINI &&
              style_by_word("fasce") == STYLE_FASCE && style_by_word("aurore") == STYLE_AURORE && style_by_word("ovale") == STYLE_OVALE &&
              style_by_word("macchia") == STYLE_MACCHIA &&
              style_by_word("tana") == STYLE_TANA && style_by_word("polo") == STYLE_POLO && style_by_word("maxwell") == STYLE_MAXWELL &&
@@ -1140,8 +1147,8 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
     reg_check(WORLDS[w].word && world_by_word(WORLDS[w].word) == w && WORLDS[w].name && WORLD_NAMES[w] == WORLDS[w].name, "nome", w);
     reg_check(WORLDS[w].gravity == (w == WORLD_LUNA ? 8.8f : 22.0f), "gravita' (la Luna 8.8, gli altri per ora quella della Terra)", w);
     reg_check(WORLDS[w].hint && (WORLDS[w].hint[0] != 0) == (w == WORLD_LUNA || w == WORLD_MARTE || w == WORLD_VENERE || w == WORLD_MERCURIO ||
-                                                             w == WORLD_GIOVE),
-              "la riga all'inizio delle mappe (la Luna, Marte, Venere, Mercurio e Giove)", w);
+                                                             w == WORLD_GIOVE || w == WORLD_SATURNO),
+              "la riga all'inizio delle mappe (la Luna, Marte, Venere, Mercurio, Giove e Saturno)", w);
   }
   fresh(0, 1, "0");
   const float gt = grav(g);
@@ -1168,7 +1175,7 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
                   strstr(err, "(scorpione, scarabeo, guerriero)");
   const bool m3 = !level_parse(&lv, "stile: giungla\n", err, sizeof(err)) && strstr(err, "(piramidi, chichenitza, muraglia, colosseo)");
   const bool m4 = !level_parse(&lv, "boss: serpente\n", err, sizeof(err)) && strstr(err, "(gladiatore)");
-  const bool m5 = !level_parse(&lv, "mondo: plutone\n", err, sizeof(err)) && strstr(err, "(terra, luna, marte, venere, mercurio, giove;");
+  const bool m5 = !level_parse(&lv, "mondo: plutone\n", err, sizeof(err)) && strstr(err, "(terra, luna, marte, venere, mercurio, giove, saturno;");
   EXPECT(m1 && m2 && m3 && m4 && m5, "le mappe: per una parola sconosciuta l'elenco viene dal registro (mostri, mini-boss, stili...)");
 }
 

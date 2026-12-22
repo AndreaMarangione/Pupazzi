@@ -26,19 +26,23 @@ Le mappe di Mercurio, nell'ordine:  mercurio1.txt Le Rupi, mercurio2.txt Il Term
                                     mercurio3.txt Le Cavità, mercurio_boss.txt Caloris (arena)
 Le mappe di Giove, nell'ordine:     giove1.txt Le Fasce, giove2.txt Le Aurore,
                                     giove3.txt L'Ovale Bianco, giove_boss.txt La Grande Macchia Rossa (arena)
+Le mappe di Saturno, nell'ordine:   saturno1.txt Gli Anelli, saturno2.txt Encelado,
+                                    saturno3.txt L'Esagono, saturno_boss.txt La Divisione di Cassini (arena)
 
 INTESTAZIONE
   nome: Le Piramidi            nome mostrato nei menu (i nomi delle mappe di serie sono tradotti
                                nelle altre lingue; un nome nuovo resta com'e' in tutte)
-  mondo: terra                 il pianeta: terra, luna, marte, venere, mercurio o giove
+  mondo: terra                 il pianeta: terra, luna, marte, venere, mercurio, giove o saturno
   stile: piramidi              aspetto della mappa: piramidi, chichenitza, muraglia, colosseo
                                (Terra); tranquillita, crateri, lato_nascosto, tana (Luna);
                                dune, canyon, polo, olimpo (Marte); cupole, vallis, maxwell,
                                maat (Venere); rupi, terminatore, cavita, caloris (Mercurio);
-                               fasce, aurore, ovale, macchia (Giove)
+                               fasce, aurore, ovale, macchia (Giove); anelli, encelado, esagono,
+                               cassini (Saturno)
                                (senza questa riga: colosseo per le arene, piramidi per le altre;
                                sulla Luna tana e tranquillita, su Marte olimpo e dune, su Venere
-                               maat e cupole, su Mercurio caloris e rupi, su Giove macchia e fasce)
+                               maat e cupole, su Mercurio caloris e rupi, su Giove macchia e fasce,
+                               su Saturno cassini e anelli)
   zona 1: scorpioni 3, scarabei 4 | scorpioni 4
                                mostri della zona 1: le ondate sono separate da |
                                mostri: scorpione (o scorpioni), arciere (o arcieri: quelli di
@@ -54,7 +58,9 @@ INTESTAZIONE
                                lucertole), cristallo (o cristalli), scintilla (o scintille),
                                golem_ferro; su Giove: ariete (o arieti), anguilla (o anguille:
                                nuotano nel vuoto O e ne escono sul bordo delle isole), medusa (o
-                               meduse: volano, e le raffiche le portano), balena (o balene: volano)
+                               meduse: volano, e le raffiche le portano), balena (o balene: volano);
+                               su Saturno: pattinatore (o pattinatori), fromboliere (o frombolieri),
+                               scheggia (o schegge: volano), colosso (o colossi)
                                il numero cresce da solo con i giocatori e con i giri
   boss: gladiatore             solo per l'arena del boss (serve la casella B): gladiatore sulla
                                Terra, verme sulla Luna (esce dalle tane V), fobos_deimos su Marte
@@ -66,7 +72,9 @@ INTESTAZIONE
                                guglie: l'arena ne vuole almeno 4, vedi sotto), macchia su Giove
                                (la Grande Macchia Rossa: sta sopra il vuoto in mezzo all'arena; B
                                in mezzo al vuoto, con il vuoto O sui quattro lati, e' vuoto anche
-                               lei; attorno l'anello di isole, vedi REGOLE)
+                               lei; attorno l'anello di isole, vedi REGOLE), guardiano su Saturno
+                               (il Guardiano degli Anelli: come la macchia sta sopra il vuoto in
+                               mezzo all'arena, con le stesse regole)
   compito 2: abbatti           il compito della zona 2 (uno per zona, al massimo): finche' non e'
   compito 2: resisti 60        fatto la zona non si libera e il cancello resta chiuso
   compito 2: scorta              abbatti    distruggere tutti i bersagli K della zona (obelischi
@@ -144,6 +152,22 @@ INTESTAZIONE
                                dritta passa sopra almeno una casella O: porta su un'altra isola) e
                                che sulla strada non ci siano muri, rocce, alberi, cancelli o
                                bersagli K
+  blocco: 5 8 13 8             un blocco di ghiaccio degli anelli di Saturno che scivola lungo il
+                               suo solco: la colonna e la riga della griglia (contate da 1, la
+                               prima riga e' quella dopo ---) della casella a nord-ovest del
+                               blocco, che e' largo 2 x 2 caselle, a un capo e all'altro. Parte
+                               dal primo capo, sta fermo 3 secondi (l'ultimo trema: sta per
+                               partire), scivola fino all'altro a 3 m al secondo e torna. Spinge
+                               gli eroi senza fargli male e fa male ai mostri; ci si sale saltando
+                               e ci si sta sopra mentre va; ripara dai colpi. Se qualcuno non ha
+                               posto dove spostarsi si ferma e torna indietro. Una riga per blocco,
+                               al massimo 8 per mappa. Il gioco controlla che i due capi siano
+                               sulla stessa riga o colonna, da 4 a 12 caselle, e che la strada sia
+                               terreno . o , senza oggetti, ad almeno 3 caselle dal vuoto O, a 4
+                               dai cancelli, non accanto a partenze, uscite m, binari : e alla
+                               strada di un altro blocco, e che non chiuda nessun passaggio.
+                               Nell'arena di Saturno i blocchi stanno fermi finche' non li chiama
+                               il Guardiano. Va con ogni stile
   # commento                 le righe che cominciano con # nell'intestazione si ignorano
 
 CARATTERI DELLA GRIGLIA
@@ -165,7 +189,8 @@ CARATTERI DELLA GRIGLIA
       (senz'acqua): stesse regole, le pulci ci passano sopra, le talpe sottoterra no. Su Giove
       e' il vuoto delle nubi attorno alle isole: come la crepa di Mercurio (nessuna spinta di
       mostri o del boss ci butta un eroe), ma la raffica si' (per questo e' annunciata e c'e' il
-      riparo); le anguille ci nuotano dentro
+      riparo); le anguille ci nuotano dentro. Su Saturno e' il buio tra un anello e l'altro: come
+      la crepa di Mercurio (nessuna spinta ci butta un eroe)
   ^   corrente ascensionale (Giove): un terreno su cui chi entra (a piedi, in salto, scendendo
       da una piattaforma) e' lanciato in volo, per circa un secondo, fino all'arrivo scritto
       nella riga "corrente:" (vedi sopra), dove atterra su terra sicura; in volo niente lo
@@ -393,6 +418,25 @@ COME SI VEDONO NEGLI STILI
                della spirale dell'uragano; o rocce scure con la cresta di ghiaccio; # banchi di
                nubi rosse e arancioni (meglio a ovale, come in giove_boss.txt). Fuori: le nubi
                rosse dell'uragano sotto il cielo scuro.
+  Su Saturno, in tutti gli stili: il ghiaccio duro e lucido degli anelli sospeso nel buio dello
+  spazio. O e' il vuoto: l'orlo rotto a lastre di ghiaccio che scendono sempre piu' scure e, in
+  fondo, le strisce di polvere degli anelli; # pareti di ghiaccio a strati con una fascia
+  d'oro; o mucchi di cristalli di ghiaccio; t guglie di cristallo; = creste di ghiaccio; c
+  blocchi di ghiaccio; P sporgenze di ghiaccio; , il ghiaccio lucido dei ponti e dei sentieri;
+  K il magnete che tiene insieme gli anelli, un ferro di cavallo rosso con le scintille tra le
+  punte (ne nascono le schegge); k la slitta con le casse degli strumenti e la parabola; G due
+  lastre di ghiaccio con le barre d'oro; m un buco scuro con le schegge attorno. Blocchi di
+  muro: 2x2 grandi cristalli. I blocchi che scivolano sono cubi di ghiaccio chiaro nel loro
+  solco, con due binari, le frecce gialle verso dove va e un fermo a ogni capo. Fuori: le distese
+  di ghiaccio e, lontano, Saturno con i suoi anelli tra le stelle.
+  anelli       pezzi larghi degli anelli, ghiaccio crema e grigio, pareti azzurro freddo.
+  encelado     la luna bianca: neve e ghiaccio azzurro, crepe blu; lontano i pennacchi dei geyser
+               e Saturno, piu' piccolo.
+  esagono      la tempesta a sei lati del polo nord: il fondo di nubi d'oro pressate, i sentieri
+               e le pareti blu; blocchi di muro: colonne a sei lati, blu e oro (il vuoto sta bene
+               a esagoni, come in saturno3.txt).
+  cassini      l'arena: un disco di ghiaccio ardesia (i segni rossi e il Guardiano d'oro si vedono
+               bene) nel varco scuro tra due anelli, le pareti a ovale come in saturno_boss.txt.
 
 REGOLE
   - La zona 1 e' quella con le partenze. Ogni cancello G porta alla zona successiva: le zone

@@ -236,16 +236,20 @@ TEST_CASE("1) mappe di serie e mappe sbagliate") {
     EXPECT(ok, buf);
   }
   // (0.7 review) A word that is not known: the message lists those of the planet of the map, even when
-  // its "mondo:" line comes after; a planet with none of its own yet (0.8: Venere; 0.9: Mercurio; 0.10: Giove; its maps
+  // its "mondo:" line comes after; a planet with none of its own yet (0.8: Venere; 0.9: Mercurio; 0.10: Giove; 0.11: Saturno; 0.12: Urano; its maps
   // take those of the Earth) lists those of every planet, never an empty list. (0.9) The boss's words are
   // those of every planet ("drago" is good on Mars too): the unknown one is "serpente".
   {
     struct Words { const char* header; const char* want; const char* not_want; };
     static const Words CASES[] = {
-      { "mondo: saturno\nstile: deserto\n", "tranquillita", "()" },
-      { "mondo: saturno\nzona 1: draghi 2\n", "golem", "()" },
-      { "mondo: saturno\nminiboss: drago\n", "talpa", "()" },
-      { "mondo: saturno\nboss: serpente\n", "verme", "()" },
+      { "mondo: urano\nstile: deserto\n", "tranquillita", "()" },
+      { "mondo: urano\nzona 1: draghi 2\n", "golem", "()" },
+      { "mondo: urano\nminiboss: drago\n", "talpa", "()" },
+      { "mondo: urano\nboss: serpente\n", "verme", "()" },
+      { "mondo: saturno\nstile: deserto\n", "anelli", "fasce" },
+      { "zona 1: draghi 2\nmondo: saturno\n", "fromboliere", "ariete" },
+      { "mondo: saturno\nminiboss: drago\n", "colosso", "balena" },
+      { "mondo: saturno\nboss: serpente\n", "guardiano", "macchia" },
       { "mondo: giove\nstile: deserto\n", "fasce", "rupi" },
       { "zona 1: draghi 2\nmondo: giove\n", "anguilla", "lucertola" },
       { "mondo: giove\nminiboss: drago\n", "balena", "golem_ferro" },
@@ -2403,6 +2407,184 @@ TEST_CASE("6c) (0.11) le mappe di Giove: isole e vuoto, a piedi, correnti che ac
     EXPECT(tris >= 18000 && tris <= 27000 && far_tris <= 20000 && mesh_overflow_count() == 0, buf);
   }
   EXPECT(jup == 4, "quattro mappe di Giove");
+}
+
+TEST_CASE("6d) (0.12) le mappe di Saturno: gli anelli e il vuoto, a piedi, i blocchi che scivolano lontani dal vuoto, da uscite, partenze, binari e "
+          "cancelli, oggetti lontani dall'orlo, giganti, compiti, l'arena del Guardiano, triangoli") {
+  char buf[800];
+  int sat = 0;
+  for (int i = 0; i < MAP_TEXT_COUNT; ++i) {
+    char err[200];
+    Level& L = g_lv;
+    if (!level_parse(&L, MAP_TEXTS[i].text, err, sizeof(err)) || L.world != WORLD_SATURNO) continue;
+    sat++;
+    const char* id = MAP_TEXTS[i].id;
+    const bool arena = L.boss != BOSS_NONE;
+    static const char* const ID[4] = { "saturno1", "saturno2", "saturno3", "saturno_boss" };
+    static const char* const NAME[4] = { "Gli Anelli", "Encelado", "L'Esagono", "La Divisione di Cassini" };
+    static const int STYLE[4] = { STYLE_ANELLI, STYLE_ENCELADO, STYLE_ESAGONO, STYLE_CASSINI };
+    static const int BLOCKS[4] = { 6, 8, 5, 4 };
+    const int k = sat - 1;
+    snprintf(buf, sizeof(buf), "Saturno, mappa %d: %s \"%.39s\" (stile %d), %d blocchi", sat, id, L.name, L.style, L.nslides);
+    EXPECT(k < 4 && !strcmp(id, ID[k]) && !strcmp(L.name, NAME[k]) && L.style == STYLE[k] && arena == (k == 3) && L.nslides == BLOCKS[k], buf);
+    int water = 0;
+    for (int cz = 0; cz < L.H; ++cz)
+      for (int cx = 0; cx < L.W; ++cx) water += L.cell[cz][cx] == C_WATER;
+    const MapStyleDef& st = map_style(L.style);
+    snprintf(buf, sizeof(buf), "%s: niente acqua (%d) ne' tane (%d) ne' lava (%d) ne' tempeste ne' sole ne' raffiche ne' correnti (%d)", id, water, L.ndens,
+             L.hot_cells, L.ndrafts);
+    EXPECT(water == 0 && L.ndens == 0 && L.hot_cells == 0 && L.storm_every == 0 && L.sun_every == 0 && L.flood_every == 0 && L.gust_every == 0 &&
+               L.ndrafts == 0 && st.pit_clouds && st.pit_guard && !st.pit_water,
+           buf);
+    // Every zone on foot from where the players come in, with the exit gate, the spawn points (at least five, on both halves of the
+    // zone), at least two thirds of it ground one walks on; the blocks in every zone (in the arena too).
+    for (int z = 0; z < L.nzones; ++z) {
+      const ZoneDef& zd = L.zones[z];
+      int sx, sz;
+      level_cell(&L, zd.start[0].x, zd.start[0].z, &sx, &sz);
+      walk_from(&L, z, sx, sz);
+      int ground = 0, cells = 0, cut = 0, fx = -1, fz = -1, west = 0, east = 0, blocks = 0;
+      for (int cz = 0; cz < L.H; ++cz)
+        for (int cx = 0; cx < L.W; ++cx) {
+          if (L.zone[cz][cx] != z) continue;
+          cells++;
+          if (!ground_free(&L, cx, cz)) continue;
+          ground++;
+          if (g_walk[cz][cx] < 0 && !cut++) {
+            fx = cx;
+            fz = cz;
+          }
+        }
+      for (int q = 0; q < zd.nspawn; ++q) (zd.spawn[q][0] * 2 < zd.x0 + zd.x1 ? west : east)++;
+      for (int q = 0; q < L.nslides; ++q) blocks += L.slide[q].zone == z;
+      snprintf(buf, sizeof(buf), "%s, zona %d: terreno %d caselle su %d (%d%%), staccate %d (la prima %d,%d), uscite dei mostri %d (%d a ovest, %d a est), "
+               "blocchi %d", id, z + 1, ground, cells, 100 * ground / cells, cut, fx, fz, zd.nspawn, west, east, blocks);
+      EXPECT(cut == 0 && 100 * ground / cells >= 66 && zd.nspawn >= 5 && west >= 2 && east >= 2 && blocks >= 1, buf);
+    }
+    // The ways of the blocks, redone from the numbers of the level: for the whole run the box of the block (half a side and the reach
+    // of a hero) stays off the void, off the walls and the rocks; from two blocks on the same map no hero is caught between them.
+    int off = 0, near = 0;
+    for (int q = 0; q < L.nslides; ++q) {
+      const Slide& s = L.slide[q];
+      const float len = dist2d(s.a, s.b);
+      for (float t = 0.0f; t <= len; t += 0.25f) {
+        const Vec3 c = s.a + (s.b - s.a) * (t / len);
+        for (float dz = -SLIDE_HALF - 2.0f; dz <= SLIDE_HALF + 2.0f; dz += 0.5f)
+          for (float dx = -SLIDE_HALF - 2.0f; dx <= SLIDE_HALF + 2.0f; dx += 0.5f) near += level_type_at(&L, c.x + dx, c.z + dz) == C_PIT;
+        for (float dz = -SLIDE_HALF + 0.1f; dz <= SLIDE_HALF; dz += 0.45f)
+          for (float dx = -SLIDE_HALF + 0.1f; dx <= SLIDE_HALF; dx += 0.45f) {
+            int cx, cz;
+            off += !level_cell(&L, c.x + dx, c.z + dz, &cx, &cz) || !ground_free(&L, cx, cz);
+          }
+      }
+    }
+    snprintf(buf, sizeof(buf), "%s: lungo tutta la strada dei blocchi, fuori dal terreno libero %d punti, vuoto a meno di 2 m %d", id, off, near);
+    EXPECT(off == 0 && near == 0, buf);
+    // Crates, talismans, bombs, the capsule; nothing within 3 cells of the void; no tongues of ground one cell wide.
+    int crates = 0, tals = 0, bombs = 0, near_items = 0, ix = -1, iz = -1, necks = 0, nx = -1, nz = -1;
+    auto pit_near = [&](int x, int z) {
+      for (int q = 0; q < 25; ++q)
+        if (cell_type(&L, x + q % 5 - 2, z + q / 5 - 2) == C_PIT) return true;
+      return false;
+    };
+    for (int d = 0; d < L.ndyn; ++d) {
+      if (d == L.capsule_dyn) continue;
+      crates++;
+      if (pit_near(L.dyn[d].cx, L.dyn[d].cz) && !near_items++) {
+        ix = L.dyn[d].cx;
+        iz = L.dyn[d].cz;
+      }
+    }
+    for (int it = 0; it < L.nitems; ++it) {
+      tals += L.items[it].kind == IT_TALISMAN;
+      bombs += L.items[it].kind == IT_BOMB;
+      if (L.items[it].crate < 0 && pit_near(L.items[it].cx, L.items[it].cz) && !near_items++) {
+        ix = L.items[it].cx;
+        iz = L.items[it].cz;
+      }
+    }
+    for (int cz = 0; cz < L.H; ++cz)
+      for (int cx = 0; cx < L.W; ++cx)
+        if (L.zone[cz][cx] >= 0 && ground_free(&L, cx, cz)) {
+          const int w = cell_type(&L, cx - 1, cz), e = cell_type(&L, cx + 1, cz), n = cell_type(&L, cx, cz - 1), s = cell_type(&L, cx, cz + 1);
+          if (((w == C_PIT && (e == C_PIT || e == C_WALL)) || (w == C_WALL && e == C_PIT) || (n == C_PIT && (s == C_PIT || s == C_WALL)) ||
+               (n == C_WALL && s == C_PIT)) &&
+              !necks++) {
+            nx = cx;
+            nz = cz;
+          }
+        }
+    snprintf(buf, sizeof(buf), "%s: casse e bersagli %d, talismani %d, bombe %d, capsula %s; oggetti a meno di 3 caselle dal vuoto %d (il primo %d,%d), lingue di "
+             "terra larghe una casella %d (la prima %d,%d)", id, crates, tals, bombs, L.capsule_dyn >= 0 ? "si" : "NO", near_items, ix, iz, necks, nx, nz);
+    EXPECT(crates >= (arena ? 3 : 6) && tals >= (arena ? 1 : 2) && bombs >= 2 && L.capsule_dyn >= 0 && near_items == 0 && necks == 0, buf);
+    if (!arena) {
+      // The giant of the last zone with 5 cm more of radius; the magnets far apart, 60 seconds on Encelado, the way of the sledge.
+      static uint8_t fit[LV_MAX_W * 2 * LV_MAX_H * 2];
+      static uint16_t queue[LV_MAX_W * 2 * LV_MAX_H * 2];
+      const int zone = L.nzones - 1;
+      const float r = level_miniboss_r(L.miniboss) + 0.05f;
+      level_fit_grid(&L, zone, r, FIT_EDGE, fit);
+      level_fit_part(&L, fit, -1, queue);
+      int bad = 0, cells = 0;
+      for (int cz = 0; cz < L.H; ++cz)
+        for (int cx = 0; cx < L.W; ++cx) {
+          if (L.zone[cz][cx] != zone || level_blocks(&L, cx, cz, 0.0f, LV_WALK_STEP, BODY_WALK | BODY_PIT)) continue;
+          cells++;
+          const Vec3 c = cell_center(&L, cx, cz);
+          bad += !level_fit_near(&L, fit, FIT_EDGE, c.x, c.z, MINIBOSS_REACH);
+        }
+      snprintf(buf, sizeof(buf), "%s: il mini-boss largo %.2f m (5 cm di raggio in piu') arriva vicino a %d caselle su %d dell'ultima zona", id,
+               (double)(2.0f * r), cells - bad, cells);
+      EXPECT(bad == 0 && cells > 400, buf);
+      const ZoneDef& zd = L.zones[1];
+      float closest = 1e9f;
+      for (int a = 0; a < zd.ntargets; ++a)
+        for (int b = a + 1; b < zd.ntargets; ++b)
+          closest = fminf(closest, dist2d(cell_center(&L, L.dyn[zd.target[a]].cx, L.dyn[zd.target[a]].cz),
+                                          cell_center(&L, L.dyn[zd.target[b]].cx, L.dyn[zd.target[b]].cz)));
+      snprintf(buf, sizeof(buf), "%s: bersagli %d (i due piu' vicini a %.1f m), %d secondi, tracciato %d", id, zd.ntargets, (double)closest, zd.task_secs, zd.ntrack);
+      EXPECT((k != 0 || (zd.ntargets == 3 && closest >= 12.0f)) && (k != 1 || zd.task_secs == 60) && (k != 2 || (zd.ntrack >= 20 && zd.ntrack <= 31)), buf);
+    } else {
+      // The Guardian over the void in the middle, ground within LV_RING_NEAR in each of the 8 directions, no dead end; the blocks
+      // of the arena still until it calls them.
+      int bx, bz;
+      level_cell(&L, L.boss_pos.x, L.boss_pos.z, &bx, &bz);
+      int not_void = 0, dirs = 0, free_cells = 0, cornered = 0, moving = 0;
+      for (int cz = 0; cz < L.H; ++cz)
+        for (int cx = 0; cx < L.W; ++cx) {
+          const Vec3 c = cell_center(&L, cx, cz);
+          if (dist2d(c, L.boss_pos) <= BOSSES[BOSS_GUARDIANO].ring - 0.1f && L.cell[cz][cx] != C_PIT) not_void++;
+          if (L.zone[cz][cx] != 0 || !ground_free(&L, cx, cz)) continue;
+          free_cells++;
+          cornered += ground_free(&L, cx + 1, cz) + ground_free(&L, cx - 1, cz) + ground_free(&L, cx, cz + 1) + ground_free(&L, cx, cz - 1) < 2;
+        }
+      for (int d = 0; d < 8; ++d) {
+        bool g0 = false;
+        for (float r = BOSSES[BOSS_GUARDIANO].ring; r <= LV_RING_NEAR && !g0; r += 0.25f) {
+          const float a = (float)d * D_PI * 0.25f;
+          int cx, cz;
+          g0 = level_cell(&L, L.boss_pos.x + d_sin(a) * r, L.boss_pos.z - d_cos(a) * r, &cx, &cz) && ground_free(&L, cx, cz);
+        }
+        dirs += g0;
+      }
+      for (int q = 0; q < L.nslides; ++q) moving += L.slide[q].state != SLIDE_HELD;
+      snprintf(buf, sizeof(buf), "%s: il Guardiano sopra il vuoto (casella %d), caselle non vuote entro %.1f m %d; terra entro %.0f m in %d direzioni su 8; %d "
+               "caselle libere, vicoli ciechi %d; blocchi che si muovono da soli %d", id, L.cell[bz][bx], (double)BOSSES[BOSS_GUARDIANO].ring, not_void,
+               (double)LV_RING_NEAR, dirs, free_cells, cornered, moving);
+      EXPECT(L.boss == BOSS_GUARDIANO && L.cell[bz][bx] == C_PIT && not_void == 0 && dirs == 8 && free_cells >= 600 && cornered == 0, buf);
+    }
+    LevelMeshes* lm = (LevelMeshes*)calloc(1, sizeof(LevelMeshes));
+    level_build_mesh(L, lm);
+    long tris = 0, far_tris = 0;
+    for (int c = 0; c < lm->nchunks; ++c) tris += lm->chunk[c].nt;
+    for (int c = 0; c < lm->nscenery; ++c) far_tris += lm->scenery[c].nt;
+    level_meshes_free(lm);
+    free(lm);
+    snprintf(buf, sizeof(buf), "%s: geometria fissa %ld triangoli (al massimo 27.000), paesaggio lontano %ld (20.000), vertici persi %d", id, tris, far_tris,
+             mesh_overflow_count());
+    EXPECT(tris >= 8000 && tris <= 27000 && far_tris <= 20000 && mesh_overflow_count() == 0, buf);
+  }
+  EXPECT(sat == 4, "quattro mappe di Saturno");
 }
 
 TEST_CASE("7) le mappe di Venere: a piedi senza scottarsi, isole, voragini, giganti, compiti, la lava che sale, l'arena, triangoli") {

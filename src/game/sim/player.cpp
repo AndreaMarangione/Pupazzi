@@ -442,7 +442,7 @@ void attack_normal(Game& g, int i, float yaw) {
       // (0.12) The ring that comes back (DUE ANELLI: two of them, a little apart, a little lighter).
       const bool two = has_card(p, CA_DUE_ANELLI);
       for (int k = two ? -1 : 0; k <= (two ? 1 : 0); k += 2) {
-        Shot* s = fire_shot(g, i, SK_RING, yaw + RING_FAN * (float)k, RING_V, range, RING_DMG * (two ? RING_TWO_K : 1.0f), pl_boomerang_r(p), false);
+        Shot* s = fire_shot(g, i, SK_RING, yaw + BOOM_FAN * (float)k, BOOM_V, range, BOOM_DMG * (two ? BOOM_TWO_K : 1.0f), pl_boomerang_r(p), false);
         if (s) s->target = 0;
         if (!two) break;
       }

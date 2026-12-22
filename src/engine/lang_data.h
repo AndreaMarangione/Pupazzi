@@ -163,7 +163,7 @@ static const char* const LANG_TEXT[LANG_NTEXTS][7] = {
   { "VARANO DEL SOLE SCONFITTO!", "SUN MONITOR DEFEATED!", "¡VARANO DEL SOL DERROTADO!", "VARANO DO SOL DERROTADO!", "太阳巨蜥被击败！", "太陽オオトカゲを倒した！", "सूरज गोह हार गई!" },
   { "ELIMINARE IL SALVATAGGIO %d?", "DELETE SAVE %d?", "¿BORRAR LA PARTIDA %d?", "ELIMINAR O JOGO %d?", "删除存档%d？", "データ%dを削除しますか？", "सेव %d मिटाएँ?" },
   { "sceglie", "choose", "elige", "escolhe", "选择", "選ぶ", "चुनें" },
-  { "ARRIVA IL GRAN FROMBOLIERE!", "HERE COMES THE GREAT SLINGER!", "¡LLEGA EL GRAN HONDERO!", "VEM AÍ O FUNDIBULÁRIO!", "投石大师来了！", "投石名人がやってくる！", "महान गुलेलबाज़ आ रहा है!" },
+  { "ARRIVA IL GRAN FROMBOLIERE!", "GREAT SLINGER INCOMING!", "¡LLEGA EL GRAN HONDERO!", "VEM AÍ O FUNDIBULÁRIO!", "投石大师来了！", "投石名人がやってくる！", "महान गुलेलबाज़ आ रहा है!" },
   { "SCATTO LUNGO", "LONG DASH", "IMPULSO LARGO", "ARRANQUE LONGO", "长冲刺", "ロングダッシュ", "लंबी दौड़" },
   { "TOTEM %d/%d", "TOTEMS %d/%d", "TÓTEMS %d/%d", "TOTENS %d/%d", "图腾 %d/%d", "トーテム %d/%d", "टोटेम %d/%d" },
   { "Chichén Itzá", "Chichén Itzá", "Chichén Itzá", "Chichén Itzá", "奇琴伊察", "チチェン・イッツァ", "चिचेन इत्ज़ा" },

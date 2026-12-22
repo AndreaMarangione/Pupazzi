@@ -621,7 +621,7 @@ void update_ring(Game& g, Shot& s, int) {
       s.alive = false;
       return;
     }
-    s.vel = to * (RING_V * 1.1f / d);
+    s.vel = to * (BOOM_V * 1.1f / d);
   }
   s.pos = s.pos + s.vel * DT;
   s.yaw += 0.35f;
@@ -644,7 +644,7 @@ void update_ring(Game& g, Shot& s, int) {
     s.pos = v3(hp.x + back.x * 0.05f, hp.y, hp.z + back.z * 0.05f);
     turn = true;
   } else if (s.target == 0) {
-    s.left -= RING_V * DT;
+    s.left -= BOOM_V * DT;
     turn = s.left <= 0.0f;
   }
   for (int it = 0; it < g.L.nitems; ++it) {          // (the bombs of the map: it lights them and goes on)
@@ -663,9 +663,9 @@ void update_ring(Game& g, Shot& s, int) {
     s.hit |= 1ull << k;
     damage_monster(g, k, s.dmg, s.owner, dir, shot_knock(s.kind), !s.special);
     burst(g, s.pos, 2, shot_col(s), 1.5f);
-    if (m.alive && has_card(p, CA_ANELLI_GELATI) && (m.slow_t <= 0 || m.slow_k >= RING_SLOW)) {
-      m.slow_k = RING_SLOW;
-      if (m.slow_t < RING_SLOW_T) m.slow_t = RING_SLOW_T;
+    if (m.alive && has_card(p, CA_ANELLI_GELATI) && (m.slow_t <= 0 || m.slow_k >= BOOM_SLOW)) {
+      m.slow_k = BOOM_SLOW;
+      if (m.slow_t < BOOM_SLOW_T) m.slow_t = BOOM_SLOW_T;
       puff(g, s.pos, PK_SNOW, PC_SNOW, v3(0, 0.6f, 0), 0.8f, 14);
     }
   }
