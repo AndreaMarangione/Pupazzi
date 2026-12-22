@@ -818,8 +818,8 @@ TEST_CASE("13) Marea: tre bolle che feriscono i mostri e guariscono i compagni; 
   }
   memset(g_pads, 0, sizeof(g_pads));
   hit -= g.mo[k].hp;
-  snprintf(buf, sizeof(buf), "%d bolle; a un compagno a 4 m ridanno %.0f (%.0f l'una), a una lanterna a 3 m tolgono %.0f", bubbles, (double)healed, (double)BUBBLE_HEAL, (double)hit);
-  EXPECT(bubbles == BUBBLE_N && healed >= BUBBLE_HEAL && healed <= 3.0f * BUBBLE_HEAL && hit >= BUBBLE_DMG && hit <= 3.0f * BUBBLE_DMG, buf);
+  snprintf(buf, sizeof(buf), "%d bolle; a un compagno a 4 m ridanno %.0f (%.0f l'una), a una lanterna a 3 m tolgono %.0f", bubbles, (double)healed, (double)SEA_BUBBLE_HEAL, (double)hit);
+  EXPECT(bubbles == SEA_BUBBLE_N && healed >= SEA_BUBBLE_HEAL && healed <= 3.0f * SEA_BUBBLE_HEAL && hit >= SEA_BUBBLE_DMG && hit <= 3.0f * SEA_BUBBLE_DMG, buf);
   // The wave: two monsters, a team mate within it and one out of it.
   for (int big = 0; big < 2; ++big) {
     c = on_plain(3, "800");

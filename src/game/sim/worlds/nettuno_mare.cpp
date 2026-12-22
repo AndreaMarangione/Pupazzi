@@ -219,7 +219,7 @@ void update_bubble(Game& g, Shot& s, int idx) {
     for (int j = 0; j < MAX_PLAYERS; ++j) {
       const Player& q = g.pl[j];
       if (j == s.owner || !q.active || !q.alive || q.hp >= q.hp_max || dist2d(s.pos, q.pos) > s.r + PL_R || s.pos.y > q.pos.y + 1.7f) continue;
-      heal_player(g, j, has_card(g.pl[s.owner], CA_BOLLE_GRANDI) ? BUBBLE_HEAL_MORE : BUBBLE_HEAL);
+      heal_player(g, j, has_card(g.pl[s.owner], CA_BOLLE_GRANDI) ? SEA_BUBBLE_HEAL_MORE : SEA_BUBBLE_HEAL);
       burst(g, s.pos, 5, PC_WATER, 2.0f);
       ev_sound(g, SND_BUBBLE_POP, s.pos);
       s.alive = false;

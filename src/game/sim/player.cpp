@@ -454,8 +454,8 @@ void attack_normal(Game& g, int i, float yaw) {
     case CH_MAREA: {
       // (0.14) Three bubbles over the fan of the aim, slow and wide (update_bubble).
       const float w = has_card(p, CA_BOLLE_GRANDI) ? 1.4f : 1.0f;
-      for (int k = 0; k < BUBBLE_N; ++k)
-        fire_shot(g, i, SK_BUBBLE, yaw + ((float)k / (float)(BUBBLE_N - 1) - 0.5f) * cd.aim_w, BUBBLE_V, range, BUBBLE_DMG, BUBBLE_R * w, false);
+      for (int k = 0; k < SEA_BUBBLE_N; ++k)
+        fire_shot(g, i, SK_BUBBLE, yaw + ((float)k / (float)(SEA_BUBBLE_N - 1) - 0.5f) * cd.aim_w, SEA_BUBBLE_V, range, SEA_BUBBLE_DMG, SEA_BUBBLE_R * w, false);
       ev_sound(g, SND_BUBBLE, p.pos);
       break;
     }

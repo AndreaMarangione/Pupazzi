@@ -1440,12 +1440,12 @@ const int HELD_T = 240, HELD_MASH = 12, HELD_REST = 120, HELD_EVERY = 30;
 const float HELD_DMG = 3.0f, HELD_HP = 40.0f, HELD_UP = 1.5f;
 bool grab_player(Game& g, int i, int k);
 bool held_step(Game& g, int i, bool mash);
-// Marea, the sea creature of Neptune, the healer. Her bubbles (SK_BUBBLE): BUBBLE_N of BUBBLE_DMG, or BUBBLE_HEAL to the team mate they
-// touch (BOLLE GRANDI: BUBBLE_HEAL_MORE, wider). The wave: a circle that grows to SURGE_R metres in SURGE_FRAMES frames (ONDA ALTA:
+// Marea, the sea creature of Neptune, the healer. Her bubbles (SK_BUBBLE): SEA_BUBBLE_N of SEA_BUBBLE_DMG, or SEA_BUBBLE_HEAL to the team mate they
+// touch (BOLLE GRANDI: SEA_BUBBLE_HEAL_MORE, wider). The wave: a circle that grows to SURGE_R metres in SURGE_FRAMES frames (ONDA ALTA:
 // SURGE_R_MORE), SURGE_DMG and a push to whoever it reaches, SURGE_HEAL to her and to the team mates; ACQUA CHIARA: a pool of clear water
 // where it began, CLEAR_T frames, CLEAR_HPS a second.
-const int BUBBLE_N = 3, SURGE_FRAMES = 26, CLEAR_T = 300;
-const float BUBBLE_V = 9.0f, BUBBLE_DMG = 10.0f, BUBBLE_R = 0.3f, BUBBLE_HEAL = 4.0f, BUBBLE_HEAL_MORE = 6.0f;
+const int SEA_BUBBLE_N = 3, SURGE_FRAMES = 26, CLEAR_T = 300;
+const float SEA_BUBBLE_V = 9.0f, SEA_BUBBLE_DMG = 10.0f, SEA_BUBBLE_R = 0.3f, SEA_BUBBLE_HEAL = 4.0f, SEA_BUBBLE_HEAL_MORE = 6.0f;
 const float SURGE_R = 5.0f, SURGE_R_MORE = 7.0f, SURGE_DMG = 40.0f, SURGE_KNOCK = 11.0f, SURGE_HEAL = 35.0f, CLEAR_R = 2.4f, CLEAR_HPS = 8.0f;
 float surge_reach(const Player& p);               // the radius of her wave with her cards
 float surge_front(const Player& p);               // where it is now
