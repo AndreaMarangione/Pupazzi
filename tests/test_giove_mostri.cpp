@@ -28,6 +28,10 @@
 //  - storm whale: the wide blow (6 m, marked 1 s); it sinks into the clouds and comes up under a hero on a circle of 2 m marked
 //    1 s: whoever stays is thrown up onto safe ground (never into the void), whoever leaves is not; four jellyfish at 2/3 and
 //    at 1/3.
+// Together with what Jupiter does: every marked blow leaves a way out on foot, 0.3 s after its mark, without wind and with a gust
+// from each of the 8 directions, and on a bridge over the void on foot or with a jump (the whales do not blow at a hero who
+// could not walk out of it); whoever an updraft puts down in a blow is not hit before they can move; a monster stunned by Nembo's
+// rain drops its move (never a blow without its mark); the thunder ram never pins a hero in a corner; every sound at its moment.
 // No push (a charge, a bolt, a blow, a sting, the lightning, the body of a mini-boss) carries a hero into the void; a mini-boss
 // gets near enough to hit a hero standing on any cell of the last zones of the maps of Jupiter; how many triangles each monster
 // costs; the automatic players beat the mini-bosses and finish the three maps with 1, 2 and 4 players, also with Nembo in the
@@ -41,7 +45,7 @@
 //   mini-boss lasted from its arrival to its defeat (heroes with EROI1=..., EROI2=..., EROI4=...: their numbers, e.g. EROI2=50 for
 //   Nembo and Astro; NEMBO=1: Nembo first in every team; SOLO_GIOVE=1: only the maps of Jupiter; MAPPA=n: only map n, as
 //   numbered in what it prints; SEMI=n: n different games each, with what went wrong, SEME=k: only the k-th; TRACCIA_ZONE=1: when each zone, its task and its mini-boss start and end; TRACCIA_DANNI=1: every
-//   hit the heroes take, with who is around).
+//   hit the heroes take, with who is around). TRACCIA_USCITE=1 (tests): the ways out of every move, wind by wind.
 #include "game/sim/game_int.h"
 #include "game/sim/worlds/giove.h"
 #include "game/sim/monsters_int.h"
@@ -1506,306 +1510,6 @@ TEST_CASE("13) quanti triangoli: ogni mostro di Giove tra 400 e 1000 in ogni pos
   }
 }
 
-// --- 17) to 20) the moves together with what Jupiter does ----------------------------------------------------------------
-
-// The game as it is now, and back to it (the test tries several ways out from the same moment).
-static Game* g_kept;
-static void keep(void) {
-  if (!g_kept) g_kept = (Game*)malloc(sizeof(Game));
-  if (g_kept) memcpy(g_kept, &g, sizeof(Game));
-}
-static void back(void) { if (g_kept) memcpy(&g, g_kept, sizeof(Game)); }
-
-// The marked moves, one by one: whose they are, the states of Monster (and the move of a mini-boss) from the mark to the end of the
-// blow, how far from its hero it starts, whether a jump avoids it (part: which of the two charges of the thunder ram).
-struct Move { const char* name; int map, type; bool elite; int act, first, last; float dist; bool jump; int part; };
-static const Move MOVES[9] = {
-  { "la carica dell'ariete", 0, MO_ARIETE, false, 0, RAM_PAW, RAM_CHARGE, 6.0f, true, 0 },
-  { "il fulmine dell'anguilla", 1, MO_ANGUILLA, false, 0, EEL_AIM, EEL_AIM, 5.0f, true, 0 },
-  { "il soffio della balena", 2, MO_BALENA, false, 0, WHALE_BLOW, WHALE_BLOW, 5.0f, false, 0 },
-  { "la carica dell'ariete del tuono", 0, MO_ARIETE, true, EM_TWO_CHARGES, RAM_PAW, RAM_CHARGE, 7.0f, true, 1 },
-  { "la sua seconda carica", 0, MO_ARIETE, true, EM_TWO_CHARGES, RAM_PAW, RAM_CHARGE, 7.0f, true, 2 },
-  { "la pestata dell'ariete del tuono", 0, MO_ARIETE, true, EM_STOMP, RAM_REST, RAM_STOMP, 1.6f, true, 0 },
-  { "il fulmine che salta del re", 1, MO_ANGUILLA, true, EM_CHAIN, EEL_AIM, EEL_AIM, 5.0f, true, 0 },
-  { "il soffio largo della balena del temporale", 2, MO_BALENA, true, EM_WIDE_BLOW, WHALE_BLOW, WHALE_BLOW, 4.0f, false, 0 },
-  { "il tuffo della balena del temporale", 2, MO_BALENA, true, EM_SURFACE, WHALE_DIVE, WHALE_DIVE, 5.0f, true, 0 },
-};
-static bool in_move(const Monster& m, const Move& v_) {
-  return m.alive && m.state >= v_.first && m.state <= v_.last && m.el_act == (v_.elite ? v_.act : (int)EM_NONE) && (v_.part == 0 || m.el_swarm == v_.part);
-}
-// 1.6 m from the monster, towards c (the middle of the stretch: always on the ground).
-static Vec3 beside(const Monster& m, Vec3 c) {
-  const float dx = c.x - m.pos.x, dz = c.z - m.pos.z, l = sqrtf(dx * dx + dz * dz);
-  return l > 0.3f ? v3(m.pos.x + dx / l * 1.6f, 0.0f, m.pos.z + dz / l * 1.6f) : m.pos + v3(1.6f, 0.0f, 0.0f);
-}
-
-// The monster of that move in front of hero 0, who stands still at h until its blow is marked over them (the first frame of the
-// move). Its index (-1: it never came in `limit` frames).
-static int until_marked(const Move& mv, Vec3 h, Vec3 from, int limit) {
-  const int k = mv.elite ? elite_at(mv.type, from) : spawn_at(mv.type, from);
-  if (k < 0) return -1;
-  Monster& m = g.mo[k];
-  if (mv.act == EM_SURFACE) m.el_swarm = 1;               // (its dive first)
-  if (mv.type == MO_BALENA) m.fly = WHALE_HOVER;
-  for (int f = 0; f < limit; ++f) {
-    put(0, h);
-    if (mv.act == EM_STOMP) {                             // (its stomp, after its charges: the hero in its circle)
-      put(0, beside(m, h));
-      m.cd = 1000;
-    }
-    step_hits();
-    if (in_move(m, mv) && blows_on(0) > 0) return k;
-  }
-  return -1;
-}
-
-// From the moment of the mark: 18 frames still, then the stick at yaw (none: < -10), and a jump at frame jump_at (0: none). Is hero
-// 0 untouched, and still on the ground of the island, when the move is over?
-static bool gets_away(int k, const Move& mv, float yaw, int jump_at) {
-  memset(g_pads, 0, sizeof(g_pads));
-  memset(g_jump, 0, sizeof(g_jump));
-  bool ok = true;
-  for (int f = 0; f < 240 && ok; ++f) {
-    if (f == 18 && yaw > -10.0f) {
-      const Vec3 d = dir_yaw(yaw);
-      g_pads[0].lx = d.x;
-      g_pads[0].ly = d.z;
-    }
-    if (jump_at > 0 && f == jump_at) jump(0);
-    const Hits hh = step_jump();
-    ok = hh.dmg[0] <= 0.0f && !level_hole_at(&g.L, g.pl[0].pos.x, g.pl[0].pos.z);
-    if (!in_move(g.mo[k], mv)) break;
-  }
-  memset(g_pads, 0, sizeof(g_pads));
-  memset(g_jump, 0, sizeof(g_jump));
-  return ok;
-}
-
-// In how many of the 16 ways of the stick, and of the jumps (standing still, or against the wind), hero 0 gets away from the
-// move just marked.
-static void ways_out(int k, const Move& mv, int* walk, int* jumps) {
-  *walk = *jumps = 0;
-  keep();
-  for (int a = 0; a < 16; ++a) {
-    *walk += gets_away(k, mv, (float)a * (D_PI / 8.0f), 0);
-    back();
-  }
-  for (int f = 24; f <= 90 && mv.jump; f += 3) {
-    *jumps += gets_away(k, mv, -99.0f, f);
-    back();
-    if (!gust_on(g)) continue;
-    *jumps += gets_away(k, mv, g.gust_yaw + D_PI, f);
-    back();
-  }
-}
-
-TEST_CASE("17) nessun danno inevitabile, anche nella raffica: da ogni mossa segnata si esce camminando, 0,3 s dopo il segno, senza vento e con il vento "
-          "da ognuna delle 8 direzioni; su un ponte di tre caselle sul vuoto si esce o si salta, e il soffio delle balene non parte se il suo eroe non "
-          "puo' uscirne") {
-  for (const Move& mv : MOVES) {
-    int least = 99, seen = 0, stuck_at = -1;
-    for (int w = -1; w < 8; ++w) {
-      start_giove(mv.map, 1, "0");
-      const Vec3 c = bare(13, 8);
-      const Vec3 h = c;
-      if (w >= 0) gust_now((float)w * (D_PI / 4.0f), 100000);
-      const int k = until_marked(mv, h, h - v3(mv.dist, 0.0f, 0.0f), 900);
-      if (k < 0) continue;
-      seen++;
-      int walk, jumps;
-      ways_out(k, mv, &walk, &jumps);
-      if (walk < least) {
-        least = walk;
-        stuck_at = w;
-      }
-      if (getenv("TRACCIA_USCITE")) printf("    %s, vento %d: %d direzioni, %d salti\n", mv.name, w, walk, jumps);
-    }
-    snprintf(buf, sizeof(buf), "%s: segnata %d volte su 9 (senza vento e con 8 venti), se ne esce camminando in almeno %d direzioni su 16 (la peggiore: "
-             "vento %d)", mv.name, seen, least, stuck_at);
-    EXPECT((mv.part == 2 ? seen >= 4 : seen == 9) && least >= 1, buf);   // (the second charge: not when its hero could not get out of it)
-  }
-  // On a bridge three cells wide over the void, 14 m long, the monster along it: out of it walking or with a jump, or (the whales)
-  // no blow at all.
-  for (const Move& mv : MOVES) {
-    int worst = 99, seen = 0;
-    for (int d = 0; d < 4; ++d)                            // the hero at 4 distances
-      for (int w = -1; w < 2; ++w) {                       // no wind; along the bridge
-        start_giove(mv.map, 1, "0");
-        const Vec3 c = bare(13, 8);
-        cells(c.x - 7.0f, c.z - 7.0f, c.x + 7.0f, c.z - 2.0f, C_PIT);
-        cells(c.x - 7.0f, c.z + 2.0f, c.x + 7.0f, c.z + 7.0f, C_PIT);
-        if (w >= 0) gust_now(w ? D_HALF_PI : -D_HALF_PI, 100000);
-        const float dist = mv.act == EM_STOMP ? mv.dist : fmaxf(2.5f, mv.dist - 2.0f + 1.0f * (float)d);
-        const Vec3 h = c + v3(1.0f, 0.0f, 0.0f);
-        const int k = until_marked(mv, h, h - v3(dist, 0.0f, 0.0f), 400);
-        if (k < 0) continue;
-        seen++;
-        int walk, jumps;
-        ways_out(k, mv, &walk, &jumps);
-        if (getenv("TRACCIA_USCITE")) {
-          const Monster& m = g.mo[k];
-          printf("    ponte, %s, da %.1f m, vento %d: %d direzioni, %d salti (eroe a %.2f %.2f, mostro a %.2f %.2f, verso %.2f, lungo %.2f)\n", mv.name, (double)dist, w,
-                 walk, jumps, (double)(g.pl[0].pos.x - c.x), (double)(g.pl[0].pos.z - c.z), (double)(m.pos.x - c.x), (double)(m.pos.z - c.z), (double)m.el_yaw,
-                 (double)m.el_len);
-        }
-        worst = walk + jumps < worst ? walk + jumps : worst;
-      }
-    snprintf(buf, sizeof(buf), "su un ponte: %s segnata %d volte su 12, con almeno %d modi di uscirne", mv.name, seen, seen ? worst : 0);
-    EXPECT(seen == 0 ? !mv.jump || mv.part > 0 : worst >= 1, buf);
-  }
-}
-
-TEST_CASE("18) chi atterra da una corrente in mezzo a un colpo segnato per un altro non e' colpito prima di potersi muovere (l'altro, che resta, si')") {
-  for (const Move& mv : MOVES) {
-    if (mv.part == 2) continue;                            // (as the first)
-    start_giove(mv.map, 2, "01");
-    const Vec3 c = bare(13, 8), h1 = c + v3(2.0f, 0.0f, 0.0f), away = c + v3(0.0f, 0.0f, 7.0f);
-    put(0, away);
-    // Hero 1 is the one it aims at: for the helper that waits for the mark, they are hero 0 for a moment.
-    const int k = mv.elite ? elite_at(mv.type, h1 - v3(mv.dist, 0.0f, 0.0f)) : spawn_at(mv.type, h1 - v3(mv.dist, 0.0f, 0.0f));
-    if (mv.type == MO_BALENA && k >= 0) g.mo[k].fly = WHALE_HOVER;
-    bool marked = false, landed = false;
-    float d0 = 0.0f, d1 = 0.0f;
-    int since = 0;
-    for (int f = 0; f < 1500 && k >= 0; ++f) {
-      Monster& m = g.mo[k];
-      if (!landed) put(0, away);
-      put(1, h1);
-      if (mv.act == EM_STOMP) {
-        put(1, beside(m, c));
-        m.cd = 1000;
-      }
-      marked |= in_move(m, mv);
-      if (marked && !landed) {
-        // The end of a flight, one frame before the blow, beside hero 1 or in the way of the charge.
-        const bool ram = mv.first == RAM_PAW;
-        const Vec3 spot = ram ? h1 - v3(0.6f, 0.0f, 0.0f) : (mv.act == EM_STOMP ? beside(m, c + v3(0.0f, 0.0f, 0.5f)) : h1 - v3(0.5f, 0.0f, 0.0f));
-        const bool now = ram ? m.state == RAM_CHARGE && dist2d(m.pos, spot) < monster_r(m) + 0.8f
-                             : m.state == mv.last && m.state_t == 2;   // (the stomp: down again while its wave runs out)
-        if (now) {
-          Player& p = g.pl[0];
-          p.leap_a = spot + v3(0.0f, 0.0f, 4.0f);
-          p.leap_b = v3(spot.x, 0.0f, spot.z);
-          p.leap_n = DRAFT_FRAMES;
-          p.leap_t = DRAFT_FRAMES - (mv.act == EM_STOMP ? 12 : 1);
-          p.draft = 1;
-          p.grounded = false;
-          landed = true;
-        }
-      }
-      const Hits hh = step_hits();
-      if (landed) {
-        d0 += hh.dmg[0];
-        d1 += hh.dmg[1];
-        if (++since >= (mv.act == EM_STOMP ? 34 : 16)) break;
-      }
-    }
-    snprintf(buf, sizeof(buf), "%s: chi atterra un fotogramma prima %s, prende %.1f; chi era segnato prende %.1f", mv.name, landed ? "c'e'" : "MANCA", (double)d0,
-             (double)d1);
-    EXPECT(landed && d0 == 0.0f && d1 > 0.0f, buf);
-  }
-}
-
-TEST_CASE("19) stordito dalla pioggia di Nembo nel mezzo di una mossa, un mostro la lascia: niente colpo senza il suo segno, poi ricomincia da capo") {
-  static const int WHEN[4][2] = { { 0, RAM_PAW }, { 0, RAM_CHARGE }, { 1, EEL_AIM }, { 2, WHALE_BLOW } };
-  for (const auto& wh : WHEN) {
-    const Move& mv = MOVES[wh[0]];
-    start_giove(mv.map, 1, "5");
-    const Vec3 c = bare(13, 8), h = c + v3(2.0f, 0.0f, 0.0f);
-    put(0, h);
-    const int k = spawn_at(mv.type, h - v3(mv.dist, 0.0f, 0.0f));
-    int stunned = -1, marked = -1, first = -1, again = 0;
-    bool was = false;
-    for (int f = 0; f < 1800 && k >= 0; ++f) {
-      Monster& m = g.mo[k];
-      put(0, h);
-      if (stunned < 0 && m.state == wh[1] && m.windup - m.state_t >= 8) {
-        monster_stun(g, k, NEMBO_STUN);
-        stunned = f;
-      }
-      const float d = step_hits().dmg[0];
-      const bool now = in_move(m, mv) && blows_on(0) > 0;
-      if (stunned >= 0 && now && !was) {
-        marked = f;
-        again++;
-      }
-      was = now;
-      if (stunned >= 0 && d > 0.0f && first < 0) first = f - (marked >= 0 ? marked : f);
-    }
-    snprintf(buf, sizeof(buf), "%s, stordito nello stato %d: ricomincia %d volte, il primo colpo dopo arriva %d fotogrammi dopo un segno nuovo", mv.name, wh[1], again,
-             first);
-    EXPECT(stunned >= 0 && again >= 1 && first >= 40, buf);
-  }
-}
-
-TEST_CASE("20) l'ariete del tuono non chiude un eroe in un angolo: dopo il tocco si fa indietro, e senza posto per la carica pesta (segnato)") {
-  start_giove(0, 1, "1");
-  const Vec3 c = bare(11, 7);
-  cells(c.x - 4.0f, c.z - 4.0f, c.x - 4.0f, c.z + 4.0f, C_WALL);
-  cells(c.x - 4.0f, c.z + 4.0f, c.x + 4.0f, c.z + 4.0f, C_WALL);
-  const Vec3 h = c + v3(-3.1f, 0.0f, 3.1f);               // (in the corner, against the two walls)
-  put(0, h);
-  const int k = elite_at(MO_ARIETE, c + v3(1.0f, 0.0f, -1.0f));
-  int touches = 0, last = -1, least = 1 << 30, stomps = 0;
-  float away = 0.0f, went = 1e9f;
-  for (int f = 0; f < 2400 && k >= 0; ++f) {
-    Monster& m = g.mo[k];
-    put(0, h);
-    const int act = m.el_act, st = m.state;
-    const Vec3 p0 = m.pos;
-    step_hits();
-    if (m.state == RAM_BACK && st != RAM_BACK) {
-      if (last >= 0 && f - last < least) least = f - last;
-      last = f;
-      touches++;
-      away = 0.0f;
-    }
-    if (m.state == RAM_BACK) away += dist2d(m.pos, p0);
-    if (st == RAM_BACK && m.state != RAM_BACK) went = fminf(went, away);
-    stomps += m.el_act == EM_STOMP && act != EM_STOMP;
-  }
-  snprintf(buf, sizeof(buf), "un eroe fermo in un angolo per 40 s: %d tocchi, mai due in meno di %.1f s, dopo ognuno si fa indietro di almeno %.1f m; %d pestate",
-           touches, (double)least / 60.0, (double)went, stomps);
-  EXPECT(touches >= 1 && least >= 85 && went > 0.8f && stomps >= 2, buf);
-}
-
-TEST_CASE("21) i suoni al loro momento: la raspata con la corsia e il galoppo con la carica, la carica dell'anguilla con il segno e lo schiocco con il "
-          "fulmine, il soffio quando soffia, il canto quando si tuffa e quando esce, il tuono con l'onda della pestata, una puntura un suono") {
-  struct Cue { int map, type; bool elite; int snd, from, to; const char* name; };
-  static const Cue CUES[] = {        // (from -1: from any other state)
-    { 0, MO_ARIETE, false, SND_RAM_PAW, -1, RAM_PAW, "l'ariete raspa" },
-    { 0, MO_ARIETE, false, SND_RAM_CHARGE, RAM_PAW, RAM_CHARGE, "l'ariete parte" },
-    { 1, MO_ANGUILLA, false, SND_EEL_RISE, -1, EEL_AIM, "l'anguilla segna" },
-    { 1, MO_ANGUILLA, false, SND_EEL_BOLT, EEL_AIM, EEL_BOLT, "il fulmine dell'anguilla" },
-    { 0, MO_MEDUSA, false, SND_JELLY_STING, -1, JELLY_STING, "la medusa punge" },
-    { 2, MO_BALENA, false, SND_WHALE_BLOW, WHALE_BLOW, WHALE_REST, "la balena soffia" },
-    { 0, MO_ARIETE, true, SND_THUNDER, RAM_STOMP, RAM_REST, "la pestata" },
-    { 1, MO_ANGUILLA, true, SND_EEL_RISE, -1, EEL_AIM, "il re segna" },
-    { 1, MO_ANGUILLA, true, SND_EEL_BOLT, EEL_AIM, EEL_BOLT, "il fulmine del re" },
-    { 2, MO_BALENA, true, SND_WHALE_BLOW, WHALE_BLOW, WHALE_REST, "il soffio largo" },
-    { 2, MO_BALENA, true, SND_WHALE_DIVE, -1, WHALE_SINK, "la balena del temporale si tuffa ed esce" },
-  };
-  for (const Cue& cue : CUES) {
-    start_giove(cue.map, 1, "1");
-    const Vec3 c = bare(13, 8), h = c + v3(2.5f, 0.0f, 0.0f);
-    put(0, h);
-    const int k = cue.elite ? elite_at(cue.type, h - v3(5.5f, 0.0f, 0.0f)) : spawn_at(cue.type, h - v3(5.5f, 0.0f, 0.0f));
-    int wrong = 0, times = 0;
-    for (int f = 0; f < 1500 && k >= 0; ++f) {
-      const int st = g.mo[k].state, before = g_snd[cue.snd];
-      put(0, h);
-      step_hits();
-      const int now = g.mo[k].state;
-      bool due = now != st && now == cue.to && (cue.from < 0 || st == cue.from);
-      if (cue.snd == SND_WHALE_DIVE) due |= now != st && now == WHALE_RISE;
-      times += due;
-      wrong += (g_snd[cue.snd] - before) != (due ? 1 : 0);
-    }
-    snprintf(buf, sizeof(buf), "%s: %d volte, il suono nello stesso fotogramma e una volta sola (%d fuori posto)", cue.name, times, wrong);
-    EXPECT(k >= 0 && times >= 1 && wrong == 0, buf);
-  }
-}
-
 // --- 14) pictures ------------------------------------------------------------------------------------------
 
 // A free spot of the current zone (no obstacle nor void within r) as near as possible to the middle of the zone, for the pictures
@@ -2243,6 +1947,319 @@ TEST_CASE("16) i giocatori automatici finiscono le tre mappe di Giove in 1, 2 e 
         EXPECT(r.won && r.wipes == 0 && r.restarts == 0 && r.frames < 24000 && r.mb_frames > 0 && r.wedged == 0, buf);
       }
   game_set_cards_enabled(g, false);
+}
+
+// --- 17) to 21) the moves together with what Jupiter does ----------------------------------------------------------------
+
+// The game as it is now, and back to it (the test tries several ways out from the same moment).
+static Game* g_kept;
+static void keep(void) {
+  if (!g_kept) g_kept = (Game*)malloc(sizeof(Game));
+  if (g_kept) memcpy(g_kept, &g, sizeof(Game));
+}
+static void back(void) { if (g_kept) memcpy(&g, g_kept, sizeof(Game)); }
+
+// The marked moves, one by one: whose they are, the states of Monster (and the move of a mini-boss) from the mark to the end of the
+// blow, how far from its hero it starts, whether a jump avoids it (part: which of the two charges of the thunder ram).
+struct Move {
+  const char* name;
+  int map, type;
+  bool elite;
+  int act, first, last;
+  float dist;
+  bool jump;
+  int part;
+};
+static const Move MOVES[9] = {
+  { "la carica dell'ariete", 0, MO_ARIETE, false, 0, RAM_PAW, RAM_CHARGE, 6.0f, true, 0 },
+  { "il fulmine dell'anguilla", 1, MO_ANGUILLA, false, 0, EEL_AIM, EEL_AIM, 5.0f, true, 0 },
+  { "il soffio della balena", 2, MO_BALENA, false, 0, WHALE_BLOW, WHALE_BLOW, 5.0f, false, 0 },
+  { "la carica dell'ariete del tuono", 0, MO_ARIETE, true, EM_TWO_CHARGES, RAM_PAW, RAM_CHARGE, 7.0f, true, 1 },
+  { "la sua seconda carica", 0, MO_ARIETE, true, EM_TWO_CHARGES, RAM_PAW, RAM_CHARGE, 7.0f, true, 2 },
+  { "la pestata dell'ariete del tuono", 0, MO_ARIETE, true, EM_STOMP, RAM_REST, RAM_STOMP, 1.6f, true, 0 },
+  { "il fulmine che salta del re", 1, MO_ANGUILLA, true, EM_CHAIN, EEL_AIM, EEL_AIM, 5.0f, true, 0 },
+  { "il soffio largo della balena del temporale", 2, MO_BALENA, true, EM_WIDE_BLOW, WHALE_BLOW, WHALE_BLOW, 4.0f, false, 0 },
+  { "il tuffo della balena del temporale", 2, MO_BALENA, true, EM_SURFACE, WHALE_DIVE, WHALE_DIVE, 5.0f, true, 0 },
+};
+static bool in_move(const Monster& m, const Move& v_) {
+  return m.alive && m.state >= v_.first && m.state <= v_.last && m.el_act == (v_.elite ? v_.act : (int)EM_NONE) && (v_.part == 0 || m.el_swarm == v_.part);
+}
+// 1.6 m from the monster, towards c (the middle of the stretch: always on the ground).
+static Vec3 beside(const Monster& m, Vec3 c) {
+  const float dx = c.x - m.pos.x, dz = c.z - m.pos.z, l = sqrtf(dx * dx + dz * dz);
+  return l > 0.3f ? v3(m.pos.x + dx / l * 1.6f, 0.0f, m.pos.z + dz / l * 1.6f) : m.pos + v3(1.6f, 0.0f, 0.0f);
+}
+
+// The monster of that move in front of hero 0, who stands still at h until its blow is marked over them (the first frame of the
+// move). Its index (-1: it never came in `limit` frames).
+static int until_marked(const Move& mv, Vec3 h, Vec3 from, int limit) {
+  const int k = mv.elite ? elite_at(mv.type, from) : spawn_at(mv.type, from);
+  if (k < 0) return -1;
+  Monster& m = g.mo[k];
+  if (mv.act == EM_SURFACE) m.el_swarm = 1;               // (its dive first)
+  if (mv.type == MO_BALENA) m.fly = WHALE_HOVER;
+  for (int f = 0; f < limit; ++f) {
+    put(0, h);
+    if (mv.act == EM_STOMP) {                             // (its stomp, after its charges: the hero in its circle)
+      put(0, beside(m, h));
+      m.cd = 1000;
+    }
+    step_hits();
+    if (in_move(m, mv) && blows_on(0) > 0) return k;
+  }
+  return -1;
+}
+
+// From the moment of the mark: 18 frames still, then the stick at yaw (none: < -10), and a jump at frame jump_at (0: none). Is hero
+// 0 untouched, and still on the ground of the island, when the move is over?
+static bool gets_away(int k, const Move& mv, float yaw, int jump_at) {
+  memset(g_pads, 0, sizeof(g_pads));
+  memset(g_jump, 0, sizeof(g_jump));
+  bool ok = true;
+  for (int f = 0; f < 240 && ok; ++f) {
+    if (f == 18 && yaw > -10.0f) {
+      const Vec3 d = dir_yaw(yaw);
+      g_pads[0].lx = d.x;
+      g_pads[0].ly = d.z;
+    }
+    if (jump_at > 0 && f == jump_at) jump(0);
+    const Hits hh = step_jump();
+    ok = hh.dmg[0] <= 0.0f && !level_hole_at(&g.L, g.pl[0].pos.x, g.pl[0].pos.z);
+    if (!in_move(g.mo[k], mv)) break;
+  }
+  memset(g_pads, 0, sizeof(g_pads));
+  memset(g_jump, 0, sizeof(g_jump));
+  return ok;
+}
+
+// In how many of the 16 ways of the stick, and of the jumps (standing still, or against the wind), hero 0 gets away from the
+// move just marked.
+static void ways_out(int k, const Move& mv, int* walk, int* jumps) {
+  *walk = *jumps = 0;
+  keep();
+  for (int a = 0; a < 16; ++a) {
+    *walk += gets_away(k, mv, (float)a * (D_PI / 8.0f), 0);
+    back();
+  }
+  for (int f = 24; f <= 90 && mv.jump; f += 3) {
+    *jumps += gets_away(k, mv, -99.0f, f);
+    back();
+    if (!gust_on(g)) continue;
+    *jumps += gets_away(k, mv, g.gust_yaw + D_PI, f);
+    back();
+  }
+}
+
+TEST_CASE("17) nessun danno inevitabile, anche nella raffica: da ogni mossa segnata si esce camminando, 0,3 s dopo il segno, senza vento e con il vento "
+          "da ognuna delle 8 direzioni; su un ponte di tre caselle sul vuoto si esce o si salta, e il soffio delle balene non parte se il suo eroe non "
+          "puo' uscirne") {
+  for (const Move& mv : MOVES) {
+    int least = 99, seen = 0, stuck_at = -1;
+    for (int w = -1; w < 8; ++w) {
+      start_giove(mv.map, 1, "0");
+      const Vec3 c = bare(13, 8);
+      const Vec3 h = c;
+      if (w >= 0) gust_now((float)w * (D_PI / 4.0f), 100000);
+      const int k = until_marked(mv, h, h - v3(mv.dist, 0.0f, 0.0f), 900);
+      if (k < 0) continue;
+      seen++;
+      int walk, jumps;
+      ways_out(k, mv, &walk, &jumps);
+      if (walk < least) {
+        least = walk;
+        stuck_at = w;
+      }
+      if (getenv("TRACCIA_USCITE")) printf("    %s, vento %d: %d direzioni, %d salti\n", mv.name, w, walk, jumps);
+    }
+    snprintf(buf, sizeof(buf), "%s: segnata %d volte su 9 (senza vento e con 8 venti), se ne esce camminando in almeno %d direzioni su 16 (la peggiore: "
+             "vento %d)", mv.name, seen, least, stuck_at);
+    EXPECT((mv.part == 2 ? seen >= 4 : seen == 9) && least >= 1, buf);   // (the second charge: not when its hero could not get out of it)
+  }
+  // On a bridge three cells wide over the void, 14 m long, the monster along it: out of it walking or with a jump, or (the whales)
+  // no blow at all.
+  for (const Move& mv : MOVES) {
+    int worst = 99, seen = 0;
+    for (int d = 0; d < 4; ++d)                            // the hero at 4 distances
+      for (int w = -1; w < 2; ++w) {                       // no wind; along the bridge
+        start_giove(mv.map, 1, "0");
+        const Vec3 c = bare(13, 8);
+        cells(c.x - 7.0f, c.z - 7.0f, c.x + 7.0f, c.z - 2.0f, C_PIT);
+        cells(c.x - 7.0f, c.z + 2.0f, c.x + 7.0f, c.z + 7.0f, C_PIT);
+        if (w >= 0) gust_now(w ? D_HALF_PI : -D_HALF_PI, 100000);
+        const float dist = mv.act == EM_STOMP ? mv.dist : fmaxf(2.5f, mv.dist - 2.0f + 1.0f * (float)d);
+        const Vec3 h = c + v3(1.0f, 0.0f, 0.0f);
+        const int k = until_marked(mv, h, h - v3(dist, 0.0f, 0.0f), 400);
+        if (k < 0) continue;
+        seen++;
+        int walk, jumps;
+        ways_out(k, mv, &walk, &jumps);
+        if (getenv("TRACCIA_USCITE")) {
+          const Monster& m = g.mo[k];
+          printf("    ponte, %s, da %.1f m, vento %d: %d direzioni, %d salti (eroe a %.2f %.2f, mostro a %.2f %.2f, verso %.2f, lungo %.2f)\n", mv.name, (double)dist, w,
+                 walk, jumps, (double)(g.pl[0].pos.x - c.x), (double)(g.pl[0].pos.z - c.z), (double)(m.pos.x - c.x), (double)(m.pos.z - c.z), (double)m.el_yaw,
+                 (double)m.el_len);
+        }
+        worst = walk + jumps < worst ? walk + jumps : worst;
+      }
+    snprintf(buf, sizeof(buf), "su un ponte: %s segnata %d volte su 12, con almeno %d modi di uscirne", mv.name, seen, seen ? worst : 0);
+    EXPECT(seen == 0 ? !mv.jump || mv.part > 0 : worst >= 1, buf);
+  }
+}
+
+TEST_CASE("18) chi atterra da una corrente in mezzo a un colpo segnato per un altro non e' colpito prima di potersi muovere (l'altro, che resta, si')") {
+  for (const Move& mv : MOVES) {
+    if (mv.part == 2) continue;                            // (as the first)
+    start_giove(mv.map, 2, "01");
+    const Vec3 c = bare(13, 8), h1 = c + v3(2.0f, 0.0f, 0.0f), away = c + v3(0.0f, 0.0f, 7.0f);
+    put(0, away);
+    // Hero 1 is the one it aims at: for the helper that waits for the mark, they are hero 0 for a moment.
+    const int k = mv.elite ? elite_at(mv.type, h1 - v3(mv.dist, 0.0f, 0.0f)) : spawn_at(mv.type, h1 - v3(mv.dist, 0.0f, 0.0f));
+    if (mv.type == MO_BALENA && k >= 0) g.mo[k].fly = WHALE_HOVER;
+    bool marked = false, landed = false;
+    float d0 = 0.0f, d1 = 0.0f;
+    int since = 0;
+    for (int f = 0; f < 1500 && k >= 0; ++f) {
+      Monster& m = g.mo[k];
+      if (!landed) put(0, away);
+      put(1, h1);
+      if (mv.act == EM_STOMP) {
+        put(1, beside(m, c));
+        m.cd = 1000;
+      }
+      marked |= in_move(m, mv);
+      if (marked && !landed) {
+        // The end of a flight, one frame before the blow, beside hero 1 or in the way of the charge.
+        const bool ram = mv.first == RAM_PAW;
+        const Vec3 spot = ram ? h1 - v3(0.6f, 0.0f, 0.0f) : (mv.act == EM_STOMP ? beside(m, c + v3(0.0f, 0.0f, 0.5f)) : h1 - v3(0.5f, 0.0f, 0.0f));
+        const bool now = ram ? m.state == RAM_CHARGE && dist2d(m.pos, spot) < monster_r(m) + 0.8f
+                             : m.state == mv.last && m.state_t == 2;   // (the stomp: down again while its wave runs out)
+        if (now) {
+          Player& p = g.pl[0];
+          p.leap_a = spot + v3(0.0f, 0.0f, 4.0f);
+          p.leap_b = v3(spot.x, 0.0f, spot.z);
+          p.leap_n = DRAFT_FRAMES;
+          p.leap_t = DRAFT_FRAMES - (mv.act == EM_STOMP ? 12 : 1);
+          p.draft = 1;
+          p.grounded = false;
+          landed = true;
+        }
+      }
+      const Hits hh = step_hits();
+      if (landed) {
+        d0 += hh.dmg[0];
+        d1 += hh.dmg[1];
+        if (++since >= (mv.act == EM_STOMP ? 34 : 16)) break;
+      }
+    }
+    snprintf(buf, sizeof(buf), "%s: chi atterra un fotogramma prima %s, prende %.1f; chi era segnato prende %.1f", mv.name, landed ? "c'e'" : "MANCA", (double)d0,
+             (double)d1);
+    EXPECT(landed && d0 == 0.0f && d1 > 0.0f, buf);
+  }
+}
+
+TEST_CASE("19) stordito dalla pioggia di Nembo nel mezzo di una mossa, un mostro la lascia: niente colpo senza il suo segno, poi ricomincia da capo") {
+  static const int WHEN[4][2] = { { 0, RAM_PAW }, { 0, RAM_CHARGE }, { 1, EEL_AIM }, { 2, WHALE_BLOW } };
+  for (const auto& wh : WHEN) {
+    const Move& mv = MOVES[wh[0]];
+    start_giove(mv.map, 1, "5");
+    const Vec3 c = bare(13, 8), h = c + v3(2.0f, 0.0f, 0.0f);
+    put(0, h);
+    const int k = spawn_at(mv.type, h - v3(mv.dist, 0.0f, 0.0f));
+    int stunned = -1, marked = -1, first = -1, again = 0;
+    bool was = false;
+    for (int f = 0; f < 1800 && k >= 0; ++f) {
+      Monster& m = g.mo[k];
+      put(0, h);
+      if (stunned < 0 && m.state == wh[1] && m.windup - m.state_t >= 8) {
+        monster_stun(g, k, NEMBO_STUN);
+        stunned = f;
+      }
+      const float d = step_hits().dmg[0];
+      const bool now = in_move(m, mv) && blows_on(0) > 0;
+      if (stunned >= 0 && now && !was) {
+        marked = f;
+        again++;
+      }
+      was = now;
+      if (stunned >= 0 && d > 0.0f && first < 0) first = f - (marked >= 0 ? marked : f);
+    }
+    snprintf(buf, sizeof(buf), "%s, stordito nello stato %d: ricomincia %d volte, il primo colpo dopo arriva %d fotogrammi dopo un segno nuovo", mv.name, wh[1], again,
+             first);
+    EXPECT(stunned >= 0 && again >= 1 && first >= 40, buf);
+  }
+}
+
+TEST_CASE("20) l'ariete del tuono non chiude un eroe in un angolo: dopo il tocco si fa indietro, e senza posto per la carica pesta (segnato)") {
+  start_giove(0, 1, "1");
+  const Vec3 c = bare(11, 7);
+  cells(c.x - 4.0f, c.z - 4.0f, c.x - 4.0f, c.z + 4.0f, C_WALL);
+  cells(c.x - 4.0f, c.z + 4.0f, c.x + 4.0f, c.z + 4.0f, C_WALL);
+  const Vec3 h = c + v3(-3.1f, 0.0f, 3.1f);               // (in the corner, against the two walls)
+  put(0, h);
+  const int k = elite_at(MO_ARIETE, c + v3(1.0f, 0.0f, -1.0f));
+  int touches = 0, last = -1, least = 1 << 30, stomps = 0;
+  float away = 0.0f, went = 1e9f;
+  for (int f = 0; f < 2400 && k >= 0; ++f) {
+    Monster& m = g.mo[k];
+    put(0, h);
+    const int act = m.el_act, st = m.state;
+    const Vec3 p0 = m.pos;
+    step_hits();
+    if (m.state == RAM_BACK && st != RAM_BACK) {
+      if (last >= 0 && f - last < least) least = f - last;
+      last = f;
+      touches++;
+      away = 0.0f;
+    }
+    if (m.state == RAM_BACK) away += dist2d(m.pos, p0);
+    if (st == RAM_BACK && m.state != RAM_BACK) went = fminf(went, away);
+    stomps += m.el_act == EM_STOMP && act != EM_STOMP;
+  }
+  snprintf(buf, sizeof(buf), "un eroe fermo in un angolo per 40 s: %d tocchi, mai due in meno di %.1f s, dopo ognuno si fa indietro di almeno %.1f m; %d pestate",
+           touches, (double)least / 60.0, (double)went, stomps);
+  EXPECT(touches >= 1 && least >= 85 && went > 0.8f && stomps >= 2, buf);
+}
+
+TEST_CASE("21) i suoni al loro momento: la raspata con la corsia e il galoppo con la carica, la carica dell'anguilla con il segno e lo schiocco con il "
+          "fulmine, il soffio quando soffia, il canto quando si tuffa e quando esce, il tuono con l'onda della pestata, una puntura un suono") {
+  struct Cue {
+    int map, type;
+    bool elite;
+    int snd, from, to;
+    const char* name;
+  };
+  static const Cue CUES[] = {        // (from -1: from any other state)
+    { 0, MO_ARIETE, false, SND_RAM_PAW, -1, RAM_PAW, "l'ariete raspa" },
+    { 0, MO_ARIETE, false, SND_RAM_CHARGE, RAM_PAW, RAM_CHARGE, "l'ariete parte" },
+    { 1, MO_ANGUILLA, false, SND_EEL_RISE, -1, EEL_AIM, "l'anguilla segna" },
+    { 1, MO_ANGUILLA, false, SND_EEL_BOLT, EEL_AIM, EEL_BOLT, "il fulmine dell'anguilla" },
+    { 0, MO_MEDUSA, false, SND_JELLY_STING, -1, JELLY_STING, "la medusa punge" },
+    { 2, MO_BALENA, false, SND_WHALE_BLOW, WHALE_BLOW, WHALE_REST, "la balena soffia" },
+    { 0, MO_ARIETE, true, SND_THUNDER, RAM_STOMP, RAM_REST, "la pestata" },
+    { 1, MO_ANGUILLA, true, SND_EEL_RISE, -1, EEL_AIM, "il re segna" },
+    { 1, MO_ANGUILLA, true, SND_EEL_BOLT, EEL_AIM, EEL_BOLT, "il fulmine del re" },
+    { 2, MO_BALENA, true, SND_WHALE_BLOW, WHALE_BLOW, WHALE_REST, "il soffio largo" },
+    { 2, MO_BALENA, true, SND_WHALE_DIVE, -1, WHALE_SINK, "la balena del temporale si tuffa ed esce" },
+  };
+  for (const Cue& cue : CUES) {
+    start_giove(cue.map, 1, "1");
+    const Vec3 c = bare(13, 8), h = c + v3(2.5f, 0.0f, 0.0f);
+    put(0, h);
+    const int k = cue.elite ? elite_at(cue.type, h - v3(5.5f, 0.0f, 0.0f)) : spawn_at(cue.type, h - v3(5.5f, 0.0f, 0.0f));
+    int wrong = 0, times = 0;
+    for (int f = 0; f < 1500 && k >= 0; ++f) {
+      const int st = g.mo[k].state, before = g_snd[cue.snd];
+      put(0, h);
+      step_hits();
+      const int now = g.mo[k].state;
+      bool due = now != st && now == cue.to && (cue.from < 0 || st == cue.from);
+      if (cue.snd == SND_WHALE_DIVE) due |= now != st && now == WHALE_RISE;
+      times += due;
+      wrong += (g_snd[cue.snd] - before) != (due ? 1 : 0);
+    }
+    snprintf(buf, sizeof(buf), "%s: %d volte, il suono nello stesso fotogramma e una volta sola (%d fuori posto)", cue.name, times, wrong);
+    EXPECT(k >= 0 && times >= 1 && wrong == 0, buf);
+  }
 }
 
 // --durate: the maps of Jupiter, Mercury and Venus with 1, 2 and 4 automatic players (heroes EROI1, EROI2, EROI4; NEMBO=1: Nembo
