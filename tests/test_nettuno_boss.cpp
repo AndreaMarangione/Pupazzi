@@ -354,7 +354,7 @@ TEST_CASE("9) un eroe che sta fermo perde tutte le vite; la stessa lotta due vol
 TEST_CASE("10) sconfitto, il suo messaggio si legge prima di MAPPA COMPLETATA!: la prima volta \"Marea si unisce a voi!\", poi \"nell'abisso torna la calma\"; niente "
           "colpi dopo, nemmeno dall'inchiostro in volo o dai tentacoli") {
   open_game(save_dir("sconfitta"));
-  const int wait = BOSSES[BOSS_KRAKEN].done_wait;
+  const int wait = BOSS_DONE_WAIT;
   char big[2][64], small[2][64], last[2][64];
   int done[2], shown[2] = { 0, 0 };
   float hurt = 0.0f;

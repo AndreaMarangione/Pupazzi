@@ -112,6 +112,11 @@ void view_camera(View& v, const Game& g, int how) {
     v.cull_x = 0.95f;      // near_view: as at the play pitch of 0.98
     v.cull_s = 0.55f;
     v.cull_n = 1.0f;
+    if (g.screen == SC_FINALE) {                      // (1.0) the nine of them, and the sky with the fireworks
+      want.y = 2.15f;
+      dist = 8.6f;
+      pitch = 0.12f;
+    }
     if (g.screen == SC_DUEL) want.y = 1.75f;          // (0.15) the four of them under the table
     if (g.screen == SC_STATS) {
       // End of the map: the characters where they are, celebrating while facing the camera.

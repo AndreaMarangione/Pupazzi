@@ -22,6 +22,7 @@ const Screen SCREENS[NSCREENS] = {
   /* SC_LOBBY */ { NULL, lobby_update, lobby_hud },
   /* SC_ARENA */ { arena_enter, arena_update, arena_hud },
   /* SC_DUEL  */ { NULL, duel_end_update, duel_end_hud },
+  /* SC_FINALE*/ { finale_enter, finale_update, finale_hud },
 };
 
 }  // namespace screens

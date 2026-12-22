@@ -477,15 +477,6 @@ zh 对战
 ja 対戦
 hi मुक़ाबला
 
-# etichetta (B11) e titoletto dei pianeti che arrivano (S12)
-it IN ARRIVO
-en COMING SOON
-es PRÓXIMAMENTE
-pt EM BREVE
-zh 即将推出
-ja 近日公開
-hi जल्द आ रहा है
-
 it avanti
 en next
 es siguiente
@@ -1859,14 +1850,6 @@ pt INDISPONÍVEL
 zh 不可用
 ja 非対応
 hi उपलब्ध नहीं
-
-it SÌ
-en ON
-es SÍ
-pt SIM
-zh 开
-ja オン
-hi चालू
 
 it NO
 en OFF
@@ -3713,16 +3696,6 @@ zh 未解锁
 ja ロック中
 hi बंद
 
-# avviso con A su un pianeta che non e' ancora nel gioco: il nome del pianeta (S14, al massimo tre
-# righe da 440 pixel)
-it %s arriva con una delle prossime versioni
-en %s arrives with a future version
-es %s llega con una próxima versión
-pt %s chega com uma próxima versão
-zh %s将在后续版本推出
-ja %sは今後のバージョンで登場
-hi %s आगे के किसी वर्ज़न में आएगा
-
 # eroi che arrivano con i loro pianeti: nome (B22 sopra le teste, B16 nei riquadri) e chi sono (S13)
 @B22
 it LESTO
@@ -4179,3 +4152,38 @@ pt GELADA
 zh 冰冻
 ja こおる
 hi जमा
+
+# === Il finale (1.0) =========================================================================
+
+@T32
+it IL VIAGGIO È COMPIUTO!
+en THE JOURNEY IS COMPLETE!
+es ¡EL VIAJE HA TERMINADO!
+pt A VIAGEM ESTÁ COMPLETA!
+zh 旅程圆满完成！
+ja 旅はついに完結！
+hi सफ़र पूरा हुआ!
+
+it nove pianeti, nove eroi, un solo sistema solare
+en nine planets, nine heroes, one solar system
+es nueve planetas, nueve héroes, un solo sistema solar
+pt nove planetas, nove heróis, um só sistema solar
+zh 九颗行星，九位英雄，一个太阳系
+ja 9つの惑星、9人のヒーロー、ひとつの太陽系
+hi नौ ग्रह, नौ हीरो, एक ही सौरमंडल
+
+it ogni pianeta ha ancora i suoi giri: mostri più forti, stelle da capo
+en every planet has more rounds: stronger monsters, new stars
+es cada planeta tiene más vueltas: monstruos más fuertes, estrellas nuevas
+pt cada planeta tem mais voltas: monstros mais fortes, estrelas novas
+zh 每颗行星还有更多轮次：怪物更强，星星重新收集
+ja どの惑星にも次の周回が：モンスターは強く、星は最初から
+hi हर ग्रह के और चक्कर बाकी हैं: राक्षस ज़्यादा ताक़तवर, तारे नए
+
+it e adesso provate CONTRO: due contro due
+en and now try VERSUS: two against two
+es y ahora probad CONTRA: dos contra dos
+pt e agora experimentem CONTRA: dois contra dois
+zh 现在来试试对战：二对二
+ja こんどは対戦をどうぞ：2対2
+hi अब मुक़ाबला आज़माओ: दो बनाम दो

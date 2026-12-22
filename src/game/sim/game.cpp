@@ -209,7 +209,7 @@ void update_spawning(Game& g) {
     return;
   }
   if (alive > 0 || g.boss.alive) return;
-  if (boss_waits(g)) return;            // (0.10) the boss just beaten: its big message and its fall first (BossDef::done_wait)
+  if (boss_waits(g)) return;            // (0.10) the boss just beaten: its big message and its fall first (BOSS_DONE_WAIT)
   if (!task_zone_clear(g)) return;      // (0.6) the task is not done yet, or the mini-boss of the map has to come
   if (g.zone + 1 < g.L.nzones) {
     g.phase = PH_CLEAR;
@@ -833,6 +833,15 @@ Vec3 menu_spot(const Game& g, int i) {
   return v3(c.x + (1.5f - (float)i) * 1.25f, 0.0f, c.z);
 }
 
+// (1.0) The end of the journey: five heroes in front, four behind, on the start of zone 1 (seen from the north).
+Vec3 finale_spot(const Game& g, int hero) {
+  Vec3 c = v3(0, 0, 0);
+  for (int k = 0; k < 4; ++k) c = c + g.L.zones[0].start[k] * 0.25f;
+  const bool front = hero < 5;
+  const float x = front ? 2.0f - (float)hero : 1.5f - (float)(hero - 5);
+  return v3(c.x + x * 1.5f, 0.0f, c.z + (front ? -0.6f : 0.9f));
+}
+
 // --- interface --------------------------------------------------------------------------
 
 void game_init(Game& g) {
@@ -1210,7 +1219,7 @@ uint64_t game_state_hash(Game& g) {
     for (int w = 0; w < MAX_FAN; ++w) fan |= g.boss.fan_len[w] != 0.0f;
     if (g.boss.alive && fan) mix(g.boss.fan_len, sizeof(g.boss.fan_len));
   }
-  if (boss_waits(g)) mix(&g.boss.dead_t, sizeof(int));   // the boss just beaten waits before "MAPPA COMPLETATA!" (BossDef::done_wait)
+  if (boss_waits(g)) mix(&g.boss.dead_t, sizeof(int));   // the boss just beaten waits before "MAPPA COMPLETATA!" (BOSS_DONE_WAIT)
 
   // --- 0.11: Jupiter. Only what is not zero: on the Earth, the Moon, Mars, Venus and Mercury (no gust, nobody carried by an
   // updraft, no rain of lightning, no lightning that jumps marked, nobody stunned, no eye shut) the hash is the one of 0.10. ---

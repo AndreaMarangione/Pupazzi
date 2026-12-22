@@ -52,6 +52,8 @@ static inline uint32_t hud_a(uint32_t rgb, float a) {
 #define HUD_OPAQUE(rgb) (0xFF000000u | ((uint32_t)(rgb) & 0xFFFFFFu))
 
 void hud_reset(Hud* h);
+// Everything drawn from command `cmd` and shape `shape` on (h->n and h->ns before drawing it) k times as opaque (plain rectangles stay).
+void hud_fade(Hud* h, int cmd, int shape, float k);
 
 // Simple rectangles: solid (rgb, opaque) and darkened (the background at 3/8).
 void hud_rect(Hud* h, float x, float y, float w, float hh, uint32_t rgb);

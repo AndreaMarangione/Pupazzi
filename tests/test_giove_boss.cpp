@@ -1523,7 +1523,7 @@ TEST_CASE("12) i giocatori automatici la battono: in 4, in 2 e da soli, anche co
              gr.chars, r.won ? "battuta" : "NON battuta", r.beaten, (double)r.beaten / 3600.0, (double)longest, r.frames - r.beaten, r.hits, r.deaths, r.falls, r.leap_falls, r.eyes, r.arms,
              r.bolts, r.debris, r.swells, r.gusts);
     EXPECT(r.won && r.restarts == 0 && r.falls == r.leap_falls && r.beaten >= 3600 * 14 / 10 && (float)r.beaten <= 3600.0f * longest &&
-               r.frames - r.beaten == BOSSES[BOSS_MACCHIA].done_wait && r.swells == 2 && r.gusts >= 2 && r.arms > 0 && r.bolts > 0 && r.debris > 0,
+               r.frames - r.beaten == BOSS_DONE_WAIT && r.swells == 2 && r.gusts >= 2 && r.arms > 0 && r.bolts > 0 && r.debris > 0,
            buf);
   }
   game_set_cards_enabled(g, false);
@@ -1601,7 +1601,7 @@ static Beaten beat_now(int limit) {
 TEST_CASE("15) sconfitta, il suo messaggio si legge prima di MAPPA COMPLETATA!: la prima volta \"Nembo si unisce a voi!\", poi \"l'uragano si calma\"; "
           "l'uragano si calma: niente vortice, raffiche o colpi dopo, anche se cade nell'annuncio o nella raffica o con i segni a terra") {
   open_game(save_dir("sconfitta"));
-  const int wait = BOSSES[BOSS_MACCHIA].done_wait;
+  const int wait = BOSS_DONE_WAIT;
   Beaten r[2];
   for (int k = 0; k < 2; ++k) {
     arena(2, "01");

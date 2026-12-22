@@ -14,7 +14,7 @@
 // into a crack (an arena with cracks by the spires); Lesto with it; never stuck; beaten by 1, 2 and 4 bots (with Lesto too)
 // in about as long as the dragon; a hero who stands still loses all lives; the same fight twice; 1,200-1,800 triangles.
 // (0.10, what the slices asked of the common files) Its trail of light is a pool of its own (POOL_LIGHT); the bots with
-// Lesto dash through it; beaten, its message is read before "MAPPA COMPLETATA!" (BossDef::done_wait), the sun goes down
+// Lesto dash through it; beaten, its message is read before "MAPPA COMPLETATA!" (BOSS_DONE_WAIT), the sun goes down
 // at once and comes back on the next map; its body never shoves a hero into a crack; in the air it stays in the picture
 // with a hero by the north wall and another far south; the spires as maps/LEGGIMI.txt says.
 // The game without a frontend (like test_boss), a save in a temporary directory, hand-made arenas there (PUPAZZI_MAPS).
@@ -319,7 +319,7 @@ static bool inside(const Camera& c, const Hull& h, Vec3 q) {
 struct Fight {
   bool won;
   int frames, deaths, wipes, restarts, hits, landings, accels, flares, dives, feathers, dazed, basks, trails;
-  int beaten;                    // the fight: frames until it fell (then BossDef::done_wait more to "MAPPA COMPLETATA!")
+  int beaten;                    // the fight: frames until it fell (then BOSS_DONE_WAIT more to "MAPPA COMPLETATA!")
   int dashes;                    // Lesto's dashes through it (the bots: dash_row counts it when it is landed)
   int hit_by[MS_COUNT + 1];      // blows taken during each move of it (MS_COUNT: in a pool, not a blow but counted apart)
   int burns;                     // frames somebody burnt in the trail of light
@@ -1503,7 +1503,7 @@ TEST_CASE("17) i giocatori automatici lo battono: in 4, in 2 e da soli, anche co
              "colpi presi %d, cadute %d; atterraggi %d, piume %d, picchiate %d, stordito %d, accelera %d, vampate %d, pozze di luce %d; scatti di Lesto nel "
              "messaggero %d", gr.n, gr.chars, r.won ? "battuto" : "NON battuto", r.beaten, (double)r.beaten / 3600.0, r.frames - r.beaten, r.hits, r.deaths,
              r.landings, r.feathers, r.dives, r.dazed, r.accels, r.flares, r.trails, r.dashes);
-    EXPECT(r.won && r.restarts == 0 && r.beaten >= 3600 * 9 / 10 && r.beaten <= 3600 * 27 / 10 && r.frames - r.beaten == BOSSES[BOSS_MESSAGGERO].done_wait &&
+    EXPECT(r.won && r.restarts == 0 && r.beaten >= 3600 * 9 / 10 && r.beaten <= 3600 * 27 / 10 && r.frames - r.beaten == BOSS_DONE_WAIT &&
                r.accels == 2 && r.flares >= 2 && r.dives > 0 && r.trails > 0 && (!lesto || r.dashes > 0),
            buf);
   }
@@ -1628,10 +1628,10 @@ static Beaten beat_now(int limit) {
   return r;
 }
 
-TEST_CASE("21) sconfitto, il suo messaggio si legge prima di MAPPA COMPLETATA! (BossDef::done_wait): la prima volta \"Lesto si unisce a voi!\", "
+TEST_CASE("21) sconfitto, il suo messaggio si legge prima di MAPPA COMPLETATA! (BOSS_DONE_WAIT): la prima volta \"Lesto si unisce a voi!\", "
           "poi \"il sole di Caloris tramonta\"; la caduta si vede tutta; chi cade intanto non fa rifare la zona") {
   open_game(save_dir("sconfitta"));
-  const int wait = BOSSES[BOSS_MESSAGGERO].done_wait, fall = look::BOSS_LOOKS[BOSS_MESSAGGERO].dead_frames;
+  const int wait = BOSS_DONE_WAIT, fall = look::BOSS_LOOKS[BOSS_MESSAGGERO].dead_frames;
   Beaten r[2];
   for (int k = 0; k < 2; ++k) {
     arena(2, "01");
@@ -1661,16 +1661,6 @@ TEST_CASE("21) sconfitto, il suo messaggio si legge prima di MAPPA COMPLETATA! (
              wait >= 120 && r[0].msg_frames == wait && r[1].msg_frames == wait && r[0].done_at == wait && r[1].done_at == wait && r[0].dead_t >= fall &&
              !strcmp(r[0].last, "MAPPA COMPLETATA!") && down && won,
          buf);
-  // The bosses of the first planets: "MAPPA COMPLETATA!" in the step of their defeat, as before (their references); from the messenger on
-  // (0.11 the Great Red Spot, 0.12 the Guardian, 0.13 the Yeti) they all wait as it does.
-  bool others = true;
-  int later = 0;
-  for (int k = 0; k < NBOSSES; ++k) {
-    others &= BOSSES[k].done_wait == (k >= BOSS_MESSAGGERO ? wait : 0);
-    later += k > BOSS_MESSAGGERO;
-  }
-  snprintf(buf, sizeof(buf), "gli altri boss: la Terra, la Luna, Marte e Venere senza attesa, come prima; i %d dopo il messaggero aspettano come lui", later);
-  EXPECT(others && later >= 3, buf);
 }
 
 // The cell nearest to p out of the shade of the sun now, with room for a hero.
@@ -1694,7 +1684,7 @@ TEST_CASE("22) sconfitto, il sole di Caloris tramonta subito: dal passo dopo la 
           "l'annuncio (il suo messaggio subito, non dopo quello del sole) o la vampata; poi niente sole fino alla fine della mappa") {
   open_game(save_dir("sconfitta"));
   static const char* const WHEN[2] = { "nell'annuncio", "nella vampata" };
-  const int wait = BOSSES[BOSS_MESSAGGERO].done_wait;
+  const int wait = BOSS_DONE_WAIT;
   bool ok = true;
   char line[1400] = "";
   for (int k = 0; k < 2; ++k) {

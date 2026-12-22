@@ -64,7 +64,7 @@ float key(Hud* h, float x, float cy, const char* s, uint32_t color = L1);
 void footer(Hud* h, const char* const* items, int n);
 // Version number v at the bottom right, above the footer.
 void version(Hud* h, const char* v);
-// Label with the outline (GIRO 2, BOSS, IN ARRIVO); align as in hud_text; returns the width.
+// Label with the outline (GIRO 2, BOSS); align as in hud_text; returns the width.
 float tag(Hud* h, float x, float cy, const char* s, uint32_t color, int face, float track, float padx, float hh, int align = -1);
 // Player token (G1...): player color, white lettering; returns the width.
 float gp(Hud* h, float x, float cy, int player, int face = HF_B11, uint32_t rgb = 0);   // (0.15) rgb: that colour, not the player's (the team's)
@@ -95,7 +95,6 @@ void earth(Hud* h, float x, float y);
 // drawing, from the Moon on (the Earth has none): centred on cx, cy, a globe of 100 pixels with its
 // shade and a soft halo of its colour (Saturn smaller with the rings, 144 x 76; Uranus 76 x 126).
 void planet_badge(Hud* h, float x, float y, int w, bool dim = false);
-void planet_big(Hud* h, float cx, float cy, int w);
 uint32_t planet_color(int w);   // the main colour of planet w
 // Lock, from the top-left corner: small (12 x 14) or big with the keyhole (20 x 24).
 void lock(Hud* h, float x, float y, bool big, uint32_t color);

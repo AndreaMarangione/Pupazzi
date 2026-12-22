@@ -172,8 +172,8 @@ extern const ShotDef SHOTS[NSHOTKINDS];
 enum { PH_FIGHT = 0, PH_ENTER, PH_CLEAR, PH_MAP_DONE, PH_WIPE };
 // SC_NET: GIOCO IN RETE (create or join); SC_LOBBY: waiting room (0.5.4, only on this console:
 // the LAN game starts afterwards, from COME SI GIOCA?).
-// SC_ARENA, SC_DUEL (0.15): Contro, the choice of the arena and the end of a match.
-enum { SC_TITLE = 0, SC_MODE, SC_MAPS, SC_CHARS, SC_PLAY, SC_STATS, SC_SLOTS, SC_LANG, SC_NAME, SC_NET, SC_LOBBY, SC_ARENA, SC_DUEL, NSCREENS };
+// SC_ARENA, SC_DUEL (0.15): Contro, the choice of the arena and the end of a match. SC_FINALE (1.0): the party after the Kraken.
+enum { SC_TITLE = 0, SC_MODE, SC_MAPS, SC_CHARS, SC_PLAY, SC_STATS, SC_SLOTS, SC_LANG, SC_NAME, SC_NET, SC_LOBBY, SC_ARENA, SC_DUEL, SC_FINALE, NSCREENS };
 // First screen (0.5.3): new game, load, LAN game (0.5.4), manage saves, language, quit.
 enum { TI_NEW = 0, TI_LOAD, TI_NET, TI_MANAGE, TI_LANG, TI_QUIT, TITLE_ITEMS };
 // Saves screen: to load one, to manage them (duplicate, delete) or, with a new game and the slots
@@ -1030,6 +1030,7 @@ float diff_speed(Game& g);
 void start_map(Game& g, int idx);      // loads the map and starts from zone 1
 void game_request_quit(Game& g);
 bool load_map_preview(Game& g, int idx);
+Vec3 finale_spot(const Game& g, int hero);   // (1.0) where each of the nine heroes stands at the end of the journey
 Vec3 menu_spot(const Game& g, int i);        // where player i's character stands in the menus
 void settings_changed(Game& g);  // aim, antialiasing or volumes changed (already in save_data): written when the pause closes
 void stars_late_explorer(Game& g);   // explorer rescued when the map was already finished (end-of-map party)
@@ -1213,7 +1214,7 @@ float boss_h(const Game& g);               // ...and up to which height the shot
 float boss_hurt(const Game& g, float dmg); // the damage it really takes now from a hit of dmg
 bool boss_on_lane(const Game& g);          // is it running along its lane marked on the ground? (the bots: behind it there is no risk)
 bool boss_force_act(Game& g, int act);           // tests: starts action act towards the target right away
-// (0.10) Has the boss of the map just been beaten, and does it wait before "MAPPA COMPLETATA!" (BossDef::done_wait: its big
+// (0.10) Has the boss of the map just been beaten, and does it wait before "MAPPA COMPLETATA!" (BOSS_DONE_WAIT: its big
 // message, its fall)? The map is won already. Always false for the bosses with no wait (the Earth, the Moon, Mars, Venus).
 bool boss_waits(const Game& g);
 // (0.9) A boss that flies (Boss::fly_h): h metres above the ground; from BOSS_ALOFT up nothing hits it and
@@ -1274,6 +1275,7 @@ bool task_nudge_player(Game& g, int i, float nx, float nz);   // moves a player 
 void task_test_finish(Game& g);                  // tests: the task of the current zone done at once, and no mini-boss to come
 bool duel_layout_ok(char* why, int n);
 bool contro_layout_ok(char* why, int n);
+bool finale_layout_ok(char* why, int n);
 bool task_layout_ok(Game& g, char* why, int n);  // tests: task line and mini-boss bar fit in their places in the current language
 // --- storm.cpp (0.8, Mars): the sand storms ---
 // On the maps with storms (Level::storm_every > 0) one storm every storm_every seconds (+-5: one number
@@ -1373,9 +1375,9 @@ int hot_ground(const Game& g, float x, float z);
 // bodies that shove (player.cpp, task_nudge_player), as no push throws anybody down a pit; whoever is already on it
 // can be pushed off it. Always false where nothing burns (the Earth, the Moon, Mars).
 bool push_burns(const Game& g, float x0, float z0, float x1, float z1);
-// (0.10) Would that push carry the hero into a hole (a crack, a ravine, a den) they are not over, on a map whose style
-// guards them (MapStyleDef::pit_guard: Mercury)? Elsewhere always false (player.cpp; as push_burns: the blows, the waves,
-// the bodies that shove stop there; on Mercury also the body of the boss, boss_shove in player.cpp).
+// (0.10; since 1.0 on every planet) Would that push carry the hero into a hole (a crack, a ravine, a den, the cenote) they are not over?
+// The blows, the waves, the bodies that shove (also the boss's, boss_shove in player.cpp) stop there, as with push_burns. Not in
+// Contro (0.15): there a push into a hole is the push's own point.
 bool push_falls(const Game& g, float x0, float z0, float x1, float z1);
 // --- sun.cpp (0.10, Mercury): the sun that burns ---
 // On the maps with the sun (Level::sun_every > 0) one flare every sun_every seconds (+-5: one number of the game's
@@ -1560,7 +1562,7 @@ bool hero_playable(const Game& g, int hero);   // the unlock rule: can hero (0..
 int hero_or_playable(const Game& g, int hero, int player);   // hero if playable, otherwise one that is: what may enter a game
 // Planets in the map menu (game/screens/map_select.cpp): not in the game yet, closed until the boss
 // of the planet before is beaten, open.
-enum { PLANET_SOON = 0, PLANET_CLOSED, PLANET_OPEN };
+enum { PLANET_CLOSED = 0, PLANET_OPEN };
 int planet_state(int w);
 // Tests, in the current language: the texts of SCEGLI LA MAPPA (the planet under the cursor) and of
 // CHI GIOCA? (heroes under the cursors, also closed; levels) fit in their places.

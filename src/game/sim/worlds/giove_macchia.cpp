@@ -35,7 +35,7 @@
 // never stuck: a hero who keeps flying on the updrafts makes it wait AIR_WAIT_MAX frames at most, then it strikes only at the
 // heroes on the ground (never where one of those in the air lands), and every move and every pause ends.
 // No blow is unavoidable: whoever starts walking 0.3 s after a mark appears gets out of it (tests/test_giove_boss.cpp, case 6b).
-// Beaten, BossDef::done_wait frames before "MAPPA COMPLETATA!" ("MACCHIA ROSSA SCONFITTA!", with "Nembo si unisce a voi!"
+// Beaten, BOSS_DONE_WAIT frames before "MAPPA COMPLETATA!" ("MACCHIA ROSSA SCONFITTA!", with "Nembo si unisce a voi!"
 // the first time, then "l'uragano si calma"): the hurricane calms down, no more vortex, gusts or blows (its marks and its
 // blocks in flight are swept away).
 // Its sounds: its roar (SND_SPOT_ROAR, long, it lowers the music) only when its arms wind up, when it swells and when it is

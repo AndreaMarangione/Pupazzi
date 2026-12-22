@@ -427,7 +427,7 @@ TEST_CASE("10) un eroe che sta fermo perde tutte le vite; la stessa lotta due vo
 TEST_CASE("11) sconfitto, il suo messaggio si legge prima di MAPPA COMPLETATA!: la prima volta \"Rotolo si unisce a voi!\", poi \"sulla rupe torna il silenzio\"; niente "
           "colpi dopo, nemmeno dalle palle in volo o dalle onde") {
   open_game(save_dir("sconfitta"));
-  const int wait = BOSSES[BOSS_YETI].done_wait;
+  const int wait = BOSS_DONE_WAIT;
   char big[2][64], small[2][64], last[2][64];
   int done[2], shown[2] = { 0, 0 };
   float hurt = 0.0f;

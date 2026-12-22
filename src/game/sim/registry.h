@@ -75,10 +75,6 @@ struct MapStyleDef {
   // every sun_every seconds (+-5), lasting sun_len seconds; 0: none (the Earth, the Moon, Mars, Venus; on Mercury the
   // cliffs, the terminator and the hollows, not the arena: there the messenger calls it, sun_flare).
   int sun_every, sun_len;
-  // (0.10) No push carries a hero into a hole ('O', 'V') on the maps of this style (push_falls: Mercury, its cracks), not even
-  // the body of the boss that shoves whoever is in it (boss_shove in player.cpp); false: as before (on the Moon a shock wave
-  // can push a hero into a crevasse, and everywhere the body of a boss: docs/PIANO.md, with a new reference).
-  bool pit_guard;
   // (0.11) The gusts of Jupiter on the maps of this style that have no "raffica:" line (Level::gust_every, gust_len): one
   // every gust_every seconds (+-5), the wind blowing gust_len seconds; 0: none (the other planets; on Jupiter the belts, the
   // auroras and the white oval have them, the arena does not: there the Great Red Spot calls them, gust_call).
@@ -184,12 +180,6 @@ struct BossDef {
   // standing groups of wall with two cells of the arena round them, Level::spire), or the map is refused (level_parse). 0: no
   // such need.
   int spires;
-  // (0.10) Frames from its defeat to "MAPPA COMPLETATA!" (Boss::dead_t counts them; less than 1000): its big message (and its
-  // small line: what the defeat brings, "Lesto si unisce a voi!") stays on the screen and its fall is seen, then the map is
-  // won. Meanwhile the team has won already (boss_waits: whoever falls does not make the zone start again), no other big
-  // message waits for it and the sun goes down (sun.cpp). 0: "MAPPA COMPLETATA!" in the same step, as before (the bosses of
-  // the Earth, the Moon, Mars and Venus: their message is covered; docs/PIANO.md, for every boss at 1.0).
-  int done_wait;
   // (0.11) It hovers over the void in the middle of its arena (the Great Red Spot): its cell B and every cell within this many
   // metres of it must be the void (O), and in each of the 8 directions from B ground one walks on within LV_RING_NEAR metres of
   // it (the ring of islands round it, from where everybody's shots reach it), or the map is refused (level_parse). 0: no such
@@ -197,6 +187,11 @@ struct BossDef {
   float ring;
   bool calls_tide = false;  // (0.14) the currents of its arena stand still until it starts them (the Kraken: tide_call)
 };
+// Frames from the defeat of a boss to "MAPPA COMPLETATA!" (Boss::dead_t counts them; less than 1000): its big message (and its small
+// line: what the defeat brings, "Lesto si unisce a voi!") stays on the screen and its fall is seen (BossLook::dead_frames), then the map is
+// won. Meanwhile the team has won already (boss_waits: whoever falls does not make the zone start again), no other big message waits for
+// it and the sun goes down (sun.cpp).
+const int BOSS_DONE_WAIT = 150;
 extern const BossDef BOSSES[NBOSSES];
 int boss_by_word(const char* s);           // BOSS_* of that word, BOSS_NONE if there is none
 

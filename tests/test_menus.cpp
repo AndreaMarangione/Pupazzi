@@ -234,8 +234,8 @@ TEST_CASE("1) le mappe della campagna: quattro per ognuno dei nove pianeti") {
   EXPECT(planet_state(WORLD_TERRA) == PLANET_OPEN && planet_state(WORLD_LUNA) == PLANET_CLOSED && planet_state(WORLD_MARTE) == PLANET_CLOSED &&
              planet_state(WORLD_VENERE) == PLANET_CLOSED && planet_state(WORLD_MERCURIO) == PLANET_CLOSED && planet_state(WORLD_GIOVE) == PLANET_CLOSED &&
              planet_state(WORLD_SATURNO) == PLANET_CLOSED && planet_state(WORLD_URANO) == PLANET_CLOSED && planet_state(WORLD_NETTUNO) == PLANET_CLOSED &&
-             planet_state(-1) == PLANET_SOON &&
-             planet_state(NWORLDS) == PLANET_SOON,
+             planet_state(-1) == PLANET_CLOSED &&
+             planet_state(NWORLDS) == PLANET_CLOSED,
          "partita nuova: la Terra aperta, gli altri otto pianeti chiusi; fuori dai limiti come un pianeta che non c'e'");
 }
 

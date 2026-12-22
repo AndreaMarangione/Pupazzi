@@ -202,14 +202,12 @@ void boss_push(Game& g, float* x, float* z, float r) {
   *z = g.boss.pos.z + dz / d * min;
 }
 
-// The body of the boss shoves a hero at (*x, *z) out of it (boss_push). (0.10) On the maps whose style guards its holes
-// (MapStyleDef::pit_guard: Mercury) never into one, as the other pushes (push_falls): the shove stops there, and the hero
-// stays where their own step takes them (they walk out of its body). Elsewhere as before (docs/PIANO.md: at 1.0 everywhere,
-// with a new reference).
+// The body of the boss shoves a hero at (*x, *z) out of it (boss_push), never into a hole nor onto what burns, as the other pushes
+// (push_falls, push_burns): the shove stops there, and the hero stays where their own step takes them (they walk out of its body).
 void boss_shove(Game& g, float* x, float* z) {
   float nx = *x, nz = *z;
   boss_push(g, &nx, &nz, PL_R);
-  if (push_falls(g, *x, *z, nx, nz)) return;
+  if (push_falls(g, *x, *z, nx, nz) || push_burns(g, *x, *z, nx, nz)) return;
   *x = nx;
   *z = nz;
 }
@@ -841,9 +839,7 @@ void update_leap(Game& g, int i) {
   p.leap_n = p.leap_t = 0;
   p.grounded = true;
   p.vy = 0.0f;
-  // (0.11) Over the clouds of Jupiter he stops where he lands: with the speed he had before the leap he slid off the edge
-  // of the island into the void. On the other planets as before (at 1.0 everywhere, with a new reference: docs/PIANO.md).
-  if (map_style(g.L.style).pit_clouds) p.vx = p.vz = 0.0f;
+  p.vx = p.vz = 0.0f;       // he stops where he lands: with the speed he had before the leap he slid on, even into a hole
   p.land = 10;
   p.sq_v -= 6.0f;
   ev_sound(g, SND_SLAM, p.pos);
@@ -1032,7 +1028,7 @@ void pull_players(Game& g, Vec3 c, float r, float speed) {
 }
 
 bool push_falls(const Game& g, float x0, float z0, float x1, float z1) {
-  return map_style(g.L.style).pit_guard && level_hole_at(&g.L, x1, z1) && !level_hole_at(&g.L, x0, z0);
+  return !g.duel.on && level_hole_at(&g.L, x1, z1) && !level_hole_at(&g.L, x0, z0);
 }
 
 float pull_player(Game& g, int i, Vec3 c, float speed, float stop) {

@@ -69,7 +69,7 @@ const BossLook BOSS_LOOKS[] = {
   { build_moons,     draw_moons,     100,         2,           moons_gloom,   0.0f },    // BOSS_FOBOS_DEIMOS (0.8): the one in the sky
                                                                                          // falls, both crumble into the dust; the
                                                                                          // eclipse darkens all
-  { build_dragon,    draw_dragon,    100,         2,           0,             0.0f },    // BOSS_DRAGO (0.9): it sinks in the lava
+  { build_dragon,    draw_dragon,    100,         2,           0,             0.8f },    // BOSS_DRAGO (0.9): it sinks in the lava
                                                                                          // (on the ground it crumbles into it)
   { build_messenger, draw_messenger, 100,         2,           0,             0.8f },    // BOSS_MESSAGGERO (0.10): it falls and
                                                                                          // vanishes in a burst of quicksilver; in

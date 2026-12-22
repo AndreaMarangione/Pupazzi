@@ -119,6 +119,12 @@ void stats_update(Game& g) {
   }
   if (g.screen_t < STATS_READY) return;
   int who;
+  // (1.0) The Kraken beaten: the journey is over, the party before anything else.
+  if (maps_is_boss(g.map_idx) && maps_world(g.map_idx) == NWORLDS - 1 && (any_confirm(g, &who) || any_back(g))) {
+    ev_sound_ui(g, SND_UI_OK);
+    go_screen(g, SC_FINALE);
+    return;
+  }
   if (any_confirm(g, &who)) {
     ev_sound_ui(g, SND_UI_OK);
     // Forward in the campaign: the next map of the same planet (with this one finished, it is

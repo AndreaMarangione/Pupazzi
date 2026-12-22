@@ -507,9 +507,8 @@ def sat_ring(d, P):
 
 
 # --- the nine planets and the lock (0.6) ---------------------------------------------------------
-# For the map menu: every planet as a small badge (box 26, the size of the Earth above, which stays
-# as it is) and, from the Moon on, as a big drawing. A planet is a few layers of one flat colour
-# each, which ui.cpp draws one over the other (planet_badge, planet_big). A layer is painted in the
+# For the map menu: every planet as a small badge (box 26, the size of the Earth above). A planet is a
+# few layers of one flat colour each, which ui.cpp draws one over the other (planet_badge). A layer is painted in the
 # planet's own coordinates: centre (0, 0), limb at distance 1, y down. What lies on the globe is cut
 # at the limb, a little inside it, so that the feathered edge of the disc below does not get thicker.
 
@@ -768,40 +767,21 @@ def g_lock(keyhole):
 
 
 # Small badges (PS_*: box 26, radius 11 like the Earth's sea; Saturn and Uranus smaller, with the
-# rings inside the same circle) and big drawings (PB_*: radius 50 in a box of 104; Saturn 36 and
-# Uranus 38, with their rings in a box of their own). In the game every layer is placed from the
-# planet's centre (see build): hud_icon(h, HI_PB_DISC, cx, cy, colour).
+# rings inside the same circle). In the game every layer is placed from the planet's centre (see
+# build): hud_icon(h, HI_PS_DISC, cx, cy, colour).
 def planet_icons():
-    out = []
-    for pre, box, px, sat, ura, small in (("PS", 26, 11.0, 5.8, 6.4, True), ("PB", 104, 50.0, 36.0, 38.0, False)):
-        c = box / 2.0
-        for name, fn in (("DISC", pl_disc), ("LUNA_A", luna_a), ("LUNA_B", luna_b), ("MARTE_A", marte_a), ("MARTE_B", marte_b),
-                         ("VENERE_A", venere_a), ("VENERE_B", venere_b), ("MERC_A", merc_a), ("MERC_B", merc_b),
-                         ("GIOVE_A", giove_a), ("GIOVE_B", giove_b), ("GIOVE_C", giove_c), ("NETT_A", nettuno_a), ("NETT_B", nettuno_b)):
-            if small and name in ("LUNA_B", "MERC_B", "GIOVE_B"):
-                continue                              # too fine for the badge
-            out.append(("%s_%s" % (pre, name), planet_icon(fn, box, box, c, c, px, small), box, box))
-        if not small:
-            out += [("PB_SHADE", planet_icon(pl_shade, box, box, c, c, px, small), box, box),
-                    ("PB_LIGHT", planet_icon(pl_light, box, box, c, c, px, small), box, box)]
-        # Saturn and Uranus: globe layers in the common box (small) or in a box that fits them (big);
-        # Uranus's ring is a thin line, the same width all around.
-        for key, r, bands_fn, tilt, rings, flat, stroke in (
-                ("SAT", sat, sat_bands, SAT_TILT, SAT_RINGS_SMALL if small else SAT_RINGS, 0.3, 0.0),
-                ("URA", ura, ura_band, URA_TILT, URA_RINGS, 0.3, 0.2 if small else 0.075)):
-            gb = box if small else int(2 * r + 4)
-            gc = gb / 2.0
-            out += [("%s_%s_DISC" % (pre, key), planet_icon(pl_disc, gb, gb, gc, gc, r, small), gb, gb),
-                    ("%s_%s_BAND" % (pre, key), planet_icon(bands_fn, gb, gb, gc, gc, r, small), gb, gb)]
-            if not small:
-                out.append(("%s_%s_SHADE" % (pre, key), planet_icon(pl_shade, gb, gb, gc, gc, r, small), gb, gb))
-            # Box of the rings: the turned ellipse of the outer edge, plus two pixels around.
-            a, ro = tilt * pi / 180.0, (rings[-1][1] + stroke) * r
-            rw = box if small else 2 * int(((ro * cos(a)) ** 2 + (ro * flat * sin(a)) ** 2) ** 0.5 + 3)
-            rh = box if small else 2 * int(((ro * sin(a)) ** 2 + (ro * flat * cos(a)) ** 2) ** 0.5 + 3)
-            for suffix, front in (("RING", False), ("RING_F", True)):
-                layer = planet_icon(ring_layer(tilt, rings, flat, front, stroke), rw, rh, rw / 2.0, rh / 2.0, r, small)
-                out.append(("%s_%s_%s" % (pre, key, suffix), layer, rw, rh))
+    box, px = 26, 11.0
+    c, out = box / 2.0, []
+    for name, fn in (("DISC", pl_disc), ("LUNA_A", luna_a), ("MARTE_A", marte_a), ("MARTE_B", marte_b), ("VENERE_A", venere_a),
+                     ("VENERE_B", venere_b), ("MERC_A", merc_a), ("GIOVE_A", giove_a), ("GIOVE_C", giove_c), ("NETT_A", nettuno_a),
+                     ("NETT_B", nettuno_b)):
+        out.append(("PS_" + name, planet_icon(fn, box, box, c, c, px, True), box, box))
+    # Saturn and Uranus: a globe of their own and the two halves of the rings (Uranus's is a thin line, the same width all around).
+    for key, r, bands_fn, tilt, rings, stroke in (("SAT", 5.8, sat_bands, SAT_TILT, SAT_RINGS_SMALL, 0.0), ("URA", 6.4, ura_band, URA_TILT, URA_RINGS, 0.2)):
+        out += [("PS_%s_DISC" % key, planet_icon(pl_disc, box, box, c, c, r, True), box, box),
+                ("PS_%s_BAND" % key, planet_icon(bands_fn, box, box, c, c, r, True), box, box)]
+        for suffix, front in (("RING", False), ("RING_F", True)):
+            out.append(("PS_%s_%s" % (key, suffix), planet_icon(ring_layer(tilt, rings, 0.3, front, stroke), box, box, c, c, r, True), box, box))
     return out
 
 

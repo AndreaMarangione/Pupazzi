@@ -437,6 +437,17 @@ void draw_shape(const HudShape& sh, uint32_t* fb, int W, int H, const HudCmd& c,
 
 void hud_reset(Hud* h) { h->n = h->ns = 0; }
 
+static uint32_t faded(uint32_t argb, float k) { return ((uint32_t)((float)(argb >> 24) * k + 0.5f) << 24) | (argb & 0xFFFFFFu); }
+void hud_fade(Hud* h, int cmd, int shape, float k) {
+  if (k >= 1.0f) return;
+  for (int i = cmd; i < h->n; ++i)
+    if (h->cmd[i].kind == HUD_GLYPH || h->cmd[i].kind == HUD_SHAPE) h->cmd[i].argb = faded(h->cmd[i].argb, k);
+  for (int i = shape; i < h->ns; ++i) {
+    h->shape[i].c0 = faded(h->shape[i].c0, k);
+    h->shape[i].c1 = faded(h->shape[i].c1, k);
+  }
+}
+
 void hud_rect(Hud* h, float x, float y, float w, float hh, uint32_t rgb) {
   HudCmd* c = push(h);
   if (!c) return;

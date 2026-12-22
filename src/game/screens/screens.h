@@ -93,6 +93,9 @@ void arena_update(Game& g);
 void arena_hud(const Game& g, Hud* h);
 void duel_end_update(Game& g);
 void duel_end_hud(const Game& g, Hud* h);
+void finale_enter(Game& g);
+void finale_update(Game& g);
+void finale_hud(const Game& g, Hud* h);
 void stats_update(Game& g);
 void stats_hud(const Game& g, Hud* h);
 

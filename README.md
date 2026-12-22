@@ -129,8 +129,8 @@ del giro in corso (si aprono in ordine: all'inizio c'è solo la prima, ogni mapp
 successiva, le altre dicono "chiusa"; A su una mappa chiusa dice come si apre), le stelle del giro
 con le tacche e quante ne servono per il giro dopo ("★ 4/12 ... 10 → GIRO 2"). In fondo al riquadro
 la striscia dei **nove pianeti** del viaggio, dalla Terra a Nettuno, ognuno con il suo disegno: ← →
-(o L1 e R1) cambiano pianeta, ↑ ↓ scelgono la mappa. Un pianeta non ancora nel gioco mostra il suo
-disegno grande e IN ARRIVO; uno ancora chiuso le mappe in grigio e quale boss lo apre (battere il
+(o L1 e R1) cambiano pianeta, ↑ ↓ scelgono la mappa. Un pianeta
+ancora chiuso mostra le mappe in grigio e quale boss lo apre (battere il
 boss di un pianeta apre il successivo).
 
 Nella scelta degli eroi, dopo Astro, Mochi, Marzio e Zolfo il giro continua con gli **eroi ancora

@@ -1282,6 +1282,41 @@ void push_duel_chars(const Game& g) {
   }
 }
 
+// (1.0) The party at the end of the journey (SC_FINALE): the nine heroes on the Moon in two rows, cheering at the camera; the fireworks in
+// the black sky behind them, each one a point that climbs, bursts and falls (drawn from the time alone: the game knows nothing of them).
+void push_finale(const Game& g) {
+  const float tk = (float)g.ui_tick;
+  for (int i = 0; i < NCHARS; ++i) {
+    Anim a;
+    memset(&a, 0, sizeof(a));
+    const float t = tk * 0.09f + (float)i * 1.3f;
+    a.t = t;
+    a.cheer = 1.0f;
+    a.sq = 0.06f * d_sin(t * 2.0f);
+    const Vec3 base = finale_spot(g, i);
+    draw_char(i, i & 3, base + v3(0, 0.35f * fabsf(d_sin(t)), 0), D_PI, a);
+    push(shadow(g, 0), xf_translate(base));
+  }
+  static const uint8_t COL[6] = { PC_GOLD, PC_ENERGY, PC_FIRE, PC_GREEN, PC_SNOW, PC_LIGHTNING };
+  const Vec3 c = finale_spot(g, 2);
+  for (int k = 0; k < 5; ++k) {
+    const float len = 150.0f, since = tk + 31.0f * (float)k, u = fmodf(since, len) / len;
+    const unsigned turn = (unsigned)(since / len) * 7u + (unsigned)k * 3u;
+    const float x = c.x + (float)((int)(turn * 5u % 13u) - 6) * 1.25f, top = 5.4f + 0.4f * (float)(turn % 5u), z = c.z + 13.0f + 0.7f * (float)(turn % 4u);
+    const Mesh* glow = &M.glow[COL[turn % 6u]];
+    if (u < 0.3f) {                                      // it climbs
+      const float s = 1.6f;
+      push(glow, scaled(at(v3(x, top * (1.0f - (1.0f - u / 0.3f) * (1.0f - u / 0.3f)), z), 0.0f), s, s, s));
+      continue;
+    }
+    const float v = (u - 0.3f) / 0.7f, r = 2.3f * (1.0f - (1.0f - v) * (1.0f - v)), s = 1.7f * (1.0f - v * v);
+    for (int j = 0; j < 16; ++j) {
+      const float a = D_TWO_PI * (float)j / 16.0f, ring = j & 1 ? 1.0f : 0.62f;
+      push(glow, scaled(at(v3(x + r * ring * d_cos(a), top + r * ring * d_sin(a) - 1.6f * v * v, z), 0.0f), s, s, s));
+    }
+  }
+}
+
 void push_stats_chars(const Game& g) {
   for (int i = 0; i < MAX_PLAYERS; ++i) {
     const Player& p = g.pl[i];
@@ -1531,6 +1566,21 @@ void duel_board(const Game& g, Hud* h) {
     snprintf(buf, sizeof(buf), "%d", (d.t + 59) / 60);
     ui::title(h, 320.0f, 208.0f, HF_T44, buf, 0.0f);
   }
+}
+
+// How opaque the player panels are: a hero in the north-west corner of a zone ends up under them, and there they let him through (from
+// 1 down to TILES_SEEN as his bars go under; right: where the panels end).
+const float TILES_SEEN = 0.3f;
+float tiles_k(const Game& g, const Camera& cam, float right) {
+  float k = 1.0f;
+  for (int i = 0; i < MAX_PLAYERS; ++i) {
+    const Player& p = g.pl[i];
+    float sx, sy;
+    if (!p.active || !p.alive || !to_px(cam, v3(p.pos.x, p.pos.y + M.ch[p.ch].top + 0.15f, p.pos.z), &sx, &sy)) continue;
+    const float under = clampf((HY + 105.0f - sy) / 25.0f, 0.0f, 1.0f) * clampf((right + 45.0f - sx) / 25.0f, 0.0f, 1.0f);
+    k = fminf(k, 1.0f - (1.0f - TILES_SEEN) * under);
+  }
+  return k;
 }
 
 // Top line, to the right of the panels: planet and map, round, zone, monsters left; in the arena
@@ -1897,7 +1947,9 @@ void build_play_hud(const Game& g, Hud* h, const Camera& cam) {
     if (g.duel.on) {
       duel_board(g, h);                  // (0.15) Contro: teams, score, time
     } else {
+      const int c0 = h->n, s0 = h->ns;
       const float right = n > 0 ? player_icons(g, h) : HX - 12.0f;
+      hud_fade(h, c0, s0, tiles_k(g, cam, right));
       top_line(g, h, right + 12.0f);
       task_line(g, h, right + 12.0f);    // (0.6) task of the zone, or the mini-boss
     }
@@ -2246,6 +2298,8 @@ void view_build_frame(View& v, const Game& g, FrameDesc* fd, int w, int h, Hud* 
       push_stats_chars(g);
     } else if (g.screen == SC_DUEL) {
       push_duel_chars(g);
+    } else if (g.screen == SC_FINALE) {
+      push_finale(g);
     } else if (g.screen != SC_ARENA) {
       push_menu_chars(g);
     }
@@ -2265,6 +2319,7 @@ void view_build_frame(View& v, const Game& g, FrameDesc* fd, int w, int h, Hud* 
   fd->light = normalize(v3(0.35f, 0.85f, 0.40f));
   fd->sky_top = air.sky_top ? air.sky_top : 0x6FB8F0;   // (0.9) the yellow sky of Venus
   fd->sky_bot = air.sky_top ? air.sky_bot : 0xDCF0FF;
+  if (g.screen == SC_FINALE) fd->sky_top = fd->sky_bot = 0x070311;      // (1.0) the camera looks up over the edge of the Moon's black sky
   if (storm > 0.0f) {                       // (0.8) an orange sky in a storm
     const float k = clampf(storm * 1.6f, 0.0f, 1.0f);
     fd->sky_top = mix_rgb(0x6FB8F0, 0xC0703A, k);

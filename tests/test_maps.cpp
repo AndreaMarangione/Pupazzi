@@ -1736,7 +1736,7 @@ TEST_CASE("6b) (0.10) le mappe di Mercurio: a piedi, crepe, giganti, compiti, il
              "ogni %d s per %d; %d caselle d'ombra perenne, %d guglie", id, water, L.ndens, L.hot_cells, L.storm_every, line ? "si'" : "no", every,
              len, st.sun_every, st.sun_len, L.sun_every, L.sun_len, L.night_cells, L.nspires);
     static const int EVERY[3] = { 40, 30, 45 };
-    EXPECT(water == 0 && L.ndens == 0 && L.hot_cells == 0 && L.storm_every == 0 && L.flood_every == 0 && !st.pit_water && st.pit_guard &&
+    EXPECT(water == 0 && L.ndens == 0 && L.hot_cells == 0 && L.storm_every == 0 && L.flood_every == 0 && !st.pit_water &&
                (arena ? !line && L.sun_every == 0 && st.sun_every == 0
                       : line && every == EVERY[k] && len == 8 && every == st.sun_every && len == st.sun_len && L.sun_every == every &&
                             L.sun_len == len) &&
@@ -2082,7 +2082,7 @@ TEST_CASE("6c) (0.11) le mappe di Giove: isole e vuoto, a piedi, correnti che ac
              "raffiche ogni %d s per %d; %d correnti", id, water, L.ndens, L.hot_cells, line ? "si'" : "no", every, len, st.gust_every, st.gust_len,
              L.gust_every, L.gust_len, L.ndrafts);
     EXPECT(water == 0 && L.ndens == 0 && L.hot_cells == 0 && L.storm_every == 0 && L.sun_every == 0 && L.flood_every == 0 && st.pit_clouds &&
-               st.pit_guard && !st.pit_water &&
+               !st.pit_water &&
                (arena ? !line && L.gust_every == 0 && st.gust_every == 0
                       : line && every == EVERY[k] && len == 4 && every == st.gust_every && len == st.gust_len && L.gust_every == every &&
                             L.gust_len == len && L.ndrafts >= 3),
@@ -2438,7 +2438,7 @@ TEST_CASE("6d) (0.12) le mappe di Saturno: gli anelli e il vuoto, a piedi, i blo
     snprintf(buf, sizeof(buf), "%s: niente acqua (%d) ne' tane (%d) ne' lava (%d) ne' tempeste ne' sole ne' raffiche ne' correnti (%d)", id, water, L.ndens,
              L.hot_cells, L.ndrafts);
     EXPECT(water == 0 && L.ndens == 0 && L.hot_cells == 0 && L.storm_every == 0 && L.sun_every == 0 && L.flood_every == 0 && L.gust_every == 0 &&
-               L.ndrafts == 0 && st.pit_clouds && st.pit_guard && !st.pit_water,
+               L.ndrafts == 0 && st.pit_clouds && !st.pit_water,
            buf);
     // Every zone on foot from where the players come in, with the exit gate, the spawn points (at least five, on both halves of the
     // zone), at least two thirds of it ground one walks on; the blocks in every zone (in the arena too).
@@ -2615,7 +2615,7 @@ TEST_CASE("6e) (0.13) le mappe di Urano: a piedi, il ghiaccio liscio in ogni zon
     snprintf(buf, sizeof(buf), "%s: niente acqua (%d) ne' tane (%d) ne' lava (%d) ne' tempeste ne' sole ne' raffiche ne' correnti (%d)", id, water, L.ndens,
              L.hot_cells, L.ndrafts);
     EXPECT(water == 0 && L.ndens == 0 && L.hot_cells == 0 && L.storm_every == 0 && L.sun_every == 0 && L.flood_every == 0 && L.gust_every == 0 &&
-               L.ndrafts == 0 && st.pit_clouds && st.pit_guard && !st.pit_water,
+               L.ndrafts == 0 && st.pit_clouds && !st.pit_water,
            buf);
     // Every zone on foot from where the players come in, with the exit gate, the spawn points (at least five, on both halves of the
     // zone), at least two thirds of it ground one walks on; slick ice in every zone.
@@ -2779,7 +2779,7 @@ TEST_CASE("6f) (0.14) le mappe di Nettuno: a piedi, le correnti in ogni zona e l
     snprintf(buf, sizeof(buf), "%s: niente acqua (%d) ne' tane (%d) ne' lava (%d) ne' tempeste ne' sole ne' raffiche ne' correnti (%d)", id, water, L.ndens,
              L.hot_cells, L.ndrafts);
     EXPECT(water == 0 && L.ndens == 0 && L.hot_cells == 0 && L.storm_every == 0 && L.sun_every == 0 && L.flood_every == 0 && L.gust_every == 0 &&
-               L.ndrafts == 0 && st.pit_clouds && st.pit_guard && !st.pit_water,
+               L.ndrafts == 0 && st.pit_clouds && !st.pit_water,
            buf);
     // Every zone on foot from where the players come in, with the exit gate, the spawn points (at least five, on both halves of the
     // zone), at least two thirds of it ground one walks on; a current in every zone.

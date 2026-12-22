@@ -1078,14 +1078,14 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
              BOSSES[BOSS_DRAGO].hp == 4600.0f && boss_by_word("messaggero") == BOSS_MESSAGGERO && BOSSES[BOSS_MESSAGGERO].world == WORLD_MERCURIO &&
              BOSSES[BOSS_MESSAGGERO].hp == 4800.0f && BOSSES[BOSS_MESSAGGERO].spires == 4 && BOSSES[BOSS_DRAGO].spires == 0 &&
              boss_by_word("macchia") == BOSS_MACCHIA && BOSSES[BOSS_MACCHIA].world == WORLD_GIOVE && BOSSES[BOSS_MACCHIA].hp == 5000.0f &&
-             BOSSES[BOSS_MACCHIA].done_wait == BOSSES[BOSS_MESSAGGERO].done_wait && BOSSES[BOSS_MACCHIA].ring > 0.0f &&
+             BOSSES[BOSS_MACCHIA].ring > 0.0f &&
              BOSSES[BOSS_MESSAGGERO].ring == 0.0f && boss_by_word("guardiano") == BOSS_GUARDIANO &&
              BOSSES[BOSS_GUARDIANO].world == WORLD_SATURNO && BOSSES[BOSS_GUARDIANO].hp == 6600.0f && BOSSES[BOSS_GUARDIANO].ring > 0.0f &&
-             BOSSES[BOSS_GUARDIANO].done_wait == BOSSES[BOSS_MACCHIA].done_wait && boss_by_word("yeti") == BOSS_YETI &&
+             boss_by_word("yeti") == BOSS_YETI &&
              BOSSES[BOSS_YETI].world == WORLD_URANO && BOSSES[BOSS_YETI].hp == 7600.0f && BOSSES[BOSS_YETI].spires == 4 && BOSSES[BOSS_YETI].ring == 0.0f &&
-             BOSSES[BOSS_YETI].done_wait == BOSSES[BOSS_MACCHIA].done_wait && boss_by_word("kraken") == BOSS_KRAKEN &&
+             boss_by_word("kraken") == BOSS_KRAKEN &&
              BOSSES[BOSS_KRAKEN].world == WORLD_NETTUNO && BOSSES[BOSS_KRAKEN].hp == 8200.0f && BOSSES[BOSS_KRAKEN].spires == 0 && BOSSES[BOSS_KRAKEN].ring == 3.5f &&
-             BOSSES[BOSS_KRAKEN].calls_tide && !BOSSES[BOSS_YETI].calls_tide && BOSSES[BOSS_KRAKEN].done_wait == BOSSES[BOSS_MACCHIA].done_wait && boss_r() == BOSSES[BOSS_GLADIATORE].r,
+             BOSSES[BOSS_KRAKEN].calls_tide && !BOSSES[BOSS_YETI].calls_tide && boss_r() == BOSSES[BOSS_GLADIATORE].r,
          buf);
 
   // Map styles: word, planet, gates, the announcement of "abbatti"; the default ones.
@@ -1111,11 +1111,9 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
               "nel registro: nel cenote sulla Terra, nel crepaccio sulla Luna, nel burrone su Marte, nella voragine su Venere, nella crepa su "
               "Mercurio, nel vuoto su Giove, su Saturno e su Urano, nell'abisso su Nettuno", k);
     // (0.10) The sun of Mercury: Le Rupi every 40 seconds, Il Terminatore every 30, Le Cavita' every 45, for 8; in Caloris only
-    // when the messenger calls it; never on the other planets. Only there no push carries a hero into a hole (pit_guard).
+    // when the messenger calls it; never on the other planets.
     const int sun = k == STYLE_RUPI ? 40 : (k == STYLE_TERMINATORE ? 30 : (k == STYLE_CAVITA ? 45 : 0));
     reg_check(d.sun_every == sun && d.sun_len == (sun ? 8 : 0), "il sole", k);
-    reg_check(d.pit_guard == (d.world == WORLD_MERCURIO || d.world == WORLD_GIOVE || d.world == WORLD_SATURNO || d.world == WORLD_URANO || d.world == WORLD_NETTUNO),
-              "spinte mai in una buca (da Mercurio in poi, ma non sui primi quattro pianeti)", k);
     // (0.11) The gusts of Jupiter: the belts every 30 seconds, the auroras every 25, the white oval every 35, for 4; in the arena
     // only when the Spot calls one; never on the other planets. The void without a bottom (pit_clouds) there and, (0.12), on Saturn, (0.13) on Uranus, (0.14) in the sea of Neptune.
     const int gust = k == STYLE_FASCE ? 30 : (k == STYLE_AURORE ? 25 : (k == STYLE_OVALE ? 35 : 0));
@@ -3702,7 +3700,7 @@ TEST_CASE("14r) (0.11) Giove: le raffiche (calendario, annuncio, spinta, riparo 
              style_lee(g.L.style) != 0,
          buf);
 
-  // f) The void of the clouds: no push of a blow carries a hero into it (pit_guard), the wind does (above); one swims in it as in
+  // f) The void of the clouds: no push of a blow carries a hero into it (push_falls), the wind does (above); one swims in it as in
   // the lava (swim_cell), and the swimmers come out onto the ground of an island, off the void even when wider than a cell.
   fresh(m1, 1, "0");
   const Vec3 c4 = bare_middle(8, 4);
