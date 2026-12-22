@@ -294,7 +294,7 @@ void update_lob(Game& g, Shot& s, int) {
   s.pos = s.pos + s.vel * DT;
   int cx, cz;
   float top = 0.0f;
-  if (level_cell(&g.L, s.pos.x, s.pos.z, &cx, &cz)) top = fmaxf(0.0f, level_solid_top(&g.L, cx, cz));
+  if (level_cell(&g.L, s.pos.x, s.pos.z, &cx, &cz)) top = fmaxf(0.0f, level_top_at(&g.L, s.pos.x, s.pos.z));
   bool hit = s.pos.y <= top;
   if (!hit && s.kind == SK_LAVA && g.boss.alive && !g.boss.under && dist2d(s.pos, g.boss.pos) < boss_r(g) && s.pos.y < boss_h(g)) hit = true;
   if (!hit) {
@@ -337,7 +337,7 @@ void update_arrow(Game& g, Shot& s, int) {
   s.pos = s.pos + s.vel * DT;
   int cx, cz;
   float top = 0.0f;
-  if (level_cell(&g.L, s.pos.x, s.pos.z, &cx, &cz)) top = fmaxf(0.0f, level_solid_top(&g.L, cx, cz));
+  if (level_cell(&g.L, s.pos.x, s.pos.z, &cx, &cz)) top = fmaxf(0.0f, level_top_at(&g.L, s.pos.x, s.pos.z));
   if (s.pos.y > top) {
     if ((s.life & 1) == 0) puff(g, s.pos, PK_PUFF, PC_WHITE, v3(0, 0, 0), 0.32f, 12);
     return;
@@ -369,7 +369,7 @@ void update_stone(Game& g, Shot& s, int) {
   s.pos = s.pos + s.vel * DT;
   int cx, cz;
   float top = 0.0f;
-  if (level_cell(&g.L, s.pos.x, s.pos.z, &cx, &cz)) top = fmaxf(0.0f, level_solid_top(&g.L, cx, cz));
+  if (level_cell(&g.L, s.pos.x, s.pos.z, &cx, &cz)) top = fmaxf(0.0f, level_top_at(&g.L, s.pos.x, s.pos.z));
   if (s.pos.y > top) {
     if ((s.life & 3) == 0) puff(g, s.pos, PK_PUFF, PC_REGOLITH, v3(0, 0, 0), 0.25f + 0.15f * s.r, 14);
     return;
@@ -404,7 +404,7 @@ void update_meteor(Game& g, Shot& s, int) {
   s.pos = s.pos + s.vel * DT;
   int cx, cz;
   float top = 0.0f;
-  if (level_cell(&g.L, s.pos.x, s.pos.z, &cx, &cz)) top = fmaxf(0.0f, level_solid_top(&g.L, cx, cz));
+  if (level_cell(&g.L, s.pos.x, s.pos.z, &cx, &cz)) top = fmaxf(0.0f, level_top_at(&g.L, s.pos.x, s.pos.z));
   if (s.pos.y > top) {
     if ((s.life & 1) == 0) puff(g, s.pos, (s.life & 2) ? PK_FLAME : PK_PUFF, (s.life & 2) ? PC_FIRE : PC_MARS_DUST, v3(0, 0, 0), 0.3f + 0.2f * s.r, 14);
     return;
@@ -440,7 +440,7 @@ void land_pool_shot(Game& g, Shot& s, bool acid) {
   s.pos = s.pos + s.vel * DT;
   int cx, cz;
   float top = 0.0f;
-  if (level_cell(&g.L, s.pos.x, s.pos.z, &cx, &cz)) top = fmaxf(0.0f, level_solid_top(&g.L, cx, cz));
+  if (level_cell(&g.L, s.pos.x, s.pos.z, &cx, &cz)) top = fmaxf(0.0f, level_top_at(&g.L, s.pos.x, s.pos.z));
   if (s.pos.y > top) {
     if ((s.life & 1) == 0) puff(g, s.pos, acid ? PK_PUFF : PK_FLAME, acid ? PC_ACID : PC_FIRE, v3(0, 0, 0), 0.3f + 0.15f * s.r, 12);
     return;
@@ -523,7 +523,7 @@ void update_ice(Game& g, Shot& s, int) {
   s.pos = s.pos + s.vel * DT;
   int cx, cz;
   float top = 0.0f;
-  if (level_cell(&g.L, s.pos.x, s.pos.z, &cx, &cz)) top = fmaxf(0.0f, level_solid_top(&g.L, cx, cz));
+  if (level_cell(&g.L, s.pos.x, s.pos.z, &cx, &cz)) top = fmaxf(0.0f, level_top_at(&g.L, s.pos.x, s.pos.z));
   if (s.pos.y > top) {
     if ((s.life & 3) == 0) puff(g, s.pos, PK_SNOW, PC_SNOW, v3(0, 0, 0), 0.25f + 0.15f * s.r, 14);
     return;

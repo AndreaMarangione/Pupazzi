@@ -1284,6 +1284,8 @@ const float GUST_PUSH_K = 0.6f, GUST_CARRY = 2.0f;
 void gust_reset(Game& g);                        // no gust at all (map preview, LAN game from scratch)
 void gust_start(Game& g);                        // a map starts or a zone is replayed: no gust, the next one after half the period
 void gust_update(Game& g);                       // every step of play
+// (0.12) The blocks that slide (slide.cpp): every step of play, before the heroes move. Nothing on the maps without them.
+void slides_update(Game& g);
 static inline bool gust_on(const Game& g) { return g.gust == GUST_BLOW; }      // the wind blows
 Vec3 gust_dir(const Game& g);                    // where the wind pushes (on the ground, length 1)
 bool gust_lee_at(const Game& g, float x, float z);   // announced or blowing: is (x, z) in the lee? (Outside a gust: false.)

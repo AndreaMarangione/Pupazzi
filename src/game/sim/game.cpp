@@ -529,6 +529,7 @@ void play_update(Game& g, const Pad pads[MAX_PLAYERS]) {
   lava_update(g);     // (0.9) the lava that rises (only on the maps where it does, or when the boss wants it)
   sun_update(g);      // (0.10) the sun that burns (only on the maps where it does, or when the boss calls it)
   gust_update(g);     // (0.11) the gusts (only on the maps that have them, or when the boss calls one)
+  slides_update(g);   // (0.12) the blocks of the rings that slide (only on the maps that have them)
   for (int i = 0; i < MAX_PLAYERS; ++i) player_update(g, i, pads[i]);
   monsters_update(g);
   cracks_update(g);   // (0.7 review) the cracks of every planet, where the gladiator's step had them
@@ -1209,6 +1210,16 @@ uint64_t game_state_hash(Game& g) {
   const uint8_t pf = g.explorer_free;
   mix(&pf, 1);
   if (g.expl_t >= 0) mix(&g.expl_pos, sizeof(Vec3));
+  // --- 0.12: Saturn. Only on the maps with blocks that slide: elsewhere the hash is the one of 0.11. ---
+  for (int k = 0; k < g.L.nslides; ++k) {
+    const Slide& sl = g.L.slide[k];
+    const float sf[3] = { sl.x, sl.z, sl.v };
+    const int si[4] = { sl.state, sl.at, sl.t, sl.stuck };
+    mix(sf, sizeof(sf));
+    mix(si, sizeof(si));
+    mix(&sl.hit, sizeof(sl.hit));
+  }
+
   return h;
 }
 

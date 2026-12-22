@@ -15,6 +15,8 @@ const int HOT_COST = 48;
 // (0.11) The flight of an updraft in a field of the bots: about its second of flight (5 m of walking), under the 64 values the
 // queue holds.
 const int DRAFT_COST = 50;
+// (0.12) A half-metre of the way of a block that slides, over the 10 of a step: who can goes round it, who must crosses it.
+const int SLIDE_COST = 20;
 
 inline float fx0(Game& g) { return -(float)g.L.W * 0.5f; }
 inline float fz0(Game& g) { return -(float)g.L.H; }
@@ -48,6 +50,12 @@ void build_blocks(Game& g, int hot) {
         else b = hot == FLOW_HOT_COST ? 3 : 1;
       }
   }
+  // (0.12) A block that slides is a wall where it is now; the rest of its way costs a little more (5: SLIDE_COST).
+  if (g.L.nslides > 0)
+    for (int z = 0; z < g.session.flow_h; ++z)
+      for (int x = 0; x < g.session.flow_w; ++x)
+        if (level_slide_at(&g.L, fx0(g) + ((float)x + 0.5f) * CELL, fz0(g) + ((float)z + 0.5f) * CELL, 0.0f) >= 0)
+          g.session.flow_blk[z * g.session.flow_w + x] = 1;
   for (int z = 0; z < g.session.flow_h; ++z)
     for (int x = 0; x < g.session.flow_w; ++x) {
       uint8_t& b = g.session.flow_blk[z * g.session.flow_w + x];
@@ -55,6 +63,15 @@ void build_blocks(Game& g, int hot) {
       if ((x > 0 && g.session.flow_blk[z * g.session.flow_w + x - 1] == 1) || (x + 1 < g.session.flow_w && g.session.flow_blk[z * g.session.flow_w + x + 1] == 1) ||
           (z > 0 && g.session.flow_blk[(z - 1) * g.session.flow_w + x] == 1) || (z + 1 < g.session.flow_h && g.session.flow_blk[(z + 1) * g.session.flow_w + x] == 1))
         b = 2;
+    }
+}
+
+// (0.12) After the cells next to the obstacles are marked: the free ones on the way of a block.
+void mark_ways(Game& g) {
+  for (int z = 0; z < g.session.flow_h; ++z)
+    for (int x = 0; x < g.session.flow_w; ++x) {
+      uint8_t& b = g.session.flow_blk[z * g.session.flow_w + x];
+      if ((b == 0 || b == 2) && level_slide_way(&g.L, fx0(g) + ((float)x + 0.5f) * CELL, fz0(g) + ((float)z + 0.5f) * CELL, 0.0f) >= 0) b = 5;
     }
 }
 
@@ -77,6 +94,7 @@ void flow_build(Game& g, uint16_t* field, const Vec3* goals, int ngoals, int zon
   int qn[NB];
   memset(qn, 0, sizeof(qn));
   build_blocks(g, hot);
+  if (g.L.nslides > 0) mark_ways(g);
   const bool arcs = drafts && g.L.ndrafts > 0;
   int land[LV_MAX_DRAFTS];                        // (0.11) the half-metre cell where each updraft lands
   if (arcs) {
@@ -140,7 +158,7 @@ void flow_build(Game& g, uint16_t* field, const Vec3* goals, int ngoals, int zon
         if (!free_cell(g, n)) continue;
         if (j >= 4 && (!free_cell(g, cz * g.session.flow_w + x) || !free_cell(g, z * g.session.flow_w + cx))) continue;   // no cut corners
         if (arcs && g.session.flow_blk[n] == 4) continue;   // (0.11) an updraft: its value only from where it lands
-        const int nd = d + (j < 4 ? 10 : 14) + (g.session.flow_blk[n] == 2 ? 6 : (g.session.flow_blk[n] == 3 ? HOT_COST : 0));
+        const int nd = d + (j < 4 ? 10 : 14) + (g.session.flow_blk[n] == 2 ? 6 : (g.session.flow_blk[n] == 3 ? HOT_COST : (g.session.flow_blk[n] == 5 ? SLIDE_COST : 0)));
         FLOW_PUSH(n, nd);
       }
       if (arcs)                                         // (0.11) where updrafts land: their cells, one flight away

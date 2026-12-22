@@ -39,6 +39,7 @@
 #define LV_MAX_SPIRES 8         // (0.10) spires of an arena (Mercury's: where the winged messenger lands)
 #define LV_MAX_DRAFTS 16        // (0.11) updrafts of a map (Jupiter: '^', each with its "corrente:" line)...
 #define LV_MAX_DRAFT_CELLS 9    // ...each of 1 to this many cells
+#define LV_MAX_SLIDES 8         // (0.12) blocks of the rings that slide along their groove (Saturn: the "blocco:" lines)
 
 // Cells of the grid. What they look like depends on the map's style (level_mesh.cpp):
 // for example the wall is sandstone in Piramidi and grey bricks in Muraglia.
@@ -210,6 +211,23 @@ struct Draft {
   int16_t cell[LV_MAX_DRAFT_CELLS][2];
 };
 
+// (0.12) A block of the rings of Saturn ("blocco: X1 Z1 X2 Z2" line: the column and the row of its north-west cell at its two
+// ends): a box of ice of 2 x 2 cells, SLIDE_H high (as a crate: one climbs onto it by jumping, straight shots stop on it, flyers
+// pass over it), that slides along its groove from one end to the other and back. The way of its middle goes from a to b (on
+// the same row or column); (x, z) is its middle now, v its speed along the way (towards b positive, m/s). state: SLIDE_REST
+// still at an end (at: 0 at a, 1 at b), SLIDE_WARN about to go (it trembles, its groove lights up), SLIDE_GO on its way to the
+// other end; t the frames in the state; stuck the frames it has stood against somebody who has no way out; hit the monsters
+// it has struck in this run (bits). How it moves is in slide.cpp; the collisions here take it where it is.
+enum { SLIDE_REST = 0, SLIDE_WARN, SLIDE_GO };
+const float SLIDE_H = CRATE_H, SLIDE_HALF = 1.0f;
+constexpr int SLIDE_APART = 60;        // at the start of a zone they set off one after the other, this many frames apart
+struct Slide {
+  Vec3 a, b;
+  float x, z, v;
+  int zone, state, at, t, stuck;
+  uint64_t hit;
+};
+
 struct Level {
   char name[40];                       // name shown in the menus
   char id[24];                         // file name (without .txt)
@@ -266,6 +284,9 @@ struct Level {
   int ndrafts;
   Draft drafts[LV_MAX_DRAFTS];
   uint8_t draft_at[LV_MAX_H][LV_MAX_W];
+  // (0.12) The blocks that slide ("blocco:" lines, in their order): how many, each one (Slide above).
+  int nslides;
+  Slide slide[LV_MAX_SLIDES];
 };
 // (0.10) Is the cell (cx, cz) in the shade for ever (a cell 'n')? Outside the grid no.
 static inline bool level_night(const Level* L, int cx, int cz) {
@@ -304,6 +325,12 @@ float level_walk_top(const Level* L, int cx, int cz);  // for walkers (99 = neve
 float level_stand_top(const Level* L, int cx, int cz); // surface one stands on (water and fences: 0)
 float level_shot_top(const Level* L, int cx, int cz);  // for straight shots and sight
 float level_solid_top(const Level* L, int cx, int cz); // true height (lobbed shots)
+// (0.12) The true height of what stands at the point (x, z): the cell's (level_solid_top), or the block that slides there now.
+float level_top_at(const Level* L, float x, float z);
+// (0.12) The block that slides over the point (x, z) now, r metres round it too: its index in Level::slide, -1 none.
+int level_slide_at(const Level* L, float x, float z, float r);
+// (0.12) Is the point (x, z) on the way of a block (from one end to the other, r metres round it too)? Its index, -1 none.
+int level_slide_way(const Level* L, float x, float z, float r);
 // Height on which someone rests with their feet at height feet, climbing steps up to step.
 float level_ground(const Level* L, float x, float z, float feet, float step);
 // Does the cell stop the body (BODY_*) with its feet at height feet that climbs steps up to step?

@@ -683,6 +683,106 @@ bool find_drafts(Level* L, const int* grid_line, const int (*corr)[3], int ncorr
   return true;
 }
 
+// (0.12) The blocks that slide ("blocco:" lines; blk: the north-west cell at the two ends, the line of the file). Each one: its
+// ends on the same row or column, SLIDE_MIN to SLIDE_MAX cells apart; its whole way (2 cells wide) over free ground (floor or
+// path, no updraft) of one zone, with nothing on it (items, spawn points, the starts), a cell away from the rails of the
+// escort, from the starts and from the spawn points, two from every hole and three from every gate; the ways of two blocks a
+// cell apart at least. And no block ever closes a way: in every zone, whatever is reached on foot is reached without setting
+// foot on the ways of the blocks. Fills Level::slide.
+const int SLIDE_MIN = 4, SLIDE_MAX = 14;
+
+bool check_slides(Level* L, const int (*blk)[5], int nblk, char* err, int errlen) {
+  static uint8_t way[LV_MAX_H][LV_MAX_W];                 // the way of a block (its index plus one)
+  memset(way, 0, sizeof(way));
+  for (int k = 0; k < nblk; ++k) {
+    const int ax = blk[k][0], az = blk[k][1], bx = blk[k][2], bz = blk[k][3], line = blk[k][4];
+    const int len = ax == bx ? (bz > az ? bz - az : az - bz) : (bx > ax ? bx - ax : ax - bx);
+    if ((ax != bx) == (az != bz) || len < SLIDE_MIN || len > SLIDE_MAX) {
+      fail(err, errlen, "riga %d: i due capi del blocco %d vanno sulla stessa riga o sulla stessa colonna, da %d a %d caselle", line, k + 1, SLIDE_MIN,
+           SLIDE_MAX);
+      return false;
+    }
+    const int x0 = ax < bx ? ax : bx, z0 = az < bz ? az : bz, x1 = (ax > bx ? ax : bx) + 1, z1 = (az > bz ? az : bz) + 1;
+    const int zone = zone_of(L, x0, z0);
+    for (int z = z0; z <= z1; ++z)
+      for (int x = x0; x <= x1; ++x) {
+        const char* why = 0;
+        if (zone < 0 || zone_of(L, x, z) != zone || !walkable_floor((uint8_t)cell_at(L, x, z)) || L->draft_at[z][x]) why = "non e' terreno libero";
+        else if (way[z][x]) why = "e' sulla strada di un altro blocco";
+        else if (pit_within(L, x, z, 2)) why = "e' a meno di 3 caselle da un buco";
+        for (int i = 0; i < L->nitems && !why; ++i)
+          if (L->items[i].cx == x && L->items[i].cz == z) why = "ha un oggetto sopra";
+        if (why) {
+          fail(err, errlen, "riga %d: la strada del blocco %d alla colonna %d, riga %d %s", line, k + 1, x + 1, z + 1, why);
+          return false;
+        }
+      }
+    for (int z = z0 - 3; z <= z1 + 3; ++z)
+      for (int x = x0 - 3; x <= x1 + 3; ++x)
+        if (cell_at(L, x, z) == C_GATE) {
+          fail(err, errlen, "riga %d: la strada del blocco %d passa a meno di 4 caselle dal cancello alla colonna %d", line, k + 1, x + 1);
+          return false;
+        }
+    const ZoneDef& zd = L->zones[zone];
+    const Vec3 lo = cell_center(L, x0 - 1, z0 - 1), hi = cell_center(L, x1 + 1, z1 + 1);
+    const char* near = 0;
+    for (int i = 0; i < 4 && !near; ++i)
+      if (zd.start[i].x > lo.x - 0.6f && zd.start[i].x < hi.x + 0.6f && zd.start[i].z > lo.z - 0.6f && zd.start[i].z < hi.z + 0.6f) near = "una partenza";
+    for (int i = 0; i < zd.nspawn && !near; ++i)
+      if (zd.spawn[i][0] >= x0 - 1 && zd.spawn[i][0] <= x1 + 1 && zd.spawn[i][1] >= z0 - 1 && zd.spawn[i][1] <= z1 + 1) near = "un'uscita dei mostri m";
+    for (int i = 0; i < zd.ntrack && !near; ++i)
+      if (zd.track[i][0] >= x0 - 1 && zd.track[i][0] <= x1 + 1 && zd.track[i][1] >= z0 - 1 && zd.track[i][1] <= z1 + 1) near = "i binari";
+    for (int z = z0 - 1; z <= z1 + 1 && !near; ++z)
+      for (int x = x0 - 1; x <= x1 + 1 && !near; ++x)
+        if (x >= 0 && z >= 0 && x < L->W && z < L->H && way[z][x]) near = "la strada di un altro blocco";
+    if (near) {
+      fail(err, errlen, "riga %d: la strada del blocco %d passa accanto a %s (almeno una casella in mezzo)", line, k + 1, near);
+      return false;
+    }
+    for (int z = z0; z <= z1; ++z)
+      for (int x = x0; x <= x1; ++x) way[z][x] = (uint8_t)(k + 1);
+    Slide& s = L->slide[L->nslides++];
+    s.a = (cell_center(L, ax, az) + cell_center(L, ax + 1, az + 1)) * 0.5f;
+    s.b = (cell_center(L, bx, bz) + cell_center(L, bx + 1, bz + 1)) * 0.5f;
+    s.zone = zone;
+    s.x = s.a.x;
+    s.z = s.a.z;
+  }
+  if (nblk == 0) return true;
+  // On foot from the first start of the zone, with the ways of the blocks and without them.
+  static uint8_t seen[2][LV_MAX_H][LV_MAX_W];
+  static int16_t q[LV_MAX_W * LV_MAX_H][2];
+  for (int k = 0; k < L->nzones; ++k) {
+    for (int pass = 0; pass < 2; ++pass) {
+      memset(seen[pass], 0, sizeof(seen[pass]));
+      int sx, sz, qn = 0;
+      if (!level_cell(L, L->zones[k].start[0].x, L->zones[k].start[0].z, &sx, &sz)) continue;
+      seen[pass][sz][sx] = 1;
+      q[qn][0] = (int16_t)sx;
+      q[qn][1] = (int16_t)sz;
+      qn++;
+      for (int h = 0; h < qn; ++h)
+        for (int d = 0; d < 4; ++d) {
+          const int x = q[h][0] + D4[d][0], z = q[h][1] + D4[d][1];
+          if (zone_of(L, x, z) != k || seen[pass][z][x] || (pass == 1 && way[z][x])) continue;
+          if (level_blocks(L, x, z, 0.0f, LV_WALK_STEP, BODY_WALK | BODY_PIT)) continue;
+          seen[pass][z][x] = 1;
+          q[qn][0] = (int16_t)x;
+          q[qn][1] = (int16_t)z;
+          qn++;
+        }
+    }
+    for (int z = 0; z < L->H; ++z)
+      for (int x = 0; x < L->W; ++x)
+        if (seen[0][z][x] && !seen[1][z][x] && !way[z][x]) {
+          fail(err, errlen, "zona %d: alla colonna %d, riga %d si arriva solo passando sulla strada di un blocco (serve un'altra via a piedi)", k + 1,
+               x + 1, z + 1);
+          return false;
+        }
+  }
+  return true;
+}
+
 // Fills zone z starting from the cells in the queue (4 neighbours, does not cross walls and gates).
 int flood_zone(Level* L, int z, int16_t (*queue)[2], int qn) {
   int head = 0, n = 0;
@@ -729,6 +829,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
   bool flood_given = false;                              // (0.9) a "piena:" line
   bool sun_given = false;                                // (0.10) a "sole:" line
   bool gust_given = false;                               // (0.11) a "raffica:" line
+  int nblk = 0, blk[LV_MAX_SLIDES][5];                   // (0.12) the "blocco:" lines: the two ends, line of the file
   int ncorr = 0, corr[LV_MAX_DRAFTS][3];                 // (0.11) the "corrente: X Z" lines: column, row, line of the file
   const int words = header_world(text);                  // the planet whose words the messages list
   const char* p = text;
@@ -943,9 +1044,25 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         corr[ncorr][1] = z - 1;
         corr[ncorr][2] = line;
         ncorr++;
+      } else if (!strcmp(key, "blocco")) {
+        // (0.12) A block that slides (Saturn): "blocco: X1 Z1 X2 Z2", the column and the row (from 1) of its north-west cell at
+        // its two ends. Checked with the grid (check_slides).
+        int e[4] = { 0, 0, 0, 0 };
+        char extra[32] = "";
+        if (sscanf(val, "%d %d %d %d %31s", &e[0], &e[1], &e[2], &e[3], extra) != 4 || e[0] < 1 || e[1] < 1 || e[2] < 1 || e[3] < 1) {
+          fail(err, errlen, "riga %d: blocco vuole colonna e riga dell'angolo a nord-ovest ai due capi (da 1; per esempio: blocco: 5 8 13 8)", line);
+          return false;
+        }
+        if (nblk >= LV_MAX_SLIDES) {
+          fail(err, errlen, "riga %d: troppe righe \"blocco:\" (al massimo %d blocchi per mappa)", line, LV_MAX_SLIDES);
+          return false;
+        }
+        for (int k = 0; k < 4; ++k) blk[nblk][k] = e[k] - 1;
+        blk[nblk][4] = line;
+        nblk++;
       } else {
         fail(err, errlen, "riga %d: voce sconosciuta \"%s\" (nome, mondo, stile, boss, miniboss, zona N, compito N, tempesta, piena, sole, "
-             "raffica, corrente)", line, key);
+             "raffica, corrente, blocco)", line, key);
         return false;
       }
       continue;
@@ -1676,6 +1793,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
       }
     }
   }
+  if (!check_slides(L, blk, nblk, err, errlen)) return false;   // (0.12) the blocks that slide
   return check_miniboss(L, grid_line, err, errlen);
 }
 
@@ -1684,6 +1802,18 @@ void level_reset_dynamic(Level* L, int z) {
     if (z < 0 || L->dyn[i].zone == z) L->dyn[i].hp = dyn_hp_max(L->dyn[i]);   // the capsule too
   for (int i = 0; i < L->ngates; ++i)
     if (z < 0 || L->gates[i].from_zone >= z) L->gates[i].open = L->gates[i].vel = 0.0f;
+  for (int i = 0; i < L->nslides; ++i) {                  // (0.12) the blocks at their first end, one after the other
+    Slide& s = L->slide[i];
+    if (z >= 0 && s.zone != z) continue;
+    s.x = s.a.x;
+    s.z = s.a.z;
+    s.v = 0.0f;
+    s.state = SLIDE_REST;
+    s.at = 0;
+    s.t = -SLIDE_APART * (i % 4);
+    s.stuck = 0;
+    s.hit = 0;
+  }
 }
 
 // From the end of the passage to the hinge: the leaf, even when open, stays clear of the pillar
@@ -1902,6 +2032,66 @@ float level_solid_top(const Level* L, int cx, int cz) {
   }
 }
 
+// --- (0.12) the blocks that slide: boxes that stand where they are now ---
+
+// Squared distance on the ground between (x, z) and the block at (sx, sz).
+static inline float slide_d2(float sx, float sz, float x, float z) {
+  const float dx = fmaxf(fabsf(x - sx) - SLIDE_HALF, 0.0f), dz = fmaxf(fabsf(z - sz) - SLIDE_HALF, 0.0f);
+  return dx * dx + dz * dz;
+}
+
+// Do the blocks stop this body (as the crates: whoever walks with the feet lower than a step from their top)?
+static inline bool slides_block(const Level* L, float feet, float step, int body) {
+  return L->nslides > 0 && !(body & BODY_FLY) && SLIDE_H > feet + step;
+}
+
+int level_slide_at(const Level* L, float x, float z, float r) {
+  for (int k = 0; k < L->nslides; ++k)
+    if (slide_d2(L->slide[k].x, L->slide[k].z, x, z) <= r * r) return k;
+  return -1;
+}
+
+int level_slide_way(const Level* L, float x, float z, float r) {
+  for (int k = 0; k < L->nslides; ++k) {
+    const Slide& s = L->slide[k];
+    const float sx = clampf(x, fminf(s.a.x, s.b.x), fmaxf(s.a.x, s.b.x)), sz = clampf(z, fminf(s.a.z, s.b.z), fmaxf(s.a.z, s.b.z));
+    if (slide_d2(sx, sz, x, z) <= r * r) return k;
+  }
+  return -1;
+}
+
+float level_top_at(const Level* L, float x, float z) {
+  int cx, cz;
+  float top = level_cell(L, x, z, &cx, &cz) ? level_solid_top(L, cx, cz) : 0.0f;
+  if (L->nslides > 0 && top < SLIDE_H && level_slide_at(L, x, z, 0.0f) >= 0) top = SLIDE_H;
+  return top;
+}
+
+// The segment from a to b against a block: does it enter its box (its top as a straight shot sees it), and where (0..1)?
+static bool slide_trace(const Slide& s, Vec3 a, Vec3 b, float top, float* t_hit) {
+  const float d[2] = { b.x - a.x, b.z - a.z }, o[2] = { a.x - s.x, a.z - s.z };
+  float t0 = 0.0f, t1 = 1.0f;
+  for (int k = 0; k < 2; ++k) {
+    if (fabsf(d[k]) < 1e-9f) {
+      if (fabsf(o[k]) > SLIDE_HALF) return false;
+      continue;
+    }
+    float ta = (-SLIDE_HALF - o[k]) / d[k], tb = (SLIDE_HALF - o[k]) / d[k];
+    if (ta > tb) {
+      const float c = ta;
+      ta = tb;
+      tb = c;
+    }
+    t0 = fmaxf(t0, ta);
+    t1 = fminf(t1, tb);
+    if (t0 > t1) return false;
+  }
+  const float dy = b.y - a.y, y0 = a.y + dy * t0, y1 = a.y + dy * t1;
+  if (fminf(y0, y1) >= top) return false;
+  *t_hit = y0 >= top && y1 < top && y0 != y1 ? t0 + (t1 - t0) * (y0 - top) / (y0 - y1) : t0;
+  return true;
+}
+
 float level_ground(const Level* L, float x, float z, float feet, float step) {
   const float fx = x + (float)L->W * 0.5f, fz = z + (float)L->H;
   const float k = 0.12f;
@@ -1912,6 +2102,7 @@ float level_ground(const Level* L, float x, float z, float feet, float step) {
       const float t = level_stand_top(L, cx, cz);
       if (t <= feet + step + 0.001f && t > g) g = t;
     }
+  if (L->nslides > 0 && g < SLIDE_H && SLIDE_H <= feet + step + 0.001f && level_slide_at(L, x, z, k) >= 0) g = SLIDE_H;
   return g;
 }
 
@@ -1979,6 +2170,33 @@ void level_push_out(const Level* L, float* x, float* z, float feet, float r, flo
         }
         moved = true;
       }
+    if (slides_block(L, feet, step, body))               // (0.12) and out of the blocks that slide
+      for (int k = 0; k < L->nslides; ++k) {
+        const Slide& s = L->slide[k];
+        const float d2 = slide_d2(s.x, s.z, *x, *z);
+        if (d2 >= r * r) continue;
+        const float dx = *x - s.x, dz = *z - s.z;
+        if (d2 > 1e-10f) {
+          const float qx = clampf(dx, -SLIDE_HALF, SLIDE_HALF), qz = clampf(dz, -SLIDE_HALF, SLIDE_HALF), d = sqrtf(d2), out = (r - d) / d;
+          *x += (dx - qx) * out;
+          *z += (dz - qz) * out;
+        } else {
+          // Its middle inside: out from the nearest side where the ground beside the block is free (none: it stays where it is).
+          const float side[4] = { dx + SLIDE_HALF, SLIDE_HALF - dx, dz + SLIDE_HALF, SLIDE_HALF - dz };
+          const float e = SLIDE_HALF + r;
+          const float to[4][2] = { { s.x - e, *z }, { s.x + e, *z }, { *x, s.z - e }, { *x, s.z + e } };
+          int best = -1;
+          for (int q = 0; q < 4; ++q) {
+            int cx, cz;
+            if (!level_cell(L, to[q][0], to[q][1], &cx, &cz) || level_blocks(L, cx, cz, feet, step, body)) continue;
+            if (best < 0 || side[q] < side[best]) best = q;
+          }
+          if (best < 0) continue;
+          *x = to[best][0];
+          *z = to[best][1];
+        }
+        moved = true;
+      }
     if (!moved) break;
   }
 }
@@ -1992,6 +2210,9 @@ bool level_body_ok(const Level* L, float x, float z, float feet, float r, float 
   for (int cz = z0; cz <= z1; ++cz)
     for (int cx = x0; cx <= x1; ++cx)
       if (level_blocks(L, cx, cz, feet, step, body) && cell_d2(px, pz, cx, cz) < r2) return false;
+  if (slides_block(L, feet, step, body))
+    for (int k = 0; k < L->nslides; ++k)
+      if (slide_d2(L->slide[k].x, L->slide[k].z, x, z) < r2) return false;
   return true;
 }
 
@@ -2063,7 +2284,7 @@ template <class F> static bool walk_cells(const Level* L, Vec3 a, Vec3 b, F visi
 
 bool level_trace(const Level* L, Vec3 a, Vec3 b, float* t_hit, int* hcx, int* hcz) {
   const float dy = b.y - a.y;
-  return walk_cells(L, a, b, [&](int cx, int cz, float t0, float t1) {
+  const bool hit = walk_cells(L, a, b, [&](int cx, int cz, float t0, float t1) {
     const float top = level_shot_top(L, cx, cz);
     if (top <= 0.0f) return false;
     const float y0 = a.y + dy * t0, y1 = a.y + dy * t1;
@@ -2076,9 +2297,27 @@ bool level_trace(const Level* L, Vec3 a, Vec3 b, float* t_hit, int* hcx, int* hc
     *hcz = cz;
     return true;
   });
+  // (0.12) A block that slides, if it comes before what the cells stop: the cell is the one of the ground under its edge.
+  bool block = false;
+  for (int k = 0; k < L->nslides; ++k) {
+    float t;
+    if (!slide_trace(L->slide[k], a, b, SLIDE_H, &t) || ((hit || block) && t >= *t_hit)) continue;
+    int cx, cz;
+    if (!level_cell(L, a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, &cx, &cz)) continue;
+    *t_hit = t;
+    *hcx = cx;
+    *hcz = cz;
+    block = true;
+  }
+  return hit || block;
 }
 
 bool level_walk_blocked(const Level* L, Vec3 a, Vec3 b, bool flying, int extra) {
   const int body = flying ? BODY_FLY : BODY_WALK | BODY_PIT | extra;
+  if (slides_block(L, 0.0f, 0.36f, body))                 // (0.12) the blocks that slide, where they are now
+    for (int k = 0; k < L->nslides; ++k) {
+      float t;
+      if (slide_trace(L->slide[k], v3(a.x, 0.0f, a.z), v3(b.x, 0.0f, b.z), SLIDE_H, &t)) return true;
+    }
   return walk_cells(L, a, b, [&](int cx, int cz, float, float) { return level_blocks(L, cx, cz, 0.0f, 0.36f, body); });
 }

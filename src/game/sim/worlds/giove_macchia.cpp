@@ -426,7 +426,7 @@ bool arc_clear(const Game& g, Vec3 from, Vec3 dest, float T) {
     pos = pos + vel * DT;
     int cx, cz;
     float top = 0.0f;
-    if (level_cell(&g.L, pos.x, pos.z, &cx, &cz)) top = fmaxf(0.0f, level_solid_top(&g.L, cx, cz));
+    if (level_cell(&g.L, pos.x, pos.z, &cx, &cz)) top = fmaxf(0.0f, level_top_at(&g.L, pos.x, pos.z));
     if (pos.y <= top) return dist2d(pos, dest) <= DEBRIS_IN;
   }
   return false;

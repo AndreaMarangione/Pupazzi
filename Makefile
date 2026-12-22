@@ -34,7 +34,7 @@ SRC := src/platform/core.cpp src/game/sim/game.cpp src/game/view/game_draw.cpp s
        src/game/sim/bot.cpp src/game/sim/cards.cpp src/game/sim/levels.cpp src/game/sim/level.cpp src/game/view/level_mesh.cpp \
        src/game/sim/maps.cpp src/game/view/models.cpp src/engine/swr.cpp src/engine/glr.cpp src/engine/hud.cpp \
        src/engine/ui.cpp src/engine/lang.cpp src/engine/mesh.cpp src/platform/plat.cpp src/game/save.cpp \
-       src/engine/audio.cpp src/platform/sysinfo.cpp src/net/net.cpp src/game/sim/storm.cpp src/game/sim/lava.cpp src/game/sim/sun.cpp
+       src/engine/audio.cpp src/platform/sysinfo.cpp src/net/net.cpp src/game/sim/storm.cpp src/game/sim/lava.cpp src/game/sim/sun.cpp src/game/sim/slide.cpp
 # One file per planet (0.7): its rules, its look and its sounds are picked up from these folders.
 SRC += $(sort $(wildcard src/game/sim/worlds/*.cpp src/game/view/worlds/*.cpp src/engine/sounds/*.cpp))
 HDR := $(shell find src -name '*.h')
@@ -80,7 +80,8 @@ TESTS := build/native/test_lang build/native/test_sys build/native/test_netin bu
          build/native/test_save build/native/test_rules build/native/test_maps build/native/test_boss build/native/test_menus build/native/test_tasks build/native/test_levels \
          build/native/test_luna_mostri build/native/test_luna_boss build/native/test_marte_mostri build/native/test_marte_boss \
          build/native/test_venere_mostri build/native/test_venere_boss build/native/test_mercurio_mostri build/native/test_mercurio_boss \
-         build/native/test_giove_mostri build/native/test_giove_boss
+         build/native/test_giove_mostri build/native/test_giove_boss \
+         build/native/test_blocchi
 
 .PHONY: all native tools tests console arm32 arm64 pc clang hosts-arm dist test test-gl test-audio test-net test-remote clean
 all: native tools tests
@@ -148,6 +149,8 @@ build/native/test_aim: tests/test_aim.cpp $(GAME_SRC) $(GEN) $(TEST_DEPS)
 
 # Rules tests (lives, maps from the start, rounds): the game without a frontend plus the software
 # renderer (with --immagini it writes the HUD screens).
+build/native/test_blocchi: tests/test_blocchi.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN) $(TEST_DEPS)
+	$(CXX) $(TESTFLAGS) -o $@ tests/test_blocchi.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN) $(TEST_MAIN) -lm -lpthread
 build/native/test_rules: tests/test_rules.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN) $(TEST_DEPS)
 	$(CXX) $(TESTFLAGS) -o $@ tests/test_rules.cpp $(GAME_SRC) src/engine/swr.cpp $(GEN) $(TEST_MAIN) -lm -lpthread
 
@@ -260,6 +263,7 @@ test: native tools tests
 	./build/native/test_mercurio_boss
 	./build/native/test_giove_mostri
 	./build/native/test_giove_boss
+	./build/native/test_blocchi
 	./build/native/host build/native/pupazzi_libretro.so --frames 120 --quiet
 
 # Sound tests: every effect and every tune in build/wav (levels, peaks, time per frame). The synthesizer
