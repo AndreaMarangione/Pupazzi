@@ -39,6 +39,9 @@ mercurio_lesto|3000|PUPAZZI_BOT=2 PUPAZZI_GIOCATORI=2 PUPAZZI_MAPPA=18 PUPAZZI_P
 giove_bot2|3000|PUPAZZI_BOT=2 PUPAZZI_GIOCATORI=2 PUPAZZI_MAPPA=21||giove
 giove_boss4|3000|PUPAZZI_BOT=4 PUPAZZI_GIOCATORI=4 PUPAZZI_MAPPA=24||giove
 giove_nembo|3000|PUPAZZI_BOT=2 PUPAZZI_GIOCATORI=2 PUPAZZI_MAPPA=22 PUPAZZI_PERSONAGGI=51||giove
+saturno_bot2|3000|PUPAZZI_BOT=2 PUPAZZI_GIOCATORI=2 PUPAZZI_MAPPA=25||saturno
+saturno_boss4|3000|PUPAZZI_BOT=4 PUPAZZI_GIOCATORI=4 PUPAZZI_MAPPA=28||saturno
+saturno_anello|3000|PUPAZZI_BOT=2 PUPAZZI_GIOCATORI=2 PUPAZZI_MAPPA=26 PUPAZZI_PERSONAGGI=61||saturno
 SCN
 }
 # The "intera" ones (0.6) play a whole map: the task of zone 2, the mini-boss, the end of the map
@@ -54,7 +57,9 @@ SCN
 # save where the Earth, the Moon, Mars and Venus are done and Mercury is open. The "giove" ones (0.11): the first map of
 # Jupiter (a gust comes within the 3000 frames, the bots go into the shelter and take an updraft), the arena of the Great
 # Red Spot (maps 21 and 24) and Le Aurore with Nembo (map 22: Nembo and Mochi), from a save where the Earth, the Moon,
-# Mars, Venus and Mercury are done and Jupiter is open.
+# Mars, Venus and Mercury are done and Jupiter is open. The "saturno" ones (0.12): the first map of Saturn (the blocks of the
+# rings slide all the time), the arena of the Guardian of the Rings (maps 25 and 28) and Encelado with Anello (map 26: Anello
+# and Mochi among six blocks), from a save where every planet up to Jupiter is done and Saturn is open.
 
 # Saves a scenario starts from: salva_NAME DIR writes them before the run.
 salva_livelli() {   # Astro level 4, Mochi 6, Marzio 3, Zolfo 10: level cards and multipliers in play
@@ -85,6 +90,11 @@ salva_mercurio() {  # (0.10) the Earth, the Moon, Mars and Venus done (their bos
 salva_giove() {     # (0.11) the Earth, the Moon, Mars, Venus and Mercury done (their bosses beaten), Jupiter open with all its maps
   printf '# Pupazzi: impostazioni.\nversione=1\nsalvataggi=1\n' > "$1/pupazzi.sav"
   printf '# Pupazzi: partita.\nversione=1\nnome=GIOVE\nmappe.terra=4\nmappe.luna=4\nmappe.marte=4\nmappe.venere=4\nmappe.mercurio=4\nmappe.giove=4\ngiro.terra=1\n' > "$1/partita1.sav"
+}
+
+salva_saturno() {   # (0.12) every planet up to Jupiter done (their bosses beaten), Saturn open with all its maps
+  printf '# Pupazzi: impostazioni.\nversione=1\nsalvataggi=1\n' > "$1/pupazzi.sav"
+  printf '# Pupazzi: partita.\nversione=1\nnome=SATURNO\nmappe.terra=4\nmappe.luna=4\nmappe.marte=4\nmappe.venere=4\nmappe.mercurio=4\nmappe.giove=4\nmappe.saturno=4\ngiro.terra=1\n' > "$1/partita1.sav"
 }
 
 # gira DIR "RUNNER" CORE FRAMES "ENV" "IN" [host options...]: one run with a clean environment (with
