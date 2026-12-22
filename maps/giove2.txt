@@ -73,9 +73,9 @@ corrente: 16 49
 #OOOOOO....o........o....OOOOOOO#
 #OOOOOOO................OOOOOOOO#
 #O.....,,,............,,,OOOOOOO#
-#......,,,OOOO..o.OOOO,,,......O#
-#..o...,,,OOOOOOOOOOOO,,,..o...O#
-#........OOOOOOOOOOOOOO.........#
+#......,,,OO....o...OO,,,......O#
+#..o...,,,OO........OO,,,..o...O#
+#........OOO........OOO.........#
 #m.x.....OOOOOOOOOOOOOO....b...m#
 #........OOOOOOOOOOOOOO.........#
 #....o..OOOOOOOOOOOOOOOO.....o.O#

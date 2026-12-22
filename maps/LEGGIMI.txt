@@ -437,6 +437,8 @@ REGOLE
     che non le tiene si gioca lo stesso, ma peggio):
       * casse x X, talismani + e bombe b ad almeno 3 caselle dal vuoto: i giocatori automatici
         non camminano sull'orlo e non andrebbero a prenderli;
+      * davanti al cancello d'uscita della zona 1, per 7 righe, niente vuoto (i battenti spingono
+        via chi aspetta, che non deve finire sull'orlo: lo controlla test_rules);
       * attorno alle caselle ^ di una corrente una casella di terra, niente vuoto accanto alla
         bocca (chi ci arriva di corsa non deve sfiorare l'orlo);
       * niente lingue di terra larghe una casella tra due pezzi di vuoto, ne' tra il vuoto e un
