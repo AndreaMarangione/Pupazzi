@@ -18,7 +18,7 @@
 // Made against the monsters, the nine of them are not even against each other: Nembo's lightning never misses and jumps from one rival to
 // the other, Anello's ring and Rotolo's avalanche are slow for somebody who dodges. Measured with the matches among computers (each
 // hero should win about half of theirs).
-const float DUEL_HERO_K[NHEROES] = { 0.95f, 0.9f, 1.0f, 1.2f, 1.25f, 0.5f, 1.45f, 1.4f, 0.9f };
+const float DUEL_HERO_K[NHEROES] = { 0.95f, 0.9f, 1.0f, 1.2f, 1.25f, 0.5f, 1.28f, 1.4f, 0.9f };
 
 int duel_team(const Game& g, int i) { return i >= 0 && i < MAX_PLAYERS ? g.duel.team[i] : -1; }
 bool duel_mates(const Game& g, int i, int j) { return !g.duel.on || duel_team(g, i) == duel_team(g, j); }

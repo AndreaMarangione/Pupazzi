@@ -27,6 +27,7 @@ finale. In rete gioca solo con console alla 1.0. I salvataggi della 0.15 e delle
 - Tutti i boss, battuti, lasciano leggere il loro messaggio e vedere la caduta prima di "MAPPA COMPLETATA!" (prima
   solo da Mercurio in poi).
 - Il balzo di Mochi si ferma dove atterra su tutti i pianeti.
+- Anello: il suo anello fa 15 danni a ogni passaggio invece di 13 (era l'eroe più lento a finire le mappe).
 - Rotolo: le schegge del suo pezzo di ghiaccio colpiscono anche il boss o il mini-boss su cui si frantuma (prima, da
   solo contro un boss, faceva la metà degli altri eroi).
 - Le tessere in alto a sinistra diventano trasparenti quando un eroe ci finisce sotto.

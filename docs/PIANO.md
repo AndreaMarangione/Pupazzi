@@ -599,7 +599,7 @@ attorno.
 
 **Anello** (eroe da sbloccare, battendo il Guardiano; la scheda chiusa della 0.6 si apre): folletto degli
 anelli di ghiaccio, il lanciatore. Vita 95, velocità 5,0. Colpo: un **anello boomerang** che va fino a 7 m
-e torna, e colpisce ogni mostro all'andata e al ritorno (13 l'una; un muro lo fa tornare prima). Speciale:
+e torna, e colpisce ogni mostro all'andata e al ritorno (15 l'una, 13 prima della 1.0; un muro lo fa tornare prima). Speciale:
 **gli anelli gli girano attorno** per 5 secondi (raggio 1,8 m): 20 danni ogni mezzo secondo a chi li tocca, e
 fermano i colpi dei mostri. Carte di livello: 3 l'anello è più largo (+50%) e va il 30% più lontano; 6 ne lancia due a
 ventaglio; 9 chi è colpito rallenta del 40% per 2 secondi. I blocchi in corsa non lo spingono: ci sale sopra
@@ -833,8 +833,7 @@ rossi a ovest, 3 e 4 quella dei blu a est): nomi di lune e di luoghi veri dei pi
 - Giocatori automatici (`bot.cpp`: per le prove, e gli eroi del computer in Contro, dove questo non succede): nella
   fuga da corsie e settori serve un'isteresi sul lato scelto (con un ostacolo a 1,6 m cambiano lato a ogni
   fotogramma e restano nella corsia); nella ricerca del talismano `heal_t` si azzera appena il talismano passa i 14
-  m; sulla Valles Marineris uno da solo, a zona 2 libera, a volte resta fermo per sempre tra una roccia o un albero
-  e l'orlo dei burroni (12 partite su 120, mai in quelle delle prove di serie); contro un mini-boss nascosto dietro
+  m; contro un mini-boss nascosto dietro
   un muro o una roccia (ramo `BOT_ELITE`) girano attorno e non sparano; su Baltis Vallis, se le pozze d'acido
   coprono tutta la riva accanto al fiume, per uscirne possono ancora passare per la lava; sull'Ovale Bianco, contro
   la Balena del temporale, a volte restano dietro un masso.
@@ -1003,5 +1002,7 @@ rossi a ovest, 3 e 4 quella dei blu a est): nomi di lune e di luoghi veri dei pi
   con la difficoltà nuova hanno trovato una partita mai finita sull'Esagono: il colosso fermo davanti a un varco più
   stretto di lui. Misurato allora ogni mostro a piedi, in ogni zona, da 40 punti verso un eroe fermo: da lì il campo dei
   larghi, il lupo e il pattinatore che vanno a piedi, il tricheco che si appoggia, lo sputasassi che gira attorno. Ogni eroe da solo contro ogni boss: Rotolo faceva la metà
-  degli altri, da qui le schegge che restano addosso ai boss. Verifiche complete sulla build finale (README, "Stato delle
+  degli altri, da qui le schegge che restano addosso ai boss. Ogni eroe da solo su ogni mappa: Anello era il più lento
+  (13 → 15 per passaggio), e i giocatori automatici restavano fermi per sempre sull'orlo di un buco (Valles Marineris,
+  Encelado): ora dopo cinque secondi si fidano del percorso. Verifiche complete sulla build finale (README, "Stato delle
   verifiche"), che valgono anche per la 0.15. Riferimento della 1.0.0 in `build/verifica/rif_100`.

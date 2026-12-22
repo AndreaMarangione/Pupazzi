@@ -856,9 +856,19 @@ void bot_one(Game& g, int i, Pad& pad) {
     // Cenote (0.5.1): while dodging, backing off or sidestepping, don't throw yourself in. Check
     // the stretch ahead up to 1.5 m with your own radius; if the pit is there, turn by 90 degrees
     // to one side or the other (or go back); near the pit, no jumps.
+    // (1.0) The way to the next zone along the edge of a hole: the path passes nearer to it than this check allows, and they turned back
+    // and forth for ever. Not a metre in five seconds: for two seconds they trust the path, which never goes over a hole.
+    if (g.phase != PH_CLEAR || have || dist2d(p.pos, b.camp) > 1.0f) {
+      b.camp = p.pos;
+      b.camp_t = 0;
+    } else if (++b.camp_t > 300) {
+      b.camp_t = 0;
+      b.trust_t = 120;
+    }
+    if (b.trust_t > 0) b.trust_t--;
     if (level_pit_near(&g.L, p.pos.x, p.pos.z, 2.2f)) {
       pad.btn &= (uint16_t)~(1u << PAD_R2);
-      if (mx != 0.0f || mz != 0.0f) {
+      if ((mx != 0.0f || mz != 0.0f) && !(b.trust_t > 0 && by_field)) {
         const float dirs[4][2] = { { mx, mz }, { -mz, mx }, { mz, -mx }, { -mx, -mz } };
         for (int t = 0; t < 4; ++t) {
           bool ok = true;

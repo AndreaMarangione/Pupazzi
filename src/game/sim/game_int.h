@@ -595,6 +595,8 @@ struct Bot {
   int cage_t;                         // how long they have been trying to open the explorer's capsule
   int heal_t, heal_off;               // how long they have been chasing a talisman / for how long to leave them alone
   int flood_seen;                     // (0.9) the phase of the lava that rises when the field was built (FLOOD_*)
+  Vec3 camp;                          // (1.0) the zone done, nobody around: where they have been for camp_t frames without getting a metre away...
+  int camp_t, trust_t;                // ...and for how long they follow the path without turning at the edges (trust_t)
   bool field_cost;                    // (0.9) ...and whether it crosses the ground that burns (FLOW_HOT_COST: no other way)
   uint16_t field[FLOW_W * FLOW_H];
 };
@@ -952,7 +954,7 @@ const int NEMBO_RAIN_BOLTS = 6, NEMBO_RAIN_EVERY = 12, NEMBO_STUN = 60;
 // at BOOM_SLOW of its speed for BOOM_SLOW_T frames. The special: the rings turn round him for ORBIT_FRAMES frames, ORBIT_R from
 // him: every ORBIT_EVERY frames ORBIT_DMG to whoever touches them, and the shots of the monsters and of the bosses that come
 // within them end there. A block that slides does not push him: he hops onto it (slide.cpp).
-const float BOOM_V = 15.0f, BOOM_R = 0.42f, BOOM_DMG = 13.0f, BOOM_FAN = 0.2f, BOOM_TWO_K = 0.75f, BOOM_SLOW = 0.6f;
+const float BOOM_V = 15.0f, BOOM_R = 0.42f, BOOM_DMG = 15.0f, BOOM_FAN = 0.2f, BOOM_TWO_K = 0.75f, BOOM_SLOW = 0.6f;
 const int BOOM_SLOW_T = 120, RING_LIFE = 180;
 const float ORBIT_R = 1.8f, ORBIT_DMG = 20.0f;
 const int ORBIT_FRAMES = 300, ORBIT_EVERY = 30;

@@ -704,9 +704,9 @@ TEST_CASE("13) Anello: il suo anello va e torna e colpisce chi incontra in tutt'
   float took[4], back = 0.0f;
   const float D[3] = { 3.0f, 5.5f, 9.0f };
   throw_ring(D, 3, took, &back);
-  snprintf(buf, sizeof(buf), "un lancio: a 3 m %.0f, a 5,5 m %.0f (13 all'andata e 13 al ritorno), a 9 m %.0f; di nuovo in mano dopo %.2f s", (double)took[0], (double)took[1],
+  snprintf(buf, sizeof(buf), "un lancio: a 3 m %.0f, a 5,5 m %.0f (15 all'andata e 15 al ritorno), a 9 m %.0f; di nuovo in mano dopo %.2f s", (double)took[0], (double)took[1],
            (double)took[2], (double)back / 60.0);
-  EXPECT(took[0] == 26.0f && took[1] == 26.0f && took[2] == 0.0f && back > 30.0f && back < 100.0f, buf);
+  EXPECT(took[0] == 2.0f * BOOM_DMG && took[1] == 2.0f * BOOM_DMG && took[2] == 0.0f && back > 30.0f && back < 100.0f, buf);
   // The special: five seconds of rings round him.
   Vec3 c = on_plain(2, "60");
   put(0, c);

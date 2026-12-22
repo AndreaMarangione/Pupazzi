@@ -27,11 +27,11 @@ const CharDef CHARS[NCHARS] = {
   // 6 bolts in 1.2 s on a circle of 3 m up to 7 m ahead, 30 each to whoever is in it (update_rain). The gusts never push him.
   { N_("NEMBO"), N_("nuvola di tempesta"), N_("ad area"), N_("fulmine che salta su 3 mostri"), N_("pioggia di fulmini"), 0x8E9CD8,
     100.0f, 4.8f, 8.0f, 1.0f, 14, 30, 96, 7.0f, AIM_FAN, 2.0f * NEMBO_CONE, 160.0f, AIM_LOB, 7.0f, 3.0f },
-  // (0.12) Anello, the sprite of the rings of Saturn (docs/PIANO.md): a ring of ice that goes and comes back (13 each way to
+  // (0.12) Anello, the sprite of the rings of Saturn (docs/PIANO.md): a ring of ice that goes and comes back (15 each way to
   // every monster on its way), 7 m; the rings that turn round him for 5 s (20 every half second to whoever touches them; the
   // shots that come in end there). The blocks that slide do not push him.
   { N_("ANELLO"), N_("folletto degli anelli di ghiaccio"), N_("lanciatore"), N_("anello che va e torna"), N_("gli anelli gli girano attorno"), 0x9FE0F0,
-    95.0f, 5.0f, 4.0f, 1.0f, 26, 30, 92, 7.0f, AIM_LINE, 0.0f, 160.0f, AIM_AREA, ORBIT_R, 0.0f },
+    95.0f, 5.0f, 4.0f, 1.0f, 30, 30, 92, 7.0f, AIM_LINE, 0.0f, 160.0f, AIM_AREA, ORBIT_R, 0.0f },
   // (0.13) Rotolo, the ball of ice of Uranus (docs/PIANO.md): a lump of ice, 5 m, that shatters where it ends over whoever is
   // behind (24, then 8 a chip); the avalanche: he rolls for 3 s, turned by the stick, over the monsters (45 each, every half
   // second). He never slides on slick ice.
