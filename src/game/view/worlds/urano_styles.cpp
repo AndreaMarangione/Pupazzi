@@ -44,10 +44,10 @@ void snow_rock(MeshBuilder* mb, const Style& S, int cx, int cz, Vec3 c, uint32_t
   const Vec3 at = c + v3(0.07f * hs(cx, cz, 41), 0, 0.07f * hs(cx, cz, 42));
   const float s = 1.0f + 0.12f * hs(cx, cz, 43);
   const Part p = part(mb);
-  mb_ellipsoid(mb, v3(0, 0.42f * s, 0), v3(0.5f * s, 0.55f * s, 0.46f * s), 7, 4, S.rock);
-  mb_ellipsoid(mb, v3(0.26f * s, 0.24f * s, 0.2f * s), v3(0.28f * s, 0.3f * s, 0.26f * s), 6, 3, S.rock_dark);
-  dome(mb, v3(-0.02f, 0.62f * s, -0.02f), 0.44f * s, 0.42f * s, 0.41f * s, 8, 2, T.snow);
+  mb_ellipsoid(mb, v3(0, 0.42f * s, 0), v3(0.5f * s, 0.55f * s, 0.46f * s), 7, 3, S.rock);
+  mb_ellipsoid(mb, v3(0.26f * s, 0.24f * s, 0.2f * s), v3(0.28f * s, 0.3f * s, 0.26f * s), 5, 3, S.rock_dark);
   outline(mb, p, 0.034f, S.rock_line);
+  dome(mb, v3(-0.02f, 0.6f * s, -0.02f), 0.47f * s, 0.44f * s, 0.44f * s, 7, 2, T.snow);
   place(mb, p, at, (float)((h >> 9) % 628u) * 0.01f, 1.0f);
   if ((h >> 4) % 3u == 0u) dome(mb, at + v3(0.5f, 0, 0.34f), 0.2f, 0.12f, 0.17f, 6, 1, T.snow2);
 }
@@ -56,14 +56,15 @@ void snow_rock(MeshBuilder* mb, const Style& S, int cx, int cz, Vec3 c, uint32_t
 void ice_fir(MeshBuilder* mb, const Style& S, Vec3 at, float s, uint32_t h, bool detailed) {
   const Tone& T = tone(S);
   const Part p = part(mb);
-  mb_cylinder(mb, v3(0, 0, 0), 0.13f * s, 0.1f * s, 0.5f * s, 6, S.trunk_dark);
+  mb_cylinder(mb, v3(0, 0, 0), 0.13f * s, 0.0f, 1.5f * s, 5, S.trunk_dark);
   const float lean = 0.04f * hs((int)h, 3, 9);
   for (int k = 0; k < 3; ++k) {
     const float y = (0.42f + 0.72f * (float)k) * s, r = (0.72f - 0.19f * (float)k) * s;
-    mb_cylinder(mb, v3(lean * (float)k, y, 0), r, 0.06f * s, 0.98f * s, 8, (k & 1) ? S.leaf1 : S.leaf0);
-    if (detailed) mb_cylinder(mb, v3(lean * (float)k, y + 0.42f * s, 0), r * 0.6f, 0.05f * s, 0.6f * s, 8, T.snow);
+    mb_cylinder(mb, v3(lean * (float)k, y, 0), r, 0.0f, 1.04f * s, 8, (k & 1) ? S.leaf1 : S.leaf0);
   }
   if (detailed) outline(mb, p, 0.035f, S.leaf_line);
+  for (int k = 0; k < 3 && detailed; ++k)
+    mb_cylinder(mb, v3(lean * (float)k, (0.84f + 0.72f * (float)k) * s, 0), (0.72f - 0.19f * (float)k) * 0.64f * s, 0.0f, (k == 2 ? 0.7f : 0.66f) * s, 8, T.snow);
   place(mb, p, at, (float)((h >> 9) % 628u) * 0.01f, 1.0f);
 }
 

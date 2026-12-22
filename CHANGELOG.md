@@ -6,6 +6,59 @@ Le note di ogni release su GitHub si prendono da qui (la sezione con il numero d
 
 ## [Non rilasciato]
 
+## [0.13.0] - 2026-12-22
+
+Urano, l'ottavo pianeta: il ghiaccio liscio che fa scivolare, il gelo che blocca, quattro mostri nuovi con i
+loro mini-boss, lo Yeti di Metano e **Rotolo**, che si unisce alla squadra battendolo. Urano si apre
+battendo il Guardiano degli Anelli (anche nei salvataggi in cui è già stato battuto). In rete gioca solo con
+console alla 0.13.
+
+### Aggiunto
+
+- Le mappe di Urano, ognuna con il suo aspetto e la sua musica: *Ariel* (la luna più chiara, le valli lisce
+  come piste), *Titania* (neve rosa e grigia, il grande canyon con i ponti), *Miranda* (la luna rotta e
+  ricucita, al buio sotto le aurore verdi) e l'arena *La Rupe di Verona*, in cima alla parete più alta del
+  sistema solare.
+- Il ghiaccio liscio: lastre azzurre su cui si parte piano e ci si ferma due metri più in là; una spinta porta
+  lontano, saltare fa cambiare strada. I mostri ci camminano bene, ma spinti scivolano via, e chi sbatte
+  contro un muro prende 25 danni e resta stordito un secondo.
+- Il gelo che blocca: chi è preso dal soffio dello yeti resta chiuso nel ghiaccio per 3 secondi. Non prende
+  danni, ma non può fare niente: si esce prima premendo il salto tante volte, o se un compagno rompe il
+  ghiaccio colpendolo.
+- **Rotolo**, una palla di ghiaccio (vita 125, 4,7 m/s) che non scivola mai: tira un pezzo di ghiaccio che
+  dove finisce si frantuma in tre schegge; il suo speciale è la valanga: rotola per 3 secondi, guidato dalla
+  leva, e travolge i mostri (45 danni ogni mezzo secondo a ognuno). Carte: al livello 3 le schegge sono
+  cinque (SCHEGGE FITTE), al 6 la valanga dura un secondo e mezzo di più (VALANGA LUNGA), al 9 chi è travolto
+  resta stordito (VALANGA GELATA). Si sceglie dopo aver battuto lo yeti; i salvataggi della 0.12 si leggono
+  (Rotolo parte da zero).
+- Mostri di Urano, ognuno con il suo colpo segnato a terra prima che arrivi:
+  - **lupo del gelo**: in branco, ognuno da un lato; uno alla volta balza lungo una corsia. Con due compagni
+    vicini ulula, e il branco corre di più: colpirlo mentre ulula lo zittisce;
+  - **pinguino lanciapalle**: tre palle di neve, una dopo l'altra, sui cerchi segnati: chi è preso rallenta;
+    se lo si avvicina scivola via sulla pancia;
+  - **pipistrelli del gelo**: volano come una tenda; uno alla volta si butta lungo una corsia e risale;
+  - **tricheco di metano**: pianta le zanne davanti a sé o scivola sulla pancia lasciando ghiaccio liscio;
+    contro un muro resta stordito e prende il 50% di danni in più.
+- Mini-boss di Urano: il **Capobranco** (tre balzi di fila, poi il fiatone; chiama i lupi), il **Re
+  Pinguino** (la palla di neve gigante che rotola e cresce, o cinque palle in fila; chiama i pipistrelli) e
+  il **Gran Tricheco** (la scivolata che rimbalza due volte, le zanne con l'onda da saltare; chiama i
+  pinguini).
+- Lo **Yeti di Metano**, il boss di Urano: si appallottola e rotola lungo corsie che rimbalzano; se finisce
+  contro uno dei quattro pilastri di ghiaccio dell'arena resta stordito quasi quattro secondi e prende il 50%
+  di danni in più. Poi il soffio che chiude nel ghiaccio, il pestone con l'onda da saltare, le palle di neve.
+  A due terzi e a un terzo della vita le carte, "LO YETI GELA TUTTO!" e grandi chiazze di ghiaccio liscio in
+  mezzo all'arena. Battuto, "Rotolo si unisce a voi!".
+- Compiti di Urano nella seconda zona: *Abbattete le tane* da cui escono i pipistrelli (Ariel), *Resistete* 60
+  secondi sui due lati del canyon (Titania), *Scortate la sonda* (Miranda).
+- Ventitré effetti e quattro musiche nuove; i testi di Urano e di Rotolo nelle 7 lingue.
+- Mappe personalizzate su Urano: `mondo: urano`, stili `ariel`, `titania`, `miranda` e `verona`, `O` le gole, `i` il
+  ghiaccio liscio (anche su stili di altri pianeti), mostri `lupo`, `pinguino`, `pipistrello` e `tricheco`,
+  boss `yeti` (con almeno quattro pilastri nell'arena) (`maps/LEGGIMI.txt`).
+
+### Cambiato
+
+- `PUPAZZI_MAPPA` va da 1 a 32 (da 29 a 32 le mappe di Urano).
+
 ## [0.12.0] - 2026-12-22
 
 Saturno, il settimo pianeta: il ghiaccio degli anelli sospeso nello spazio, i blocchi che scivolano,

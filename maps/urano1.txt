@@ -1,7 +1,7 @@
 # Urano, mappa 1: Ariel. Legenda dei caratteri in LEGGIMI.txt
 # Le valli della luna piu' chiara, neve e roccia verde acqua. Zona 1: lo sbarco e la prima lastra di ghiaccio liscio (i), larga e
-# senza buchi attorno, per imparare a scivolare. Zona 2 (resistere 60 secondi al branco): due valli lunghe da ovest a est con il
-# fondo liscio, e in mezzo una striscia di neve con i muretti dove ci si ferma. Zona 3: la conca del Capobranco, liscia in mezzo,
+# senza buchi attorno, per imparare a scivolare. Zona 2: due valli lunghe da ovest a est con il fondo liscio; le tane dei
+# pipistrelli (K) ai due capi della striscia di neve in mezzo, con i muretti dove ci si ferma, e a sud. Zona 3: la conca del Capobranco, liscia in mezzo,
 # con una roccia al centro e due creste ai lati: chi viene spinto sul ghiaccio va a sbatterci. La capsula nell'angolo a nord-est.
 # Il ghiaccio liscio sta ad almeno due caselle da ogni buco e da ogni cancello (il gioco controlla i buchi).
 nome: Ariel
@@ -10,7 +10,7 @@ stile: ariel
 zona 1: pipistrelli 4, lupi 2 | pipistrelli 4, lupi 4
 zona 2: lupi 3, pipistrelli 3 | lupi 4, pipistrelli 4 | lupi 5, pipistrelli 5
 zona 3: lupi 4, pipistrelli 4 | lupi 5, pipistrelli 5 | lupi 6, pipistrelli 7
-compito 2: resisti 60
+compito 2: abbatti
 miniboss: lupo
 ---
 #################################
@@ -42,20 +42,20 @@ miniboss: lupo
 #...o...iiiiiiiiiiiiiiiii.......#
 #......iiiiiiiiiiiiiiiiiii..o...#
 #.X...iiiiiiii#iiiiiiiiiiii....t#
-#.....iiiiiiii#iiiiiiiiiiii.....#
-#....x.iiiiiiiiiiiiiiiiiii......#
+#..x..iiiiiiii#iiiiiiiiiiii.....#
+#......iiiiiiiiiiiiiiiiiii......#
 #t......iiiiiiiiiiiiiiiii.......#
-#...............................#
+#....K.....................K....#
 #........###....o....###.....o..#
 #..o............................#
 #.......iiiiiiiiiiiiiiiii.......#
-#......iiiiiiiiiiiiiiiiiii......#
-#.....iiiiiiiiiiiiiiiiiiiiix....#
+#......iiiiiiiiiiiiiiiiiii...x..#
+#.....iiiiiiiiiiiiiiiiiiiii.....#
 #.m...iiiiiiiiiiii#iiiiiiii...m.#
 #......iiiiiiiiiii#iiiiiii......#
 #.......iiiiiiiiiiiiiiiii.......#
 #......o..................o...+.#
-#...............................#
+#..............K................#
 #.m.........o....m...........m..#
 #####################GGGG########
 #t.............................t#

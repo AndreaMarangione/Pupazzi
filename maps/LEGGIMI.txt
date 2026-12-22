@@ -28,21 +28,24 @@ Le mappe di Giove, nell'ordine:     giove1.txt Le Fasce, giove2.txt Le Aurore,
                                     giove3.txt L'Ovale Bianco, giove_boss.txt La Grande Macchia Rossa (arena)
 Le mappe di Saturno, nell'ordine:   saturno1.txt Gli Anelli, saturno2.txt Encelado,
                                     saturno3.txt L'Esagono, saturno_boss.txt La Divisione di Cassini (arena)
+Le mappe di Urano, nell'ordine:     urano1.txt Ariel, urano2.txt Titania,
+                                    urano3.txt Miranda, urano_boss.txt La Rupe di Verona (arena)
 
 INTESTAZIONE
   nome: Le Piramidi            nome mostrato nei menu (i nomi delle mappe di serie sono tradotti
                                nelle altre lingue; un nome nuovo resta com'e' in tutte)
-  mondo: terra                 il pianeta: terra, luna, marte, venere, mercurio, giove o saturno
+  mondo: terra                 il pianeta: terra, luna, marte, venere, mercurio, giove, saturno o
+                               urano
   stile: piramidi              aspetto della mappa: piramidi, chichenitza, muraglia, colosseo
                                (Terra); tranquillita, crateri, lato_nascosto, tana (Luna);
                                dune, canyon, polo, olimpo (Marte); cupole, vallis, maxwell,
                                maat (Venere); rupi, terminatore, cavita, caloris (Mercurio);
                                fasce, aurore, ovale, macchia (Giove); anelli, encelado, esagono,
-                               cassini (Saturno)
+                               cassini (Saturno); ariel, titania, miranda, verona (Urano)
                                (senza questa riga: colosseo per le arene, piramidi per le altre;
                                sulla Luna tana e tranquillita, su Marte olimpo e dune, su Venere
                                maat e cupole, su Mercurio caloris e rupi, su Giove macchia e fasce,
-                               su Saturno cassini e anelli)
+                               su Saturno cassini e anelli, su Urano verona e ariel)
   zona 1: scorpioni 3, scarabei 4 | scorpioni 4
                                mostri della zona 1: le ondate sono separate da |
                                mostri: scorpione (o scorpioni), arciere (o arcieri: quelli di
@@ -60,7 +63,9 @@ INTESTAZIONE
                                nuotano nel vuoto O e ne escono sul bordo delle isole), medusa (o
                                meduse: volano, e le raffiche le portano), balena (o balene: volano);
                                su Saturno: pattinatore (o pattinatori), fromboliere (o frombolieri),
-                               scheggia (o schegge: volano), colosso (o colossi)
+                               scheggia (o schegge: volano), colosso (o colossi); su Urano: lupo
+                               (o lupi), pinguino (o pinguini), pipistrello (o pipistrelli:
+                               volano), tricheco (o trichechi)
                                il numero cresce da solo con i giocatori e con i giri
   boss: gladiatore             solo per l'arena del boss (serve la casella B): gladiatore sulla
                                Terra, verme sulla Luna (esce dalle tane V), fobos_deimos su Marte
@@ -74,7 +79,9 @@ INTESTAZIONE
                                in mezzo al vuoto, con il vuoto O sui quattro lati, e' vuoto anche
                                lei; attorno l'anello di isole, vedi REGOLE), guardiano su Saturno
                                (il Guardiano degli Anelli: come la macchia sta sopra il vuoto in
-                               mezzo all'arena, con le stesse regole)
+                               mezzo all'arena, con le stesse regole), yeti su Urano (lo Yeti di
+                               Metano: rotola contro i pilastri: l'arena ne vuole almeno 4, le
+                               stesse regole delle guglie di Mercurio, vedi sotto)
   compito 2: abbatti           il compito della zona 2 (uno per zona, al massimo): finche' non e'
   compito 2: resisti 60        fatto la zona non si libera e il cancello resta chiuso
   compito 2: scorta              abbatti    distruggere tutti i bersagli K della zona (obelischi
@@ -97,7 +104,10 @@ INTESTAZIONE
                                Varano del Sole), cristallo (il Prisma) o golem_ferro (il Golem
                                Rovente); su Giove ariete (l'Ariete del Tuono), anguilla (il Re
                                delle Anguille: nuota nel vuoto) o balena (la Balena del
-                               Temporale: vola). Arriva
+                               Temporale: vola); su Saturno pattinatore (il Re dei Pattinatori),
+                               fromboliere (il Gran Fromboliere) o colosso (il Colosso di Cassini);
+                               su Urano lupo (il Capobranco), pinguino (il Re Pinguino) o tricheco
+                               (il Gran Tricheco). Arriva
                                nell'ultima zona quando e' finita, da un punto m lontano dai
                                giocatori; la mappa e' completata quando cade. Non per le arene.
   tempesta: 40 8               tempeste di sabbia: una ogni 40 secondi (piu' o meno 5; la prima dopo
@@ -190,7 +200,8 @@ CARATTERI DELLA GRIGLIA
       e' il vuoto delle nubi attorno alle isole: come la crepa di Mercurio (nessuna spinta di
       mostri o del boss ci butta un eroe), ma la raffica si' (per questo e' annunciata e c'e' il
       riparo); le anguille ci nuotano dentro. Su Saturno e' il buio tra un anello e l'altro: come
-      la crepa di Mercurio (nessuna spinta ci butta un eroe)
+      la crepa di Mercurio (nessuna spinta ci butta un eroe); su Urano sono le gole di ghiaccio,
+      stesse regole
   ^   corrente ascensionale (Giove): un terreno su cui chi entra (a piedi, in salto, scendendo
       da una piattaforma) e' lanciato in volo, per circa un secondo, fino all'arrivo scritto
       nella riga "corrente:" (vedi sopra), dove atterra su terra sicura; in volo niente lo
@@ -221,6 +232,12 @@ CARATTERI DELLA GRIGLIA
       il lato della notte del Terminatore o il fondo di un cratere chiuso dalle pareti (dove la
       trivella delle Cavita' cerca il ghiaccio); chi ci sta non brucia nella vampata. Solo le n
       sono ombra perenne: un punto m, un oggetto o una cassa in mezzo alla notte restano al sole
+  i   ghiaccio liscio (Urano, ma va con ogni stile): terreno su cui si scivola. Un eroe ci parte
+      piano, ci si ferma circa due metri piu' in la', e una spinta lo porta lontano; in salto si
+      comanda come sempre; Rotolo non scivola. I mostri di Urano ci camminano bene, ma se li si
+      spinge scivolano via, e chi sbatte contro un muro o una roccia prende 25 danni e resta
+      stordito un secondo. Sta ad almeno 2 caselle da ogni buco O (il gioco lo controlla): chi
+      scivola si ferma prima
 
 COME SI VEDONO NEGLI STILI
   Il gioco disegna da solo le forme morbide: angoli arrotondati tra sabbia, sentiero, prato e
@@ -437,6 +454,20 @@ COME SI VEDONO NEGLI STILI
                a esagoni, come in saturno3.txt).
   cassini      l'arena: un disco di ghiaccio ardesia (i segni rossi e il Guardiano d'oro si vedono
                bene) nel varco scuro tra due anelli, le pareti a ovale come in saturno_boss.txt.
+  Su Urano, in tutti gli stili: neve e roccia scura sotto un cielo verde acqua, il ghiaccio liscio i
+  a lastre azzurro vivo con i riflessi tutti nello stesso verso. O e' una gola che scende a gradoni
+  di ghiaccio fino a una nebbia chiara; # pareti di roccia con un bordo spesso di neve; o massi
+  scuri con il cappello di neve; t abeti di ghiaccio; = creste di neve; c blocchi di ghiaccio;
+  P sporgenze innevate; , la neve battuta dei ponti e dei sentieri; K la tana dei pipistrelli, un
+  mucchio di neve con la bocca piena di ghiaccioli e gli occhi nel buio; k la vecchia sonda con la
+  grande parabola bianca e il disco d'oro, sulla sua slitta; m un buco nella neve. Blocchi di muro
+  (2x2 e piu'): pilastri di ghiaccio. Fuori: colline di neve e, lontano, Urano coricato su un
+  fianco con i suoi anelli sottili in verticale.
+  ariel        la luna piu' chiara: neve bianca, ghiaccio verde acqua, le valli lisce come piste.
+  titania      neve sporca, rosa e grigia, roccia violacea.
+  miranda      la luna rotta e ricucita: roccia scura e solchi, al buio, sotto le aurore verdi.
+  verona       l'arena in cima alla parete piu' alta del sistema solare: neve ardesia (i segni rossi
+               si vedono bene) con i quattro pilastri, il vuoto a nord come in urano_boss.txt.
 
 REGOLE
   - La zona 1 e' quella con le partenze. Ogni cancello G porta alla zona successiva: le zone
@@ -469,6 +500,12 @@ REGOLE
     massi, alberi, creste, blocchi, casse, piattaforme, acqua o crepe), la seconda senza muri
     (ne' l'orlo dell'arena ne' un'altra guglia). Il gioco le conta e rifiuta l'arena che ne ha
     meno.
+  - Su Urano il ghiaccio i a lastre larghe (almeno 6 caselle), dove si combatte e non dove si passa
+    soltanto; intorno e in mezzo qualche muro o roccia: ci si ferma contro, e i mostri spinti ci
+    sbattono. Anche da cancelli e uscite dei mostri e' meglio lasciarlo a un paio di caselle. Nell'arena
+    (boss: yeti) almeno 4 pilastri: gruppi di muro # con due caselle d'arena tutto attorno, le regole
+    delle guglie di Mercurio qui sopra; lo yeti ci rotola contro e resta stordito: meglio attorno al
+    centro, a meno di 12 m l'uno dall'altro.
   - Su Giove le isole: ogni isola si raggiunge a piedi, con i ponti (caselle di terreno tra un
     pezzo di vuoto e l'altro, larghi almeno 2 caselle, 3 nell'ultima zona dove arriva un
     mini-boss che cammina); le correnti ^ sono scorciatoie (a piedi si fa almeno 2 m di

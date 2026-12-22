@@ -12,7 +12,8 @@ Ciò che è indicato come *prototipo* è il comportamento della versione 0.2.0, 
 console l'11/10/2026; *0.3*, *0.4* indicano come quella versione realizza una voce (valori da
 provare sulla console e da confermare).
 
-Ultimo aggiornamento: 22/12/2026 (0.12 fatta: Saturno con i blocchi degli anelli che scivolano,
+Ultimo aggiornamento: 22/12/2026 (0.13 fatta: Urano con il ghiaccio liscio e il gelo che blocca,
+quattro mostri con i loro mini-boss, lo Yeti di Metano e Rotolo; 0.12 lo stesso giorno: Saturno con i blocchi degli anelli che scivolano,
 quattro mostri con i loro mini-boss, il Guardiano degli Anelli e Anello; 0.11 lo stesso giorno: Giove con le isole sopra il vuoto, le raffiche, le
 correnti ascensionali, quattro mostri con i loro mini-boss, la Grande Macchia Rossa e Nembo; 0.10 il
 9/12: Mercurio con il sole che brucia fuori dall'ombra, il lato
@@ -644,6 +645,22 @@ triangoli a 60 fps fissi; con la visuale larga della 0.3.2 se ne inquadrano circ
     attorno e fermano i colpi; rotti sei, è scoperto 5 s (danni +50%), poi li richiama; il lancio di un blocco
     che va e torna (12 m), due onde da saltare, la pioggia di blocchi; a 2/3 e a 1/3 le carte e i blocchi
     dell'arena che si mettono a scivolare.
+- [fatto 0.13, proposta di Claude: Andrea la corregge dopo averla giocata] **Urano**. Ogni colpo è segnato a
+  terra prima che arrivi (28 fotogrammi in più per chi sta sul ghiaccio liscio); nessuna spinta di mostri o boss
+  porta in una gola.
+  - Lupo del gelo (corridore; vita 58, danno 14, 4,2 m/s): il branco circonda, un balzo di 5,6 m alla volta
+    segnato mezzo secondo; ulula (gli altri +30% di velocità per 5 s) e colpirlo lo zittisce.
+  - Pinguino lanciapalle (tiratore; 44, 9): da 5–10 m tre palle di neve in fila su cerchi di 0,95 m, che
+    rallentano 1,5 s; scivola via se lo si avvicina.
+  - Pipistrelli del gelo (sciame; 10, 5): una tenda che ondeggia, uno alla volta si butta e risale.
+  - Tricheco di metano (grosso; 350, 22, 1,3 m/s): le zanne (cerchio di 2 m) o la scivolata di 10 m che lascia
+    ghiaccio; contro un muro è stordito 2 s (danni +50%).
+  - Mini-boss: Capobranco (899: tre balzi, poi fermo 1,5 s; chiama i lupi), Re Pinguino (924: la palla
+    gigante che rotola 14 m e cresce, cinque palle; chiama i pipistrelli), Gran Tricheco (1260: due rimbalzi,
+    zanne con l'onda; chiama i pinguini).
+  - Yeti di Metano (boss, 7600): la valanga lungo corsie che rimbalzano; contro uno dei quattro pilastri
+    resta stordito 3,7 s (danni +50%); il soffio (settore di 7 m) che chiude nel ghiaccio 3 s; il pestone con
+    l'onda; le palle di neve; a 2/3 e a 1/3 le carte e il ghiaccio in mezzo all'arena per 20 s.
 - [deciso 13/10, sostituito il 17/10 dalla tabella qui sopra] Mostri e boss:
 
   | Mondo | Mostri | Boss |
@@ -775,6 +792,12 @@ triangoli a 60 fps fissi; con la visuale larga della 0.3.2 se ne inquadrano circ
   pattinatori), *Encelado* (resistere 60 secondi tra i blocchi; Gran fromboliere), *L'Esagono* (scortare la
   slitta; Colosso di Cassini) e l'arena *La Divisione di Cassini*. Una musica per mappa. Si apre battendo la
   Grande Macchia Rossa. Righe `blocco: X1 Z1 X2 Z2`.
+- [fatto 0.13] **Urano**: il ghiaccio liscio (caselle `i`): ci si ferma due metri più in là, una spinta porta
+  lontano; i mostri spinti scivolano e contro un muro prendono 25 danni e un secondo di stordimento; Rotolo
+  non scivola. Il gelo che blocca: 3 s chiusi nel ghiaccio, senza danni; si esce premendo il salto o liberati
+  da un compagno. *Ariel* (abbattere le tane; Capobranco), *Titania* (resistere 60 secondi sui due lati del
+  canyon; Re Pinguino), *Miranda* (scortare la sonda; Gran Tricheco) e l'arena *La Rupe di Verona*. Una musica
+  per mappa. Si apre battendo il Guardiano.
 - **Ambientazione** [deciso 13/10, sostituita il 17/10 dai pianeti]: 4 mondi all'aperto, classici da cartone animato:
   1. Prateria — elemento speciale: erba alta dove si nascondono anche i nemici;
   2. Deserto — sabbie mobili che rallentano;
@@ -1050,7 +1073,7 @@ Il gioco completo si consegna a tappe; ognuna si prova sulla console prima della
 | 0.10 | **Mercurio** (eroe: **Lesto**): il sole che brucia fuori dall'ombra, il lato della notte, le crepe; lucertola del sole, cristallo, scintille, golem di ferro e i loro mini-boss; il Messaggero alato, che battuto fa unire Lesto alla squadra; tre mappe con i compiti e l'arena — fatta il 9/12, da provare |
 | 0.11 | **Giove** (eroe: **Nembo**): isole sopra il vuoto delle nubi, raffiche, correnti ascensionali; ariete di tempesta, anguilla dei fulmini, meduse del vento, balena delle nubi e i loro mini-boss; la Grande Macchia Rossa, che battuta fa unire Nembo alla squadra; tre mappe con i compiti e l'arena — fatta il 22/12, da provare |
 | 0.12 | **Saturno** (eroe: **Anello**): i blocchi degli anelli che scivolano; pattinatore, fromboliere di ghiaccio, schegge degli anelli, colosso di ghiaccio e i loro mini-boss; il Guardiano degli Anelli, che battuto fa unire Anello alla squadra; tre mappe con i compiti e l'arena — fatta il 22/12, da provare |
-| 0.13 | Urano (eroe: Rotolo) |
+| 0.13 | **Urano** (eroe: **Rotolo**): il ghiaccio liscio che fa scivolare, il gelo che blocca; lupo del gelo, pinguino lanciapalle, pipistrelli del gelo, tricheco di metano e i loro mini-boss; lo Yeti di Metano, che battuto fa unire Rotolo alla squadra; tre mappe con i compiti e l'arena — fatta il 22/12, da provare |
 | 0.14 | Nettuno (eroe: Marea) |
 | 0.15 | modalità Contro, 2 contro 2, con un'arena per pianeta, anche in rete |
 | 1.0 | finale dopo il Kraken, bilanciamento di tutto il gioco con le partite di Andrea, pulizia |
@@ -1181,4 +1204,5 @@ versione in corso. Ordine dei lavori e stato: `docs/PIANO.md`.
 - **22/12/2026**: 0.11 (Giove) fatta; nessuna decisione nuova sul gioco ("prosegui", "continua"). Raffiche,
   correnti, mostri, mini-boss, Grande Macchia Rossa, Nembo e mappe di Giove restano proposte da correggere
   dopo averle giocate. Lo stesso giorno 0.12 (Saturno): blocchi, mostri, mini-boss, Guardiano degli Anelli,
-  Anello e mappe di Saturno sono proposte allo stesso modo.
+  Anello e mappe di Saturno sono proposte allo stesso modo; e 0.13 (Urano): ghiaccio liscio, gelo, mostri,
+  mini-boss, yeti, Rotolo e mappe.

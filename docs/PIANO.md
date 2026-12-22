@@ -14,7 +14,7 @@ gioco stanno in `SPECIFICA.md`; qui c'è l'ordine dei lavori, come si lavora e a
 | 0.10 | **Mercurio**: al sole ci si scotta, all'ombra no. Lucertola del sole, cristallo che spara un raggio, scintille, golem di ferro. Boss: il Messaggero alato. Eroe: Lesto | fatta il 9/12 |
 | 0.11 | **Giove**: raffiche di vento, isole da cui si cade. Ariete di tempesta, anguilla dei fulmini, meduse del vento, balena delle nubi. Boss: la Grande Macchia Rossa. Eroe: Nembo | fatta il 22/12 |
 | 0.12 | **Saturno**: blocchi di ghiaccio che si muovono. Pattinatore, fromboliere di ghiaccio, schegge degli anelli, colosso di ghiaccio. Boss: il Guardiano degli Anelli. Eroe: Anello | fatta il 22/12 |
-| 0.13 | **Urano**: ghiaccio che fa scivolare. Lupo del gelo, pinguino lanciapalle, pipistrelli del gelo, tricheco di metano. Boss: lo yeti di metano. Eroe: Rotolo | |
+| 0.13 | **Urano**: ghiaccio che fa scivolare. Lupo del gelo, pinguino lanciapalle, pipistrelli del gelo, tricheco di metano. Boss: lo yeti di metano. Eroe: Rotolo | fatta il 22/12 |
 | 0.14 | **Nettuno**: correnti che trascinano. Squalo delle correnti, pesce lanterna, banco di piranha, granchio corazzato. Boss: il Kraken. Eroe: Marea | |
 | 0.15 | **Contro** 2 contro 2 come da specifica, posti vuoti al computer, un'arena per pianeta, anche in rete | |
 | 1.0 | finale dopo il Kraken, bilanciamento di tutto il gioco con le partite di Andrea, pulizia | |
@@ -644,59 +644,60 @@ verticale. I buchi sono le gole di ghiaccio (`O`, `pit_guard`).
 
 **Mostri** (parole per le mappe tra parentesi):
 - **lupo del gelo** (`lupo`, `lupi`; il veloce): caccia in branco. Ogni lupo prende un lato diverso attorno
-  all'eroe, a 4 m, poi si abbassa e segna il **balzo**: una corsia di 5 m (0,55 s), al 60% di danno se si è già
-  presi da un altro. Quando un lupo resta con almeno due compagni **ulula** (0,8 s, un cerchio): il branco
-  corre il 30% di più per 5 secondi; colpirlo mentre ulula lo zittisce. Vita 58, danno 14, 4,2 m/s.
+  all'eroe, a 4 m, poi uno alla volta si abbassa e segna il **balzo**: una corsia di 5,6 m (0,57 s). Quando un
+  lupo ha almeno due compagni vicini **ulula** (0,8 s): il branco corre il 30% di più per 5 secondi; colpirlo
+  mentre ulula lo zittisce. Vita 58, danno 14, 4,2 m/s.
 - **pinguino lanciapalle** (`pinguino`, `pinguini`; il tiratore): da 5–10 m tira tre palle di neve ad arco, una
-  dietro l'altra, sui cerchi segnati (0,9 m): chi è preso rallenta per un secondo e mezzo. Se lo si avvicina
+  dietro l'altra, sui cerchi segnati (0,95 m): chi è preso rallenta per un secondo e mezzo. Se lo si avvicina
   si butta sulla pancia e **scivola via** 5 m. Vita 44, danno 9 a palla, 2,6 m/s.
-- **pipistrelli del gelo** (`pipistrello`, `pipistrelli`; lo sciame): volano a zig-zag tutti insieme; uno alla
+- **pipistrelli del gelo** (`pipistrello`, `pipistrelli`; lo sciame): ondeggiano davanti all'eroe come una tenda; uno alla
   volta plana sull'eroe lungo una corsia segnata, morde, e **risale** fuori tiro per un secondo e mezzo. Vita
   10, danno 5, 3,6 m/s.
-- **tricheco di metano** (`tricheco`, `trichechi`; il grosso): lento; a meno di 2,5 m pianta le zanne (cerchio
+- **tricheco di metano** (`tricheco`, `trichechi`; il grosso): lento; a meno di 2,8 m pianta le zanne (cerchio
   di 2 m, 0,9 s). Da 4–10 m si butta sulla pancia e **scivola** lungo una corsia segnata di 10 m, lasciando una
   striscia di ghiaccio liscio; se finisce contro un muro resta **stordito** 2 secondi e prende danni ×1,5.
   Vita 350, danno 22, 1,3 m/s.
 
-**Mini-boss**: **il capobranco** (tre balzi di fila sui tre lati, poi riprende fiato 1,5 s; ulula a metà vita e a
-un quarto: arrivano i lupi), **il re pinguino** (la palla di neve gigante che rotola lungo una corsia di 14 m e
+**Mini-boss**: **il capobranco** (tre balzi di fila, poi riprende fiato 1,5 s; ulula a due terzi e a
+un terzo della vita: arrivano i lupi), **il re pinguino** (la palla di neve gigante che rotola lungo una corsia di 14 m e
 cresce, poi una raffica di cinque palle; scivola via se lo si avvicina; chiama i pipistrelli a 2/3 e a 1/3),
 **il gran tricheco** (la scivolata che rimbalza due volte; stordito solo se l'ultimo tratto finisce contro un
 muro; la zannata con l'onda da saltare; chiama i pinguini a metà vita).
 
 **Boss: lo yeti di metano**, nell'arena *La Rupe di Verona*, la parete più alta del sistema solare. Vita 7600.
 - **La valanga**: si appallottola, segna due corsie (la seconda è il rimbalzo) e rotola lasciando ghiaccio
-  liscio. Nell'arena ci sono quattro **pilastri di ghiaccio**: se la corsa finisce contro un pilastro il
-  pilastro va in pezzi e lo yeti resta **stordito** 4 secondi (danni ×1,5). Farlo rotolare contro i pilastri è
-  il trucco. I pilastri ricrescono a 2/3 e a 1/3.
+  liscio. Nell'arena ci sono quattro **pilastri di ghiaccio**: se un tratto finisce contro un pilastro lo
+  yeti resta **stordito** 3,7 secondi (danni ×1,5). Farlo rotolare contro i pilastri è il trucco. I pilastri
+  restano in piedi: sono anche il riparo dal soffio.
 - **Il soffio di metano**: un settore di 7 m (1,1 s di annuncio) che non fa danno ma **gela**.
 - **Il pestone**: salta sul cerchio segnato (2,4 m) e fa partire un'onda da saltare; il terreno sotto resta
   gelato.
 - **Le palle di neve**: a chi sta lontano, tre alla volta, ad arco.
 - A 2/3 e a 1/3 della vita: carte, "LO YETI GELA TUTTO!": ulula, grandi chiazze di ghiaccio liscio in mezzo
-  all'arena per 20 secondi e i pilastri ricresciuti. Nell'ultima fase la valanga rimbalza due volte.
+  all'arena per 20 secondi. Nell'ultima fase la valanga rimbalza due volte.
 - Battuto: "Rotolo si unisce a voi!" prima di "MAPPA COMPLETATA!".
 
 **Mappe** (3 zone ciascuna, compito nella zona 2, mini-boss alla fine):
 1. *Ariel* (`urano1`, stile `ariel`): le valli della luna più chiara, i fondi lisci come piste, la prima lastra
-   larga e senza pericoli. Lupi e pipistrelli. Compito: **resistere 60 secondi** al branco. Mini-boss: capobranco.
+   larga e senza pericoli. Lupi e pipistrelli. Compito: **abbattere le tane** di ghiaccio da cui escono i pipistrelli. Mini-boss:
+   capobranco.
 2. *Titania* (`urano2`, stile `titania`): ghiaccio sporco, rosa e grigio, un grande canyon da passare sui
-   ponti. Arrivano i pinguini. Compito: **abbattere le tane** di ghiaccio da cui escono. Mini-boss: re pinguino.
+   ponti. Arrivano i pinguini. Compito: **resistere 60 secondi** sui due lati del canyon. Mini-boss: re pinguino.
 3. *Miranda* (`urano3`, stile `miranda`): la luna rotta e ricucita, scaglioni e solchi, buio e aurore verdi.
    Tutti i mostri, arrivano i trichechi. Compito: **scortare la sonda** (la prima arrivata qui, a gennaio 1986).
    Mini-boss: gran tricheco.
 4. *La Rupe di Verona* (`urano_boss`, stile `verona`): l'arena in cima alla rupe, con i quattro pilastri.
 
 **Rotolo** (eroe da sbloccare, battendo lo yeti; la scheda chiusa della 0.6 si apre): una palla di ghiaccio, il
-picchiatore. Vita 125, velocità 4,7; non scivola. Colpo: tre **schegge** corte (4,5 m, 16 l'una) che dove
-colpiscono **si frantumano** in tre pezzi (6 l'uno) addosso a chi sta dietro. Speciale: la **valanga**: rotola
-per 3 secondi a 8 m/s, guidato dalla leva, travolge i mostri (45 ogni mezzo secondo a ognuno, spinti via) e non
-può essere fermato né gelato; sul ghiaccio liscio va il 25% più forte. Carte: 3 SCHEGGE FITTE (si frantumano in
+picchiatore. Vita 125, velocità 4,7; non scivola. Colpo: un **pezzo di ghiaccio** (24, 5 m) che dove
+finisce **si frantuma** in tre schegge (8 l'una) addosso a chi sta dietro. Speciale: la **valanga**: rotola
+per 3 secondi a 8 m/s, guidato dalla leva, travolge i mostri (45 ogni mezzo secondo a ognuno, spinti via),
+prende metà dei danni e non può essere gelato; sul ghiaccio liscio va il 25% più forte. Carte: 3 SCHEGGE FITTE (si frantumano in
 cinque), 6 VALANGA LUNGA (+1,5 secondi), 9 VALANGA GELATA (chi è travolto resta stordito un secondo).
 
 **Meccaniche comuni del contratto**: il ghiaccio (`Level::ice`, `on_ice`, chiazze, mostri spinti che sbattono,
 giocatori automatici), il gelo (`Player::iced`, i compagni che lo rompono, HUD e aspetto), il colpo che si
-frantuma, la valanga di Rotolo, i pilastri che si rompono e ricrescono nell'arena; Rotolo intero. **Musiche**:
+frantuma, la valanga di Rotolo; Rotolo intero. **Musiche**:
 una per mappa e quella del boss. **Sblocco**: Urano si apre battendo il Guardiano. Il pianeta finto delle prove
 dei menu diventa Nettuno. Mostri, numeri e mappe sono proposte: Andrea le corregge dopo averle giocate.
 
