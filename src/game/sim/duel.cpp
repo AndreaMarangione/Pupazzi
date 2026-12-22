@@ -15,6 +15,11 @@
 #include <stdio.h>
 #include <string.h>
 
+// Made against the monsters, the nine of them are not even against each other: Nembo's lightning never misses and jumps from one rival to
+// the other, Anello's ring and Rotolo's avalanche are slow for somebody who dodges. Measured with the matches among computers (each
+// hero should win about half of theirs).
+const float DUEL_HERO_K[NHEROES] = { 0.95f, 0.9f, 0.92f, 1.25f, 1.2f, 0.5f, 1.4f, 1.5f, 0.92f };
+
 int duel_team(const Game& g, int i) { return i >= 0 && i < MAX_PLAYERS ? g.duel.team[i] : -1; }
 bool duel_mates(const Game& g, int i, int j) { return !g.duel.on || duel_team(g, i) == duel_team(g, j); }
 
@@ -181,7 +186,7 @@ void duel_hit(Game& g, int k, float dmg, int owner, Vec3 dir, float knock, bool 
   Player& p = g.pl[k];
   if (!p.active || !p.alive || g.duel.team[k] == g.duel.team[owner]) return;
   if (by.pw_t[PW_FURY] > 0) dmg *= PW_FURY_K;
-  dmg *= DUEL_DMG_K;
+  dmg *= DUEL_DMG_K * DUEL_HERO_K[by.ch < NHEROES ? by.ch : 0];
   const float before = p.hp;
   g.duel.last_by[k] = (int8_t)(owner + 1);
   g.duel.last_t[k] = DUEL_CREDIT;

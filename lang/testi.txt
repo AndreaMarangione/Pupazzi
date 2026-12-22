@@ -477,14 +477,6 @@ zh 对战
 ja 対戦
 hi मुक़ाबला
 
-it 2 contro 2
-en 2 against 2
-es 2 contra 2
-pt 2 contra 2
-zh 2对2
-ja 2対2
-hi 2 बनाम 2
-
 # etichetta (B11) e titoletto dei pianeti che arrivano (S12)
 it IN ARRIVO
 en COMING SOON
@@ -493,14 +485,6 @@ pt EM BREVE
 zh 即将推出
 ja 近日公開
 hi जल्द आ रहा है
-
-it CONTRO arriva con la versione 0.15
-en VERSUS arrives with version 0.15
-es CONTRA llega con la versión 0.15
-pt CONTRA chega com a versão 0.15
-zh 对战模式将在0.15版本推出
-ja 対戦はバージョン0.15で登場
-hi मुक़ाबला मोड वर्ज़न 0.15 में आएगा
 
 it avanti
 en next

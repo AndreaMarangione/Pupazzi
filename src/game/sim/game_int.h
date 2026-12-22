@@ -1472,8 +1472,9 @@ bool held_step(Game& g, int i, bool mash);
 // higher than DUEL_OVER_Y nothing reaches a hero; who is slowed or stunned goes slowly for DUEL_SLOW_MAX at most.
 const int DUEL_READY = 180, DUEL_TIME = 120 * 60, DUEL_BACK = 180, DUEL_SAFE = 120, DUEL_CREDIT = 300, DUEL_SLOW_MAX = 90;
 const int DUEL_ITEM_BACK = 1200, DUEL_CRATE_BACK = 1500;     // talismans and bombs, crates: how long before they are there again
-const float DUEL_DMG_K = 0.7f, DUEL_KNOCK_K = 0.5f, DUEL_CHARGE_K = 1.4f, DUEL_OVER_Y = 1.25f;
+const float DUEL_DMG_K = 0.62f, DUEL_KNOCK_K = 0.5f, DUEL_CHARGE_K = 1.4f, DUEL_OVER_Y = 1.25f;
 void reset_body(Player& p, Vec3 pos);                        // player.cpp
+extern const float DUEL_HERO_K[];                            // what each hero does to another, on top of DUEL_DMG_K
 const uint32_t DUEL_RGB[2] = { 0xE8463C, 0x3C82E8 };         // the colours of players 1 and 2 (ui::PLAYER): the rings are theirs
 inline int duel_hue(const Game& g, int i) { return g.duel.on || g.duel.menu ? g.duel.team[i] & 1 : i; }   // colour of hero i on screen
 int duel_team(const Game& g, int i);

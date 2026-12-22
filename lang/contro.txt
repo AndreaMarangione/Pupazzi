@@ -1,0 +1,309 @@
+# Testi di Contro (0.15), due contro due: le nove arene, le squadre, la partita. Stesse regole di lang/testi.txt.
+
+# Mappe di Contro: lune, crateri e pianure vere dei nove pianeti.
+@T32
+@B22
+it Il Cenote Sacro
+en The Sacred Cenote
+es El Cenote Sagrado
+pt O Cenote Sagrado
+zh 神圣水井
+ja 聖なるセノーテ
+hi पवित्र सेनोटे
+
+@T32
+@B22
+it Mare della Serenità
+en Sea of Serenity
+es Mar de la Serenidad
+pt Mar da Serenidade
+zh 澄海
+ja 晴れの海
+hi शांति सागर
+
+@T32
+@B22
+it Syrtis Major
+en Syrtis Major
+es Syrtis Major
+pt Syrtis Major
+zh 大瑟提斯
+ja 大シルチス
+hi सिर्टिस मेजर
+
+@T32
+@B22
+it Lakshmi
+en Lakshmi
+es Lakshmi
+pt Lakshmi
+zh 拉克希米高原
+ja ラクシュミ高原
+hi लक्ष्मी
+
+@T32
+@B22
+it Bacino Rembrandt
+en Rembrandt Basin
+es Cuenca Rembrandt
+pt Bacia Rembrandt
+zh 伦勃朗盆地
+ja レンブラント盆地
+hi रेम्ब्रांट
+
+@T32
+@B22
+it Europa
+en Europa
+es Europa
+pt Europa
+zh 木卫二
+ja エウロパ
+hi यूरोपा
+
+@T32
+@B22
+it Mimas
+en Mimas
+es Mimas
+pt Mimas
+zh 土卫一
+ja ミマス
+hi मीमास
+
+@T32
+@B22
+it Oberon
+en Oberon
+es Oberón
+pt Oberon
+zh 天卫四
+ja オベロン
+hi ओबेरॉन
+
+@T32
+@B22
+it Proteo
+en Proteus
+es Proteo
+pt Proteu
+zh 海卫八
+ja プロテウス
+hi प्रोटियस
+
+# COME SI GIOCA? e la scelta dell'arena (il riquadro in basso: 404 pixel a S14).
+it 2 contro 2, nove arene
+en 2 against 2, nine arenas
+es 2 contra 2, nueve arenas
+pt 2 contra 2, nove arenas
+zh 2对2，九个竞技场
+ja 2対2、9つのアリーナ
+hi 2 बनाम 2, नौ अखाड़े
+
+@T32
+it SCEGLI L'ARENA
+en CHOOSE THE ARENA
+es ELIGE LA ARENA
+pt ESCOLHE A ARENA
+zh 选择竞技场
+ja アリーナをえらぶ
+hi अखाड़ा चुनो
+
+it erba alta per nascondersi, il cenote in mezzo
+en tall grass to hide in, the cenote in the middle
+es hierba alta para esconderse, el cenote en medio
+pt erva alta para te esconderes, o cenote no meio
+zh 高草可以藏身，水井在中央
+ja 背の高い草にかくれよう、中央はセノーテ
+hi छिपने को ऊँची घास, बीच में सेनोटे
+
+it i salti sono altissimi
+en the jumps are very high
+es los saltos son altísimos
+pt os saltos são altíssimos
+zh 跳得特别高
+ja ジャンプがとても高い
+hi छलाँगें बहुत ऊँची
+
+it ogni tanto arriva la tempesta di sabbia
+en now and then a sandstorm comes
+es de vez en cuando llega una tormenta de arena
+pt de vez em quando chega a tempestade de areia
+zh 沙尘暴不时来袭
+ja ときどき砂あらしが来る
+hi बीच-बीच में रेत का तूफ़ान आता है
+
+it il fiume di lava: si passa saltando o sui ponti
+en the river of lava: jump it or use the bridges
+es el río de lava: se salta o se usan los puentes
+pt o rio de lava: salta ou usa as pontes
+zh 熔岩河：跳过去或走桥
+ja 溶岩の川：とびこえるか橋をわたろう
+hi लावा की नदी: कूदो या पुल से जाओ
+
+it quando sorge il sole, tutti all'ombra!
+en when the sun rises, into the shade!
+es cuando sale el sol, ¡a la sombra!
+pt quando o sol nasce, todos à sombra!
+zh 太阳升起时，快躲进阴影！
+ja 太陽がのぼったら日かげへ！
+hi सूरज निकले तो छाया में भागो!
+
+it le raffiche spingono giù tra le nubi
+en the gusts push you down into the clouds
+es las ráfagas te tiran entre las nubes
+pt as rajadas empurram-te para as nuvens
+zh 阵风会把你吹下云海
+ja 突風で雲の下に落とされる
+hi झोंके बादलों में गिरा देते हैं
+
+it due blocchi di ghiaccio vanno su e giù
+en two blocks of ice slide up and down
+es dos bloques de hielo suben y bajan
+pt dois blocos de gelo sobem e descem
+zh 两块冰来回滑动
+ja 2つの氷のブロックが行ったり来たり
+hi बर्फ़ के दो खंड ऊपर-नीचे चलते हैं
+
+it in mezzo si scivola
+en the middle is slippery
+es en medio se resbala
+pt no meio escorrega-se
+zh 中间很滑
+ja まん中はよくすべる
+hi बीच में फिसलन है
+
+it le correnti trascinano, e ogni tanto girano
+en the currents drag you, and sometimes they turn
+es las corrientes arrastran y a veces giran
+pt as correntes arrastam-te e às vezes viram
+zh 水流会拖着你，还会变向
+ja 流れに押される、ときどき向きが変わる
+hi धाराएँ बहाती हैं और कभी-कभी मुड़ती हैं
+
+# CHI GIOCA? con le squadre.
+it squadra
+en team
+es equipo
+pt equipa
+zh 队伍
+ja チーム
+hi टीम
+
+it ROSSI
+en REDS
+es ROJOS
+pt VERMELHOS
+zh 红队
+ja 赤チーム
+hi लाल
+
+it BLU
+en BLUES
+es AZULES
+pt AZUIS
+zh 蓝队
+ja 青チーム
+hi नीले
+
+it l'altra squadra è al completo
+en the other team is full
+es el otro equipo está completo
+pt a outra equipa está completa
+zh 对方队伍已满
+ja 相手チームはいっぱい
+hi दूसरी टीम भरी है
+
+# La partita: messaggi grandi e tabellone (OLTRE: il tempo e' finito in parita', sta in 82 pixel a B16).
+it vince chi elimina di più
+en most eliminations wins
+es gana quien elimine más
+pt vence quem eliminar mais
+zh 淘汰最多者获胜
+ja たくさん倒したほうが勝ち
+hi जो ज़्यादा गिराए वही जीते
+
+@T32
+it VIA!
+en GO!
+es ¡YA!
+pt JÁ!
+zh 开始！
+ja スタート！
+hi शुरू!
+
+@T32
+it SUPPLEMENTARI!
+en EXTRA TIME!
+es ¡PRÓRROGA!
+pt PROLONGAMENTO!
+zh 加时赛！
+ja 延長戦！
+hi अतिरिक्त समय!
+
+it vince la prima eliminazione
+en the first elimination wins
+es gana la primera eliminación
+pt vence a primeira eliminação
+zh 先淘汰一人者获胜
+ja 先に倒したほうが勝ち
+hi पहला गिराने वाला जीतेगा
+
+it OLTRE
+en EXTRA
+es EXTRA
+pt EXTRA
+zh 加时
+ja 延長
+hi अतिरिक्त
+
+@T32
+it VINCONO I ROSSI!
+en THE REDS WIN!
+es ¡GANAN LOS ROJOS!
+pt OS VERMELHOS VENCEM!
+zh 红队获胜！
+ja 赤チームの勝ち！
+hi लाल टीम जीती!
+
+@T32
+it VINCONO I BLU!
+en THE BLUES WIN!
+es ¡GANAN LOS AZULES!
+pt OS AZUIS VENCEM!
+zh 蓝队获胜！
+ja 青チームの勝ち！
+hi नीली टीम जीती!
+
+it %d a %d
+en %d to %d
+es %d a %d
+pt %d a %d
+zh %d比%d
+ja %d対%d
+hi %d - %d
+
+# La fine della partita.
+it ELIMINATI
+en KNOCKOUTS
+es ELIMINADOS
+pt ELIMINADOS
+zh 淘汰
+ja 倒した数
+hi गिराए
+
+it rivincita
+en rematch
+es revancha
+pt desforra
+zh 再来一局
+ja もう一回
+hi फिर से
+
+it un'altra arena
+en another arena
+es otra arena
+pt outra arena
+zh 换竞技场
+ja 別のアリーナ
+hi दूसरा अखाड़ा

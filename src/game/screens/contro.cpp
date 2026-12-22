@@ -34,7 +34,7 @@ int footer_items(const char* it[6]) {
 }
 
 // The table at the end of a match.
-const float TW = 440.0f, TX0 = 320.0f - TW * 0.5f, TY = 112.0f, ROW = 27.0f, HEAD = 30.0f;
+const float TW = 484.0f, TX0 = 320.0f - TW * 0.5f, TY = 112.0f, ROW = 27.0f, HEAD = 30.0f;
 const float COL[3] = { TX0 + TW - 184.0f, TX0 + TW - 96.0f, TX0 + TW - 16.0f };
 const float COL_W[3] = { 92.0f, 76.0f, 68.0f };
 const char* const COL_NAME[3] = { N_("ELIMINATI"), N_("DANNI"), N_("CADUTE") };
@@ -157,7 +157,7 @@ void duel_end_hud(const Game& g, Hud* h) {
     hud_box(h, TX0 + 8.0f, y + 1.0f, TW - 16.0f, ROW - 2.0f, 5.0f, A(DUEL_RGB[team], team == win ? 0.34f : 0.16f));
     if (i == g.mvp) ui::star(h, HI_STAR16, TX0 + 14.0f, cy - 8.0f, true);
     ui::face(h, TX0 + 36.0f, cy - 10.0f, 20, p.ch, 0);
-    ui::text(h, TX0 + 64.0f, cy, HF_S15, O(i == g.mvp ? ui::L1 : ui::TX), ui::fit(name, sizeof(name), tr(CHARS[p.ch].name), HF_S15, 1.0f, 96.0f), 1.0f);
+    ui::text(h, TX0 + 64.0f, cy, HF_S15, O(i == g.mvp ? ui::L1 : ui::TX), ui::fit(name, sizeof(name), tr(CHARS[p.ch].name), HF_S15, 1.0f, 108.0f), 1.0f);
     if (d.cpu[i]) snprintf(buf, sizeof(buf), "PC");
     else snprintf(buf, sizeof(buf), tr("G%d"), i + 1);
     ui::text(h, TX0 + 64.0f + hud_text_w(HF_S15, name, 1.0f) + 9.0f, cy + 1.0f, HF_B10, O(ui::MU), buf, 0.5f);
@@ -195,7 +195,7 @@ bool contro_layout_ok(char* why, int n) {
   for (int k = 0; k < 3; ++k)
     if (hud_text_w(HF_S12, tr(COL_NAME[k]), 1.0f) > COL_W[k]) return bad("intestazione larga", tr(COL_NAME[k]));
   for (int c = 0; c < NCHARS; ++c)
-    if (hud_text_w(HF_S15, tr(CHARS[c].name), 1.0f) > 96.0f || TX0 + 64.0f + hud_text_w(HF_S15, tr(CHARS[c].name), 1.0f) + 9.0f + 22.0f > COL[0] - COL_W[0])
+    if (hud_text_w(HF_S15, tr(CHARS[c].name), 1.0f) > 108.0f || TX0 + 64.0f + hud_text_w(HF_S15, tr(CHARS[c].name), 1.0f) + 9.0f + 22.0f > COL[0] - COL_W[0])
       return bad("nome largo nella tabella", tr(CHARS[c].name));
   static const char* const T[2] = { "VINCONO I ROSSI!", "VINCONO I BLU!" };
   for (const char* t : T)
