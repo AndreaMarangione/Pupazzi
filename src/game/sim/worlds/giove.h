@@ -35,7 +35,7 @@ void whale(Game& g, Monster& m, int k);
 // --- mini-bosses (MonDef::elite_update) ----------------------------------------------------------------
 // thunder_ram: two charges one after the other along two lanes marked (THUNDER_WIND each); at the end of the second the stomp
 // (RAM_STOMP: the circle STOMP_R round itself marked STOMP_T, then the shock wave out to it: jump it or step out); a hero in a
-// nook it cannot enter gets the stomp alone; two rams at half health. eel_king: it swims in the clouds and comes out at edges
+// nook it cannot enter, or beside it with no room for a lane, gets the stomp alone; two rams at half health. eel_king: it swims in the clouds and comes out at edges
 // of the islands in turn (never twice at the same: KING_APART), for KING_OUT_T; out, the lightning that jumps (the lane to the
 // nearest hero within CHAIN_RANGE and from there to the next within CHAIN_HOP, marked together CHAIN_T, then chain_fire);
 // jellies at 2/3 and 1/3. storm_whale: the wide blow (WIDE_BLOW_*); it dives into the clouds (WHALE_DIVE) and comes up under a
@@ -64,6 +64,7 @@ enum {
   RAM_DAZED,            // stopped by a wall or by the edge of the void: stunned, the little stars over its head
   RAM_REST,             // a moment still after its charge, snorting
   RAM_STOMP,            // (the thunder ram) reared up on its hind legs with the circle round it marked, then down: the shock wave
+  RAM_BACK,             // (the thunder ram) stepping back from whoever it has just touched
   EEL_SWIM = 10,        // in the clouds (Monster::under): towards the edge of an island near its target; the first EEL_DIVE_T
                         // frames after it dived (Monster::windup, state_t) the drawing shows its dive, from (cdx, cdz)
   EEL_RISE,             // rising out of the clouds onto the edge of an island (EEL_RISE_T)
@@ -101,7 +102,7 @@ enum {
 // shock wave runs out to it in STOMP_WAVE_T frames (whoever has the feet on the ground where it passes is hit: jump it).
 const float RAM_LANE = 8.0f, RAM_SPEED = 9.0f, RAM_SIDE = 1.5f, RAM_NEAR = 4.0f, RAM_FAR = 9.0f;
 const int RAM_PAW_T = 48, RAM_DAZED_T = 60;
-const int THUNDER_WIND = 42;
+const int THUNDER_WIND = 48;
 const float STOMP_R = 2.5f;
 const int STOMP_T = 48, STOMP_WAVE_T = 24;
 // The eel's bolt: its lane EEL_BOLT_LEN long at most (to the first wall), 2 * EEL_BOLT_HALF wide, EEL_BOLT_Y high, marked

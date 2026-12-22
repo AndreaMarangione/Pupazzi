@@ -40,7 +40,7 @@
 // --durate: no tests, the maps of Jupiter, of Mercury and of Venus played by 1, 2 and 4 automatic players, with how long their
 //   mini-boss lasted from its arrival to its defeat (heroes with EROI1=..., EROI2=..., EROI4=...: their numbers, e.g. EROI2=50 for
 //   Nembo and Astro; NEMBO=1: Nembo first in every team; SOLO_GIOVE=1: only the maps of Jupiter; MAPPA=n: only map n, as
-//   numbered in what it prints; TRACCIA_ZONE=1: when each zone, its task and its mini-boss start and end; TRACCIA_DANNI=1: every
+//   numbered in what it prints; SEMI=n: n different games each, with what went wrong, SEME=k: only the k-th; TRACCIA_ZONE=1: when each zone, its task and its mini-boss start and end; TRACCIA_DANNI=1: every
 //   hit the heroes take, with who is around).
 #include "game/sim/game_int.h"
 #include "game/sim/worlds/giove.h"
@@ -1779,7 +1779,7 @@ TEST_CASE("14) (con --immagini) tutti i mostri di Giove insieme sulle tre mappe,
 // stayed more than 40 s between two zones (helped: put at the start of the next one; a defect of their way, not of the
 // monsters: reported).
 struct MapRun { bool won; int frames, deaths, wipes, restarts, mb_frames, wedged, helped, wx, wz; };
-static MapRun map_run(int idx, int n, const char* chars, int limit) {
+static MapRun map_run(int idx, int n, const char* chars, int limit, uint32_t seed = 0) {
   MapRun r = { false, 0, 0, 0, 0, -1, 0, 0, -1, -1 };
   int mb_from = -1, clear_t = 0;
   Vec3 anchor[MAX_MONSTERS];
@@ -1792,6 +1792,8 @@ static MapRun map_run(int idx, int n, const char* chars, int limit) {
   game_init(g);
   memset(g_pads, 0, sizeof(g_pads));
   game_quick_start(g, idx, n, chars);
+  g.rng ^= seed * 0x9E3779B9u;                            // (another game on the same map: SEMI)
+  if (g.rng == 0u) g.rng = 1u;
   bot_reset(g);
   const bool trace = getenv("TRACCIA_DANNI") != 0, zones = getenv("TRACCIA_ZONE") != 0;
   int zone = -1, phase = -1, boss = -1;
@@ -1811,7 +1813,8 @@ static MapRun map_run(int idx, int n, const char* chars, int limit) {
     for (int i = 0; trace && i < n; ++i) {
       const Player& p = g.pl[i];
       if (!(p.hp < hp0[i] - 0.01f)) continue;
-      printf("    f%6d z%d G%d %3.0f->%3.0f%s |", f, g.zone + 1, i + 1, (double)hp0[i], (double)p.hp, p.alive ? "" : " GIU'");
+      printf("    f%6d z%d G%d (%.1f %.1f) %3.0f->%3.0f%s |", f, g.zone + 1, i + 1, (double)p.pos.x, (double)p.pos.z, (double)hp0[i], (double)p.hp,
+             p.alive ? "" : " GIU'");
       for (int k = 0; k < MAX_MONSTERS; ++k) {
         const Monster& m = g.mo[k];
         if (m.alive && dist2d(m.pos, p.pos) <= 9.0f)
@@ -1936,8 +1939,32 @@ static void durations(void) {
     const int w = maps_world(i);
     if (maps_is_boss(i) || !(w == WORLD_GIOVE || (!only && (w == WORLD_MERCURIO || w == WORLD_VENERE)))) continue;
     if (getenv("MAPPA") && atoi(getenv("MAPPA")) != i + 1) continue;
+    const int seeds = getenv("SEMI") ? atoi(getenv("SEMI")) : 0;
     for (int p = 0; p < 3; ++p) {
-      const MapRun r = map_run(i, N[p], CH[p], 40000);
+      if (seeds > 0) {                                      // many games: how long, and how many went wrong
+        int lo = 1 << 30, hi = 0, mlo = 1 << 30, mhi = 0, lost = 0, falls = 0, wiped = 0, wedged = 0, helped = 0;
+        long sum = 0, msum = 0;
+        for (int s = 1; s <= seeds; ++s) {
+          const MapRun r = map_run(i, N[p], CH[p], 40000, (uint32_t)s);
+          lo = r.frames < lo ? r.frames : lo;
+          hi = r.frames > hi ? r.frames : hi;
+          mlo = r.mb_frames < mlo ? r.mb_frames : mlo;
+          mhi = r.mb_frames > mhi ? r.mb_frames : mhi;
+          sum += r.frames;
+          msum += r.mb_frames;
+          lost += !r.won;
+          falls += r.deaths;
+          wiped += r.wipes > 0 || r.restarts > 0;
+          wedged += r.wedged;
+          helped += r.helped;
+        }
+        printf("  mappa %2d (%s), %d giocatori (%s), %d partite: %.1f minuti (da %.1f a %.1f), mini-boss %.0f s (da %.0f a %.0f), cadute %d, partite con "
+               "zone rifatte %d, non finite %d, balene o anguille ferme %d, aiutati %d\n", i + 1, g.L.name, N[p], CH[p], seeds, (double)sum / seeds / 3600.0,
+               (double)lo / 3600.0, (double)hi / 3600.0, (double)msum / seeds / 60.0, (double)mlo / 60.0, (double)mhi / 60.0, falls, wiped, lost, wedged, helped);
+        fflush(stdout);
+        continue;
+      }
+      const MapRun r = map_run(i, N[p], CH[p], 40000, getenv("SEME") ? (uint32_t)atoi(getenv("SEME")) : 0u);
       printf("  mappa %2d (%s), %d giocatori (%s): %s in %5d fotogrammi (%.1f minuti), cadute %d, zone rifatte %d, mappe da capo %d, mini-boss %.0f s, "
              "balene o anguille ferme lontano %d (l'ultima alla casella %d,%d), aiutati tra due zone %d\n", i + 1, g.L.name, N[p], CH[p],
              r.won ? "finita" : "NON finita", r.frames, (double)r.frames / 3600.0, r.deaths, r.wipes, r.restarts, (double)r.mb_frames / 60.0, r.wedged, r.wx,

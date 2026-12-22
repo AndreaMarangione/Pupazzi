@@ -39,9 +39,10 @@
 //    takes half its damage.
 // The mini-bosses are their giant, crowned versions with one move more; they call their reinforcements as those of Mercury do,
 // and each one reaches a hero in a nook it cannot enter with a move of its own: the stomp, the lightning, the dive.
-//  - thunder ram: two charges one after the other, each along its lane marked (0.7 s); at the end of the second the stomp: it
+//  - thunder ram: two charges one after the other, each along its lane marked (0.8 s); at the end of the second the stomp: it
 //    rears up with the circle of 2.5 m round itself marked 0.8 s, then comes down with the shock wave out to the edge of the
-//    circle (step out, or jump the wave). A hero in a nook too narrow for it gets the stomp alone. Two rams at half health.
+//    circle (step out, or jump the wave). A hero in a nook too narrow for it, or beside it with no room for a lane (a wall, the
+//    void behind them), gets the stomp alone. After its touch it steps back: nobody is pinned in a corner. Two rams at half health.
 //  - eel king: it swims in the clouds and comes out at the edges of the islands in turn, never twice at the same one (5 m
 //    apart), for 7 s; out, the lightning that jumps: the lane to the nearest hero within 10 m and from there to the next within
 //    7 m, marked together 0.9 s (never through a wall), then the bolts along them (chain_fire: whoever left them is not hit).
@@ -55,7 +56,7 @@
 // fields the monsters of Jupiter use:
 //  - rams: el_yaw, el_len, el_run, hitmask the lane of the charge (charge_begin); strafe_t, walking, the frames it has backed
 //    off for its run-up; the thunder ram's el_swarm the charges begun of its two, strafe_t (walking) the frames near its target
-//    without being able to touch it (stuck: a nook);
+//    without being able to touch it (stuck: a nook), cdx, cdz the way of its step back after a touch (RAM_BACK);
 //  - eels: (cdx, cdz) under the clouds the edge they swim to (the cell of the void), on foot the clouds they head for (strafe_t
 //    1: they do; 2: out of the clouds to shoot, for EEL_OUT_T); el_t under the clouds the frames waiting at the edge (negative,
 //    counting up: just in, EEL_UNDER_MIN), out to shoot the frames out; el_yaw, el_len the lane of the bolt; el_cd, on foot,
@@ -86,12 +87,22 @@ const int EL_SWARM_CAP = 8;
 
 bool in_play(const Game& g, int j) { return j >= 0 && j < MAX_PLAYERS && g.pl[j].active && g.pl[j].alive; }
 float slow_of(const Monster& m) { return m.elite ? elite_slow(m) : (m.slow_t > 0 ? m.slow_k : 1.0f); }
-// Thrown up and not yet able to get out of the way: in the air without control (Player::tramp_t > 0) or back on the ground
-// for less than 20 frames (tramp_t < 0, counting up to 0).
-bool thrown(const Player& p) { return p.tramp_t != 0; }
+// Not yet able to get out of the way: thrown up, in the air without control (Player::tramp_t > 0) or back on the ground for less
+// than 20 frames (tramp_t < 0, counting up to 0); or put down by an updraft less than LANDED frames ago (Player::draft_cd counts
+// down from DRAFT_CD since then): a blow marked at someone else while they flew may be where they land.
+const int LANDED = 20;
+bool thrown(const Player& p) { return p.tramp_t != 0 || (p.draft_last != 0 && p.draft_cd > DRAFT_CD - LANDED); }
 // A hero a blow can be aimed at: in play, not thrown up, not flying an updraft (nothing reaches them there).
 bool aimable(const Game& g, int j) { return in_play(g, j) && !thrown(g.pl[j]) && g.pl[j].draft == 0; }
 float yaw_to(const Monster& m, Vec3 p) { return yaw_of(p.x - m.pos.x, p.z - m.pos.z); }
+// The heroes a blow run by the common machinery (a charge, a shock wave) must not find: who has just been put down (thrown) or
+// is flying an updraft (they may land in it), as the bits of a hitmask.
+uint8_t spared(const Game& g) {
+  uint8_t bits = 0;
+  for (int j = 0; j < MAX_PLAYERS; ++j)
+    if (in_play(g, j) && (thrown(g.pl[j]) || g.pl[j].draft != 0)) bits |= (uint8_t)(1u << j);
+  return bits;
+}
 
 // A phase of `t` frames that the drawing follows (Monster::windup, counting down in Monster::state_t).
 void phase(Monster& m, int state, int t) {
@@ -361,12 +372,15 @@ const int RAM_REST_T = 30, RAM_CD = 150, RAM_BACK_T = 50;
 const float SIDE_KNOCK = 16.5f;
 // The thunder ram: its charges with THUNDER_K of its damage (two of them, then the wave: with the whole of it two heroes went
 // down together), its stomp's wave with STOMP_K; THUNDER_CD between two moves, THUNDER_REST_T still after the stomp.
-const float THUNDER_K = 0.75f, STOMP_K = 0.8f;
+const float THUNDER_K = 0.65f, STOMP_K = 0.7f, THUNDER_TOUCH_K = 0.3f;
 // How far out of its body a charge finds a hero (charge_run: their bodies within 0.15 m): its lane is marked as wide.
 const float LANE_MORE = 0.15f;
 // Waiting for its next charge (Monster::cd) it stands from RAM_HOLD metres of its target on, facing it.
 const float RAM_HOLD = 6.0f;
 const int THUNDER_CD = 200, THUNDER_REST_T = 40;
+// Its touch every THUNDER_TOUCH_CD frames at most, and after it THUNDER_BACK_T frames stepping back (RAM_BACK), as the iron golem
+// of Mercury: its body gives way to nobody, and a hero in a corner must never be pinned there by touch after touch.
+const int THUNDER_TOUCH_CD = 90, THUNDER_BACK_T = 30;
 // The wave of the stomp runs out to the edge of its circle less the band where a wave hits (WAVE_BAND, combat.cpp): whoever
 // touches the circle is reached, nobody beyond it.
 const float STOMP_WAVE_R = STOMP_R - 0.15f;
@@ -412,7 +426,10 @@ bool charge_step(Game& g, Monster& m, float dmg, int* end) {
     return true;
   }
   if (m.state != RAM_CHARGE) return false;
+  const uint8_t hit = m.hitmask, skip = (uint8_t)(spared(g) & ~hit);
+  m.hitmask |= skip;                               // (not whoever has just been put down in its lane)
   const int r = charge_run(g, m, RAM_SPEED, dmg, RAM_TOP, SIDE_KNOCK);
+  m.hitmask = (uint8_t)(m.hitmask & ~skip);
   if (r == CHARGE_RUN && --m.state_t > 0) {
     if ((m.state_t & 3) == 0) puff(g, m.pos + v3(0, 0.15f, 0), PK_PUFF, PC_CLOUD, dir_yaw(m.el_yaw) * -1.5f + v3(0, 0.5f, 0), 0.6f, 14);
     return true;
@@ -435,7 +452,8 @@ void stomp_begin(Game& g, Monster& m) {
 
 void stomp_fire(Game& g, Monster& m) {
   const Vec3 c = v3(m.pos.x, 0.0f, m.pos.z);
-  wave_new(g, c, STOMP_WAVE_R, STOMP_WAVE_T, m.dmg * STOMP_K);
+  Marker* w = wave_new(g, c, STOMP_WAVE_R, STOMP_WAVE_T, m.dmg * STOMP_K);
+  if (w) w->hitmask |= spared(g);                  // (not whoever an updraft puts down in it)
   for (int s = 0; s < 10; ++s) {
     const float a = D_TWO_PI * (float)s / 10.0f;
     puff(g, c + v3(d_cos(a) * 1.0f, 0.2f, d_sin(a) * 1.0f), PK_PUFF, PC_CLOUD, v3(d_cos(a) * 3.5f, 0.5f, d_sin(a) * 3.5f), 1.0f, 22);
@@ -520,7 +538,7 @@ bool clouds_near(Game& g, const Monster& m, Vec3* water, Vec3* edge) {
 // The lightning of the eel king, as mon::chain_plan but never through a wall nor at a hero under another blow already: from
 // where it stands to the nearest hero it sees within CHAIN_RANGE, then to the nearest other one seen from there within
 // CHAIN_HOP; every stretch marked (MK_LANE 2 * CHAIN_HALF wide), all together, filling in CHAIN_T frames; the points in
-// Monster::chain (chain_fire fires them). How many heroes.
+// Monster::chain (king_fire fires them). How many heroes.
 int king_chain(Game& g, Monster& m) {
   Vec3 pts[3];
   pts[0] = v3(m.pos.x, 0.0f, m.pos.z);
@@ -554,6 +572,27 @@ int king_chain(Game& g, Monster& m) {
   return n;
 }
 
+// The lightning along its lanes, marked already (Monster::chain): as mon::chain_fire, but not whoever has just been put down in
+// one of them (thrown). Whoever is still on one takes dmg once, pushed along it by CHAIN_KNOCK; its flashes (SK_BOLT).
+const float CHAIN_KNOCK = 2.0f;
+void king_fire(Game& g, Monster& m) {
+  uint8_t hit = spared(g);
+  for (int s = 0; s < m.nchain; ++s) {
+    const Vec3 a = m.chain[s], b = m.chain[s + 1];
+    const float len = dist2d(a, b), yaw = len > 1e-3f ? yaw_of(b.x - a.x, b.z - a.z) : m.yaw;
+    const Vec3 d = dir_yaw(yaw);
+    for (int j = 0; j < MAX_PLAYERS; ++j) {
+      const Player& p = g.pl[j];
+      if (!in_play(g, j) || ((hit >> j) & 1u) || p.pos.y > GROUND_TOP || !in_lane(a, yaw, len, CHAIN_HALF, p.pos)) continue;
+      hit |= (uint8_t)(1u << j);
+      if (hurt_player(g, j, m.dmg, p.pos - d, 0.0f)) push_player(g, j, d.x * CHAIN_KNOCK, d.z * CHAIN_KNOCK, 0);
+    }
+    Shot* sh = shot_new(g, SK_BOLT, -1, v3(a.x, EEL_BOLT_Y, a.z), v3(0.0f, 0.0f, 0.0f));
+    if (sh) sh->dest = v3(b.x, EEL_BOLT_Y, b.z);
+  }
+  m.nchain = 0;
+}
+
 // --- wind jellyfish -----------------------------------------------------------------------------------------------
 
 // The jellyfish: a sting every JELLY_CD frames at most, pushing JELLY_KNOCK; after it JELLY_BACK_T frames floating back from
@@ -582,9 +621,9 @@ const float WHALE_TOUCH_K = 0.5f, WHALE_KEEP = 5.0f, WHALE_TOP = 1.5f;
 const float BLOW_KNOCK = 26.0f;
 const int WHALE_REST_T = 40, WHALE_CD = 200;
 // The storm whale: its moves WHALE_ELITE_CD apart, the wide blow and the dive in turn (the dive also when its target is out of
-// the reach of the blow); coming up it hits with SURFACE_K of its damage and throws up SURFACE_UP metres, 1.9 to 3.6 m away
+// the reach of the blow, or WHALE_PATIENCE frames after its last move without being able to mark it); coming up it hits with SURFACE_K of its damage and throws up SURFACE_UP metres, 1.9 to 3.6 m away
 // (2.6 if it can: out of its body), never faster than 4.5 m/s (venere::toss_safe).
-const int WHALE_ELITE_CD = 150;
+const int WHALE_ELITE_CD = 150, WHALE_PATIENCE = 420;
 const float SURFACE_K = 0.8f, SURFACE_UP = 1.6f, SINK_DEPTH = 0.6f;
 const venere::TossReach SURFACE_TOSS = { 1.9f, 2.6f, 3.6f, 4.5f };
 
@@ -655,12 +694,42 @@ void unwedge(Game& g, Monster& m) {
   m.pos.z = p.z;
 }
 
-// May a whale blow at its target at `to` now: within its band, seen straight from its mouth, the fan over nobody under another
-// blow already?
-bool blow_ready(const Game& g, const Monster& m, Vec3 to, float d, float near, float far, float r, float half) {
+// Can hero j walk out of the sector from `from` towards yaw (r long, `half` radians on each side) before it blows, `wind` frames
+// from now? A jump does not take one out of the wind, so a fan is never marked over a hero who has no way out of it (in the
+// middle of a bridge over the void, with the fan along it). 16 ways of the stick, REACT frames after the mark, at their own
+// speed, carried by the gust that blows or is announced: straight on until a wall or the void stops them.
+const int REACT = 20;
+bool fan_way_out(const Game& g, int j, Vec3 from, float yaw, float r, float half, int wind) {
+  const Player& p = g.pl[j];
+  const float run = pl_speed(p), t = (float)(wind - REACT) * DT;
+  float gx = 0.0f, gz = 0.0f;
+  if (g.gust != GUST_NONE && !pl_gustproof(p) && !gust_lee_at(g, p.pos.x, p.pos.z)) {
+    const Vec3 d = gust_dir(g);
+    gx = d.x * GUST_PUSH_K * run;
+    gz = d.z * GUST_PUSH_K * run;
+  }
+  for (int a = 0; a < 16; ++a) {
+    const Vec3 u = dir_yaw((float)a * (D_PI / 8.0f));
+    const float dx = (u.x * run + gx) * t, dz = (u.z * run + gz) * t, len = sqrtf(dx * dx + dz * dz);
+    for (float s = 0.25f; s <= len; s += 0.25f) {
+      const Vec3 q = v3(p.pos.x + dx / len * s, p.pos.y, p.pos.z + dz / len * s);
+      if (!level_body_ok(&g.L, q.x, q.z, q.y, PL_R, PL_STEP, BODY_WALK | BODY_PIT)) break;
+      if (!in_sector(from, yaw, r, half, q)) return true;
+    }
+  }
+  return false;
+}
+
+// May a whale blow at its target at `to` now: within its band, seen straight from its mouth, the fan (marked `wind` frames) over
+// nobody under another blow already nor without a way out of it?
+bool blow_ready(const Game& g, const Monster& m, Vec3 to, float d, float near, float far, float r, float half, int wind) {
   if (m.target < 0 || !aimable(g, m.target) || d < near || d > far || marked_at(g, to)) return false;
   if (level_blocked(&g.L, v3(m.pos.x, BLOW_EYE, m.pos.z), player_chest(g.pl[m.target]))) return false;
-  return clear_of_blows(g, m.pos, yaw_to(m, to), r, 0.0f, half);
+  const float yaw = yaw_to(m, to);
+  if (!clear_of_blows(g, m.pos, yaw, r, 0.0f, half)) return false;
+  for (int j = 0; j < MAX_PLAYERS; ++j)
+    if (in_play(g, j) && in_sector(m.pos, yaw, r, half, g.pl[j].pos) && !fan_way_out(g, j, m.pos, yaw, r, half, wind)) return false;
+  return true;
 }
 
 // The middle of the circle where the storm whale comes up under hero j: WHALE_OFF metres off their middle, on the side away
@@ -947,7 +1016,7 @@ void whale(Game& g, Monster& m, int k) {
   m.windup = m.state_t = 0;
   const Vec3 to = goal_of(g, m);
   const float d = dist2d(to, m.pos);
-  if (m.cd == 0 && blow_ready(g, m, to, d, WHALE_NEAR, WHALE_FAR, WHALE_BLOW_R, WHALE_BLOW_HALF)) {
+  if (m.cd == 0 && blow_ready(g, m, to, d, WHALE_NEAR, WHALE_FAR, WHALE_BLOW_R, WHALE_BLOW_HALF, WHALE_BLOW_T)) {
     m.el_yaw = yaw_to(m, to);
     sector_mark(g, m.pos, m.el_yaw, WHALE_BLOW_R, WHALE_BLOW_HALF, WHALE_BLOW_T);
     phase(m, WHALE_BLOW, WHALE_BLOW_T);
@@ -998,6 +1067,12 @@ void thunder_ram(Game& g, Monster& m, int k) {
     m.el_cd = (int)((float)THUNDER_CD / shoot_scale(g));
     m.cd = 20;
   }
+  if (m.state == RAM_BACK) {                       // stepping back from whoever it touched
+    const float k = m.speed * elite_slow(m);
+    move(g, m, m.cdx * k, m.cdz * k, 0.25f, false);
+    if (m.target >= 0) face_to(m, g.pl[m.target].pos, 6.0f);
+    if (--m.state_t > 0) return;
+  }
   m.state = RAM_WALK;                              // (and state 0: just arrived, forced)
   m.windup = m.state_t = 0;
   const Vec3 to = goal_of(g, m);
@@ -1016,14 +1091,21 @@ void thunder_ram(Game& g, Monster& m, int k) {
       phase(m, RAM_PAW, THUNDER_WIND);
       return;
     }
-    // A hero in a nook it cannot enter, within the reach of its stomp: the stomp alone.
-    if (nook && d <= STOMP_R + PL_R - 0.2f) {
+    // A hero in a nook it cannot enter, or beside it with no room for a lane through them (a wall, the void just behind them),
+    // within the reach of its stomp: the stomp alone.
+    if ((nook ? d <= STOMP_R + PL_R - 0.2f : d <= r + PL_R + 0.5f) && !marked_at(g, to)) {
       stomp_begin(g, m);
       m.strafe_t = 0;
       return;
     }
   }
-  touch(g, m, m.dmg * RAM_TOUCH_K, 6.0f, 60);
+  const int j = touch(g, m, m.dmg * THUNDER_TOUCH_K, 6.0f, THUNDER_TOUCH_CD);
+  if (j >= 0) {
+    const float dx = m.pos.x - g.pl[j].pos.x, dz = m.pos.z - g.pl[j].pos.z, l = sqrtf(dx * dx + dz * dz);
+    m.cdx = l > 1e-3f ? dx / l : -d_sin(m.yaw);
+    m.cdz = l > 1e-3f ? dz / l : -d_cos(m.yaw);
+    phase(m, RAM_BACK, THUNDER_BACK_T);
+  }
 }
 
 void eel_king(Game& g, Monster& m, int k) {
@@ -1071,9 +1153,8 @@ void eel_king(Game& g, Monster& m, int k) {
     brace(m);
     move(g, m, 0.0f, 0.0f, 0.4f, false);
     if (--m.state_t > 0) return;
-    chain_fire(g, m, CHAIN_HALF, m.dmg, 2.0f);
+    king_fire(g, m);
     ev_sound(g, SND_EEL_BOLT, m.pos);
-    ev_sound(g, SND_THUNDER, m.pos);
     add_shake(g, 0.15f);
     m.sq_v -= 3.0f;
     m.el_act = EM_NONE;
@@ -1212,9 +1293,10 @@ void storm_whale(Game& g, Monster& m, int k) {
   const Vec3 to = goal_of(g, m);
   const float d = dist2d(to, m.pos);
   if (m.el_cd <= 0 && aimable(g, m.target)) {
-    // The wide blow and the dive in turn (Monster::el_swarm: the moves made); the dive also when the blow cannot reach.
+    // The wide blow and the dive in turn (Monster::el_swarm: the moves made); the dive also when the blow cannot reach, or for a
+    // while it cannot be marked (a wall in between, a hero with no way out of the fan).
     const bool blow_turn = (m.el_swarm & 1) == 0;
-    if (blow_turn && blow_ready(g, m, to, d, 1.5f, WIDE_BLOW_R - 0.5f, WIDE_BLOW_R, WIDE_BLOW_HALF)) {
+    if (blow_turn && blow_ready(g, m, to, d, 1.5f, WIDE_BLOW_R - 0.5f, WIDE_BLOW_R, WIDE_BLOW_HALF, WIDE_BLOW_T)) {
       m.el_act = EM_WIDE_BLOW;
       m.el_t = 0;
       m.el_swarm++;
@@ -1225,7 +1307,7 @@ void storm_whale(Game& g, Monster& m, int k) {
       m.sq_v += 2.0f;
       return;
     }
-    if (!blow_turn || d > WIDE_BLOW_R + 2.0f || m.el_t > 600) {
+    if (!blow_turn || d > WIDE_BLOW_R + 2.0f || m.el_t > WHALE_PATIENCE) {
       if (!marked_at(g, g.pl[m.target].pos)) {
         m.el_act = EM_SURFACE;
         m.el_t = 0;
