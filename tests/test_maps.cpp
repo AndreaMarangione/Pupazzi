@@ -2381,9 +2381,9 @@ TEST_CASE("6c) (0.11) le mappe di Giove: isole e vuoto, a piedi, correnti che ac
     for (int c = 0; c < lm->nscenery; ++c) far_tris += lm->scenery[c].nt;
     level_meshes_free(lm);
     free(lm);
-    snprintf(buf, sizeof(buf), "%s: geometria fissa %ld triangoli (tra 12.000 e 27.000), paesaggio lontano %ld, vertici persi %d", id, tris, far_tris,
+    snprintf(buf, sizeof(buf), "%s: geometria fissa %ld triangoli (tra 18.000 e 27.000), paesaggio lontano %ld, vertici persi %d", id, tris, far_tris,
              mesh_overflow_count());
-    EXPECT(tris >= 12000 && tris <= 27000 && far_tris <= 20000 && mesh_overflow_count() == 0, buf);
+    EXPECT(tris >= 18000 && tris <= 27000 && far_tris <= 20000 && mesh_overflow_count() == 0, buf);
   }
   EXPECT(jup == 4, "quattro mappe di Giove");
 }
