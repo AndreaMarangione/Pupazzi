@@ -196,6 +196,34 @@ TEST_CASE("4) Marea cura i compagni e non gli avversari; Anello con i suoi anell
   EXPECT(took[0] > 20.0f && took[1] < took[0] * 0.5f, buf);
 }
 
+TEST_CASE("4b) le bombe fanno danno agli avversari, non ai compagni ne' a chi le lascia; una spinta puo' buttare di sotto un avversario") {
+  NEED(match(WORLD_LUNA, "0123"));
+  stand(0, 6, 5);
+  stand(1, 7, 5);
+  stand(2, 5, 5);
+  stand(3, 21, 15);
+  for (int i = 0; i < 3; ++i) g.pl[i].hp = g.pl[i].hp_max = 1000.0f;
+  g.pl[1].invuln = 0;
+  g.pl[0].bombs = 1;
+  tap(0, PAD_L2);
+  step(200);
+  snprintf(buf, sizeof(buf), "la bomba: avversario %.0f, compagno %.0f, chi l'ha lasciata %.0f", (double)(1000.0f - g.pl[1].hp), (double)(1000.0f - g.pl[2].hp),
+           (double)(1000.0f - g.pl[0].hp));
+  EXPECT(g.pl[1].hp < 990.0f && g.pl[2].hp == 1000.0f && g.pl[0].hp == 1000.0f, buf);
+  NEED(match(WORLD_TERRA, "0123"));
+  int px = -1, pz = -1;
+  for (int z = 0; z < g.L.H && px < 0; ++z)
+    for (int x = 0; x < g.L.W && px < 0; ++x)
+      if (g.L.cell[z][x] == C_PIT) { px = x; pz = z + 1; }
+  NEED(px > 0);
+  stand(1, px - 1, pz);
+  g.pl[1].pos.x += 0.3f;
+  g.pl[1].invuln = 0;
+  hurt_player(g, 1, 1.0f, g.pl[1].pos - v3(3.0f, 0.0f, 0.0f), 9.0f);
+  for (int f = 0; f < 120 && g.pl[1].alive; ++f) step();
+  EXPECT(!g.pl[1].alive && g.duel.score[0] == 1, "spinto nel cenote: giu', e un punto agli altri");
+}
+
 TEST_CASE("5) chi elimina prende il punto e un po' di vita; chi e' a terra rientra dopo 3 secondi nella sua base, pieno e intoccabile finche' non colpisce") {
   NEED(match(WORLD_LUNA, "0123"));
   stand(0, 6, 5);
