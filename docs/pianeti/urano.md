@@ -23,7 +23,7 @@ progetto è in `docs/PIANO.md`.
 | suoni | `SND_ICED` … `SND_ROLL` (23) | `audio.h`, blocco di Urano |
 | musiche | `MUS_ARIEL`, `MUS_TITANIA`, `MUS_MIRANDA`, `MUS_VERONA` | |
 | mappe | 29–32 della campagna | `urano1.txt` Ariel (abbatti: le tane), `urano2.txt` Titania (resisti 60), `urano3.txt` Miranda (scorta: la sonda), `urano_boss.txt` La Rupe di Verona |
-| stati e mosse | `urano::WOLF_*`, `PENG_*`, `BAT_*`, `WAL_*`, `EM_*`, `YA_*` | `game/sim/worlds/urano.h` |
+| stati e mosse | `urano::WOLF_*`, `PEN_*`, `BAT_*`, `WAL_*`, `EM_THREE_LEAPS` … `EM_TUSK_WAVE`, `YA_*` | `game/sim/worlds/urano.h` |
 
 Urano si apre battendo il Guardiano degli Anelli; lo yeti battuto apre Nettuno e sblocca Rotolo. Nelle prove dei
 menu il pianeta finto è Nettuno. La partita in rete resta al protocollo 1 (START porta 8 eroi).
@@ -62,7 +62,12 @@ Capobranco ×15,5 (899), Re Pinguino ×21 (924), Gran Tricheco ×3,6 (1260). Yet
 - Lo yeti non comincia una mossa con un eroe in aria senza comandi (al più 2 secondi) e non colpisce chi è
   chiuso nel ghiaccio. Battuto mentre è in aria cade e finisce lì.
 
-@@NUMERI@@
+Triangoli: geometria fissa tra 23.800 e 26.800 le tre mappe, 16.900 l'arena; paesaggio lontano al più 4.700;
+lupo 918, pinguino 726–910, pipistrello 270, tricheco 968; mini-boss fino a 1.278, 1.678 e 1.488; lo yeti
+552 (appallottolato) – 2.374. @@INVIATI@@
+
+Durate con i giocatori automatici: le mappe 2,6–3,6 minuti da soli, 1,9–2,7 in due e in quattro; @@MINI@@ lo
+yeti da soli 1,7–3 minuti, 1,7–1,8 in due e in quattro.
 
 ## File
 
