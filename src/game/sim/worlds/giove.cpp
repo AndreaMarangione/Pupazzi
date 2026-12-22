@@ -310,7 +310,6 @@ void surface(Game& g, Monster& m, Vec3 land, Vec3 toward) {
   m.reveal = 60;
   m.way = m.pos;
   m.repath = 0;
-  ev_sound(g, SND_EEL_RISE, m.pos);
 }
 
 // Into the clouds, an eel swims EEL_UNDER_MIN frames at least before it comes up again (to the edge nearest its target, not back
@@ -474,7 +473,8 @@ bool bolt_busy(const Game& g, const Monster& self, int j) {
 }
 
 // The bolt at its target from where it stands: its lane as far as the walls let it, which must reach the hero (seen
-// straight) and cover nobody under another blow already; marked EEL_AIM_T frames.
+// straight) and cover nobody under another blow already; marked EEL_AIM_T frames, with its sound (SND_EEL_RISE: the crackle
+// of the charge, as long as the mark; SND_EEL_BOLT at the bolt).
 bool aim_bolt(Game& g, Monster& m) {
   if (!aimable(g, m.target) || bolt_busy(g, m, m.target)) return false;
   const Vec3 t = g.pl[m.target].pos;
@@ -488,6 +488,7 @@ bool aim_bolt(Game& g, Monster& m) {
   phase(m, EEL_AIM, EEL_AIM_T);
   m.vx = m.vz = 0.0f;
   m.sq_v += 2.0f;
+  ev_sound(g, SND_EEL_RISE, m.pos);
   return true;
 }
 
@@ -1189,7 +1190,7 @@ void storm_whale(Game& g, Monster& m, int k) {
       }
       burst(g, c + v3(0, 0.5f, 0), 8, PC_LIGHTNING, 3.0f);
       add_shake(g, 0.3f);
-      ev_sound(g, SND_WHALE_BLOW, m.pos);
+      ev_sound(g, SND_WHALE_DIVE, m.pos);          // (the sound of its dive also coming up: the clouds burst open)
       m.cd = 60;                                   // (its touch waits: whoever it threw lands and steps away)
       phase(m, WHALE_RISE, WHALE_RISE_T);
       return;

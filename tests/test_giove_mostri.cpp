@@ -1456,6 +1456,7 @@ TEST_CASE("13) quanti triangoli: ogni mostro di Giove tra 400 e 1000 in ogni pos
       start_giove(type == MO_ANGUILLA ? 1 : (type == MO_BALENA ? 2 : 0), 1, "0");
       const Vec3 c = bare(10, 7);
       if (type == MO_ANGUILLA) cells(c.x - 9.0f, c.z + 4.0f, c.x + 9.0f, c.z + 6.0f, C_PIT);
+      if (type == MO_ARIETE) cells(c.x + 9.0f, c.z - 6.0f, c.x + 9.0f, c.z + 6.0f, C_WALL);   // (its charges end dazed against it)
       put(0, c + v3(3.0f, 0.0f, 0.0f));
       const int k = elite ? elite_at(type, c) : spawn_at(type, c);
       for (int f = 0; f < 1500 && k >= 0; ++f) {

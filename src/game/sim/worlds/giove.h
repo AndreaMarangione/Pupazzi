@@ -18,15 +18,15 @@ namespace giove {
 // void (it never charges into it: its lane stops on the edge), it stands stunned RAM_DAZED_T. One charge at a time on a hero.
 // eel (the shooter): it swims in the clouds round the islands (Monster::under: nothing reaches it, as the salamander under the
 // lava) to the edge of an island near its target, rises onto it (EEL_RISE_T) and stays out EEL_OUT_T in all: the lane of its
-// bolt marked (EEL_BOLT_LEN at most, beam_len: the walls stop it; EEL_AIM_T, its stripes lighting up), then the bolt
-// (beam_blow, the flash SK_BOLT); then back into the clouds. One bolt at a time on the same hero (several eels never make a
+// bolt marked (EEL_BOLT_LEN at most, beam_len: the walls stop it; EEL_AIM_T, its stripes lighting up), then the bolt along it
+// (no farther than it was marked; the flash SK_BOLT); then back into the clouds. One bolt at a time on the same hero (several eels never make a
 // grid of lanes with no way out). Out of clouds that do not come near its target (a pocket of void), after it on foot.
 // jelly (the swarm): it floats slowly towards the nearest hero, swaying, and the gusts carry it (MonDef::windborne: never out
 // over the void); it stings by touching, one at a time on the same hero (JELLY_LOCK), and floats back a little.
 // whale (the big one): huge and slow, it floats WHALE_HOVER over the islands and the void, round walls and rocks with its
 // width, on the side of its target away from the camera when it can; at WHALE_NEAR..WHALE_FAR it swells with the fan of its
 // blow marked in front of it (WHALE_BLOW_*), then whoever is in it takes the damage and is pushed back WHALE_BACK (never into
-// the void: sector_blow); whoever touches it takes half its damage. Never wedged.
+// the void: the pushes of the styles of Jupiter stop on the edge); whoever touches it takes half its damage. Never wedged.
 void ram(Game& g, Monster& m, int k);
 void eel(Game& g, Monster& m, int k);
 void jelly(Game& g, Monster& m, int k);
