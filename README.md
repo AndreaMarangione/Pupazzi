@@ -1338,9 +1338,23 @@ Fatto senza console, anche sui file veri del firmware (immagine della MOD 4.0.3)
   mappe di Saturno da 1, 2 e 4, anche con Anello. Gli altri sei pianeti identici alla 0.11.0 in tutti gli
   scenari, tranne il numero della versione nei menu; sonoro, musiche nuove comprese. Le verifiche lunghe
   (stessa partita su tutti i processori, rete, AddressSanitizer e UBSan, campagna, avvio nel RetroArch della
-  console) si fanno insieme a quelle della 0.13, che contiene la 0.12.
+  console) si fanno insieme a quelle della 0.14, che contiene la 0.12 e la 0.13.
+- 0.13: Urano (il ghiaccio liscio, il gelo che blocca, le corsie che rimbalzano, Rotolo), provato dal core
+  vero e nelle prove (27 programmi, 409 casi, 2751 controlli: ogni colpo segnato prima, chi esce dal segno non
+  è colpito anche se sta sul ghiaccio, chi scivola si ferma prima di una gola, nessuna spinta in una gola, chi è
+  chiuso nel ghiaccio esce sempre, mostri, mini-boss e yeti mai bloccati e battuti dai giocatori automatici,
+  mappe chiuse e tutte giocabili); nelle prove i giocatori automatici finiscono tutte le mappe di Urano da 1, 2
+  e 4, anche con Rotolo. Gli altri sette pianeti identici alla 0.12.0 in tutti gli scenari, tranne il numero
+  della versione nei menu; sonoro, GPU, rete (18 prove, anche Urano in rete con lo yeti e l'esperienza di
+  Rotolo) e comandi dalla rete passati. Le verifiche lunghe si fanno insieme a quelle della 0.14.
 
-Si può sapere solo sulla console (0.12): come si gioca con i blocchi che scivolano (la spinta, il riparo che si
+Si può sapere solo sulla console (0.13): come si gioca sul ghiaccio liscio (quanto si scivola, se le lastre si
+riconoscono dalla neve sullo schermo piccolo, i mostri spinti contro i muri); se chi è chiuso nel ghiaccio
+capisce di dover premere il salto; se si capisce il trucco dei pilastri con lo yeti; la valanga di Rotolo
+guidata dalla leva; quanto durano e quanto sono difficili le mappe, i mini-boss e lo yeti con giocatori veri (con
+i giocatori automatici una mappa di Urano dura da 2,2 a 3,6 minuti da soli e da 1,8 a 3,2 in due e in quattro,
+un mini-boss da 9 a 48 secondi, lo yeti da 1,7 a 3 minuti); i volumi dei suoni e delle musiche nuove; la
+fluidità con quattro giocatori (fino a 42 mila triangoli inviati). E, dalla 0.12: come si gioca con i blocchi che scivolano (la spinta, il riparo che si
 sposta, salirci sopra); se il vuoto scuro, i solchi e i segni rossi si leggono sul ghiaccio degli anelli sullo
 schermo piccolo; l'anello di Anello che va e torna; quanto durano e quanto sono difficili le mappe, i mini-boss
 e il Guardiano con giocatori veri (con i giocatori automatici una mappa di Saturno dura da 2,1 a 4,3 minuti da
