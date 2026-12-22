@@ -187,8 +187,9 @@ void snow_field(const Style& S) {
       const bool strip = in_ring(x, z, 0.0f);
       if (!strip && (d > 56.0f || !far_seen(x, z, 4.0f))) continue;
       MeshBuilder* mb = scene_mb(x, z);
-      const float s = (strip ? 1.0f : 2.6f) * (0.7f + 0.7f * hf(gx, gz, 803));
       const uint32_t v = hash2(gx, gz, 806) % 7u;
+      const float s = (strip ? 1.0f : (v < 4 ? 2.6f : 1.3f)) * (0.7f + 0.7f * hf(gx, gz, 803));
+      if (z > cz + hz + 14.0f && v >= 4 && v < 6 && x < cx - 8.0f) continue;     // to the south the planet over them (the menus)
       if (v < 4) dome(mb, v3(x, -0.05f, z), 1.3f * s, 0.36f * s, 1.0f * s, strip ? 6 : 8, 1, (v & 1u) ? T.far0 : T.far1);
       else if (v < 6 && kind != K_MIRANDA) {
         mb_cylinder(mb, v3(x, 0, z), 0.62f * s, 0.05f, 1.5f * s, 7, (v & 1u) ? S.leaf0 : S.leaf1);
@@ -225,7 +226,7 @@ void start_and_end(bool south, float* x, float* z) {
 void lying_planet(bool south, float size, uint32_t dark) {
   float bx, bz;
   start_and_end(south, &bx, &bz);
-  const float z = south ? bz + 96.0f : bz - 50.0f, xc = south ? bx - 38.0f : bx + 14.0f, yc = 3.0f + 1.05f * size;
+  const float z = south ? bz + 96.0f : bz - 50.0f, xc = south ? bx - 38.0f : bx + 14.0f, yc = south ? 2.0f + 0.85f * size : 3.0f + 1.05f * size;
   const Vec3 face = v3(0, 0, south ? -1.0f : 1.0f);
   for (int k = 0; k < 34; ++k) {
     const float x = xc - 80.0f + 160.0f * hf(k, 1, 901), y = 6.0f + 32.0f * hf(k, 2, 901), s = 0.13f + 0.15f * hf(k, 3, 901);
@@ -293,10 +294,10 @@ void gorge_fog(const Style& S) {
     }
 }
 
-void ariel_far(const Style& S) { gorge_fog(S); snow_field(S); lying_planet(true, 7.0f, 0x1E4C5C); lying_planet(false, 11.0f, 0x1E4C5C); }
+void ariel_far(const Style& S) { gorge_fog(S); snow_field(S); lying_planet(true, 6.0f, 0x1E4C5C); lying_planet(false, 11.0f, 0x1E4C5C); }
 void titania_far(const Style& S) { gorge_fog(S); snow_field(S); lying_planet(true, 4.6f, 0x3A2C44); lying_planet(false, 7.0f, 0x3A2C44); }
-void miranda_far(const Style& S) { gorge_fog(S); snow_field(S); auroras(true); auroras(false); lying_planet(true, 9.0f, 0x0A1A22); lying_planet(false, 13.0f, 0x0A1A22); }
-void verona_far(const Style& S) { gorge_fog(S); snow_field(S); lying_planet(true, 9.0f, 0x103040); lying_planet(false, 14.0f, 0x103040); }
+void miranda_far(const Style& S) { gorge_fog(S); snow_field(S); auroras(true); auroras(false); lying_planet(true, 6.6f, 0x0A1A22); lying_planet(false, 13.0f, 0x0A1A22); }
+void verona_far(const Style& S) { gorge_fog(S); snow_field(S); lying_planet(true, 7.0f, 0x103040); lying_planet(false, 14.0f, 0x103040); }
 
 // --- the things -----------------------------------------------------------------------------------------------------------------------
 
