@@ -182,33 +182,33 @@ zh 击败大灯笼鱼！
 ja 大アンコウを倒した！
 hi महा लालटेन हार गई!
 
-it GRANCHIO IMPERATORE
-en EMPEROR CRAB
-es CANGREJO EMPERADOR
-pt CARANGUEJO IMPERADOR
+it GRANCHIO REALE
+en KING CRAB
+es CANGREJO REAL
+pt CARANGUEJO REAL
 zh 帝王蟹
-ja カニ皇帝
-hi सम्राट केकड़ा
+ja カニの王
+hi राजा केकड़ा
 
 @T32
-it ARRIVA IL GRANCHIO IMPERATORE!
-en THE EMPEROR CRAB IS HERE!
+it ARRIVA IL GRANCHIO REALE!
+en THE KING CRAB IS HERE!
 es ¡LLEGA EL CANGREJO!
 pt CHEGA O CARANGUEJO!
 zh 帝王蟹来了！
-ja カニ皇帝が来る！
-hi सम्राट केकड़ा आया!
+ja カニの王が来る！
+hi राजा केकड़ा आया!
 
 @T32
-it GRANCHIO IMPERATORE SCONFITTO!
-en EMPEROR CRAB DEFEATED!
+it GRANCHIO REALE SCONFITTO!
+en KING CRAB DEFEATED!
 es ¡CANGREJO VENCIDO!
 pt CARANGUEJO VENCIDO!
 zh 击败帝王蟹！
-ja カニ皇帝を倒した！
-hi सम्राट केकड़ा हार गया!
+ja カニの王を倒した！
+hi राजा केकड़ा हार गया!
 
-# La corazza d'oro del granchio imperatore, a meta' vita.
+# La corazza d'oro del granchio reale, a meta' vita.
 @T32
 it CORAZZA ROTTA!
 en ARMOR BROKEN!

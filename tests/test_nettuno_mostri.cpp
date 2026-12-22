@@ -108,6 +108,14 @@ TEST_CASE("1) ogni mostro e ogni mini-boss di Nettuno esce e agisce per 20 secon
         field(map, 2, "01", e ? 2 : 0);
         const bool ok = e ? miniboss_spawn(g, TYPES[t]) >= 0 : (monster_spawn(g, TYPES[t], false, 0) && monster_spawn(g, TYPES[t], false, 0));
         ran += ok;
+        if (TYPES[t] == MO_TENTACOLO)                                   // (it does not walk: two of them near the heroes)
+          for (int k = 0; k < 2; ++k)
+            for (float r = 4.0f; r < 7.0f; r += 0.5f) {
+              const Vec3 q = g.pl[0].pos + dir_yaw(D_PI + 0.7f * (float)(2 * k - 1)) * r;
+              if (!level_body_ok(&g.L, q.x, q.z, 0.0f, 0.6f, PL_STEP, BODY_WALK | BODY_PIT)) continue;
+              g.mo[k].pos = q;
+              break;
+            }
         int prev = -1;
         for (int f = 0; f < 1200; ++f) {
           const Hits h = step_hits();
@@ -126,7 +134,7 @@ TEST_CASE("1) ogni mostro e ogni mini-boss di Nettuno esce e agisce per 20 secon
       }
       snprintf(buf, sizeof(buf), "%s: uscito su %d mappe, %d cambi di stato, %d colpi, fuori posto %d fotogrammi", e ? MONS[TYPES[t]].elite_name : MONS[TYPES[t]].name, ran,
                changes, hits, bad);
-      EXPECT(ran == 3 && changes >= (TYPES[t] == MO_TENTACOLO ? 4 : 12) && hits >= 2 && bad == 0, buf);
+      EXPECT(ran == 3 && changes >= 12 && hits >= 2 && bad == 0, buf);
     }
 }
 
@@ -473,7 +481,7 @@ TEST_CASE("6) i mini-boss: tre salti di fila e poi il fiatone; cinque lumi in fi
   g.mo[k].yaw = yaw_of(g.pl[0].pos.x - g.mo[k].pos.x, g.pl[0].pos.z - g.mo[k].pos.z);
   damage_monster(g, k, 20.0f, 0, v3(0, 0, 1), 0.0f, false);
   const float open = hp1 - g.mo[k].hp;
-  snprintf(buf, sizeof(buf), "il granchio imperatore: %d pestate (a %.1f, %.1f e %.1f m di lato), %d onda, poi piantato %d fotogrammi; un colpo da 20 da davanti gliene fa %.0f, rotta la corazza %.0f", claws,
+  snprintf(buf, sizeof(buf), "il granchio reale: %d pestate (a %.1f, %.1f e %.1f m di lato), %d onda, poi piantato %d fotogrammi; un colpo da 20 da davanti gliene fa %.0f, rotta la corazza %.0f", claws,
            (double)side[0], (double)side[1], (double)side[2], waves, stuck, (double)shut, (double)open);
   EXPECT(claws == 3 && side[0] * side[1] < 0.0f && fabsf(side[2]) < 0.3f && waves == 1 && stuck >= STUCK_T + 18 && fabsf(shut - 20.0f * GUARD_K) < 0.01f && open == 20.0f && !shelled(g.mo[k]), buf);
   plain(false);
@@ -542,7 +550,7 @@ TEST_CASE("7) nessun danno inevitabile: da ogni colpo segnato si esce camminando
                              { "uno squalo, una lanterna e un piranha", { MO_SQUALO, MO_LANTERNA, MO_PIRANHA }, 3, false },
                              { "lo squalo martello", { MO_SQUALO }, 1, true },
                              { "la gran lanterna", { MO_LANTERNA }, 1, true },
-                             { "il granchio imperatore", { MO_GRANCHIO }, 1, true } };
+                             { "il granchio reale", { MO_GRANCHIO }, 1, true } };
   for (const Case& c : C) {
     char first[400];
     int left = 0;

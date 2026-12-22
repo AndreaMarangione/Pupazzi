@@ -414,12 +414,13 @@ TEST_CASE("1) mappe: compiti e mini-boss scritti male, e quelli giusti") {
   }
   // The maps of the planets: the task of zone 2 and the mini-boss of each (0.7: the Moon's like the
   // Earth's, map by map: abbatti, resisti, scorta; 0.8: Mars's too; 0.9: Venus's too; 0.10: Mercury's too; 0.11: Jupiter's too; 0.12: Saturn's
-  // too; 0.13: Uranus's too).
+  // too; 0.13: Uranus's too; 0.14: Neptune's too).
   static const int TASK[3] = { TASK_ABBATTI, TASK_RESISTI, TASK_SCORTA };
-  static const int MINI[8][3] = { { MO_SCORPIONE, MO_GUERRIERO, MO_SCARABEO }, { MO_PULCE, MO_TALPA, MO_GOLEM },
+  static const int MINI[9][3] = { { MO_SCORPIONE, MO_GUERRIERO, MO_SCARABEO }, { MO_PULCE, MO_TALPA, MO_GOLEM },
                                   { MO_DIAVOLETTO, MO_RAGNO, MO_ROVER }, { MO_SALAMANDRA, MO_SPUTACIDO, MO_TARTARUGA },
                                   { MO_LUCERTOLA, MO_CRISTALLO, MO_GOLEM_FERRO }, { MO_ARIETE, MO_ANGUILLA, MO_BALENA },
-                                  { MO_PATTINATORE, MO_FROMBOLIERE, MO_COLOSSO }, { MO_LUPO, MO_PINGUINO, MO_TRICHECO } };
+                                  { MO_PATTINATORE, MO_FROMBOLIERE, MO_COLOSSO }, { MO_LUPO, MO_PINGUINO, MO_TRICHECO },
+                                  { MO_SQUALO, MO_LANTERNA, MO_GRANCHIO } };
   for (int m = 0, pos = 0, world = -1; m < MAP_TEXT_COUNT; ++m) {
     const bool ok = level_parse(&g_lv, MAP_TEXTS[m].text, err, sizeof(err));
     if (!ok || g_lv.boss != BOSS_NONE) {
@@ -441,7 +442,7 @@ TEST_CASE("1) mappe: compiti e mini-boss scritti male, e quelli giusti") {
     const int k = pos++;
     snprintf(buf, sizeof(buf), "%s: compito %d nella zona 2 (bersagli %d, secondi %d, tracciato %d caselle), mini-boss %s", MAP_TEXTS[m].id,
              zd.task, zd.ntargets, zd.task_secs, zd.ntrack - 1, g_lv.miniboss >= 0 ? MONS[g_lv.miniboss].name : "nessuno");
-    EXPECT(world >= WORLD_TERRA && world <= WORLD_URANO && k < 3 && zd.task == TASK[k] && g_lv.miniboss == MINI[world][k] &&
+    EXPECT(world >= WORLD_TERRA && world <= WORLD_NETTUNO && k < 3 && zd.task == TASK[k] && g_lv.miniboss == MINI[world][k] &&
                g_lv.zones[0].task == TASK_NONE && g_lv.zones[2].task == TASK_NONE &&
                (zd.task != TASK_ABBATTI || zd.ntargets == 3) && (zd.task != TASK_RESISTI || zd.task_secs == 60) &&
                (zd.task != TASK_SCORTA || (zd.ntrack - 1 >= 20 && zd.ntrack - 1 <= 30)),

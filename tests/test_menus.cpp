@@ -1,11 +1,12 @@
 // Menu tests (0.6): the nine planets in SCEGLI LA MAPPA and the heroes still to unlock in CHI GIOCA?.
 // The game without a frontend (like test_rules), with the campaign maps (the Earth and, from 0.7, the
-// Moon, from 0.8 Mars, from 0.9 Venus, from 0.10 Mercury, from 0.11 Jupiter, from 0.12 Saturn, from 0.13 Uranus): Terra is open, Luna has maps but
+// Moon, from 0.8 Mars, from 0.9 Venus, from 0.10 Mercury, from 0.11 Jupiter, from 0.12 Saturn, from 0.13 Uranus, from 0.14 Neptune): Terra is open, Luna has maps but
 // stays closed until the boss of Terra is beaten, Marte until the boss of Luna is, Venere until the boss of
 // Marte is, Mercurio until the boss of Venere is, Giove until the boss of Mercurio is, Saturno until the boss of Giove is,
-// Urano until the boss of Saturno is, Nettuno is not in the game yet. (0.10) Lesto, the hero of Mercury, is in CHARS: closed as before until
+// Urano until the boss of Saturno is, Nettuno until the boss of Urano is. (0.10) Lesto, the hero of Mercury, is in CHARS: closed as before until
 // the messenger is beaten, then he is chosen and plays; (0.11) the same for Nembo, the hero of Jupiter, with the Great Red
-// Spot; (0.12) for Anello, the hero of Saturn, with the Guardian of the Rings; (0.13) for Rotolo, the hero of Uranus, with the yeti.
+// Spot; (0.12) for Anello, the hero of Saturn, with the Guardian of the Rings; (0.13) for Rotolo, the hero of Uranus, with the yeti; (0.14)
+// for Marea, the hero of Neptune, with the Kraken.
 // Planet navigation, what can be confirmed and what cannot, the heroes
 // that never reach a game while closed (menus, forced states, bots, quick start, LAN start), the
 // unlock rule, the layout of the two screens in the 7 languages, the same run twice.
@@ -109,6 +110,11 @@ static int saturno(int k) {   // the k-th map of Saturn
 static int urano(int k) {     // the k-th map of Uranus
   for (int i = 0; i < maps_count(); ++i)
     if (maps_world(i) == WORLD_URANO && k-- == 0) return i;
+  return -1;
+}
+static int nettuno(int k) {     // the k-th map of Neptune
+  for (int i = 0; i < maps_count(); ++i)
+    if (maps_world(i) == WORLD_NETTUNO && k-- == 0) return i;
   return -1;
 }
 static int terra(int k) {
@@ -216,21 +222,21 @@ static bool beat_boss(int w) {
 }
 static bool beat_terra_boss(void) { return beat_boss(WORLD_TERRA); }
 
-TEST_CASE("1) le mappe di prova: tutti i pianeti hanno mappe, tranne Nettuno") {
+TEST_CASE("1) le mappe della campagna: quattro per ognuno dei nove pianeti") {
   new_game("uno");
-  snprintf(buf, sizeof(buf), "%d mappe: Terra %d, Luna %d, Marte %d, Venere %d, Mercurio %d, Giove %d, Saturno %d, Urano %d", maps_count(),
+  snprintf(buf, sizeof(buf), "%d mappe: Terra %d, Luna %d, Marte %d, Venere %d, Mercurio %d, Giove %d, Saturno %d, Urano %d, Nettuno %d", maps_count(),
            world_maps(WORLD_TERRA), world_maps(WORLD_LUNA), world_maps(WORLD_MARTE), world_maps(WORLD_VENERE), world_maps(WORLD_MERCURIO),
-           world_maps(WORLD_GIOVE), world_maps(WORLD_SATURNO), world_maps(WORLD_URANO));
-  EXPECT(maps_count() == 32 && world_maps(WORLD_TERRA) == 4 && world_maps(WORLD_LUNA) == 4 && world_maps(WORLD_MARTE) == 4 &&
+           world_maps(WORLD_GIOVE), world_maps(WORLD_SATURNO), world_maps(WORLD_URANO), world_maps(WORLD_NETTUNO));
+  EXPECT(maps_count() == 36 && world_maps(WORLD_TERRA) == 4 && world_maps(WORLD_LUNA) == 4 && world_maps(WORLD_MARTE) == 4 &&
              world_maps(WORLD_VENERE) == 4 && world_maps(WORLD_MERCURIO) == 4 && world_maps(WORLD_GIOVE) == 4 && world_maps(WORLD_SATURNO) == 4 &&
-             world_maps(WORLD_URANO) == 4,
+             world_maps(WORLD_URANO) == 4 && world_maps(WORLD_NETTUNO) == 4,
          buf);
-  EXPECT(world_maps(WORLD_NETTUNO) == 0 && planet_state(WORLD_NETTUNO) == PLANET_SOON, "Nettuno: nessuna mappa, IN ARRIVO");
   EXPECT(planet_state(WORLD_TERRA) == PLANET_OPEN && planet_state(WORLD_LUNA) == PLANET_CLOSED && planet_state(WORLD_MARTE) == PLANET_CLOSED &&
              planet_state(WORLD_VENERE) == PLANET_CLOSED && planet_state(WORLD_MERCURIO) == PLANET_CLOSED && planet_state(WORLD_GIOVE) == PLANET_CLOSED &&
-             planet_state(WORLD_SATURNO) == PLANET_CLOSED && planet_state(WORLD_URANO) == PLANET_CLOSED && planet_state(-1) == PLANET_SOON &&
+             planet_state(WORLD_SATURNO) == PLANET_CLOSED && planet_state(WORLD_URANO) == PLANET_CLOSED && planet_state(WORLD_NETTUNO) == PLANET_CLOSED &&
+             planet_state(-1) == PLANET_SOON &&
              planet_state(NWORLDS) == PLANET_SOON,
-         "partita nuova: la Terra aperta, gli altri pianeti con le mappe chiusi; fuori dai limiti come un pianeta che non c'e'");
+         "partita nuova: la Terra aperta, gli altri otto pianeti chiusi; fuori dai limiti come un pianeta che non c'e'");
 }
 
 TEST_CASE("2) la schermata si apre sul pianeta della mappa sotto il cursore") {
@@ -270,18 +276,18 @@ TEST_CASE("3) destra e sinistra lungo il viaggio: ai due capi il cursore si ferm
     press(0, PAD_RIGHT);
     ok &= g.planet_sel == w;
     moves++;
-    // Every planet but Neptune has maps: the cursor on their first one; on Neptune it stays there.
+    // The cursor on their first map.
     ok &= g.map_sel == (w == WORLD_LUNA ? luna(0) : (w == WORLD_MARTE ? marte(0) : (w == WORLD_VENERE ? venere(0) :
                                                      (w == WORLD_MERCURIO ? mercurio(0) : (w == WORLD_GIOVE ? giove(0) :
-                                                      (w == WORLD_SATURNO ? saturno(0) : urano(0)))))));
+                                                      (w == WORLD_SATURNO ? saturno(0) : (w == WORLD_URANO ? urano(0) : nettuno(0))))))));
   }
   snprintf(buf, sizeof(buf), "otto volte destra: Luna, Marte... fino a Nettuno (pianeta %d), un suono a passo (%d)", g.planet_sel, g_snd[0]);
   EXPECT(ok && g.planet_sel == WORLD_NETTUNO && g_snd[0] == moves, buf);
   press(0, PAD_RIGHT);
   EXPECT(g.planet_sel == WORLD_NETTUNO && g_snd[0] == moves, "destra da Nettuno: resta Nettuno");
-  // The preview behind the menu follows the planets that have maps.
+  // The preview behind the menu follows the cursor.
   step(15);
-  EXPECT(g.map_shown == urano(0) && g.level_ok, "l'anteprima dietro il menu e' la mappa sotto il cursore (la prima di Urano)");
+  EXPECT(g.map_shown == nettuno(0) && g.level_ok, "l'anteprima dietro il menu e' la mappa sotto il cursore (la prima di Nettuno)");
   // L1 and R1 like left and right, for any player.
   press(2, PAD_L);
   press(3, PAD_L);
@@ -352,24 +358,22 @@ TEST_CASE("4) su e giu' scelgono la mappa dentro il pianeta") {
   ok &= g.map_sel == urano(3) && maps_is_boss(g.map_sel);
   EXPECT(ok, "Urano (0.13, chiuso): su dalla prima, la sua arena");
   press(0, PAD_RIGHT);
-  memset(g_snd, 0, sizeof(g_snd));
-  const int before = g.map_sel;
+  ok = g.planet_sel == WORLD_NETTUNO && g.map_sel == nettuno(0);
   press(0, PAD_UP);
-  press(0, PAD_DOWN);
-  press(0, PAD_DOWN);
-  EXPECT(g.planet_sel == WORLD_NETTUNO && g.map_sel == before && g_snd[0] == 0, "Nettuno (senza mappe): su e giu' non fanno nulla");
+  ok &= g.map_sel == nettuno(3) && maps_is_boss(g.map_sel);
+  EXPECT(ok, "Nettuno (0.14, chiuso): su dalla prima, la sua arena");
 }
 
-TEST_CASE("5) un pianeta senza mappe non si conferma; uno chiuso dice quale boss battere") {
+TEST_CASE("5) un pianeta chiuso non si conferma: dice quale boss battere") {
   new_game("cinque");
   open_maps(terra(0));
   for (int k = 0; k < 8; ++k) press(0, PAD_RIGHT);
   memset(g_snd, 0, sizeof(g_snd));
   g.session.info_t = 0;
   press(0, PAD_A);
-  snprintf(buf, sizeof(buf), "Nettuno, A: si resta li', il suono del no e l'avviso (\"%s\")", g.session.info);
+  snprintf(buf, sizeof(buf), "Nettuno (chiuso), A: si resta li', il suono del no e l'avviso (\"%s\")", g.session.info);
   EXPECT(g.screen == SC_MAPS && g.planet_sel == WORLD_NETTUNO && g_snd[2] == 1 && g_snd[1] == 0 && g.session.info_t > 0 &&
-             !strcmp(g.session.info, "NETTUNO arriva con una delle prossime versioni"),
+             !strcmp(g.session.info, "si apre battendo il boss di URANO"),
          buf);
   g.session.info_t = 0;
   memset(g_pads, 0, sizeof(g_pads));
@@ -685,7 +689,7 @@ TEST_CASE("6m) (0.13) Rotolo: chiuso come prima finche' non si batte lo yeti; po
              !strcmp(g.session.info, "ROTOLO si sblocca battendo il boss di URANO"),
          buf);
   const bool done = beat_boss(WORLD_URANO);
-  EXPECT(done && hero_playable(g, CH_ROTOLO) && planet_state(WORLD_NETTUNO) == PLANET_SOON, "lo yeti battuto: Rotolo si gioca; Nettuno e' ancora IN ARRIVO");
+  EXPECT(done && hero_playable(g, CH_ROTOLO) && planet_state(WORLD_NETTUNO) == PLANET_OPEN, "lo yeti battuto: Rotolo si gioca; Nettuno e' aperto");
   open_chars(terra(0), 1, "7");
   press(0, PAD_A);
   EXPECT(g.ready[0] && g.pick[0] == CH_ROTOLO, "CHI GIOCA?: Rotolo pronto");
@@ -694,17 +698,61 @@ TEST_CASE("6m) (0.13) Rotolo: chiuso come prima finche' non si batte lo yeti; po
   EXPECT(g.screen == SC_PLAY && g.pl[0].active && g.pl[0].ch == CH_ROTOLO && g.pl[0].hp_max == 125.0f && CHARS[CH_ROTOLO].speed == 4.7f, buf);
 }
 
+TEST_CASE("6n) (0.14) Nettuno: chiuso finche' non si batte lo yeti, poi aperto; il viaggio va avanti su Nettuno, con le correnti") {
+  new_game("sei_n");
+  for (int w = WORLD_TERRA; w <= WORLD_URANO; ++w) save_data()->maps_open[w] = 4;
+  EXPECT(planet_state(WORLD_URANO) == PLANET_OPEN && planet_state(WORLD_NETTUNO) == PLANET_CLOSED && !map_unlocked(nettuno(0)),
+         "Urano aperto con tutte le sue mappe, lo yeti mai battuto: Nettuno e' chiuso");
+  const bool done = beat_boss(WORLD_URANO);
+  snprintf(buf, sizeof(buf), "lo yeti battuto (%d): mappe.nettuno=%d, Nettuno e' aperto con la sua prima mappa", (int)done, save_data()->maps_open[WORLD_NETTUNO]);
+  EXPECT(done && save_data()->maps_open[WORLD_NETTUNO] == 1 && planet_state(WORLD_NETTUNO) == PLANET_OPEN && map_unlocked(nettuno(0)) && !map_unlocked(nettuno(1)), buf);
+  EXPECT(!hero_playable(g, CH_MAREA), "Marea resta chiusa (si apre battendo il Kraken)");
+  step(400);
+  press(0, PAD_A);
+  EXPECT(g.screen == SC_CHARS && g.map_sel == nettuno(0), "dopo la fine dell'arena di Urano: CHI GIOCA? sulla prima mappa di Nettuno");
+  press(0, PAD_A);
+  press(0, PAD_A);
+  step(80);
+  snprintf(buf, sizeof(buf), "si gioca su Nettuno: mappa %d (%s), pianeta %d, %d caselle di corrente, niente ghiaccio liscio", g.map_idx, g.L.name, g.L.world,
+           g.L.flow_cells);
+  EXPECT(g.screen == SC_PLAY && g.map_idx == nettuno(0) && g.L.world == WORLD_NETTUNO && g.L.flow_cells > 0 && g.L.ice_cells == 0, buf);
+}
+
+TEST_CASE("6o) (0.14) Marea: chiusa come gli altri finche' non si batte il Kraken, l'ultimo boss; poi si sceglie e gioca; il viaggio e' finito") {
+  new_game("sei_o");
+  for (int w = WORLD_TERRA; w <= WORLD_NETTUNO; ++w) save_data()->maps_open[w] = 4;
+  open_chars(terra(0), 1, "8");
+  memset(g_snd, 0, sizeof(g_snd));
+  press(0, PAD_A);
+  snprintf(buf, sizeof(buf), "Nettuno aperto, il Kraken mai battuto: Marea chiusa, A dice \"%s\"", g.session.info);
+  EXPECT(!hero_playable(g, CH_MAREA) && g.hero_cur[0] == CH_MAREA && !g.ready[0] && g_snd[2] == 1 &&
+             !strcmp(g.session.info, "MAREA si sblocca battendo il boss di NETTUNO"),
+         buf);
+  const bool done = beat_boss(WORLD_NETTUNO);
+  step(400);
+  EXPECT(done && hero_playable(g, CH_MAREA), "il Kraken battuto: Marea si gioca");
+  press(0, PAD_A);
+  snprintf(buf, sizeof(buf), "dopo l'ultima arena del viaggio il gioco va avanti (schermata %d, mappa %d)", g.screen, g.map_sel);
+  EXPECT(g.screen != SC_PLAY || g.phase != PH_MAP_DONE, buf);
+  open_chars(terra(0), 1, "8");
+  press(0, PAD_A);
+  EXPECT(g.ready[0] && g.pick[0] == CH_MAREA, "CHI GIOCA?: Marea pronta");
+  step(80);
+  snprintf(buf, sizeof(buf), "si gioca con Marea (%d), %.0f di vita, %.1f m/s", g.pl[0].ch, (double)g.pl[0].hp_max, (double)CHARS[CH_MAREA].speed);
+  EXPECT(g.screen == SC_PLAY && g.pl[0].active && g.pl[0].ch == CH_MAREA && g.pl[0].hp_max == CHARS[CH_MAREA].hp, buf);
+}
+
 TEST_CASE("7) il giro degli eroi comprende i cinque ancora chiusi") {
   new_game("sette");
-  EXPECT(NHEROES == 9 && NCHARS == 8 && NHEROES_START == 4 && (int)(sizeof(HEROES_SOON) / sizeof(HEROES_SOON[0])) == 1,
-         "nove eroi: otto in CHARS (Lesto, Nembo, Anello e Rotolo con i loro pianeti, dalla 0.10 alla 0.13), uno nella tabella di quelli in arrivo");
+  EXPECT(NHEROES == 9 && NCHARS == NHEROES && NHEROES_START == 4,
+         "nove eroi, tutti in CHARS (Lesto, Nembo, Anello, Rotolo e Marea con i loro pianeti, dalla 0.10 alla 0.14)");
   static const char* const NAMES[5] = { "LESTO", "NEMBO", "ANELLO", "ROTOLO", "MAREA" };
-  bool names = !strcmp(CHARS[CH_LESTO].name, NAMES[0]) && !strcmp(CHARS[CH_LESTO].who, "goccia d'argento vivo") &&
+  const bool names = !strcmp(CHARS[CH_LESTO].name, NAMES[0]) && !strcmp(CHARS[CH_LESTO].who, "goccia d'argento vivo") &&
                !strcmp(CHARS[CH_NEMBO].name, NAMES[1]) && !strcmp(CHARS[CH_NEMBO].who, "nuvola di tempesta") &&
                !strcmp(CHARS[CH_ANELLO].name, NAMES[2]) && CHARS[CH_ANELLO].who[0] != 0 &&
-               !strcmp(CHARS[CH_ROTOLO].name, NAMES[3]) && CHARS[CH_ROTOLO].who[0] != 0;
-  names &= !strcmp(HEROES_SOON[0].name, NAMES[4]) && HEROES_SOON[0].who[0] != 0;
-  EXPECT(names, "Lesto, Nembo, Anello e Rotolo (in CHARS, con la loro riga di sempre), Marea, nell'ordine dei loro pianeti (Mercurio... Nettuno)");
+               !strcmp(CHARS[CH_ROTOLO].name, NAMES[3]) && CHARS[CH_ROTOLO].who[0] != 0 &&
+               !strcmp(CHARS[CH_MAREA].name, NAMES[4]) && CHARS[CH_MAREA].who[0] != 0;
+  EXPECT(names, "Lesto, Nembo, Anello, Rotolo e Marea, con la loro riga, nell'ordine dei loro pianeti (Mercurio... Nettuno)");
   open_chars(terra(0), 1, NULL);
   EXPECT(g.joined[0] && g.hero_cur[0] == CH_ASTRO && g.pick[0] == CH_ASTRO, "il giocatore 1 entra: cursore su Astro");
   bool ok = true;
@@ -800,9 +848,9 @@ TEST_CASE("9) quello che entra in partita e' sempre un eroe giocabile") {
   EXPECT(ok, "aprendo CHI GIOCA? con valori sbagliati: cursori e pick tornano su eroi giocabili");
   // Quick start (tests, PUPAZZI_MAPPA): only the heroes of CHARS.
   game_init(g);
-  game_quick_start(g, terra(0), 4, "8898");
+  game_quick_start(g, terra(0), 4, "9999");
   step(3);
-  EXPECT(g.screen == SC_PLAY && all_playable(), "partita rapida chiesta con eroi chiusi (\"8898\"): entrano eroi giocabili");
+  EXPECT(g.screen == SC_PLAY && all_playable(), "partita rapida chiesta con eroi che non ci sono (\"9999\"): entrano eroi giocabili");
   // Bots: they only press A; from the usual start they play, and with the cursors left on closed
   // heroes they never get in.
   game_init(g);
@@ -864,7 +912,7 @@ TEST_CASE("10) la regola dello sblocco") {
   EXPECT(ok, "i quattro eroi di sempre si giocano");
   ok = true;
   for (int h = NHEROES_START; h < NHEROES; ++h) ok &= !hero_playable(g, h);
-  EXPECT(ok, "Lesto (in CHARS dalla 0.10), Nembo (dalla 0.11), Anello (dalla 0.12), Rotolo (dalla 0.13) e Marea no");
+  EXPECT(ok, "Lesto (in CHARS dalla 0.10), Nembo (dalla 0.11), Anello (dalla 0.12), Rotolo (dalla 0.13) e Marea (dalla 0.14) no");
   EXPECT(!hero_playable(g, -1) && !hero_playable(g, NHEROES) && !hero_playable(g, 1000), "fuori dai limiti: no");
   // (0.10) Lesto opens with the boss of his planet beaten: the first star of the arena of Mercury, or Jupiter open, or a
   // later round of Mercury. The others do not yet: they arrive with their planets.
@@ -898,14 +946,22 @@ TEST_CASE("10) la regola dello sblocco") {
   save_data()->giro[WORLD_URANO] = 2;
   EXPECT(hero_playable(g, CH_ROTOLO), "... o con il giro 2 di Urano");
   save_data()->giro[WORLD_URANO] = 1;
+  // (0.14) Marea the same with the Kraken; no planet after hers: the star or the round only.
+  EXPECT(!hero_playable(g, CH_MAREA), "Marea no, ancora");
+  save_set_stars(maps_id(nettuno(3)), SAVE_STAR_DONE);
+  EXPECT(hero_playable(g, CH_MAREA), "Marea si gioca con l'arena di Nettuno finita (la sua prima stella)");
+  save_set_stars(maps_id(nettuno(3)), 0);
+  save_data()->giro[WORLD_NETTUNO] = 2;
+  EXPECT(hero_playable(g, CH_MAREA), "... o con il giro 2 di Nettuno");
+  save_data()->giro[WORLD_NETTUNO] = 1;
   save_data()->giro[WORLD_SATURNO] = 1;
   for (int w = 0; w < NWORLDS; ++w) save_data()->maps_open[w] = 4;
   ok = hero_playable(g, CH_LESTO) && hero_playable(g, CH_NEMBO) && hero_playable(g, CH_ANELLO) && hero_playable(g, CH_ROTOLO);
-  for (int h = NCHARS; h < NHEROES; ++h) ok &= !hero_playable(g, h);
+  ok &= !hero_playable(g, CH_MAREA);
   EXPECT(ok, "con tutti i pianeti aperti nel salvataggio Lesto, Nembo, Anello e Rotolo si giocano (i pianeti dopo i loro aperti: i loro boss sono battuti), "
-             "Marea resta chiusa: arriva con la prossima versione");
+             "Marea no: dopo il suo pianeta non ce n'e' un altro, conta il Kraken battuto");
   ok = true;
-  for (int h = 0; h < NCHARS; ++h)
+  for (int h = 0; h < CH_MAREA; ++h)
     for (int i = 0; i < MAX_PLAYERS; ++i) ok &= hero_or_playable(g, h, i) == h;
   for (int h = -3; h < NHEROES + 3; ++h)
     for (int i = -1; i < MAX_PLAYERS + 1; ++i) ok &= hero_playable(g, hero_or_playable(g, h, i));

@@ -872,7 +872,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         L->world = world_by_word(val);
         if (L->world < 0) {
           char known[128];
-          fail(err, errlen, "riga %d: mondo sconosciuto \"%s\" (%s; gli altri pianeti arrivano con le prossime versioni)", line, val,
+          fail(err, errlen, "riga %d: mondo sconosciuto \"%s\" (%s)", line, val,
                registry_words(known, sizeof(known), REG_WORLDS, 0));
           return false;
         }

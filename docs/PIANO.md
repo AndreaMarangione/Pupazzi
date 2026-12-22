@@ -740,7 +740,7 @@ trema sul fondo. I buchi sono le fosse degli abissi (`O`, `pit_guard`).
 
 **Mini-boss**: **lo squalo martello** (tre salti di fila, poi spiaggiato 1,5 s; chiama gli squali a 2/3 e a 1/3),
 **la gran lanterna** (cinque lumi in fila o un anello di lumi attorno a sé, con un varco; chiama i piranha),
-**il granchio imperatore** (tre pestate, sinistra, destra e tutte e due con l'onda da saltare; a metà vita perde
+**il granchio reale** (tre pestate, sinistra, destra e tutte e due con l'onda da saltare; a metà vita perde
 la corazza: più veloce, e i colpi passano da ogni parte; chiama i piranha).
 
 **Boss: il Kraken**, nell'arena *L'Abisso*: sta nella fossa in mezzo (le regole della `B` nel vuoto, come la
@@ -766,7 +766,7 @@ macchia e il Guardiano). Vita 8200.
    geyser d'azoto neri. Arrivano le lanterne. Compito: **resistere 60 secondi** tra due correnti opposte.
    Mini-boss: gran lanterna.
 3. *La Macchia Scura* (`nettuno3`, stile `macchia_scura`): il fondo più buio, alghe e funghi che fanno luce. Tutti
-   i mostri, arrivano i granchi. Compito: **scortare il batiscafo**. Mini-boss: granchio imperatore.
+   i mostri, arrivano i granchi. Compito: **scortare il batiscafo**. Mini-boss: granchio reale.
 4. *L'Abisso* (`nettuno_boss`, stile `abisso`): l'arena attorno alla fossa, con l'anello di correnti.
 
 **Marea** (eroe da sbloccare, battendo il Kraken; l'ultima scheda chiusa della 0.6 si apre): una creatura del mare

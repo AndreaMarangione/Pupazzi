@@ -1,7 +1,7 @@
 # Nettuno, mappa 3: La Macchia Scura. Legenda dei caratteri in LEGGIMI.txt
 # Il fondo piu' buio, dove tutto quello che vive fa luce. Zona 1: due correnti ai lati, una sale (u) e una scende (d), e due fosse (O). Zona 2:
 # il batiscafo (k) va a nord lungo i binari (:), poi a ovest fino all'arrivo; a ovest dei binari due correnti opposte (> e <) attorno ai
-# funghi. Zona 3: la conca del Granchio Imperatore tra due correnti opposte: portano alle sue spalle, dove i colpi passano. La capsula
+# funghi. Zona 3: la conca del Granchio Reale tra due correnti opposte: portano alle sue spalle, dove i colpi passano. La capsula
 # nell'angolo a nord-est.
 nome: La Macchia Scura
 mondo: nettuno

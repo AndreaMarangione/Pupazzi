@@ -236,16 +236,16 @@ TEST_CASE("1) mappe di serie e mappe sbagliate") {
     EXPECT(ok, buf);
   }
   // (0.7 review) A word that is not known: the message lists those of the planet of the map, even when
-  // its "mondo:" line comes after; a planet with none of its own yet (0.8: Venere; 0.9: Mercurio; 0.10: Giove; 0.11: Saturno; 0.12: Urano; 0.13: Nettuno; its maps
-  // take those of the Earth) lists those of every planet, never an empty list. (0.9) The boss's words are
+  // its "mondo:" line comes after; (until 0.13) a planet with none of its own yet
+  // lists those of every planet, never an empty list. (0.9) The boss's words are
   // those of every planet ("drago" is good on Mars too): the unknown one is "serpente".
   {
     struct Words { const char* header; const char* want; const char* not_want; };
     static const Words CASES[] = {
-      { "mondo: nettuno\nstile: deserto\n", "tranquillita", "()" },
-      { "mondo: nettuno\nzona 1: draghi 2\n", "golem", "()" },
-      { "mondo: nettuno\nminiboss: drago\n", "talpa", "()" },
-      { "mondo: nettuno\nboss: serpente\n", "verme", "()" },
+      { "mondo: nettuno\nstile: deserto\n", "macchia_scura", "ariel" },
+      { "zona 1: draghi 2\nmondo: nettuno\n", "granchio", "tricheco" },
+      { "mondo: nettuno\nminiboss: drago\n", "lanterna", "piranha" },
+      { "mondo: nettuno\nboss: serpente\n", "kraken", "yeti" },
       { "mondo: urano\nstile: deserto\n", "ariel", "anelli" },
       { "zona 1: draghi 2\nmondo: urano\n", "pinguino", "fromboliere" },
       { "mondo: urano\nminiboss: drago\n", "tricheco", "colosso" },
@@ -2751,6 +2751,170 @@ TEST_CASE("6e) (0.13) le mappe di Urano: a piedi, il ghiaccio liscio in ogni zon
     EXPECT(tris >= 8000 && tris <= 27000 && far_tris <= 20000 && mesh_overflow_count() == 0, buf);
   }
   EXPECT(ura == 4, "quattro mappe di Urano");
+}
+
+TEST_CASE("6f) (0.14) le mappe di Nettuno: a piedi, le correnti in ogni zona e lontane dalle fosse, oggetti lontani dall'orlo, giganti, compiti, l'arena del Kraken "
+          "con la fossa e il cerchio di correnti, triangoli") {
+  char buf[800];
+  int net = 0;
+  for (int i = 0; i < MAP_TEXT_COUNT; ++i) {
+    char err[200];
+    Level& L = g_lv;
+    if (!level_parse(&L, MAP_TEXTS[i].text, err, sizeof(err)) || L.world != WORLD_NETTUNO) continue;
+    net++;
+    const char* id = MAP_TEXTS[i].id;
+    const bool arena = L.boss != BOSS_NONE;
+    static const char* const ID[4] = { "nettuno1", "nettuno2", "nettuno3", "nettuno_boss" };
+    static const char* const NAME[4] = { "Il Mare di Diamanti", "Tritone", "La Macchia Scura", "L'Abisso" };
+    static const int STYLE[4] = { STYLE_DIAMANTI, STYLE_TRITONE, STYLE_MACCHIA_SCURA, STYLE_ABISSO };
+    static const int TIDE[4] = { 30, 25, 30, 0 };
+    const int k = net - 1;
+    snprintf(buf, sizeof(buf), "Nettuno, mappa %d: %s \"%.39s\" (stile %d), %d caselle di corrente, gira ogni %d secondi", net, id, L.name, L.style, L.flow_cells, L.tide_every);
+    EXPECT(k < 4 && !strcmp(id, ID[k]) && !strcmp(L.name, NAME[k]) && L.style == STYLE[k] && arena == (k == 3) && L.nslides == 0 && L.ice_cells == 0 && L.flow_cells >= (arena ? 120 : 180) &&
+               L.tide_every == TIDE[k] && L.tide_held == arena, buf);
+    int water = 0;
+    for (int cz = 0; cz < L.H; ++cz)
+      for (int cx = 0; cx < L.W; ++cx) water += L.cell[cz][cx] == C_WATER;
+    const MapStyleDef& st = map_style(L.style);
+    snprintf(buf, sizeof(buf), "%s: niente acqua (%d) ne' tane (%d) ne' lava (%d) ne' tempeste ne' sole ne' raffiche ne' correnti (%d)", id, water, L.ndens,
+             L.hot_cells, L.ndrafts);
+    EXPECT(water == 0 && L.ndens == 0 && L.hot_cells == 0 && L.storm_every == 0 && L.sun_every == 0 && L.flood_every == 0 && L.gust_every == 0 &&
+               L.ndrafts == 0 && st.pit_clouds && st.pit_guard && !st.pit_water,
+           buf);
+    // Every zone on foot from where the players come in, with the exit gate, the spawn points (at least five, on both halves of the
+    // zone), at least two thirds of it ground one walks on; a current in every zone.
+    for (int z = 0; z < L.nzones; ++z) {
+      const ZoneDef& zd = L.zones[z];
+      int sx, sz;
+      level_cell(&L, zd.start[0].x, zd.start[0].z, &sx, &sz);
+      walk_from(&L, z, sx, sz);
+      int ground = 0, cells = 0, cut = 0, fx = -1, fz = -1, west = 0, east = 0, ice = 0;
+      for (int cz = 0; cz < L.H; ++cz)
+        for (int cx = 0; cx < L.W; ++cx) {
+          if (L.zone[cz][cx] != z) continue;
+          cells++;
+          ice += level_flow(&L, cx, cz) != FLOW_NONE;
+          if (!ground_free(&L, cx, cz)) continue;
+          ground++;
+          if (g_walk[cz][cx] < 0 && !cut++) {
+            fx = cx;
+            fz = cz;
+          }
+        }
+      for (int q = 0; q < zd.nspawn; ++q) (zd.spawn[q][0] * 2 < zd.x0 + zd.x1 ? west : east)++;
+      snprintf(buf, sizeof(buf), "%s, zona %d: terreno %d caselle su %d (%d%%), staccate %d (la prima %d,%d), uscite dei mostri %d (%d a ovest, %d a est), "
+               "corrente %d", id, z + 1, ground, cells, 100 * ground / cells, cut, fx, fz, zd.nspawn, west, east, ice);
+      EXPECT(cut == 0 && 100 * ground / cells >= 66 && zd.nspawn >= 5 && west >= 2 && east >= 2 && ice >= 40, buf);
+    }
+    // The currents: floor, off the gates and off the trenches (nobody is carried into one).
+    int off = 0;
+    float near = 1e9f;
+    for (int cz = 0; cz < L.H; ++cz)
+      for (int cx = 0; cx < L.W; ++cx) {
+        if (level_flow(&L, cx, cz) == FLOW_NONE) continue;
+        off += L.cell[cz][cx] != C_FLOOR;
+        for (int z = 0; z < L.H; ++z)
+          for (int x = 0; x < L.W; ++x)
+            if (L.cell[z][x] == C_PIT || L.cell[z][x] == C_GATE) near = fminf(near, sqrtf((float)((x - cx) * (x - cx) + (z - cz) * (z - cz))) - 0.71f);
+      }
+    snprintf(buf, sizeof(buf), "%s: corrente non sul terreno %d caselle, a %.1f m dal buco o dal cancello piu' vicino", id, off, (double)near);
+    EXPECT(off == 0 && near > 2.0f, buf);
+    // Crates, talismans, bombs, the capsule; nothing within 3 cells of the void; no tongues of ground one cell wide.
+    int crates = 0, tals = 0, bombs = 0, near_items = 0, ix = -1, iz = -1, necks = 0, nx = -1, nz = -1;
+    auto pit_near = [&](int x, int z) {
+      for (int q = 0; q < 25; ++q)
+        if (cell_type(&L, x + q % 5 - 2, z + q / 5 - 2) == C_PIT) return true;
+      return false;
+    };
+    for (int d = 0; d < L.ndyn; ++d) {
+      if (d == L.capsule_dyn) continue;
+      crates++;
+      if (pit_near(L.dyn[d].cx, L.dyn[d].cz) && !near_items++) {
+        ix = L.dyn[d].cx;
+        iz = L.dyn[d].cz;
+      }
+    }
+    for (int it = 0; it < L.nitems; ++it) {
+      tals += L.items[it].kind == IT_TALISMAN;
+      bombs += L.items[it].kind == IT_BOMB;
+      if (L.items[it].crate < 0 && pit_near(L.items[it].cx, L.items[it].cz) && !near_items++) {
+        ix = L.items[it].cx;
+        iz = L.items[it].cz;
+      }
+    }
+    for (int cz = 0; cz < L.H; ++cz)
+      for (int cx = 0; cx < L.W; ++cx)
+        if (L.zone[cz][cx] >= 0 && ground_free(&L, cx, cz)) {
+          const int w = cell_type(&L, cx - 1, cz), e = cell_type(&L, cx + 1, cz), n = cell_type(&L, cx, cz - 1), s = cell_type(&L, cx, cz + 1);
+          if (((w == C_PIT && (e == C_PIT || e == C_WALL)) || (w == C_WALL && e == C_PIT) || (n == C_PIT && (s == C_PIT || s == C_WALL)) ||
+               (n == C_WALL && s == C_PIT)) &&
+              !necks++) {
+            nx = cx;
+            nz = cz;
+          }
+        }
+    snprintf(buf, sizeof(buf), "%s: casse e bersagli %d, talismani %d, bombe %d, capsula %s; oggetti a meno di 3 caselle dal vuoto %d (il primo %d,%d), lingue di "
+             "terra larghe una casella %d (la prima %d,%d)", id, crates, tals, bombs, L.capsule_dyn >= 0 ? "si" : "NO", near_items, ix, iz, necks, nx, nz);
+    EXPECT(crates >= (arena ? 3 : 6) && tals >= (arena ? 1 : 2) && bombs >= 2 && L.capsule_dyn >= 0 && near_items == 0 && necks == 0, buf);
+    if (!arena) {
+      // The giant of the last zone with 5 cm more of radius; the corals far apart, 60 seconds on Triton, the way of the bathyscaphe.
+      static uint8_t fit[LV_MAX_W * 2 * LV_MAX_H * 2];
+      static uint16_t queue[LV_MAX_W * 2 * LV_MAX_H * 2];
+      const int zone = L.nzones - 1;
+      const float r = level_miniboss_r(L.miniboss) + 0.05f;
+      level_fit_grid(&L, zone, r, FIT_EDGE, fit);
+      level_fit_part(&L, fit, -1, queue);
+      int bad = 0, cells = 0;
+      for (int cz = 0; cz < L.H; ++cz)
+        for (int cx = 0; cx < L.W; ++cx) {
+          if (L.zone[cz][cx] != zone || level_blocks(&L, cx, cz, 0.0f, LV_WALK_STEP, BODY_WALK | BODY_PIT)) continue;
+          cells++;
+          const Vec3 c = cell_center(&L, cx, cz);
+          bad += !level_fit_near(&L, fit, FIT_EDGE, c.x, c.z, MINIBOSS_REACH);
+        }
+      snprintf(buf, sizeof(buf), "%s: il mini-boss largo %.2f m (5 cm di raggio in piu') arriva vicino a %d caselle su %d dell'ultima zona", id,
+               (double)(2.0f * r), cells - bad, cells);
+      EXPECT(bad == 0 && cells > 400, buf);
+      const ZoneDef& zd = L.zones[1];
+      float closest = 1e9f;
+      for (int a = 0; a < zd.ntargets; ++a)
+        for (int b = a + 1; b < zd.ntargets; ++b)
+          closest = fminf(closest, dist2d(cell_center(&L, L.dyn[zd.target[a]].cx, L.dyn[zd.target[a]].cz),
+                                          cell_center(&L, L.dyn[zd.target[b]].cx, L.dyn[zd.target[b]].cz)));
+      snprintf(buf, sizeof(buf), "%s: bersagli %d (i due piu' vicini a %.1f m), %d secondi, tracciato %d", id, zd.ntargets, (double)closest, zd.task_secs, zd.ntrack);
+      EXPECT((k != 0 || (zd.ntargets == 3 && closest >= 12.0f)) && (k != 1 || zd.task_secs == 60) && (k != 2 || (zd.ntrack >= 20 && zd.ntrack <= 31)), buf);
+    } else {
+      // The Kraken over the pit in the middle, the ring of currents all round it, no dead end.
+      int bx, bz;
+      level_cell(&L, L.boss_pos.x, L.boss_pos.z, &bx, &bz);
+      int free_cells = 0, cornered = 0, dir[5] = { 0, 0, 0, 0, 0 }, sides = 0;
+      for (int cz = 0; cz < L.H; ++cz)
+        for (int cx = 0; cx < L.W; ++cx) {
+          if (level_flow(&L, cx, cz) != FLOW_NONE) {
+            const Vec3 p = cell_center(&L, cx, cz);
+            sides |= 1 << ((int)((yaw_of(p.x - L.boss_pos.x, p.z - L.boss_pos.z) + D_PI) * (8.0f / D_TWO_PI)) & 7);
+            dir[level_flow(&L, cx, cz)]++;
+          }
+          if (L.zone[cz][cx] != 0 || !ground_free(&L, cx, cz)) continue;
+          free_cells++;
+          cornered += ground_free(&L, cx + 1, cz) + ground_free(&L, cx - 1, cz) + ground_free(&L, cx, cz + 1) + ground_free(&L, cx, cz - 1) < 2;
+        }
+      snprintf(buf, sizeof(buf), "%s: il Kraken nella fossa (casella %d); la corrente gira tutto attorno (%d ottavi; %d est, %d ovest, %d nord, %d sud); %d caselle libere, vicoli ciechi %d", id,
+               L.cell[bz][bx], __builtin_popcount((unsigned)sides), dir[FLOW_E], dir[FLOW_O], dir[FLOW_N], dir[FLOW_S], free_cells, cornered);
+      EXPECT(L.boss == BOSS_KRAKEN && L.cell[bz][bx] == C_PIT && sides == 255 && dir[FLOW_E] >= 20 && dir[FLOW_O] >= 20 && dir[FLOW_N] >= 20 && dir[FLOW_S] >= 20 && free_cells >= 550 && cornered == 0, buf);
+    }
+    LevelMeshes* lm = (LevelMeshes*)calloc(1, sizeof(LevelMeshes));
+    level_build_mesh(L, lm);
+    long tris = 0, far_tris = 0;
+    for (int c = 0; c < lm->nchunks; ++c) tris += lm->chunk[c].nt;
+    for (int c = 0; c < lm->nscenery; ++c) far_tris += lm->scenery[c].nt;
+    level_meshes_free(lm);
+    free(lm);
+    snprintf(buf, sizeof(buf), "%s: geometria fissa %ld triangoli (al massimo 27.000), paesaggio lontano %ld (20.000), vertici persi %d", id, tris, far_tris,
+             mesh_overflow_count());
+    EXPECT(tris >= 8000 && tris <= 27000 && far_tris <= 20000 && mesh_overflow_count() == 0, buf);
+  }
+  EXPECT(net == 4, "quattro mappe di Nettuno");
 }
 
 TEST_CASE("7) le mappe di Venere: a piedi senza scottarsi, isole, voragini, giganti, compiti, la lava che sale, l'arena, triangoli") {
