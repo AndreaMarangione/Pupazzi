@@ -9,13 +9,14 @@
 //    SPOT_PULL_V_LAST in the last phase: against it one walks out), never into the void (pull_player stops short of the
 //    edge, and in the lee of a gust it does not pull: the lee shelters from all the wind);
 //  - the hits pass only while its eye is open (Boss::shut, damage_boss: shut, they are lost in the wind with their grey
-//    numbers): every 8-10 s it opens for 4 s, with SND_SPOT_EYE (the drawing: the lid of cloud that trembles before it opens,
-//    the eye that looks at its target); in the last phase more rarely, but longer;
+//    numbers), and in the open eye they do EYE_WEAK times their damage: every 8-10 s it opens for 4 s, with SND_SPOT_EYE (the
+//    drawing: the lid of cloud that trembles before it opens, the eye that looks at its target); in the last phase more rarely,
+//    but longer;
 //  - its moves, one after the other with a pause between them (MA_SPIN), each one marked on the ground before it strikes and
 //    striking only where it was marked:
 //      the arms of storm (MA_ARMS): two sectors (three in the last phase) round it, marked ARM_WIND frames, then they sweep:
-//      whoever is in one with the feet low (on a platform or a crate too) is hit and pushed along the turn (never into the void: the push goes along the
-//      ring, turned outwards as much as it takes); then a sector further round, marked again, ARM_STEPS times. Whoever
+//      whoever is in one with the feet low (on a platform or a crate too) is hit and pushed along the turn (never into the
+//      void: the push goes along the ring, turned outwards as much as it takes); then a sector further round, marked again, ARM_STEPS times. Whoever
 //      steps out of the sector, against the turn or outwards beyond ARM_R, is not hit;
 //      the lightning (MA_BOLTS): a circle under every hero (BOLT_R, marked BOLT_WIND frames; AIM_OFF off its middle, on
 //      the side opposite to the shortest way out: stepping out away from its middle leads into the open), then the bolt from
@@ -65,6 +66,7 @@ const float DRIFT_V = 0.25f, DRIFT_MAX = 1.2f, DRIFT_GAP = 0.25f;
 const int LAND_GRACE = 20;                            // who has just landed from an updraft: this long to get out of a mark
 const float AGGRO_FADE = 0.995f;
 const int EYE_FIRST = 270;                            // its eye opens the first time after this long
+const float EYE_WEAK = 1.15f;                         // the hits in its open eye, its weak point, do this many times their damage
 const float LOOK_RATE = 2.5f;                         // how fast its eye turns to its target (radians a second)
 // The arms: their blow (on whoever stands, on a platform or a crate too, or is in the air with the feet lower than ARM_TOP over
 // the ground: a jump at the right moment passes over it, as over a shock wave), how far it pushes along the turn; the windup of
@@ -333,8 +335,9 @@ bool in_circles(const Game& g, Vec3 q) {
 // middle leads into the open, not against a rock, to the edge of the void or into the next circle (the bots step out of a circle
 // that way, and from its very middle they would not know where; a volley of ice at one hero, whose circles came now on one side of
 // them and now on the other, kept them going back and forth until the blocks landed). Never with its middle over a hole (by the edge
-// of the void AIM_OFF_EDGE off them is enough; a block of ice that comes down over a hole falls into it). The same for whoever moves: their wish is not where they go (behind a hero pushing against a rock, the circle sent
-// them on against it, and the next block found them there).
+// of the void AIM_OFF_EDGE off them is enough; a block of ice that comes down over a hole falls into it). The same for whoever
+// moves: their wish is not where they go (behind a hero pushing against a rock, the circle sent them on against it, and the next
+// block found them there).
 Vec3 under_hero(const Game& g, int j, float r) {
   const Player& p = g.pl[j];
   const Vec3 at = flat(p.pos);
@@ -526,7 +529,7 @@ bool next_move(Game& g) {
 
 float spot_hurt(const Game& g, float dmg) {
   (void)g;
-  return dmg;                                        // (its eye shut: damage_boss loses the hit before this)
+  return dmg * EYE_WEAK;                             // (its eye shut: damage_boss loses the hit before this)
 }
 
 bool spot_on_lane(const Game& g) {

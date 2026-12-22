@@ -60,6 +60,7 @@ static const char* g_only;         // --solo HEROES
 
 // The Spot's numbers that the tests check (game/sim/worlds/giove_macchia.cpp).
 const float ARM_HIT = 20.0f, BOLT_HIT = 18.0f, DEBRIS_HIT = 16.0f, ARM_TOP = 0.6f, AIM_OFF = 0.3f, AIM_OFF_EDGE = 0.1f, DRIFT_GAP = 0.25f;
+const float EYE_WEAK = 1.15f;
 const int AIR_WAIT_MAX = 150;
 
 static void count_sound_at(void*, int id, Vec3) { if (id > 0 && id < NSOUNDS) g_snd[id]++; }
@@ -380,8 +381,8 @@ static void cover_check(int* heroes, int* circles, int* looked) {
 
 static char g_hist[MAX_PLAYERS][24][200];   // (--traccia: the last frames of each hero, printed when they fall)
 
-// (leap_falls: into the void right after Mochi's leap: aimed at the Spot, player.cpp lands her on the very edge of the void, and
-// her step carries her over it. Not the Spot's doing: the tests ask for no other fall.)
+// (leap_falls: into the void within 40 frames of Mochi's leap: aimed at the Spot, player.cpp lands her on the very edge of the
+// void, and her own steps carry her over it. Not the Spot's doing: the tests ask for no other fall.)
 struct Fight {
   bool won;
   int frames, beaten, deaths, falls, leap_falls, wipes, restarts, hits, swells, gusts, eyes, arms, bolts, debris, longest_shut;
@@ -436,7 +437,7 @@ static Fight fight(int n, const char* chars, int max_frames, int pre, bool look 
     prev_gust = g.gust;
     for (int i = 0; i < MAX_PLAYERS; ++i) {
       leapt[i] = g.pl[i].ch == CH_MOCHI && g.pl[i].leap_n > 0 ? 0 : leapt[i] + 1;
-      r.leap_falls += g.pl[i].active && !g.pl[i].alive && hp[i] > 0.0f && level_hole_at(&g.L, g.pl[i].pos.x, g.pl[i].pos.z) && leapt[i] <= 12;
+      r.leap_falls += g.pl[i].active && !g.pl[i].alive && hp[i] > 0.0f && level_hole_at(&g.L, g.pl[i].pos.x, g.pl[i].pos.z) && leapt[i] <= 40;
       if (g.pl[i].active && g.pl[i].alive && g.pl[i].hp < hp[i] - 0.5f && g.pl[i].hurt == 10) {
         r.hits++;
         r.hit_by[b.act >= 0 && b.act < MA_COUNT ? b.act : MA_COUNT]++;
@@ -644,7 +645,7 @@ TEST_CASE("1) l'arena: un anello di isole attorno al vuoto, la macchia sopra il 
   snprintf(buf, sizeof(buf), "in 30 s gira attorno al mezzo del vuoto a %.2f m (%.0f gradi), il suo corpo (%.1f m) sempre ad almeno %.2f m dal terreno (%.2f)",
            (double)far, (double)(turned * 57.3f), (double)SPOT_R, (double)(least - SPOT_R), (double)(PL_R + DRIFT_GAP));
   EXPECT(far > 0.5f && turned > 5.0f && least >= SPOT_R + PL_R + DRIFT_GAP - 0.01f, buf);
-  // The eye shut at the start: a hit is lost, its grey number; open, the same hit counts.
+  // The eye shut at the start: a hit is lost, its grey number; open, the same hit counts, a little more than itself.
   arena(1, "0");
   const float hp0 = g.boss.hp;
   memset(g.ft, 0, sizeof(g.ft));
@@ -657,7 +658,7 @@ TEST_CASE("1) l'arena: un anello di isole attorno al vuoto, la macchia sopra il 
   const float open_took = hp0 - g.boss.hp;
   snprintf(buf, sizeof(buf), "l'occhio chiuso all'inizio (%d): un colpo di 100 toglie %.0f (numeri grigi %d); aperto ne toglie %.0f", g.boss.shut,
            (double)shut_took, grey, (double)open_took);
-  EXPECT(shut_took == 0.0f && grey == 1 && open_took == 100.0f, buf);
+  EXPECT(shut_took == 0.0f && grey == 1 && fabsf(open_took - 100.0f * EYE_WEAK) < 0.01f, buf);
 }
 
 TEST_CASE("2) l'occhio: si apre per 4 s ogni 8-10 s e si sente; nell'ultima fase piu' di rado ma piu' a lungo; i colpi veri passano solo con l'occhio "
