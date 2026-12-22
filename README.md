@@ -122,7 +122,8 @@ Poi **Insieme** (la campagna) o **Contro** (due contro due, vedi **Contro**). In
 ← → per scegliere, A per "pronto") → partita → fine mappa con le statistiche (mostri sconfitti,
 danni, cadute e il migliore), l'esperienza degli eroi e le stelle → si sceglie di nuovo e si passa
 alla mappa successiva.
-Dopo il Colosseo si torna alla prima mappa della Terra (vedi **Giri**).
+Dopo il Colosseo si torna alla prima mappa della Terra (vedi **Giri**). Battuto il Kraken, dopo le statistiche c'è la
+**festa finale** dei nove eroi sulla Luna (dalla 1.0).
 
 Nel menu delle mappe, al centro: il pianeta con il suo **giro**, le mappe numerate con le stelle
 del giro in corso (si aprono in ordine: all'inizio c'è solo la prima, ogni mappa finita apre la
@@ -190,6 +191,8 @@ comandi, A o B lo chiudono), scegliere la sua mira, regolare la grafica di quest
   mostri hanno più vita (+60% a giro), fanno più danni (+25%) e sono un po' più veloci, e le
   stelle del pianeta ripartono da zero (le mappe restano aperte). Con meno di 10 stelle il giro
   resta quello: si rifanno le mappe per le stelle che mancano.
+- **Difficoltà** (dalla 1.0): a ogni pianeta dopo la Terra i colpi di mostri e boss fanno l'8% in più e i mostri hanno
+  il 3% di vita in più, mentre gli eroi salgono di livello (+3% di danni e +4% di vita a livello).
 - **Ondate**: i mostri escono dal terreno, mai troppo vicino ai giocatori; più giocatori, più mostri.
 - **Compiti** (dalla 0.6): nella seconda zona di ogni mappa non basta sconfiggere i mostri. Una riga
   sotto le tessere dice a che punto si è, e delle frecce ai bordi indicano bersagli e carro fuori

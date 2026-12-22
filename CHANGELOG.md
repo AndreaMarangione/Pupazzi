@@ -6,6 +6,34 @@ Le note di ogni release su GitHub si prendono da qui (la sezione con il numero d
 
 ## [Non rilasciato]
 
+## [1.0.0] - 2026-12-22
+
+La prima versione completa: nove pianeti, nove boss, nove eroi, il due contro due e, battuto il Kraken, la festa
+finale. In rete gioca solo con console alla 1.0. I salvataggi della 0.15 e delle versioni prima si leggono.
+
+### Aggiunto
+
+- Il **finale**: battuto il Kraken, dopo le statistiche, i nove eroi fanno festa sulla Luna con i fuochi
+  d'artificio e la Terra in cielo; sotto, le stelle raccolte, il tempo di gioco e cosa resta da fare.
+
+### Cambiato
+
+- La difficoltà cresce lungo il viaggio: a ogni pianeta dopo la Terra i colpi di mostri e boss fanno l'8% in più
+  (su Nettuno il 64%) e i mostri hanno il 3% di vita in più. Prima gli ultimi pianeti erano più facili della Terra,
+  perché intanto gli eroi salgono di livello.
+- Nessuna spinta porta più in un buco, su nessun pianeta: i colpi, l'onda della Luna, il corpo dei boss (nemmeno
+  sulla lava). Prima valeva da Mercurio in poi. Il vento sì, come sempre; e in Contro buttare di sotto un
+  avversario vale il punto.
+- Tutti i boss, battuti, lasciano leggere il loro messaggio e vedere la caduta prima di "MAPPA COMPLETATA!" (prima
+  solo da Mercurio in poi).
+- Il balzo di Mochi si ferma dove atterra su tutti i pianeti.
+- Le tessere in alto a sinistra diventano trasparenti quando un eroe ci finisce sotto.
+- La telecamera tiene nel riquadro anche il corpo del Drago di Lava in volo, non solo la sua ombra.
+
+### Tolto
+
+- Le schermate dei pianeti "in arrivo": ci sono tutti.
+
 ## [0.15.0] - 2026-12-22
 
 **Contro**: due squadre di due, rossi contro blu, in nove arene, una per pianeta. Si gioca da 1 a 4 sullo

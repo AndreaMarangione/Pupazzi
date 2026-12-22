@@ -102,7 +102,7 @@ Il Makefile compila da solo ogni `src/game/sim/worlds/*.cpp`. Esempio completo: 
   `beam_blow`); chi vola e rimbalza sui muri (`mon::bounce_move`); la lingua che tira (`pull_player`); il
   pugno a razzo che va e torna (`SK_FIST`, `fist_new`), le piume (`SK_FEATHER`), la pozza di ferro fuso
   (`POOL_IRON`), la scia che rallenta (`MK_TRAIL`); le spinte mai in una buca sugli stili con
-  `MapStyleDef::pit_guard` (`push_falls`); le guglie dell'arena (`Level::spire`, `BossDef::spires`).
+  `push_falls` (dalla 1.0 su ogni pianeta); le guglie dell'arena (`Level::spire`, `BossDef::spires`).
   Dettagli in `docs/pianeti/mercurio.md`.
 - (0.11, Giove) le raffiche (`storm.cpp`: la riga `raffica:` delle mappe e `MapStyleDef::gust_every`,
   `gust_len`; il riparo fino a 3 caselle dietro quello che è alto almeno 1 m, con `lee_cells`;

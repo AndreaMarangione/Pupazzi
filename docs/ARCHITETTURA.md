@@ -281,7 +281,7 @@ Meccaniche comuni nate con Mercurio (0.10):
   che rallenta (`MK_TRAIL`); i ventagli che colpiscono fin dove erano segnati anche se nel frattempo una
   cassa si è rotta (`Monster::el_fan`, `Boss::fan_len`, al più `MAX_FAN` raggi: nell'impronta solo quando
   non sono zero);
-- le spinte mai in una buca sugli stili di Mercurio (`MapStyleDef::pit_guard`, `push_falls`; anche il corpo
+- le spinte mai in una buca (`push_falls`; dalla 1.0 su ogni pianeta, non in Contro; anche il corpo
   del boss, `boss_shove`);
 - le guglie dell'arena (`Level::spire`, `BossDef::spires`: `level_parse` le trova e le conta, con due caselle
   d'arena attorno);
@@ -308,7 +308,7 @@ Meccaniche comuni nate con Giove (0.11):
   colpi né vento, l'atterraggio su terra sicura (`draft_landing`), l'attesa prima che la stessa corrente
   riprenda (`Player::draft`, `draft_last`, `draft_cd`); i giocatori automatici le usano quando accorciano
   la strada (`flow_build` con `drafts`: archi nel campo dei percorsi);
-- il vuoto delle nubi (`MapStyleDef::pit_clouds`, con `pit_guard`): il mare di nubi a strisce in fondo
+- il vuoto delle nubi (`MapStyleDef::pit_clouds`): il mare di nubi a strisce in fondo
   (`StyleAir::sea0..2`), il nuoto sotto la lava generalizzato alle caselle `O` (`mon::swim_cell`,
   `swim_land`);
 - la carica lungo una corsia (`mon::charge_*`), il fulmine che salta (`mon::chain_plan`, `chain_fire`;

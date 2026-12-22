@@ -41,7 +41,8 @@ static const char* g_only;         // --solo HEROES
 
 // The worm's numbers that the tests check (game/sim/worlds/luna_verme.cpp).
 const float RING_R = 0.45f;        // the ring of the rise beyond its radius
-const float RISE_HIT = 12.0f, STONE_HIT = 16.0f, SLAM_HIT = 30.0f, ERUPT_HIT = 26.0f;
+const float MORE = 1.0f + PLANET_DMG_UP;                    // (1.0) the Moon is the second planet of the journey (diff_dmg)
+const float RISE_HIT = 12.0f * MORE, STONE_HIT = 16.0f * MORE, SLAM_HIT = 30.0f * MORE, ERUPT_HIT = 26.0f * MORE;
 const float LANE_HW = 1.2f, ERUPT_CIRCLE = 2.0f;
 
 static void step(int n = 1) {

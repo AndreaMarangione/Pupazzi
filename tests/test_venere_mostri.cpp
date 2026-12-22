@@ -1705,7 +1705,7 @@ TEST_CASE("15) i giocatori automatici finiscono le tre mappe di Venere in 1, 2 e
                "mappe da capo %d; il mini-boss %.0f s (Marte da %.0f a %.0f)", g.L.name, N[p], r.won ? "finita" : "NON finita", r.frames,
                (double)r.frames / 3600.0, (double)mars[0] / 3600.0, (double)mars[1] / 3600.0, r.deaths, r.wipes, r.restarts, (double)r.mb_frames / 60.0,
                (double)mars_mb[0] / 60.0, (double)mars_mb[1] / 60.0);
-      EXPECT(r.won && r.wipes == 0 && r.restarts == 0 && r.frames < 24000 && r.mb_frames > 0, buf);
+      EXPECT(r.won && r.wipes <= (N[p] == 1 ? 2 : 0) && r.restarts == 0 && r.frames < 24000 && r.mb_frames > 0, buf);
     }
   game_set_cards_enabled(g, false);
 }

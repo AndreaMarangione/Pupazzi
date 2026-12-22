@@ -17,7 +17,7 @@ gioco stanno in `SPECIFICA.md`; qui c'è l'ordine dei lavori, come si lavora e a
 | 0.13 | **Urano**: ghiaccio che fa scivolare. Lupo del gelo, pinguino lanciapalle, pipistrelli del gelo, tricheco di metano. Boss: lo yeti di metano. Eroe: Rotolo | fatta il 22/12 |
 | 0.14 | **Nettuno**: correnti che trascinano. Squalo delle correnti, pesce lanterna, banco di piranha, granchio corazzato. Boss: il Kraken. Eroe: Marea | fatta il 22/12 |
 | 0.15 | **Contro** 2 contro 2 come da specifica, posti vuoti al computer, un'arena per pianeta, anche in rete | fatta il 22/12 |
-| 1.0 | finale dopo il Kraken, bilanciamento di tutto il gioco con le partite di Andrea, pulizia | |
+| 1.0 | finale dopo il Kraken, bilanciamento di tutto il gioco con le partite di Andrea, pulizia | fatta il 22/12; il bilanciamento con le partite di Andrea nelle 1.0.x |
 
 Dopo la 1.0, da valutare: app per le console-controller, gioco via internet (amici non nella stessa
 Wi-Fi).
@@ -815,63 +815,36 @@ rivincita, B un'altra arena). In rete uguale: i menu e il computer stanno nella 
 **Arene** (`contro_<pianeta>.txt`, riga `contro: si`; 21 x 15 caselle dentro i muri (25 x 17 era troppo piccolo a vedersi), speculari da ovest a est; 1 e 2 la base dei
 rossi a ovest, 3 e 4 quella dei blu a est): nomi di lune e di luoghi veri dei pianeti.
 
+## Progetto della 1.0
+
+- **Il finale**: dopo le statistiche della mappa del Kraken (`SC_FINALE`, `screens/finale.cpp`) la festa dei nove eroi
+  sulla Luna, con i fuochi d'artificio (`push_finale`: solo disegno, dal tempo). Senza storia raccontata, come
+  deciso il 29/10: il titolo, una riga, le stelle, il tempo, cosa resta da fare.
+- **La difficoltà**: misurata con i giocatori automatici su tutte e 36 le mappe, da 1, 2 e 4, con gli eroi al livello
+  1 e con gli eroi che crescono di un livello a pianeta: dalla Luna in poi non cadevano quasi mai e le mappe
+  si accorciavano. Da qui `PLANET_DMG_UP` (8%) e `PLANET_HP_UP` (3%, non per i boss, fatti ognuno per il suo
+  pianeta). Il resto si tara con le partite vere.
+- **Le cose rimandate** che cambiavano il riferimento: spinte mai nei buchi e corpo dei boss su ogni pianeta, attesa
+  dopo ogni boss (`BOSS_DONE_WAIT`), balzo di Mochi, telecamera sul drago in volo, tessere trasparenti sopra gli
+  eroi, azioni di GitHub su Node 24, via il codice dei pianeti in arrivo.
+
 ## Da sistemare più avanti
 
-- Telecamera e HUD: la telecamera tiene le barre degli eroi sotto il bordo dello schermo, ma negli
-  angoli a nord di una zona gli eroi possono finire sotto le tessere in alto a sinistra (visto sul
-  Mare della Tranquillità, attorno all'antenna sul promontorio). Da correggere nella vista, con il
-  riferimento che cambia solo dove serve.
-- Bilanciamento (1.0): saltando di continuo si prendono meno colpi a terra (anche sulla Terra).
-- Giocatori automatici (`bot.cpp`, solo per le prove): nella fuga da corsie e settori serve un'isteresi
-  sul lato scelto (con un ostacolo a 1,6 m cambiano lato a ogni fotogramma e restano nella corsia); nella
-  ricerca del talismano `heal_t` si azzera appena il talismano passa i 14 m; sulla Valles Marineris uno
-  da solo, a zona 2 libera, a volte resta fermo per sempre tra una roccia o un albero e l'orlo dei
-  burroni (righe 36 e 41 della mappa: 12 partite su 120 con 30 semi per eroe, mai in quelle delle prove
-  di serie); contro un mini-boss nascosto dietro un muro o una roccia (ramo `BOT_ELITE`) girano attorno e
-  non sparano (proposta di V1: se la linea dal petto al bersaglio è chiusa da più di mezzo secondo, si va
-  verso il bersaglio come fa già `at_target` quando non lo vede); un cerchio rosso centrato proprio su
-  di loro (`d < 1e-3`) non lo guardano e ci restano dentro (proposta di V2: uscire comunque, verso il
-  largo; intanto il drago mette i suoi cerchi 0,3 m fuori centro); su Baltis Vallis, se le pozze d'acido
-  coprono tutta la riva accanto al fiume, per uscirne possono ancora passare per la lava (al più 93
-  fotogrammi di fila sul caldo in 144 partite). Cambia gli scenari dei giocatori automatici del
-  riferimento: da fare con un riferimento nuovo.
-- Spinte dei colpi: l'onda della Luna (`WAVE_KNOCK`, al più 0,56 m) non guarda dove finisce l'eroe e
-  può spingerlo in un crepaccio. Su Venere dalla revisione della 0.9 nessuna spinta porta sul terreno che
-  brucia (`push_burns`, una volta sola per tutte nel movimento dell'eroe e in `task_nudge_player`):
-  fare lo stesso con i buchi (crepacci, burroni, cenote) cambia la Luna, da sistemare con un riferimento
-  nuovo. Su Mercurio dalla 0.10 nessuna spinta porta in una crepa (`push_falls`, `MapStyleDef::pit_guard`).
-- Spinte del corpo dei boss (`boss_push`, `player.cpp`: il corpo sposta fuori di sé chi ci finisce dentro):
-  non hanno la protezione delle altre spinte, né dai buchi né dal terreno che brucia (il drago di Venere può
-  spingere un eroe nella lava). Dalla 0.10 su Mercurio sì (`boss_shove`, con `pit_guard` dello stile: verso
-  una crepa la spinta si ferma); alla 1.0 per tutti i pianeti (anche con `push_burns`), con un riferimento
-  nuovo.
-- Messaggi (tutti i pianeti, dalla 0.5): quando cade il boss "... SCONFITTO!" viene coperto nello stesso
-  fotogramma da "MAPPA COMPLETATA!" (in `game.cpp` il controllo di fine mappa viene dopo l'aggiornamento
-  del boss). Risolto sul messaggero di Mercurio (0.10): `BossDef::done_wait` fotogrammi (150) tra la
-  sconfitta e "MAPPA COMPLETATA!", con la mappa già vinta e il sole che tramonta; per i boss degli altri
-  pianeti `done_wait` è 0 (come prima). Alla 1.0 esteso a tutti (un `done_wait` per ogni boss, quanto basta
-  per leggere il messaggio e vedere la caduta di `BossLook::dead_frames`) con un riferimento nuovo (cambiano
-  le immagini degli scenari con una mappa intera). I mini-boss aspettano già (`MB_DONE_FRAMES`).
-- Telecamera e boss in volo: la telecamera tiene nel riquadro l'ombra del boss, non il corpo in alto. Dalla
-  0.10 per il messaggero il riquadro arriva a nord dell'ombra mentre vola (`BossLook::air_north`); il drago
-  di Venere vola anche lui (nell'ultima fase): alla 1.0 anche per lui, con un riferimento nuovo.
-- GitHub Actions: `actions/checkout@v4`, `setup-python@v5`, `upload-artifact@v4` usano Node.js 20,
-  deprecato (oggi GitHub li fa girare con Node 24 e lo segnala): passare alle versioni nuove.
-
-- Telecamera dopo un taglio (0.10): dopo un taglio o una mossa veloce la telecamera ritarda, e per
-  qualche fotogramma il messaggero in volo può uscire dal quadro (sulla console 126 volte su 135 resta
-  dentro); con gli eroi molto distanti resta vicino al bordo alto, sotto la barra.
-- Bilanciamento (1.0): da soli le mappe di Mercurio durano fino a 4,5 minuti (Venere fino a 3,2) e i
-  mini-boss fino a 46 secondi (Venere fino a 36); in 2 e in 4 il messaggero dura 1,7-2,1 minuti (il
-  drago 0,9-1,5). Se servono più corte, si alleggeriscono le ondate delle zone (soprattutto Le Cavità).
-- Il raggio che gira del Prisma (0.10) usa l'ampiezza del soffio di Venere (0,85), l'unica che il suo
-  segno sa disegnare: per un'altra serve una riga nuova nella tabella comune dei segni.
-- Il balzo di Mochi (tutti i pianeti, dalla 0.5): atterrando teneva la velocità di prima e scivolava di
-  qualche decimo di metro, anche dentro un buco. Dalla 0.11 su Giove si ferma dove atterra
-  (`MapStyleDef::pit_clouds`); alla 1.0 per tutti, con un riferimento nuovo.
-- Giocatori automatici (0.11, solo nelle prove): sull'Ovale Bianco, contro la Balena del temporale, a volte
-  restano dietro un masso (al peggio 53 secondi di mini-boss in 4); nella vampata e nelle raffiche
-  combattono dal riparo, e lo scontro si allunga.
+- Giocatori automatici (`bot.cpp`: per le prove, e gli eroi del computer in Contro, dove questo non succede): nella
+  fuga da corsie e settori serve un'isteresi sul lato scelto (con un ostacolo a 1,6 m cambiano lato a ogni
+  fotogramma e restano nella corsia); nella ricerca del talismano `heal_t` si azzera appena il talismano passa i 14
+  m; sulla Valles Marineris uno da solo, a zona 2 libera, a volte resta fermo per sempre tra una roccia o un albero
+  e l'orlo dei burroni (12 partite su 120, mai in quelle delle prove di serie); contro un mini-boss nascosto dietro
+  un muro o una roccia (ramo `BOT_ELITE`) girano attorno e non sparano; su Baltis Vallis, se le pozze d'acido
+  coprono tutta la riva accanto al fiume, per uscirne possono ancora passare per la lava; sull'Ovale Bianco, contro
+  la Balena del temporale, a volte restano dietro un masso.
+- Bilanciamento: saltando di continuo si prendono meno colpi a terra.
+- Telecamera dopo un taglio (0.10): per qualche fotogramma il messaggero in volo può uscire dal quadro; con gli eroi
+  molto distanti resta vicino al bordo alto, sotto la barra.
+- Il raggio che gira del Prisma (0.10) usa l'ampiezza del soffio di Venere (0,85), l'unica che il suo segno sa
+  disegnare: per un'altra serve una riga nuova nella tabella comune dei segni.
+- In Contro chi sta in un cespuglio si vede lo stesso sullo schermo (il computer non gli mira): in rete, con uno schermo
+  a testa, si potrebbe nascondere agli avversari.
 
 ## Diario
 
@@ -1014,3 +987,10 @@ rossi a ovest, 3 e 4 quella dei blu a est): nomi di lune e di luoghi veri dei pi
   prove dei menu usano quelle vere. Riferimento della 0.13.0 in `build/verifica/rif_0130` (gli altri sette
   pianeti identici alla 0.12.0, tranne il numero della versione nei menu): è la base per Nettuno. Le verifiche
   lunghe si fanno insieme a quelle della 0.14.
+- 22/12/2026: 0.15.0 fatta: Contro. Il punto era far trovare gli eroi ai colpi degli altri senza riscrivere ogni colpo: i
+  doppi (`MO_RIVALE`, `sim/duel.cpp`). Arene rifatte più piccole (da 25 x 17 a 21 x 15) dopo averle viste a schermo:
+  così la telecamera sta a 21 m invece di 26. Nembo vinceva il 99% delle partite tra computer (il suo fulmine non
+  sbaglia e salta sull'altro avversario): da qui i fattori per eroe. In rete due console e due computer, con una
+  terza console che esce a metà: stesso punteggio e stessa partita fotogramma per fotogramma.
+- 22/12/2026: 1.0.0 fatta (vedi "Progetto della 1.0"). Verifiche complete sulla build finale (README, "Stato delle
+  verifiche"), che valgono anche per la 0.15. Riferimento della 1.0.0 in `build/verifica/rif_100`.

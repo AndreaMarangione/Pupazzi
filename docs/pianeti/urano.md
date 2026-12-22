@@ -13,7 +13,7 @@ progetto è in `docs/PIANO.md`.
 | mini-boss | delle righe di lupo, pinguino, tricheco | CAPOBRANCO (mappa 1), RE PINGUINO (mappa 2), GRAN TRICHECO (mappa 3) |
 | boss | `BOSS_YETI` | `yeti`: YETI DI METANO, vita 7600; `BossDef::spires` 4 (i pilastri, controllati come le guglie di Mercurio) e `done_wait` 150 |
 | stili | `STYLE_ARIEL`, `STYLE_TITANIA`, `STYLE_MIRANDA`, `STYLE_VERONA` | `ariel`, `titania`, `miranda`, `verona` (di serie: ariel per le mappe, verona per l'arena) |
-| le gole | `O` con `MapStyleDef::pit_clouds` e `pit_guard` | le regole del vuoto di Saturno |
+| le gole | `O` con `MapStyleDef::pit_clouds` | le regole del vuoto di Saturno |
 | ghiaccio liscio | `Level::ice`, `ice_cells`, `level_ice`, `ICE_OFF` 2 | casella `i` |
 | pozze | `POOL_ICE` | ghiaccio liscio per qualche secondo |
 | colpi | `SK_LUMP`, `SK_CHIP`, `SK_SNOWBALL`, `SK_BIGBALL` | il pezzo di ghiaccio di Rotolo e le sue schegge; le palle di neve; quella gigante |

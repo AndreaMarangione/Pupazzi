@@ -90,7 +90,7 @@ versioni le tiene già separate l'impronta delle mappe.
 - **La lingua che tira** (`pull_player`): verso un punto, mai più vicino di `stop`, mai dentro una buca
   (si ferma prima del bordo), un muro o un ostacolo, mai su quello che brucia (la stessa strada delle
   spinte).
-- **Spinte mai in una crepa** (`push_falls`, `MapStyleDef::pit_guard`: gli stili di Mercurio): un colpo, un
+- **Spinte mai in una crepa** (`push_falls`; dalla 1.0 su ogni pianeta): un colpo, un
   pugno, un corpo che spinge un eroe verso una crepa lo ferma sul bordo; su Marte nei burroni sì, come
   prima. Uscire dall'ombra durante la vampata invece è permesso. Dalle richieste delle fette anche il
   corpo del boss, che sposta fuori di sé chi ci finisce dentro (`boss_shove` in `player.cpp`): verso una

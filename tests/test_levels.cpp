@@ -325,7 +325,7 @@ TEST_CASE("2) esperienza della squadra: mostri (non quelli chiamati), boss, mapp
   while (g.boss.alive && f++ < 3) step();
   const int after_boss = g.xp_run;
   const bool not_yet = g.phase == PH_FIGHT && save_data()->xp[CH_MOCHI] == 0;
-  for (f = 0; f < 10 && g.phase != PH_MAP_DONE; ++f) step();
+  for (f = 0; f < BOSS_DONE_WAIT + 10 && g.phase != PH_MAP_DONE; ++f) step();
   stars = star_count(g.stars_got);
   snprintf(buf, sizeof(buf), "gladiatore sconfitto: 300; con la mappa (%d stelle) Mochi ha %u", stars, (unsigned)save_data()->xp[CH_MOCHI]);
   EXPECT(none && !g.boss.alive && after_boss == XP_BOSS && not_yet && g.phase == PH_MAP_DONE &&

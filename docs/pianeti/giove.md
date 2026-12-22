@@ -17,7 +17,7 @@ parallelo (le "fette" G1–G4) che **non toccavano file comuni**. Ora sono fatte
 | mini-boss | delle righe di ariete, anguilla, balena | ARIETE DEL TUONO (mappa 1), RE DELLE ANGUILLE (mappa 2), BALENA DEL TEMPORALE (mappa 3); la medusa non ne ha |
 | boss | `BOSS_MACCHIA` | `macchia`: GRANDE MACCHIA ROSSA, vita 5000; `BossDef::done_wait` 150 come il messaggero; `BossDef::ring` 3,5 (campo nuovo: sotto) |
 | stili | `STYLE_FASCE`, `STYLE_AURORE`, `STYLE_OVALE`, `STYLE_MACCHIA` | `fasce`, `aurore`, `ovale`, `macchia` (di serie: fasce per le mappe, macchia per l'arena) |
-| il vuoto | `O` sugli stili con `MapStyleDef::pit_clouds` e `pit_guard` | il vuoto delle nubi: chi ci finisce coi piedi a terra cade ("G%d È CADUTO NEL VUOTO!", "nel vuoto" nel registro, `MapStyleDef::pit_name`; il suono è `SND_CREVASSE` della Luna) |
+| il vuoto | `O` sugli stili con `MapStyleDef::pit_clouds` | il vuoto delle nubi: chi ci finisce coi piedi a terra cade ("G%d È CADUTO NEL VUOTO!", "nel vuoto" nel registro, `MapStyleDef::pit_name`; il suono è `SND_CREVASSE` della Luna) |
 | caselle | `^` (terreno, con `Level::draft_at`) | la corrente ascensionale: ogni gruppo di `^` che si toccano di lato (da 1 a 9 caselle, al più 16 per mappa: `LV_MAX_DRAFT_CELLS`, `LV_MAX_DRAFTS`) vuole la sua riga `corrente: X Z` (la casella dove si atterra), nell'ordine della prima casella di ogni gruppo, riga per riga da nord-ovest (`Level::drafts`, `Draft`, `level_draft`, `level_draft_at`) |
 | raffiche | `GUST_NONE`, `GUST_WARN`, `GUST_BLOW`; `Game::gust`, `gust_t`, `gust_next`, `gust_len`, `gust_yaw`, `gust_lee` | `game/sim/storm.cpp`; riga `raffica: OGNI DURATA` o `raffica: no`; `MapStyleDef::gust_every`, `gust_len` (fasce 30 4, aurore 25 4, ovale 35 4, macchia niente) |
 | colpi | `SK_BOLT`, `SK_ICE` | il lampo di un fulmine (da `pos` a `Shot::dest`, visto per `BOLT_FRAMES`: il danno è fatto quando parte; Nembo, le anguille, il re, il boss); il blocco di ghiaccio del boss (lanciato ad arco come `SK_STONE`, `Shot::r` il suo cerchio rosso) |
@@ -103,7 +103,7 @@ terra attorno al vuoto..."). Gli altri boss hanno 0.
   anche senza.
 - **Il vuoto delle nubi**: il burrone `O` di Marte e la crepa di Mercurio con l'aspetto delle nubi (il
   mare di nubi a strisce crema, ocra e ruggine in fondo al vuoto: `StyleAir::sea0..2`);
-  `MapStyleDef::pit_guard` su tutti gli stili di Giove, così nessuna spinta di mostri o boss porta un eroe
+  `push_falls`: nessuna spinta di mostri o boss porta un eroe
   nel vuoto (`push_falls`, `boss_shove`: si ferma sul bordo); la raffica sì.
 - **Chi nuota nelle nubi** (`MapStyleDef::pit_clouds`): il nuoto sotto la lava di Venere, generalizzato
   alle caselle del vuoto (`mon::swim_cell`, `lava_under`, `lava_nearest`, `lava_shore`, `swim_way`,

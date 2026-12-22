@@ -795,7 +795,13 @@ void bot_one(Game& g, int i, Pad& pad) {
         const bool pool = m.kind == MK_POOL && pools;
         if (!lob && !root && !pool) continue;
         const float d = dist2d(p.pos, m.pos);
-        if (d > m.r + (lob || pool ? 0.7f : 0.6f) || d < 1e-3f) continue;
+        if (d > m.r + (lob || pool ? 0.7f : 0.6f)) continue;
+        if (d < 1e-3f) {                     // right in the middle of it: out the way they are looking
+          ddx += d_sin(p.yaw);
+          ddz += d_cos(p.yaw);
+          pooled |= pool;
+          continue;
+        }
         ddx += (p.pos.x - m.pos.x) / d;
         ddz += (p.pos.z - m.pos.z) / d;
         pooled |= pool;

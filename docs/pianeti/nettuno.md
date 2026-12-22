@@ -13,7 +13,7 @@ sono quelle di `docs/LAVORARE.md`; il progetto è in `docs/PIANO.md`.
 | mini-boss | delle righe di squalo, lanterna, granchio | SQUALO MARTELLO (mappa 1), GRAN LANTERNA (mappa 2), GRANCHIO REALE (mappa 3) |
 | boss | `BOSS_KRAKEN` | `kraken`: KRAKEN, vita 8200; `BossDef::ring` 3,5 (sta sul vuoto, come la macchia e il Guardiano), `calls_tide`, `done_wait` 150 |
 | stili | `STYLE_DIAMANTI`, `STYLE_TRITONE`, `STYLE_MACCHIA_SCURA`, `STYLE_ABISSO` | `diamanti`, `tritone`, `macchia_scura`, `abisso` (di serie: diamanti per le mappe, abisso per l'arena) |
-| le fosse | `O` con `MapStyleDef::pit_clouds` e `pit_guard` | le regole del vuoto di Saturno; "nell'abisso" |
+| le fosse | `O` con `MapStyleDef::pit_clouds` | le regole del vuoto di Saturno; "nell'abisso" |
 | correnti | `Level::flow`, `flow_cells`, `level_flow`, `FLOW_*`, `FLOW_OFF` 2 | caselle `>` `<` `u` `d` |
 | marea | `Level::tide_every`, `tide_held`, `Game::tide*`, `MapStyleDef::tide_every` | riga `marea: OGNI` o `marea: no` |
 | pozze | `POOL_INK`, `POOL_CLEAR` | l'inchiostro del Kraken; l'acqua chiara di Marea |
