@@ -63,9 +63,9 @@
 //    the frames before they may dive again; way the next cell of their swim (mon::swim); the eel king's el_t the frames under
 //    the clouds or out of them, (el_run, el_len) the edge where it came up last (0, 0: none yet), chain[], nchain its lightning;
 //  - jellyfish: strafe the way they sway round their target; hitmask the hero of their last sting;
-//  - whales: el_yaw the fan of the blow; cdx, cdz the way of their float round an obstacle (float_steer); the storm whale's
-//    el_swarm its moves made (the blow and the dive in turn), el_t the frames since its last move began, way the middle of the
-//    circle where it comes up, (cdx, cdz) where it went under.
+//  - whales: el_yaw the fan of the blow; way, direct the point they float to round an obstacle (float_steer); the storm whale's
+//    el_swarm its moves made (the blow and the dive in turn), el_t the frames since its last move began; in its dive way the
+//    middle of the circle where it comes up, (cdx, cdz) where it went under.
 #include "game/sim/worlds/giove.h"
 #include "game/sim/worlds/venere.h"
 #include "game/sim/monsters_int.h"
@@ -645,44 +645,109 @@ Vec3 hover_goal(const Game& g, const Monster& m, Vec3 to) {
   return to;
 }
 
-// The way of a whale (a flyer wider than a cell) towards `to`: straight while its body passes; else, every few frames, the one
-// of 16 directions whose free stretch (lane_free, flying: walls, rocks and the edge of the zone stop it, the void does not)
-// takes it nearest to `to`, kept in Monster::cdx, cdz. The walkers' field of the common steer does not know its size: between a
-// rock and a wall, where a walker passes, a whale would stay stuck.
-void float_steer(Game& g, Monster& m, Vec3 to, float spd, float* dvx, float* dvz) {
-  const float r = monster_r(m);
-  const float ex = to.x - m.pos.x, ez = to.z - m.pos.z, d = sqrtf(ex * ex + ez * ez);
-  *dvx = *dvz = 0.0f;
-  if (d < 1e-4f) return;
-  if (--m.repath <= 0) {
-    m.repath = 6;
-    m.direct = walk_clear(g, m.pos, to, r, true);
-    m.cdx = m.cdz = 0.0f;
-    if (!m.direct) {
-      float best = 1e30f;
-      for (int a = 0; a < 16; ++a) {
-        const float yaw = (float)a * (D_PI / 8.0f);
-        bool wall;
-        const float s = lane_free(g, m.pos, yaw, r, 2.0f, true, &wall);
-        if (s < 0.4f) continue;
-        const Vec3 dir = dir_yaw(yaw);
-        const float score = dist2d(m.pos + dir * s, to);
-        if (score < best) {
-          best = score;
-          m.cdx = dir.x;
-          m.cdz = dir.z;
-        }
+// The way of a whale (a flyer wider than a cell), on nodes half a metre apart in the current zone: those where its whole body fits
+// (walls, rocks and the edge of the zone stop it, the void does not). The field of the common steer does not know its size:
+// between a rock and a wall, where a walker passes, a whale would stay stuck.
+const int FLY_W = 2 * LV_MAX_W + 1, FLY_H = 2 * LV_MAX_H + 1;
+int8_t g_fly_from[FLY_H][FLY_W];          // (scratch of float_way: the way each node was reached, 0..7; FLY_START, FLY_NEW, FLY_WALL; no
+int16_t g_fly_q[FLY_W * FLY_H][2];        //  state of the game) and its queue
+enum { FLY_START = 8, FLY_NEW = -1, FLY_WALL = -2 };
+
+bool float_fits(const Game& g, float x, float z, float r) {
+  const ZoneDef& zd = g.L.zones[g.zone];
+  const float e = r - 0.02f;
+  return x - e >= zd.wx0 && x + e <= zd.wx1 && z - e >= zd.wz0 && z + e <= zd.wz1 && level_body_ok(&g.L, x, z, 0.0f, e, PL_STEP, BODY_FLY);
+}
+
+// From a to b in a straight line without touching anything?
+bool float_clear(const Game& g, Vec3 a, Vec3 b, float r) {
+  const float dx = b.x - a.x, dz = b.z - a.z, l = sqrtf(dx * dx + dz * dz);
+  for (float s = 0.25f; s < l; s += 0.25f)
+    if (!float_fits(g, a.x + dx / l * s, a.z + dz / l * s, r)) return false;
+  return float_fits(g, b.x, b.z, r);
+}
+
+// Where to go from `from` towards `to`: the farthest point within reach in a straight line on the shortest way to the node nearest
+// to `to` among those its body can get to. False if it is there already (or no node is within its reach).
+bool float_way(const Game& g, Vec3 from, Vec3 to, float r, Vec3* way) {
+  static const int DX[8] = { 1, -1, 0, 0, 1, 1, -1, -1 }, DZ[8] = { 0, 0, 1, -1, 1, -1, 1, -1 };
+  const ZoneDef& zd = g.L.zones[g.zone];
+  const int nx = 2 * (zd.x1 - zd.x0 + 1) + 1, nz = 2 * (zd.z1 - zd.z0 + 1) + 1;
+  auto at = [&](int x, int z) { return v3(zd.wx0 + 0.5f * (float)x, 0.0f, zd.wz0 + 0.5f * (float)z); };
+  for (int z = 0; z < nz; ++z)
+    for (int x = 0; x < nx; ++x) g_fly_from[z][x] = FLY_NEW;
+  // It starts from the nearest node it can get to in a straight line.
+  const int hx = (int)floorf((from.x - zd.wx0) * 2.0f), hz = (int)floorf((from.z - zd.wz0) * 2.0f);
+  int sx = -1, sz = -1, qh = 0, qn = 0;
+  float bd = 1e30f;
+  for (int z = hz - 1; z <= hz + 2; ++z)
+    for (int x = hx - 1; x <= hx + 2; ++x) {
+      if (x < 0 || z < 0 || x >= nx || z >= nz) continue;
+      const float d = dist2d(at(x, z), from);
+      if (d < bd && float_clear(g, from, at(x, z), r)) {
+        bd = d;
+        sx = x;
+        sz = z;
+      }
+    }
+  if (sx < 0) return false;
+  g_fly_from[sz][sx] = FLY_START;
+  g_fly_q[qn][0] = (int16_t)sx;
+  g_fly_q[qn][1] = (int16_t)sz;
+  qn++;
+  int ex = sx, ez = sz;
+  bd = dist2d(at(sx, sz), to);
+  while (qh < qn && bd > 0.36f) {                  // (0.36: no node is nearer to a point than half their diagonal)
+    const int x = g_fly_q[qh][0], z = g_fly_q[qh][1];
+    qh++;
+    for (int k = 0; k < 8; ++k) {
+      const int ax = x + DX[k], az = z + DZ[k];
+      if (ax < 0 || az < 0 || ax >= nx || az >= nz || g_fly_from[az][ax] != FLY_NEW) continue;
+      const Vec3 p = at(ax, az);
+      if (!float_fits(g, p.x, p.z, r)) {
+        g_fly_from[az][ax] = FLY_WALL;
+        continue;
+      }
+      g_fly_from[az][ax] = (int8_t)k;
+      g_fly_q[qn][0] = (int16_t)ax;
+      g_fly_q[qn][1] = (int16_t)az;
+      qn++;
+      const float d = dist2d(p, to);
+      if (d < bd - 1e-3f) {
+        bd = d;
+        ex = ax;
+        ez = az;
       }
     }
   }
-  const float k = fminf(1.0f, d / 1.0f);         // (it slows down as it gets there)
-  if (m.direct) {
-    *dvx = ex / d * spd * k;
-    *dvz = ez / d * spd * k;
-  } else {
-    *dvx = m.cdx * spd;
-    *dvz = m.cdz * spd;
+  if (ex == sx && ez == sz) return false;
+  // Back along the way: the first node (from the far end) that it sees straight.
+  while (ex != sx || ez != sz) {
+    if (float_clear(g, from, at(ex, ez), r)) break;
+    const int k = g_fly_from[ez][ex];
+    ex -= DX[k];
+    ez -= DZ[k];
   }
+  *way = at(ex, ez);
+  return true;
+}
+
+// A whale's way towards `to` at spd: straight while its body passes, else along float_way (looked for again every few frames,
+// Monster::way the point it heads for).
+void float_steer(Game& g, Monster& m, Vec3 to, float spd, float* dvx, float* dvz) {
+  const float r = monster_r(m);
+  *dvx = *dvz = 0.0f;
+  if (--m.repath <= 0 || (!m.direct && m.repath <= 8 && dist2d(m.pos, m.way) < 0.2f)) {
+    m.repath = 16;
+    m.direct = float_clear(g, m.pos, to, r);
+    if (!m.direct && !float_way(g, m.pos, to, r, &m.way)) m.way = m.pos;     // (as near as it gets)
+  }
+  const Vec3 on = m.direct ? to : m.way;
+  const float ex = on.x - m.pos.x, ez = on.z - m.pos.z, d = sqrtf(ex * ex + ez * ez);
+  if (d < 0.02f) return;
+  const float k = m.direct ? fminf(1.0f, d) : 1.0f;                           // (it slows down as it gets there)
+  *dvx = ex / d * spd * k;
+  *dvz = ez / d * spd * k;
 }
 
 // A whale wedged where its wide body does not fit (born at a spawn point m between a wall and a rock, where the walkers fit;
@@ -1012,6 +1077,7 @@ void whale(Game& g, Monster& m, int k) {
     move(g, m, 0.0f, 0.0f, 0.2f, false);
     if (--m.state_t > 0) return;
   }
+  if (m.state != WHALE_FLOAT) m.repath = 0;        // (its way from where it is now)
   m.state = WHALE_FLOAT;                           // (and state 0: just out, stunned)
   m.windup = m.state_t = 0;
   const Vec3 to = goal_of(g, m);
@@ -1286,6 +1352,7 @@ void storm_whale(Game& g, Monster& m, int k) {
     m.under = 0;
     m.el_cd = (int)((float)WHALE_ELITE_CD / shoot_scale(g));
   }
+  if (m.state != WHALE_FLOAT) m.repath = 0;        // (its way from where it is now)
   m.state = WHALE_FLOAT;                           // (and state 0: just arrived, forced)
   m.windup = m.state_t = 0;
   m.under = 0;
