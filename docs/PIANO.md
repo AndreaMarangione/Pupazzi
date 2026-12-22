@@ -886,3 +886,10 @@ dei menu diventa Nettuno. Mostri, numeri e mappe sono proposte: Andrea le correg
   di Mercurio), partite nel gioco vero guardate a schermo; trovato e corretto un difetto del disegno (il
   bordo sfrangiato della macchia scattava di 72 gradi a ogni giro; prova 17b), nessuno nelle regole. Verifiche complete sulla build finale (README,
   "Stato delle verifiche"). Riferimento della 0.11.0 in `build/verifica/rif_0110`: è la base per Saturno.
+- 22/12/2026: 0.12.0 fatta, in un lavoro solo: prima i blocchi che scivolano (`slide.cpp`: spingono senza
+  schiacciare, si fermano se dietro non c'è posto, i percorsi di mostri e giocatori automatici ne tengono
+  conto), il boomerang e l'anello attorno a un boss, poi mostri, Guardiano, mappe, stili, musiche, testi e
+  prove. I colpi segnati prima sono ora in comune (`blows.h`), le prove dei boss anche (`tests/boss_test.h`):
+  servono ai pianeti dopo. Le prove si compilano una volta sola insieme al gioco. Riferimento della 0.12.0 in
+  `build/verifica/rif_0120` (gli altri sei pianeti identici alla 0.11.0, tranne il numero della versione nei
+  menu): è la base per Urano. Le verifiche lunghe si fanno insieme a quelle della 0.13.

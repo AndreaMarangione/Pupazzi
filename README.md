@@ -1313,8 +1313,47 @@ Fatto senza console, anche sui file veri del firmware (immagine della MOD 4.0.3)
   dell'ombra vecchio, le scintille che pungevano tutte insieme, l'ombra disegnata diversa da quella che
   protegge, il sole su stili di altri pianeti senza ombra, l'ombra del sole mai tagliata fuori quadro):
   tutti corretti con le loro prove.
+- 0.11: Giove (le isole sul vuoto delle nubi, le raffiche con il loro riparo, le correnti ascensionali, i
+  colpi che saltano da un mostro all'altro, Nembo) e quattro lavori in parallelo, provato dal core vero e
+  nelle prove (22 programmi, 343 casi, 2339 controlli: ogni colpo segnato prima, chi esce dal segno non è
+  colpito, nessuna spinta di mostri o boss nel vuoto, le raffiche annunciate due secondi prima e un riparo a
+  meno di 7 m da ogni casella per ognuna delle 8 direzioni, le correnti che portano su terra sicura, le
+  anguille sempre nel vuoto, la macchia raggiunta dai colpi di tutti gli eroi, mostri, mini-boss e macchia
+  mai bloccati e battuti dai giocatori automatici, mappe chiuse e tutte giocabili); nelle prove i giocatori
+  automatici finiscono tutte le mappe di Giove da 1, 2 e 4, anche con Nembo. Sulla build finale: gli altri
+  cinque pianeti identici alla 0.10.0 in tutti gli scenari, tranne il numero della versione nei menu; sonoro
+  (922 controlli), GPU, rete (16 prove, 115 controlli, anche Giove in rete con le raffiche e l'esperienza di
+  Nembo) e comandi dalla rete passate; stessa partita su gcc, clang, PC, ARM32 e ARM64 in 23 scenari, tre di
+  Giove; gioco in rete tra x86 e ARM a 32 e 64 bit in emulazione, partite uguali; AddressSanitizer
+  e UBSan puliti su tutte le prove; campagna con 1, 2 e 4 giocatori automatici (2, 3 e 4 mappe in
+  30.000 fotogrammi; con 4 il gladiatore battuto apre la Luna);
+  script di avvio nel RetroArch a 32 bit della console in emulazione, anche con i salvataggi della 0.4, della
+  0.5.3 e della 0.5.6; revisione di chi ha unito le parti: un difetto nel disegno (l'orlo della macchia usciva
+  dal suo occhio), corretto con la sua prova.
+- 0.12: Saturno (i blocchi degli anelli che scivolano, il boomerang, l'anello attorno a un boss, Anello),
+  provato dal core vero e nelle prove (25 programmi, 379 casi, 2552 controlli: ogni colpo segnato prima, chi
+  esce dal segno non è colpito, nessuna spinta nel vuoto, i blocchi che non schiacciano nessuno, non
+  spingono nel vuoto e non chiudono nessun passaggio, mostri, mini-boss e Guardiano mai bloccati e battuti dai
+  giocatori automatici, mappe chiuse e tutte giocabili); nelle prove i giocatori automatici finiscono tutte le
+  mappe di Saturno da 1, 2 e 4, anche con Anello. Gli altri sei pianeti identici alla 0.11.0 in tutti gli
+  scenari, tranne il numero della versione nei menu; sonoro, musiche nuove comprese. Le verifiche lunghe
+  (stessa partita su tutti i processori, rete, AddressSanitizer e UBSan, campagna, avvio nel RetroArch della
+  console) si fanno insieme a quelle della 0.13, che contiene la 0.12.
 
-Si può sapere solo sulla console (0.10): come si gioca con il sole (l'annuncio, le frecce al bordo,
+Si può sapere solo sulla console (0.12): come si gioca con i blocchi che scivolano (la spinta, il riparo che si
+sposta, salirci sopra); se il vuoto scuro, i solchi e i segni rossi si leggono sul ghiaccio degli anelli sullo
+schermo piccolo; l'anello di Anello che va e torna; quanto durano e quanto sono difficili le mappe, i mini-boss
+e il Guardiano con giocatori veri (con i giocatori automatici una mappa di Saturno dura da 2,1 a 4,3 minuti da
+soli e da 1,9 a 3 in due e in quattro, un mini-boss da 12 a 72 secondi, il Guardiano da 1,5 a 2,6 minuti in
+quattro e fino a 7 da soli); i volumi dei suoni e delle musiche nuove; la fluidità con il Guardiano e quattro
+giocatori (fino a 33 mila triangoli inviati). E, dalla 0.11: come si gioca con le raffiche (l'annuncio, le frecce al bordo, la
+corsa al riparo, chi cade), con le correnti e i ponti; se l'orlo delle isole, il vuoto chiaro dell'Ovale e i
+segni rossi nell'arena della macchia si leggono sullo schermo piccolo; il fulmine di Nembo; quanto durano e
+quanto sono difficili le mappe, i mini-boss e la macchia con giocatori veri (con i giocatori automatici una
+mappa di Giove dura da 2,6 a 4,2 minuti da soli e da 2,1 a 2,8 in due e in quattro, un mini-boss da 17 a 50
+secondi, la macchia da 1,8 a 2,9 minuti); i volumi dei suoni e delle musiche nuove; la fluidità sopra il mare
+di nubi con quattro giocatori (fino a 30 mila triangoli inviati). E, dalla 0.10: come si gioca con il sole
+(l'annuncio, le frecce al bordo,
 la corsa all'ombra, il lato della notte; Lesto che non brucia e il suo scatto); se l'ombra a terra, le
 crepe, i raggi, le corsie e i segni rossi si leggono sul grigio di Mercurio, sotto il cielo nero e nella
 vampata sullo schermo piccolo; il messaggero in volo e dove si posa, le piume e la picchiata; quanto
