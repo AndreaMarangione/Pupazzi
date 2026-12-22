@@ -18,7 +18,7 @@
 // to a stop and sinks into the clouds, flattening, and fades. Low and wide: everything stays within the solid that
 // tests/test_giove_boss.cpp checks (PROFILE: 2.95 m round its middle, as high as its eye in the middle and lower and lower
 // towards its edge, swollen as much as it swells), so that it never covers the heroes nor the circles on the ground round it.
-// Triangles: about 1,200-1,550 in every pose (tests/test_giove_boss.cpp, case 17: at most 1,800).
+// Triangles: about 1,250-1,560 in every pose (tests/test_giove_boss.cpp, case 17: at most 1,800).
 #include "game/view/draw_int.h"
 #include "game/sim/worlds/giove.h"
 
@@ -34,7 +34,8 @@ struct MacchiaMeshes {
   Mesh wall;            // the wall of the eye: a ring of white and cream cloud round the middle
   Mesh fringe;          // the frayed edge: torn wisps along its rim
   Mesh shred;           // a wisp tearing off the rim (1 long along +Z: it is scaled)
-  Mesh eye;             // the eye: white, the golden iris and the pupil, looking along +Z (origin: its middle)
+  Mesh eye;             // the ball of the eye: white, looking along +Z (origin: its middle)
+  Mesh iris;            // its golden iris, the pupil and a glint (the eye's coordinates; not drawn when it is shut: under the lid)
   Mesh lid;             // the eyelid of cloud over the front of the eye (shut: in the eye's coordinates)
   Mesh spark;           // a flash of lightning in its clouds (flat, unlit, 1 long along +Z)
   Mesh flash;           // the light of the flash on the clouds round it (flat, unlit, a star of radius 1)
@@ -228,18 +229,22 @@ void build_spot(void) {
   outline(0.12f, OUTLINE);
   end(&MA.shred);
   // The eye: white where its lid covers it when it is shut, the colour of the lid behind (so that nothing white is seen of the
-  // shut eye); the golden iris glowing, the pupil, a glint.
+  // shut eye).
   begin();
   shell(v3(0.0f, 0.0f, 0.0f), v3(EYE_R, EYE_R * 0.94f, EYE_R), 12, 5, v3(0.0f, 0.0f, -1.0f), LID_EDGE, 0xFFFAF2, false);
   shell(v3(0.0f, 0.0f, 0.0f), v3(EYE_R, EYE_R * 0.94f, EYE_R), 12, 5, v3(0.0f, 0.0f, 1.0f), -LID_EDGE, LID, false);
   outline(0.045f, OUTLINE);
-  unlit(true);
-  ell(0.0f, 0.0f, 0.67f, 0.42f, 0.42f, 0.14f, 0xFFB52A, 12, 2);
-  unlit(false);
-  ell(0.0f, 0.0f, 0.74f, 0.19f, 0.24f, 0.09f, 0x1A0808, 8, 2);
-  skip_outline();
-  shine(-0.12f, 0.15f, 0.76f, 0.065f);
   end(&MA.eye);
+  // The iris glowing, round from the front (its poles along +Z), a darker ring round it, the upright pupil, a glint.
+  begin();
+  unlit(true);
+  ell_rot(v3(0.0f, 0.0f, 0.64f), v3(0.47f, 0.1f, 0.47f), xf_rot_x(D_HALF_PI), 0xC8501C, 14, 2);
+  ell_rot(v3(0.0f, 0.0f, 0.67f), v3(0.38f, 0.14f, 0.38f), xf_rot_x(D_HALF_PI), 0xFFB52A, 12, 2);
+  unlit(false);
+  ell_rot(v3(0.0f, 0.0f, 0.75f), v3(0.14f, 0.09f, 0.25f), xf_rot_x(D_HALF_PI), 0x1A0808, 8, 2);
+  skip_outline();
+  shine(-0.13f, 0.16f, 0.77f, 0.065f);
+  end(&MA.iris);
   begin();
   build_lid();
   end(&MA.lid);
@@ -381,6 +386,7 @@ void draw_spot(const Game& g, const Boss& b, uint8_t flash, uint8_t dim) {
   const float tremble = b.alive && b.shut && b.check_t < 45 ? 1.0f - (float)b.check_t / 45.0f : 0.0f;
   const Xform eye = xf_mul(xf_mul(at(c, 0.0f), size), xf_mul(xf_translate(v3(0.0f, EYE_Y, 0.0f)), xf_mul(xf_rot_y(b.face), xf_rot_x(-EYE_UP))));
   push(&MA.eye, eye, flash, dim);
+  if (open > 0.0f) push(&MA.iris, eye, flash, dim);
   if (open < 0.97f) {
     const float roll = LID_ROLL * open + 0.08f * tremble * d_sin(tk * 1.7f);
     push(&MA.lid, xf_mul(eye, xf_rot_x(-roll)), flash, dim);
