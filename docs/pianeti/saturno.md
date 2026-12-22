@@ -11,7 +11,7 @@ Fatto in un lavoro solo, senza fette e senza segnaposto. Le regole di lavoro son
 | pianeta | `WORLD_SATURNO` | `saturno`, gravità **22** come la Terra; riga d'inizio "i blocchi di ghiaccio scivolano: attenti al solco!" |
 | mostri | `MO_PATTINATORE`, `MO_FROMBOLIERE`, `MO_SCHEGGIA`, `MO_COLOSSO` | `pattinatore/pattinatori`, `fromboliere/frombolieri`, `scheggia/schegge`, `colosso/colossi` |
 | mini-boss | delle righe di pattinatore, fromboliere, colosso | RE DEI PATTINATORI (mappa 1), GRAN FROMBOLIERE (mappa 2), COLOSSO DI CASSINI (mappa 3) |
-| boss | `BOSS_GUARDIANO` | `guardiano`: GUARDIANO DEGLI ANELLI, vita 6600; `BossDef::ring` 3,5 e `done_wait` 150 come la macchia |
+| boss | `BOSS_GUARDIANO` | `guardiano`: GUARDIANO DEGLI ANELLI, vita 6600; `BossDef::ring` 3,5 come la macchia |
 | stili | `STYLE_ANELLI`, `STYLE_ENCELADO`, `STYLE_ESAGONO`, `STYLE_CASSINI` | `anelli`, `encelado`, `esagono`, `cassini` (di serie: anelli per le mappe, cassini per l'arena) |
 | il vuoto | `O` con `MapStyleDef::pit_clouds` | lo spazio tra gli anelli: le regole del vuoto di Giove, senza raffiche |
 | blocchi | `Level::slide[]`, `nslides`, `Slide`, `SLIDE_REST`, `SLIDE_WARN`, `SLIDE_GO`, `SLIDE_HELD`, `LV_MAX_SLIDES` 8 | riga `blocco: X1 Z1 X2 Z2` |

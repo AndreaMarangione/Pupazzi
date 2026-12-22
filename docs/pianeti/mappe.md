@@ -136,8 +136,8 @@ caso 6b, come il riparo dalle tempeste di Marte); nell'arena le guglie del messa
 gruppi di muro liberi tutto attorno, almeno 4, `level_parse` li conta). Sugli stili di Mercurio
 (`push_falls`: dalla 1.0 su ogni pianeta) nessuna spinta butta un eroe in una crepa.
 
-Su Giove (0.11) le mappe sono isole sopra il vuoto delle nubi (`O`, con `MapStyleDef::pit_clouds` e
-`pit_guard`: il mare di nubi a strisce in fondo, `StyleAir::sea0`, `sea1`, `sea2`; sulle Aurore
+Su Giove (0.11) le mappe sono isole sopra il vuoto delle nubi (`O`, con
+`MapStyleDef::pit_clouds`: il mare di nubi a strisce in fondo, `StyleAir::sea0`, `sea1`, `sea2`; sulle Aurore
 `aurora`, le aurore nel cielo; `lee` il riparo a terra). Uno stile sceglie il calendario delle raffiche
 (`MapStyleDef::gust_every`, `gust_len`: fasce 30 4, aurore 25 4, ovale 35 4, macchia niente) o la riga
 `raffica: OGNI DURATA`; `raffica: no` le toglie. In ogni zona un riparo entro 7 m da ogni casella, per

@@ -11,7 +11,7 @@ progetto è in `docs/PIANO.md`.
 | pianeta | `WORLD_URANO` | `urano`, gravità **22** come la Terra; riga d'inizio "il ghiaccio liscio fa scivolare: piano!" |
 | mostri | `MO_LUPO`, `MO_PINGUINO`, `MO_PIPISTRELLO`, `MO_TRICHECO` | `lupo/lupi`, `pinguino/pinguini`, `pipistrello/pipistrelli`, `tricheco/trichechi` |
 | mini-boss | delle righe di lupo, pinguino, tricheco | CAPOBRANCO (mappa 1), RE PINGUINO (mappa 2), GRAN TRICHECO (mappa 3) |
-| boss | `BOSS_YETI` | `yeti`: YETI DI METANO, vita 7600; `BossDef::spires` 4 (i pilastri, controllati come le guglie di Mercurio) e `done_wait` 150 |
+| boss | `BOSS_YETI` | `yeti`: YETI DI METANO, vita 7600; `BossDef::spires` 4 (i pilastri, controllati come le guglie di Mercurio) |
 | stili | `STYLE_ARIEL`, `STYLE_TITANIA`, `STYLE_MIRANDA`, `STYLE_VERONA` | `ariel`, `titania`, `miranda`, `verona` (di serie: ariel per le mappe, verona per l'arena) |
 | le gole | `O` con `MapStyleDef::pit_clouds` | le regole del vuoto di Saturno |
 | ghiaccio liscio | `Level::ice`, `ice_cells`, `level_ice`, `ICE_OFF` 2 | casella `i` |

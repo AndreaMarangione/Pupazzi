@@ -103,7 +103,7 @@ versioni le tiene già separate l'impronta delle mappe.
   messaggero è una pozza sua (`POOL_LIGHT`: bianca e oro, brucia come il ferro fuso, "scia di luce" nel
   registro; il disegno di M2 ci mette sopra il bagliore e le strisce).
 - **Il boss sconfitto** (dalle richieste delle fette): tra la sconfitta e "MAPPA COMPLETATA!" passano
-  `BossDef::done_wait` fotogrammi (150 per il messaggero, 0 per i boss degli altri pianeti: come prima),
+  `BOSS_DONE_WAIT` fotogrammi (150; dalla 1.0 per tutti i boss),
   contati da `Boss::dead_t`; intanto (`boss_waits`) la mappa è già vinta (chi cade non fa rifare la zona), il
   suo messaggio grande non aspetta nessun annuncio e si legge con la riga sotto ("Lesto si unisce a voi!", poi
   "il sole di Caloris tramonta"), la caduta si vede tutta, il sole tramonta dal passo dopo la sconfitta (mai

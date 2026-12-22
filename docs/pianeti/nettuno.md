@@ -11,7 +11,7 @@ sono quelle di `docs/LAVORARE.md`; il progetto è in `docs/PIANO.md`.
 | pianeta | `WORLD_NETTUNO` | `nettuno`, gravità **22** come la Terra; riga d'inizio "le correnti trascinano: seguite le frecce!" |
 | mostri | `MO_SQUALO`, `MO_LANTERNA`, `MO_PIRANHA`, `MO_GRANCHIO`, `MO_TENTACOLO` | `squalo/squali`, `lanterna/lanterne`, `piranha`, `granchio/granchi`, `tentacolo/tentacoli` |
 | mini-boss | delle righe di squalo, lanterna, granchio | SQUALO MARTELLO (mappa 1), GRAN LANTERNA (mappa 2), GRANCHIO REALE (mappa 3) |
-| boss | `BOSS_KRAKEN` | `kraken`: KRAKEN, vita 8200; `BossDef::ring` 3,5 (sta sul vuoto, come la macchia e il Guardiano), `calls_tide`, `done_wait` 150 |
+| boss | `BOSS_KRAKEN` | `kraken`: KRAKEN, vita 8200; `BossDef::ring` 3,5 (sta sul vuoto, come la macchia e il Guardiano), `calls_tide` |
 | stili | `STYLE_DIAMANTI`, `STYLE_TRITONE`, `STYLE_MACCHIA_SCURA`, `STYLE_ABISSO` | `diamanti`, `tritone`, `macchia_scura`, `abisso` (di serie: diamanti per le mappe, abisso per l'arena) |
 | le fosse | `O` con `MapStyleDef::pit_clouds` | le regole del vuoto di Saturno; "nell'abisso" |
 | correnti | `Level::flow`, `flow_cells`, `level_flow`, `FLOW_*`, `FLOW_OFF` 2 | caselle `>` `<` `u` `d` |

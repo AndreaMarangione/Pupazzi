@@ -15,7 +15,7 @@ parallelo (le "fette" G1–G4) che **non toccavano file comuni**. Ora sono fatte
 | pianeta | `WORLD_GIOVE` | `giove`, gravità **22** come la Terra (`WORLDS`); riga d'inizio "le raffiche spingono verso il vuoto: al riparo!" |
 | mostri | `MO_ARIETE`, `MO_ANGUILLA`, `MO_MEDUSA`, `MO_BALENA` | `ariete/arieti`, `anguilla/anguille`, `medusa/meduse`, `balena/balene` (uniche fra tutti i pianeti: `test_rules` 14e) |
 | mini-boss | delle righe di ariete, anguilla, balena | ARIETE DEL TUONO (mappa 1), RE DELLE ANGUILLE (mappa 2), BALENA DEL TEMPORALE (mappa 3); la medusa non ne ha |
-| boss | `BOSS_MACCHIA` | `macchia`: GRANDE MACCHIA ROSSA, vita 5000; `BossDef::done_wait` 150 come il messaggero; `BossDef::ring` 3,5 (campo nuovo: sotto) |
+| boss | `BOSS_MACCHIA` | `macchia`: GRANDE MACCHIA ROSSA, vita 5000; `BossDef::ring` 3,5 (campo nuovo: sotto) |
 | stili | `STYLE_FASCE`, `STYLE_AURORE`, `STYLE_OVALE`, `STYLE_MACCHIA` | `fasce`, `aurore`, `ovale`, `macchia` (di serie: fasce per le mappe, macchia per l'arena) |
 | il vuoto | `O` sugli stili con `MapStyleDef::pit_clouds` | il vuoto delle nubi: chi ci finisce coi piedi a terra cade ("G%d È CADUTO NEL VUOTO!", "nel vuoto" nel registro, `MapStyleDef::pit_name`; il suono è `SND_CREVASSE` della Luna) |
 | caselle | `^` (terreno, con `Level::draft_at`) | la corrente ascensionale: ogni gruppo di `^` che si toccano di lato (da 1 a 9 caselle, al più 16 per mappa: `LV_MAX_DRAFT_CELLS`, `LV_MAX_DRAFTS`) vuole la sua riga `corrente: X Z` (la casella dove si atterra), nell'ordine della prima casella di ogni gruppo, riga per riga da nord-ovest (`Level::drafts`, `Draft`, `level_draft`, `level_draft_at`) |

@@ -285,7 +285,7 @@ Meccaniche comuni nate con Mercurio (0.10):
   del boss, `boss_shove`);
 - le guglie dell'arena (`Level::spire`, `BossDef::spires`: `level_parse` le trova e le conta, con due caselle
   d'arena attorno);
-- il boss sconfitto che aspetta prima di "MAPPA COMPLETATA!" (`BossDef::done_wait`, `boss_waits`: la mappa è
+- il boss sconfitto che aspetta prima di "MAPPA COMPLETATA!" (`BOSS_DONE_WAIT`, `boss_waits`: la mappa è
   già vinta, il suo messaggio si legge, il sole tramonta); la telecamera che tiene nel riquadro il corpo del
   boss in volo (`BossLook::air_north`); l'ombra fredda sulle caselle `n` (`Models::shadow_night`, `shadow_at`);
 - il quinto eroe, Lesto (`CH_LESTO`, `NHEROES_START` gli eroi di sempre; `hero_playable` lo apre battendo il
