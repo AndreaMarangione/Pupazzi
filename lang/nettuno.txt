@@ -1,0 +1,279 @@
+# Testi di Nettuno (0.14): nomi delle mappe, dei mini-boss e del Kraken, messaggi propri delle sue mappe (le correnti che girano, i coralli, il
+# batiscafo). Stesse regole di lang/testi.txt; i testi comuni a tutti i pianeti restano in testi.txt (anche quelli di Marea, con gli
+# altri eroi). @T32 solo per quello che si scrive davvero in grande.
+
+# Mappe di Nettuno: su Nettuno piovono diamanti; Tritone e' la sua luna piu' grande, che gira al contrario; la Macchia Scura e' la sua
+# tempesta; l'Abisso e' la fossa del Kraken.
+@T32
+it Il Mare di Diamanti
+en The Sea of Diamonds
+es El Mar de Diamantes
+pt O Mar de Diamantes
+zh 钻石海
+ja ダイヤの海
+hi हीरों का समुद्र
+
+@T32
+it Tritone
+en Triton
+es Tritón
+pt Tritão
+zh 海卫一
+ja トリトン
+hi ट्राइटन
+
+@T32
+it La Macchia Scura
+en The Dark Spot
+es La Mancha Oscura
+pt A Mancha Escura
+zh 大暗斑
+ja 大暗斑
+hi काला धब्बा
+
+@T32
+it L'Abisso
+en The Abyss
+es El Abismo
+pt O Abismo
+zh 深渊
+ja 深海のふち
+hi अथाह गर्त
+
+# La riga sotto il nome della mappa: la novita' di Nettuno, le correnti.
+it le correnti trascinano: seguite le frecce!
+en the currents drag you: follow the arrows!
+es las corrientes arrastran: ¡seguid las flechas!
+pt as correntes arrastam: sigam as setas!
+zh 海流会带走你：看箭头！
+ja 海流に流される：矢印を見て！
+hi धाराएँ बहा ले जाती हैं: तीर देखो!
+
+# Le correnti che girano: annuncio (due secondi prima).
+@T32
+it LA CORRENTE GIRA!
+en THE CURRENT TURNS!
+es ¡LA CORRIENTE CAMBIA!
+pt A CORRENTE VIRA!
+zh 海流要转向了！
+ja 流れが変わる！
+hi धारा पलट रही है!
+
+it tra poco spinge dall'altra parte
+en soon it pushes the other way
+es pronto empuja hacia el otro lado
+pt logo empurra para o outro lado
+zh 马上会反方向推
+ja もうすぐ反対に流れる
+hi अब उल्टी दिशा में बहेगी
+
+# Compito: i coralli da cui escono i piranha.
+@T32
+it ABBATTETE I CORALLI!
+en DESTROY THE CORALS!
+es ¡DERRIBAD LOS CORALES!
+pt DERRUBEM OS CORAIS!
+zh 摧毁珊瑚！
+ja サンゴをこわせ！
+hi मूँगे तोड़ दो!
+
+it i coralli fanno nascere i piranha
+en the corals spawn the piranhas
+es de los corales salen las pirañas
+pt dos corais saem as piranhas
+zh 珊瑚会放出食人鱼
+ja サンゴからピラニアが出てくる
+hi मूँगों से पिरान्हा निकलते हैं
+
+it CORALLI %d/%d
+en CORALS %d/%d
+es CORALES %d/%d
+pt CORAIS %d/%d
+zh 珊瑚 %d/%d
+ja サンゴ %d/%d
+hi मूँगे %d/%d
+
+# Compito: il batiscafo da scortare.
+@T32
+it SCORTATE IL BATISCAFO!
+en ESCORT THE BATHYSCAPHE!
+es ¡ESCOLTA EL BATISCAFO!
+pt ESCOLTA O BATISCAFO!
+zh 护送深潜器！
+ja 潜水艇を守れ！
+hi पनडुब्बी की रक्षा करो!
+
+@T32
+it IL BATISCAFO È ARRIVATO!
+en THE BATHYSCAPHE HAS ARRIVED!
+es ¡EL BATISCAFO HA LLEGADO!
+pt O BATISCAFO CHEGOU!
+zh 深潜器到达了！
+ja 潜水艇がついた！
+hi पनडुब्बी पहुँच गई!
+
+it BATISCAFO
+en BATHYSCAPHE
+es BATISCAFO
+pt BATISCAFO
+zh 深潜器
+ja 潜水艇
+hi पनडुब्बी
+
+# Chi cade in una fossa.
+it G%d È CADUTO NELL'ABISSO!
+en P%d FELL INTO THE ABYSS!
+es ¡J%d CAYÓ AL ABISMO!
+pt J%d CAIU NO ABISMO!
+zh P%d掉进了深渊！
+ja %dPが深海に落ちた！
+hi P%d गर्त में गिर गया!
+
+# Mini-boss: nome nella barra, annuncio, vittoria.
+it SQUALO MARTELLO
+en HAMMERHEAD
+es TIBURÓN MARTILLO
+pt TUBARÃO-MARTELO
+zh 双髻鲨
+ja シュモクザメ
+hi हथौड़ा शार्क
+
+@T32
+it ARRIVA LO SQUALO MARTELLO!
+en THE HAMMERHEAD IS HERE!
+es ¡LLEGA EL TIBURÓN MARTILLO!
+pt CHEGA O TUBARÃO-MARTELO!
+zh 双髻鲨来了！
+ja シュモクザメが来る！
+hi हथौड़ा शार्क आई!
+
+@T32
+it SQUALO MARTELLO SCONFITTO!
+en HAMMERHEAD DEFEATED!
+es ¡TIBURÓN VENCIDO!
+pt TUBARÃO VENCIDO!
+zh 击败双髻鲨！
+ja シュモクザメを倒した！
+hi हथौड़ा शार्क हार गई!
+
+it GRAN LANTERNA
+en GREAT LANTERN
+es GRAN LINTERNA
+pt GRANDE LANTERNA
+zh 大灯笼鱼
+ja 大チョウチンアンコウ
+hi महा लालटेन मछली
+
+@T32
+it ARRIVA LA GRAN LANTERNA!
+en THE GREAT LANTERN IS HERE!
+es ¡LLEGA LA GRAN LINTERNA!
+pt CHEGA A GRANDE LANTERNA!
+zh 大灯笼鱼来了！
+ja 大アンコウが来る！
+hi महा लालटेन आई!
+
+@T32
+it GRAN LANTERNA SCONFITTA!
+en GREAT LANTERN DEFEATED!
+es ¡GRAN LINTERNA VENCIDA!
+pt GRANDE LANTERNA VENCIDA!
+zh 击败大灯笼鱼！
+ja 大アンコウを倒した！
+hi महा लालटेन हार गई!
+
+it GRANCHIO IMPERATORE
+en EMPEROR CRAB
+es CANGREJO EMPERADOR
+pt CARANGUEJO IMPERADOR
+zh 帝王蟹
+ja カニ皇帝
+hi सम्राट केकड़ा
+
+@T32
+it ARRIVA IL GRANCHIO IMPERATORE!
+en THE EMPEROR CRAB IS HERE!
+es ¡LLEGA EL CANGREJO!
+pt CHEGA O CARANGUEJO!
+zh 帝王蟹来了！
+ja カニ皇帝が来る！
+hi सम्राट केकड़ा आया!
+
+@T32
+it GRANCHIO IMPERATORE SCONFITTO!
+en EMPEROR CRAB DEFEATED!
+es ¡CANGREJO VENCIDO!
+pt CARANGUEJO VENCIDO!
+zh 击败帝王蟹！
+ja カニ皇帝を倒した！
+hi सम्राट केकड़ा हार गया!
+
+# La corazza d'oro del granchio imperatore, a meta' vita.
+@T32
+it CORAZZA ROTTA!
+en ARMOR BROKEN!
+es ¡CORAZA ROTA!
+pt COURAÇA PARTIDA!
+zh 甲壳破了！
+ja よろいが割れた！
+hi कवच टूटा!
+
+it ora si colpisce da ogni parte
+en now you can hit it from any side
+es ahora se le golpea por todos lados
+pt agora acerta-se de qualquer lado
+zh 现在从哪边打都有效
+ja これでどこからでも当たる
+hi अब हर तरफ़ से वार करो
+
+# Il Kraken: le fasi, a galla, la sconfitta.
+@T32
+it IL KRAKEN SMUOVE IL MARE!
+en THE KRAKEN STIRS THE SEA!
+es ¡EL KRAKEN AGITA EL MAR!
+pt O KRAKEN AGITA O MAR!
+zh 海怪搅动了大海！
+ja クラーケンが海をかき回す！
+hi क्रैकन समुद्र हिला रहा है!
+
+it le correnti girano attorno alla fossa
+en the currents circle the pit
+es las corrientes giran en torno a la fosa
+pt as correntes giram à volta da fossa
+zh 海流绕着深坑转
+ja 海流が穴のまわりを回る
+hi धाराएँ गड्ढे के चारों ओर घूमती हैं
+
+@T32
+it IL KRAKEN È STORDITO!
+en THE KRAKEN IS STUNNED!
+es ¡EL KRAKEN ESTÁ ATURDIDO!
+pt O KRAKEN ESTÁ ATORDOADO!
+zh 海怪晕倒了！
+ja クラーケンがふらふらだ！
+hi क्रैकन चकरा गया!
+
+@T32
+it IL KRAKEN È SCONFITTO!
+en THE KRAKEN IS DEFEATED!
+es ¡EL KRAKEN HA CAÍDO!
+pt O KRAKEN FOI DERROTADO!
+zh 海怪被击败了！
+ja クラーケンを倒した！
+hi क्रैकन हार गया!
+
+it nell'abisso torna la calma
+en the abyss is calm again
+es vuelve la calma al abismo
+pt a calma volta ao abismo
+zh 深渊恢复了平静
+ja 深海に静けさがもどった
+hi गर्त में फिर शांति है
+
+it Marea si unisce a voi!
+en Marea joins you!
+es ¡Marea se une a vosotros!
+pt Marea junta-se a vocês!
+zh 玛蕾亚加入了队伍！
+ja マレアがなかまになった！
+hi मारेआ आपके साथ आ गई!

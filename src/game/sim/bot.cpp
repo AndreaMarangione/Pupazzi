@@ -178,7 +178,7 @@ void pools_scan(const Game& g) {
   g_npools = 0;
   for (int i = 0; i < MAX_MARKERS && g_npools < MAX_POOLS; ++i) {
     const Marker& m = g.mk[i];
-    if (!m.alive || m.kind != MK_POOL || m.pool == POOL_ICE) continue;      // (0.13: ice hurts nobody)
+    if (!m.alive || m.kind != MK_POOL || m.pool >= POOL_ICE) continue;      // (0.13, 0.14: ice, ink and clear water hurt nobody)
     const PoolSpot s = { m.pos.x, m.pos.z, m.r * pool_fade(m) };
     g_pools[g_npools++] = s;
   }
@@ -583,7 +583,7 @@ void bot_one(Game& g, int i, Pad& pad) {
       return;
     }
     if (!p.alive || g.paused || p.leap_n > 0) return;
-    if (p.iced > 0) {                 // (0.13) closed in the ice: the jump over and over, about six times a second
+    if (p.iced > 0 || p.held > 0) {   // (0.13) closed in the ice, (0.14) held by a tentacle: the jump over and over, about six times a second
       if ((g.tick / 5u) & 1u) pad.btn = 1u << PAD_R2;
       return;
     }
@@ -982,6 +982,13 @@ void bot_one(Game& g, int i, Pad& pad) {
           // (0.12) the rings: at least 3 monsters within them (or nearly), or the boss
           case CH_ANELLO: sp = orbit_count(g, p) >= 3 || (ttype == BOT_BOSS && !g.boss.shut && td < boss_r(g) + ORBIT_R); break;
           // (0.13) the avalanche: at least 3 monsters within reach of it, or the boss
+          case CH_MAREA: {       // (0.14) the wave: when somebody near needs it, or to push away those around her
+            float need = p.hp_max - p.hp;
+            for (int j = 0; j < MAX_PLAYERS; ++j)
+              if (j != i && g.pl[j].active && g.pl[j].alive && dist2d(g.pl[j].pos, p.pos) < surge_reach(p)) need += g.pl[j].hp_max - g.pl[j].hp;
+            sp = need > 45.0f || monsters_near(g, p.pos, 4.0f) >= 3 || (ttype == BOT_BOSS && td < 4.5f);
+            break;
+          }
           case CH_ROTOLO: sp = monsters_near(g, p.pos, 5.0f) >= 3 || (ttype == BOT_BOSS && td < 5.0f); break;
           default: sp = td < cd.sp_range && (los || p.ch != CH_ASTRO || !at_target); break;
         }

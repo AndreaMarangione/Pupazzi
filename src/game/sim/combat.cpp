@@ -720,6 +720,9 @@ const ShotDef SHOTS[NSHOTKINDS] = {
   { 0.8f,  PC_SNOW,   update_straight },    // SK_CHIP (0.13, a chip of it)
   { 0.0f,  PC_SNOW,   update_snowball },    // SK_SNOWBALL (0.13, the penguins' and the yeti's)
   { 0.0f,  PC_SNOW,   update_bigball },     // SK_BIGBALL (0.13, the penguin king's giant snowball)
+  { 1.4f,  PC_WATER,   update_bubble },      // SK_BUBBLE (0.14, Neptune: Marea's bubble, worlds/nettuno_mare.cpp)
+  { 0.0f,  PC_WATER,   update_lume },        // SK_LUME (0.14, the lantern fish's light: it stays lit on its circle, then bursts)
+  { 0.0f,  PC_WATER,   update_ink },         // SK_INK (0.14, a jet of ink of the Kraken: where it lands a pool)
 };
 
 // --- effects --------------------------------------------------------------------
@@ -1063,6 +1066,7 @@ void damage_monster(Game& g, int k, float dmg, int owner, Vec3 dir, float knock,
   // with its experience and its power-up, and then it would be back).
   if (m.elite && g.phase == PH_WIPE) return;
   dmg = fury(g, dmg, owner);
+  if (MONS[m.type].guard) dmg = MONS[m.type].guard(g, m, dmg, owner);   // (0.14) the side that stops the blows (the crab)
   if (MONS[m.type].hurt) dmg = MONS[m.type].hurt(g, m, dmg);   // (0.8) what it really takes (Mars's rover stunned: more)
   m.hp -= dmg;
   const int hurt = dmg >= 4.0f ? 8 : 2;      // small, continuous damage (blizzard): just a twitch
@@ -1073,6 +1077,7 @@ void damage_monster(Game& g, int k, float dmg, int owner, Vec3 dir, float knock,
   const float kk = m.elite ? 0.1f : MONS[m.type].push;   // a mini-boss hardly moves; the others as their kind does
   m.kx += dir.x * knock * kk;
   m.kz += dir.z * knock * kk;
+  if (MONS[m.type].planted) m.kx = m.kz = 0.0f;                         // (0.14) the tentacle: nothing moves it
   if (knock > 0.0f) m.push_by = (int8_t)(owner >= 0 && owner < MAX_PLAYERS ? owner + 1 : 0);   // who pushed it (cenote, monsters.cpp)
   if (dmg > 0.0f)
     add_float(g, v3(m.pos.x, m.pos.y + (MONS[m.type].flying ? m.fly + 0.5f : monster_h(m) + 0.4f), m.pos.z), charges ? 0xFFFFFF : 0xFFE14D,

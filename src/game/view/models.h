@@ -85,7 +85,7 @@ struct Models {
   // a bubble of acid (radius 1), the glowing cracks of a cell of crust (1 x 1, centred at the origin) and a quarter
   // of a cell of crust turned to lava (from the origin to the corner +X +Z), square or with the outer corner round.
   Mesh mark_span[3], mark_span_fill[3], mark_span_hit[3];
-  Mesh pool[6], lava_blob, acid_bubble, crust_glow, crust_lava, crust_lava_round;   // pool: one per POOL_* (models.cpp checks it)
+  Mesh pool[8], lava_blob, acid_bubble, crust_glow, crust_lava, crust_lava_round;   // pool: one per POOL_* (models.cpp checks it)
   // (0.10) Mercury (build_mercury, after Venus): Lesto's drop of quicksilver (SK_DROP, facing +Z, radius 1: it is
   // scaled), a piece of his silver trail (MK_TRAIL: 1 long along +Z, 1 wide, flat, unlit: it is scaled) and the shade
   // of the sun on the ground is the view's (View::sun_shade); the pool of molten iron is pool[POOL_IRON], the pool of the
@@ -108,6 +108,9 @@ struct Models {
   Mesh roll_ball, lump, chip, iced;
   Mesh shadow_snow[4];        // the shadows on snow (StyleAir::dark_shadows 2)
   Mesh accent_roll[4];        // the band of the player's colour round him while he rolls
+  // (0.14) Neptune: Marea's bubble (radius 1), the crest of her wave (a ring of radius 1), an arrow of the currents (one cell, along +Z, on the
+  // ground), dimmer when the tide has it still.
+  Mesh bubble, surge, flow_arrow, flow_still;
 };
 // (0.9) The half spans (radians) of the narrow sectors with meshes of their own (Models::mark_span): the breaths
 // of the monsters and of the boss of Venus (game/sim/worlds/venere.h). sweep_span: the index of a half span in

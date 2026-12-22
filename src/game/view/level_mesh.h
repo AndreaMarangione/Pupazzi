@@ -47,6 +47,7 @@ struct StyleAir {
   uint32_t shade, shade_soft, night, sun_sky;
   uint32_t sea0, sea1, sea2, aurora, lee;
   uint32_t ice = 0;          // (0.13) the slick ice of Uranus
+  uint32_t flow = 0;         // (0.14) the sea currents of Neptune
 };
 // (0.7) What the rest of the view reads from a map style (the styles: level_look.h, worlds/*_styles.cpp).
 struct StyleInfo {
@@ -67,6 +68,7 @@ uint32_t style_lava_glow(int style);
 uint32_t style_acid(int style);
 uint32_t style_crust(int style);
 uint32_t style_crack(int style);
+uint32_t style_flow(int style);    // (0.14) the colour of the sea currents '>' '<' 'u' 'd' (sea blue where 0)
 uint32_t style_ice(int style);     // (0.13) the colour of the slick ice 'i' (pale blue-green where 0)
 uint32_t style_night(int style);   // (0.10) the colour of the cells in perpetual shade 'n' (a darker, bluer floor where 0)
 // (0.10) The colours of the sun (those of StyleAir, or, where 0, dark blue from the floor and Mercury's white sky): the sun

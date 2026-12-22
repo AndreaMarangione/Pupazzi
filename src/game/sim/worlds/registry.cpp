@@ -10,6 +10,7 @@
 #include "game/sim/worlds/giove.h"
 #include "game/sim/worlds/saturno.h"
 #include "game/sim/worlds/urano.h"
+#include "game/sim/worlds/nettuno.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -30,7 +31,7 @@ const WorldDef WORLDS[NWORLDS] = {
   { "giove",     N_("GIOVE"),    22.0f,   N_("le raffiche spingono verso il vuoto: al riparo!") },
   { "saturno",   N_("SATURNO"),  22.0f,   N_("i blocchi di ghiaccio scivolano: attenti al solco!") },
   { "urano",     N_("URANO"),    22.0f,   N_("il ghiaccio liscio fa scivolare: piano!") },
-  { "nettuno",   N_("NETTUNO"),  22.0f,   "" },
+  { "nettuno",   N_("NETTUNO"),  22.0f,   N_("le correnti trascinano: seguite le frecce!") },
 };
 
 // Map styles (STYLE_*). Every row, in the order of MapStyleDef: word, planet, the default of which
@@ -234,6 +235,30 @@ const MapStyleDef MAP_STYLES[NSTYLES] = {
     { N_("SCORTATE LA SONDA!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
     { N_("LA SONDA È ARRIVATA!"), N_("ora i mostri rimasti") },
     false, PC_SNOW, SND_CREVASSE, N_("GIÙ!"), N_("G%d È CADUTO NEL VUOTO!"), "nel vuoto", 0, 0, 0, 0, 0, 0, true, 0, 0, true },
+  // Neptune (0.14): the targets of "abbatti" are the corals the piranhas come out of, the escort the bathyscaphe, the pits 'O' its trenches
+  // (drawn as the void of Jupiter, pit_clouds, with their colours; no push carries a hero into them: pit_guard). Its novelty is the
+  // currents (the cells '>' '<' 'u' 'd') and the tide that turns them round every tide_every seconds (the last number; in the arena it is the
+  // Kraken who starts them). The texts are in lang/nettuno.txt.
+  { "diamanti",    WORLD_NETTUNO, STYLE_DEF_MAP,  0.18f, PC_WATER,
+    { N_("ABBATTETE I CORALLI!"), N_("i coralli fanno nascere i piranha") },
+    { N_("SCORTATE IL BATISCAFO!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
+    { N_("IL BATISCAFO È ARRIVATO!"), N_("ora i mostri rimasti") },
+    false, PC_WATER, SND_PLUNGE, N_("GIÙ!"), N_("G%d È CADUTO NELL'ABISSO!"), "nell'abisso", 0, 0, 0, 0, 0, 0, true, 0, 0, true, 30 },
+  { "tritone",     WORLD_NETTUNO, STYLE_DEF_NONE, 0.18f, PC_WATER,
+    { N_("ABBATTETE I CORALLI!"), N_("i coralli fanno nascere i piranha") },
+    { N_("SCORTATE IL BATISCAFO!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
+    { N_("IL BATISCAFO È ARRIVATO!"), N_("ora i mostri rimasti") },
+    false, PC_WATER, SND_PLUNGE, N_("GIÙ!"), N_("G%d È CADUTO NELL'ABISSO!"), "nell'abisso", 0, 0, 0, 0, 0, 0, true, 0, 0, true, 25 },
+  { "macchia_scura", WORLD_NETTUNO, STYLE_DEF_NONE, 0.18f, PC_WATER,
+    { N_("ABBATTETE I CORALLI!"), N_("i coralli fanno nascere i piranha") },
+    { N_("SCORTATE IL BATISCAFO!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
+    { N_("IL BATISCAFO È ARRIVATO!"), N_("ora i mostri rimasti") },
+    false, PC_WATER, SND_PLUNGE, N_("GIÙ!"), N_("G%d È CADUTO NELL'ABISSO!"), "nell'abisso", 0, 0, 0, 0, 0, 0, true, 0, 0, true, 30 },
+  { "abisso",      WORLD_NETTUNO, STYLE_DEF_ARENA, 0.18f, PC_WATER,
+    { N_("ABBATTETE I CORALLI!"), N_("i coralli fanno nascere i piranha") },
+    { N_("SCORTATE IL BATISCAFO!"), N_("avanza con un eroe vicino e nessun mostro addosso") },
+    { N_("IL BATISCAFO È ARRIVATO!"), N_("ora i mostri rimasti") },
+    false, PC_WATER, SND_PLUNGE, N_("GIÙ!"), N_("G%d È CADUTO NELL'ABISSO!"), "nell'abisso", 0, 0, 0, 0, 0, 0, true, 0, 0, true, 0 },
 };
 
 // Monsters (MO_*). Every row, in the order of MonDef:
@@ -520,6 +545,42 @@ const MonDef MONS[MO_NTYPES] = {
     2, 3.0f, urano::walrus,
     3.6f, N_("GRAN TRICHECO"), { N_("ARRIVA IL GRAN TRICHECO!"), N_("battetelo per finire la mappa") },
     N_("GRAN TRICHECO SCONFITTO!"), urano::great_walrus, urano::walrus_hurt, false, 0, false },
+  // Neptune (0.14, docs/pianeti/nettuno.md; worlds/nettuno.cpp). The shark's damage is that of its bite as it lands (whoever touches it takes
+  // a share), the lantern's that of one light, the piranhas' one bite, the crab's that of its claw and of its run; from in front of its
+  // big claw the blows do a third (guard). The tentacle is planted where it came out: the arms of the Kraken, but a map can have it too.
+  { "squalo delle correnti", "squalo", "squali", { 0, 0 }, WORLD_NETTUNO,
+    64.0f, 4.4f, 16.0f, 0.4f, 1.0f, false,
+    6, 5, PC_WATER, 0.0f, 1.0f,
+    12, 40, 40,
+    1, 0.0f, nettuno::shark,
+    14.5f, N_("SQUALO MARTELLO"), { N_("ARRIVA LO SQUALO MARTELLO!"), N_("battetelo per finire la mappa") },
+    N_("SQUALO MARTELLO SCONFITTO!"), nettuno::hammerhead, 0, false, 0, false, 0, true },
+  { "pesce lanterna", "lanterna", "lanterne", { 0, 0 }, WORLD_NETTUNO,
+    46.0f, 2.8f, 14.0f, 0.36f, 0.8f, true,
+    5, 6, PC_WATER, 0.0f, 1.0f,
+    16, 60, 50,
+    1, 0.0f, nettuno::lantern,
+    21.0f, N_("GRAN LANTERNA"), { N_("ARRIVA LA GRAN LANTERNA!"), N_("battetela per finire la mappa") },
+    N_("GRAN LANTERNA SCONFITTA!"), nettuno::great_lantern, 0, false, 0, false },
+  { "piranha", "piranha", "piranha", { 0, 0 }, WORLD_NETTUNO,
+    11.0f, 3.8f, 5.0f, 0.24f, 0.4f, true,
+    1, 2, PC_WATER, 0.0f, 1.6f,
+    6, 50, 40,
+    1, 0.0f, nettuno::piranha,
+    0.0f, 0, { 0, 0 }, 0, 0, 0, false, 0, false },
+  { "granchio corazzato", "granchio", "granchi", { 0, 0 }, WORLD_NETTUNO,
+    340.0f, 1.4f, 22.0f, 0.68f, 1.1f, false,
+    34, 12, PC_CLAY, 0.16f, 0.3f,
+    20, 40, 0,
+    2, 3.0f, nettuno::crab,
+    3.8f, N_("GRANCHIO IMPERATORE"), { N_("ARRIVA IL GRANCHIO IMPERATORE!"), N_("battetelo per finire la mappa") },
+    N_("GRANCHIO IMPERATORE SCONFITTO!"), nettuno::emperor_crab, 0, false, 0, false, nettuno::crab_guard, true },
+  { "tentacolo", "tentacolo", "tentacoli", { 0, 0 }, WORLD_NETTUNO,
+    240.0f, 0.5f, 18.0f, 0.5f, 2.6f, false,
+    24, 10, PC_WATER, 0.12f, 0.0f,
+    20, 60, 0,
+    2, 3.0f, nettuno::tentacle,
+    0.0f, 0, { 0, 0 }, 0, 0, 0, false, nettuno::tentacle_defeated, false, 0, true, true },
 };
 
 // Bosses (BOSS_*). Every row, in the order of BossDef: word of the "boss:" line; name for the log;
@@ -579,6 +640,13 @@ const BossDef BOSSES[NBOSSES] = {
   { "yeti", "YETI DI METANO", WORLD_URANO, 1.4f, 3.6f, 7600.0f,
     urano::yeti_start, urano::yeti_update, urano::yeti_force_act, urano::yeti_hurt, urano::yeti_on_lane,
     0.0f, 4, 150, 0.0f },
+  // The Kraken (0.14, worlds/nettuno_kraken.cpp): in the pit in the middle of its arena (ring: as the Great Red Spot and the Guardian). It
+  // fights with its tentacles, planted round the edge (MO_TENTACOLO), from under the water; without them it comes up stunned and
+  // takes half as much again; at 2/3 and 1/3 the cards, "IL KRAKEN SMUOVE IL MARE!" and the currents of the arena (calls_tide). Beaten, 150
+  // frames before "MAPPA COMPLETATA!" ("Marea si unisce a voi!").
+  { "kraken", "KRAKEN", WORLD_NETTUNO, 1.8f, 3.6f, 8200.0f,
+    nettuno::kraken_start, nettuno::kraken_update, nettuno::kraken_force_act, nettuno::kraken_hurt, 0,
+    0.0f, 0, 150, 3.5f, true },
 };
 
 int world_by_word(const char* s) {

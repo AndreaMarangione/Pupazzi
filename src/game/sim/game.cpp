@@ -114,6 +114,7 @@ void restart_zone(Game& g) {
   storm_start(g);     // (0.8) no storm in progress: the next one after half the period (only on the maps with storms)
   lava_start(g);      // (0.9) the lava down: the next one after half the period (only on the maps where it rises)
   sun_start(g);       // (0.10) no sun: the next one after half the period (only on the maps with the sun)
+  tide_start(g);      // (0.14) the currents as drawn
   gust_start(g);      // (0.11) no gust: the next one after half the period (only on the maps with the gusts)
   plat_log("si riparte dalla zona %d della mappa %d (vite %d)", g.zone + 1, g.map_idx + 1, lives);
   ev_camera(g, CAM_CUT);
@@ -484,6 +485,7 @@ void begin_map(Game& g, bool again) {
   storm_start(g);     // (0.8) the sand storms of the map (only where it has them: one number of the generator)
   lava_start(g);      // (0.9) the lava that rises on the map (only where it does: one number of the generator)
   sun_start(g);       // (0.10) the sun that burns on the map (only where it does: one number of the generator)
+  tide_start(g);      // (0.14) the currents of the map (only where it has them: one number of the generator if they turn)
   gust_start(g);      // (0.11) the gusts of the map (only where it has them: one number of the generator)
   map_start_msg(g, again);
   ev_camera(g, CAM_CUT_PLAY);
@@ -528,6 +530,7 @@ void play_update(Game& g, const Pad pads[MAX_PLAYERS]) {
   storm_update(g);    // (0.8) the sand storms (only on the maps that have them)
   lava_update(g);     // (0.9) the lava that rises (only on the maps where it does, or when the boss wants it)
   sun_update(g);      // (0.10) the sun that burns (only on the maps where it does, or when the boss calls it)
+  tide_update(g);     // (0.14) the currents (only on the maps that have them)
   gust_update(g);     // (0.11) the gusts (only on the maps that have them, or when the boss calls one)
   slides_update(g);   // (0.12) the blocks of the rings that slide (only on the maps that have them)
   for (int i = 0; i < MAX_PLAYERS; ++i) player_update(g, i, pads[i]);
@@ -779,6 +782,7 @@ bool load_map_preview(Game& g, int idx) {
   lava_reset(g);      // (0.9) ...and no lava rising
   sun_reset(g);       // (0.10) ...and no sun
   gust_reset(g);      // (0.11) ...and no gust
+  tide_reset(g);
   return true;
 }
 
@@ -1220,6 +1224,17 @@ uint64_t game_state_hash(Game& g) {
     mix(rs, sizeof(rs));
   }
 
+  // --- 0.14: Neptune, the currents; a hero held by a tentacle, Marea's wave: only when there are any. ---
+  if (g.tide != 0 || g.tide_t != 0 || g.tide_next != 0 || g.tide_turned != 0) {
+    const int ti[4] = { g.tide, g.tide_t, g.tide_next, g.tide_turned };
+    mix(ti, sizeof(ti));
+  }
+  for (int i = 0; i < MAX_PLAYERS; ++i)
+    if (g.pl[i].held != 0 || g.pl[i].surge_t != 0) {
+      const int hi[4] = { i, g.pl[i].held, g.pl[i].held_by, g.pl[i].surge_t };
+      mix(hi, sizeof(hi));
+      mix(&g.pl[i].surge_at, sizeof(Vec3));
+    }
   // --- 0.13: Rotolo's avalanche, a hero closed in the ice (or just out of it): only when there are any. ---
   for (int i = 0; i < MAX_PLAYERS; ++i)
     if (g.pl[i].roll_t != 0 || g.pl[i].iced != 0 || g.pl[i].chill_t != 0) {

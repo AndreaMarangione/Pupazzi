@@ -86,6 +86,9 @@ struct MapStyleDef {
   // (0.11) The holes 'O' of this style are the void of the clouds of Jupiter: one swims in it as in the lava (Monster::under,
   // Boss::under: mon::swim and the attrezzi of the lava, monsters_int.h), the view draws the sea of clouds under the islands.
   bool pit_clouds;
+  // (0.14) The tide of Neptune on the maps of this style that have no "marea:" line (Level::tide_every): every so many seconds (+-5) all
+  // the currents turn round; 0: never (the other planets; in the arena of the Kraken it is he who starts them).
+  int tide_every = 0;
 };
 extern const MapStyleDef MAP_STYLES[NSTYLES];
 int style_by_word(const char* s);          // STYLE_* of that word, -1 if there is none
@@ -139,6 +142,12 @@ struct MonDef {
   // (0.11) It flies with the wind: the gusts of Jupiter carry it (the jellyfish), never out over the void (gust_carries in
   // storm.cpp, through mon::move). false: the gusts leave it alone (the walkers, the other flyers).
   bool windborne;
+  // (0.14) Neptune. guard: the damage it really takes from a hit of dmg by hero `owner` (-1: nobody), for whoever has a side that
+  // stops the blows (the armoured crab, from in front); applied before hurt; 0: none. undrifted: no current drags it (the shark, that
+  // rides them, the crab, well planted). planted: it stays where it came out and nothing moves it (the tentacle).
+  float (*guard)(const Game& g, const Monster& m, float dmg, int owner) = 0;
+  bool undrifted = false;
+  bool planted = false;
 };
 extern const MonDef MONS[MO_NTYPES];
 int monster_by_word(const char* s);        // MO_* of that word (singular, plural or old), -1 if there is none
@@ -186,6 +195,7 @@ struct BossDef {
   // it (the ring of islands round it, from where everybody's shots reach it), or the map is refused (level_parse). 0: no such
   // need.
   float ring;
+  bool calls_tide = false;  // (0.14) the currents of its arena stand still until it starts them (the Kraken: tide_call)
 };
 extern const BossDef BOSSES[NBOSSES];
 int boss_by_word(const char* s);           // BOSS_* of that word, BOSS_NONE if there is none

@@ -45,7 +45,8 @@ MAPS := maps/terra1.txt maps/terra2.txt maps/terra3.txt maps/terra_boss.txt \
         maps/mercurio1.txt maps/mercurio2.txt maps/mercurio3.txt maps/mercurio_boss.txt \
         maps/giove1.txt maps/giove2.txt maps/giove3.txt maps/giove_boss.txt \
         maps/saturno1.txt maps/saturno2.txt maps/saturno3.txt maps/saturno_boss.txt \
-        maps/urano1.txt maps/urano2.txt maps/urano3.txt maps/urano_boss.txt
+        maps/urano1.txt maps/urano2.txt maps/urano3.txt maps/urano_boss.txt \
+        maps/nettuno1.txt maps/nettuno2.txt maps/nettuno3.txt maps/nettuno_boss.txt
 GEN := build/gen/maps_data.cpp
 
 # -ffp-contract=off: the same arithmetic on every platform (see src/engine/dmath.h and src/engine/swr.cpp).
@@ -161,7 +162,7 @@ build/native/test_aim build/native/test_maps build/native/test_netin: build/nati
 #   tasks   zone tasks and mini-bosses (0.6)                           levels  hero levels, level cards, power-ups (0.6)
 #   blocchi the blocks of the rings that slide (0.12)
 #   and for each planet its monsters and mini-bosses (_mostri) and its boss (_boss), each in a program of its own.
-PLANET_TESTS := $(foreach p,luna marte venere mercurio giove saturno urano,test_$(p)_mostri test_$(p)_boss)
+PLANET_TESTS := $(foreach p,luna marte venere mercurio giove saturno urano nettuno,test_$(p)_mostri test_$(p)_boss)
 $(patsubst %,build/native/%,test_rules test_boss test_tasks test_levels test_blocchi $(PLANET_TESTS)): build/native/%: tests/%.cpp \
     $(GAME_OBJ) build/native/engine/swr.o $(MAPS_OBJ) $(TEST_MAIN)
 	$(LINK_TEST)

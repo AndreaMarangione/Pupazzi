@@ -52,6 +52,11 @@ const MonsterLook MONSTER_LOOKS[] = {   // (one row less or more than MO_NTYPES:
   { build_penguin,  build_penguin_elite,  draw_penguin,   1.45f, 22.0f, 0,      2 },   // MO_PINGUINO (the penguin king)
   { build_bat,      0,                    draw_bat,       0.5f,  20.0f, 0,      0 },   // MO_PIPISTRELLO
   { build_walrus,   build_walrus_elite,   draw_walrus,    1.7f,  40.0f, 2,      1 },   // MO_TRICHECO (the great walrus)
+  { build_shark,    build_shark_elite,    draw_shark,     1.2f,  24.0f, 1,      2 },   // MO_SQUALO (0.14, Neptune; the hammerhead)
+  { build_lantern,  build_lantern_elite,  draw_lantern,   0.8f,  22.0f, 0,      2 },   // MO_LANTERNA (the great lantern; it swims in mid water)
+  { build_piranha,  0,                    draw_piranha,   0.5f,  18.0f, 0,      0 },   // MO_PIRANHA
+  { build_crab,     build_crab_elite,     draw_crab,      1.45f, 40.0f, 2,      2 },   // MO_GRANCHIO (the emperor crab)
+  { build_tentacle, 0,                    draw_tentacle,  3.2f,  36.0f, 1,      0 },   // MO_TENTACOLO (the arms of the Kraken)
 };
 
 static_assert(sizeof(MONSTER_LOOKS) / sizeof(MONSTER_LOOKS[0]) == MO_NTYPES, "a row for every MO_* id of game/sim/level.h");
@@ -75,6 +80,7 @@ const BossLook BOSS_LOOKS[] = {
                                                                                          // into the dark, its blocks after it
   { build_yeti,      draw_yeti,      130,         2,           0,             0.5f },    // BOSS_YETI (0.13): it falls on its face and
                                                                                          // sinks into the snow
+  { build_kraken,    draw_kraken,    130,         2,           0,             0.0f },    // BOSS_KRAKEN (0.14): it goes down into the abyss
 };
 const int NBOSS_LOOKS = (int)(sizeof(BOSS_LOOKS) / sizeof(BOSS_LOOKS[0]));
 static_assert(sizeof(BOSS_LOOKS) / sizeof(BOSS_LOOKS[0]) == NBOSSES, "a row for every BOSS_* id of game/sim/level.h");
@@ -106,6 +112,9 @@ const ShotLook SHOT_LOOKS[] = {
   { 0,              draw_chip,    0.0f },   // SK_CHIP     (0.13, a chip of it)
   { build_snowball, draw_snowball, 0.5f },  // SK_SNOWBALL (0.13, Uranus: the penguins' and the yeti's snowballs)
   { 0,              draw_bigball, 0.0f },   // SK_BIGBALL  (0.13, the penguin king's giant snowball: its shadow is in draw_bigball)
+  { 0,              draw_bubble,  0.0f },   // SK_BUBBLE   (0.14, Marea: her bubble, built with the heroes')
+  { build_lume,     draw_lume,    0.4f },   // SK_LUME     (0.14, Neptune: a light of the lantern fish)
+  { build_ink,      draw_ink,     0.5f },   // SK_INK      (0.14, a jet of ink of the Kraken)
 };
 static_assert(sizeof(SHOT_LOOKS) / sizeof(SHOT_LOOKS[0]) == NSHOTKINDS, "a row for every SK_* id of game/sim/game_int.h");
 

@@ -483,7 +483,7 @@ void setup_keys(void) {
         y = tone >= HOT_CRUST_T ? 0.0f : HOT_Y;
         prio = tone >= HOT_CRUST_T ? 4 : 7;
         rr = tone == HOT_CRUST_T ? 0.3f : 0.45f;
-        c = tone == SLICK_ICE_T ? style_ice(B.L->style) : tone == HOT_LAVA_T ? style_lava(B.L->style) : (tone == HOT_ACID_T ? style_acid(B.L->style) : style_crust(B.L->style));
+        c = tone == SLICK_ICE_T ? (B.L->ice_cells > 0 ? style_ice(B.L->style) : style_flow(B.L->style)) : tone == HOT_LAVA_T ? style_lava(B.L->style) : (tone == HOT_ACID_T ? style_acid(B.L->style) : style_crust(B.L->style));
         break;
     }
     B.ky[k] = y;
@@ -569,7 +569,7 @@ void compute_keys(void) {
           bool rim = false;
           for (int dz = -1; dz <= 1; ++dz)
             for (int dx = -1; dx <= 1; ++dx) rim |= cell_ext(i + dx, j + dz) == C_PIT;
-          if (level_ice(B.L, i - B.MW, j - B.MN)) { kind = TK_HOT; tone = SLICK_ICE_T; }      // (0.13) slick ice
+          if (level_ice(B.L, i - B.MW, j - B.MN) || level_flow(B.L, i - B.MW, j - B.MN) != FLOW_NONE) { kind = TK_HOT; tone = SLICK_ICE_T; }   // (0.13) slick ice, (0.14) a current
           else if (level_night(B.L, i - B.MW, j - B.MN)) tone = 3;
           else if (rim) { kind = TK_PAVE; tone = fbm(wx, wz, 43, 2.0f) < 0.5f ? 1 : 2; }
           break;
@@ -1209,7 +1209,7 @@ void build_cells(MeshBuilder* mb, int cx0, int cz0, int cx1, int cz1) {
         case C_CRATE: block_cell(mb, S, cx, cz, at, h); break;
         case C_FLOOR: case C_PATH:
           if (level_ice(L, cx, cz)) ice_shine(mb, S, cx, cz, at);      // (0.13) the strokes of light on the slick ice
-          else ground_deco(mb, S, cx, cz, at, c);
+          else if (level_flow(L, cx, cz) == FLOW_NONE) ground_deco(mb, S, cx, cz, at, c);
           break;
         case C_CRUST: crust_cracks(mb, cx, cz, at); break;     // (0.9) the dark cracks of the crust
         default: break;
@@ -1596,6 +1596,7 @@ uint32_t style_lava_glow(int style) { const uint32_t c = style_of(style).info.ai
 uint32_t style_acid(int style) { const uint32_t c = style_of(style).info.air.acid; return c ? c : 0x6CC834; }
 uint32_t style_crust(int style) { const uint32_t c = style_of(style).info.air.crust; return c ? c : 0x3A2E2A; }
 uint32_t style_crack(int style) { const uint32_t c = style_of(style).info.air.crack; return c ? c : 0x1A1210; }
+uint32_t style_flow(int style) { const uint32_t c = style_of(style).info.air.flow; return c ? c : 0x2F7FA8; }
 uint32_t style_ice(int style) { const uint32_t c = style_of(style).info.air.ice; return c ? c : 0x9CDCE8; }
 uint32_t style_night(int style) {
   const Style& S = style_of(style);

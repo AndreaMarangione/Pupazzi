@@ -30,7 +30,9 @@ const uint32_t PARTICLE_RGB[NPCOL] = { 0xE8463C, 0x3C82E8, 0x3FC04A, 0xF2C230, 0
                                        // (0.10) Mercury: quicksilver, iron, molten iron, the glow of the crystals, crater dust
                                        0xD8E0EA, 0x5C6068, 0xFFB050, 0xBFE8FF, 0x9A968E,
                                        // (0.11) Jupiter: the cream of the clouds, the blue of the lightning, the red of the hurricane
-                                       0xF2E6CC, 0x9AD8FF, 0xD8462E };
+                                       0xF2E6CC, 0x9AD8FF, 0xD8462E,
+                                       // (0.14) the sea of Neptune, the ink
+                                       0x7FF0E4, 0x241C3C };
 
 uint32_t rgb_mix(uint32_t a, uint32_t b, float t) {
   uint32_t o = 0;
@@ -1586,6 +1588,23 @@ void build_mercury(void) {
     flat_quad(v3(x - l - w, 0.029f, z + l - w), v3(x - l + w, 0.029f, z + l + w), v3(x + l + w, 0.029f, z - l + w), v3(x + l - w, 0.029f, z - l - w), 0xF2FEFF);
   }
   M.pool[POOL_ICE] = end();
+  begin();                                             // (0.14) the ink of the Kraken: black violet with a dull shine
+  mb_disc(&B, v3(0, 0.022f, 0), 0.94f, 16, 0x1E1634);
+  mb_disc(&B, v3(-0.12f, 0.026f, 0.1f), 0.66f, 12, 0x30244E);
+  for (int k = 0; k < 5; ++k) {
+    const float a = 0.7f + 1.3f * (float)k;
+    mb_disc(&B, v3(0.92f * d_cos(a), 0.02f + 0.001f * (float)k, 0.92f * d_sin(a)), 0.2f + 0.06f * (float)(k & 1), 8, 0x1E1634);
+    mb_disc(&B, v3(0.45f * d_cos(a + 0.6f), 0.03f, 0.45f * d_sin(a + 0.6f)), 0.1f, 6, 0x46386A);
+  }
+  M.pool[POOL_INK] = end();
+  begin();                                             // (0.14) the clear water that Marea's wave leaves: rings of light
+  mb_disc(&B, v3(0, 0.022f, 0), 1.0f, 20, 0x2FA8A8);
+  mb_disc(&B, v3(0, 0.026f, 0), 0.9f, 20, 0x5CD8CC);
+  unlit(true);
+  mb_ring(&B, v3(0, 0.03f, 0), 0.62f, 0.68f, 18, 0xD8FFF4);
+  mb_ring(&B, v3(0, 0.03f, 0), 0.3f, 0.36f, 14, 0xD8FFF4);
+  unlit(false);
+  M.pool[POOL_CLEAR] = end();
   static const float R[4] = { 0.32f, 0.46f, 0.66f, 1.5f };
   static const int SEG[4] = { 10, 10, 12, 16 };
   for (int k = 0; k < 4; ++k) M.shadow_night[k] = flat_disc(R[k], SEG[k], 0x141A2C);
@@ -1720,6 +1739,102 @@ void build_rotolo(CharMesh& m) {
     ell(0, 0.28f, 0.4f, 0.06f, 0.05f, 0.03f, rgb_mix(c, 0xFFFFFF, 0.4f), 6, 3);
     outline(0.02f);
     m.accent[i] = end();
+  }
+}
+
+// (0.14) MAREA, the sea creature of Neptune: the crested shape of 0.6 turned into a hero: blue-green skin, a pale belly, big dark eyes, a crown of
+// coral spines, fins for ears, a skirt of kelp; in her right hand the golden trident; her band in the player's colour round the chest.
+void build_marea(CharMesh& m) {
+  const uint32_t skin = 0x3FD0BE, skin2 = 0x2A9C98, pale = 0xD8FAEC, coral = 0xFF8A5C, fin = 0xFFB85C, kelp = 0x2E7A54, gold = 0xFFD23C, edge = 0x103038;
+  m.sh_x = 0.25f; m.sh_y = 0.62f; m.hip_x = 0.1f; m.hip_y = 0.26f; m.arm_len = 0.27f; m.top = 1.5f;
+  m.rest_r = 0.25f; m.swing_r = 0.45f;
+  begin();
+  ell(0, 0.48f, 0, 0.21f, 0.27f, 0.18f, skin, 9, 5);
+  ball(0, 0.96f, 0, 0.27f, skin, 11, 7);
+  cone(v3(0, 1.14f, -0.02f), v3(0, 1.0f, -0.12f), 0.075f, 0.32f, coral, 5);         // the coral crown
+  cone(v3(-0.12f, 1.1f, 0), v3(-0.5f, 1.0f, -0.1f), 0.065f, 0.25f, coral, 5);
+  cone(v3(0.12f, 1.1f, 0), v3(0.5f, 1.0f, -0.1f), 0.065f, 0.25f, coral, 5);
+  cone(v3(-0.23f, 0.97f, 0), v3(-1.0f, 0.35f, -0.25f), 0.1f, 0.27f, fin, 5);          // the fins at her ears
+  cone(v3(0.23f, 0.97f, 0), v3(1.0f, 0.35f, -0.25f), 0.1f, 0.27f, fin, 5);
+  for (int k = 0; k < 7; ++k) {                                                    // the skirt of kelp
+    const float a = D_TWO_PI * (float)k / 7.0f + 0.3f;
+    cone(v3(0.13f * d_sin(a), 0.36f, 0.11f * d_cos(a)), v3(0.55f * d_sin(a), -1.0f, 0.5f * d_cos(a)), 0.075f, 0.22f, k & 1 ? kelp : 0x3E9A6A, 4);
+  }
+  outline(OL, edge);
+  ell(0, 0.46f, 0.1f, 0.14f, 0.2f, 0.1f, pale, 8, 4);
+  ell(0, 0.88f, 0.17f, 0.17f, 0.12f, 0.11f, pale, 9, 4);
+  eye(-0.1f, 0.99f, 0.245f, 0.075f, 0.052f, 0xFFFFFF, 0x103038);
+  eye(0.1f, 0.99f, 0.245f, 0.075f, 0.052f, 0xFFFFFF, 0x103038);
+  ell(0, 0.855f, 0.272f, 0.05f, 0.018f, 0.015f, 0x1C5A5E, 6, 2);                   // the smile
+  ell(-0.17f, 0.88f, 0.21f, 0.035f, 0.022f, 0.02f, 0xFF9E8A, 5, 2);
+  ell(0.17f, 0.88f, 0.21f, 0.035f, 0.022f, 0.02f, 0xFF9E8A, 5, 2);
+  ball(0.15f, 1.12f, 0.17f, 0.03f, skin2, 4, 3);
+  ball(-0.17f, 1.1f, 0.15f, 0.026f, skin2, 4, 3);
+  skip_outline();
+  m.body = end();
+  for (int s = 0; s < 2; ++s) {
+    begin();
+    ell(0, -0.1f, 0, 0.06f, 0.13f, 0.06f, skin, 6, 4);
+    ball(0, -0.25f, 0.01f, 0.075f, skin2, 6, 4);
+    if (s) {                                                                       // the trident in her right hand, upright when the arm hangs
+      tube(v3(0, -0.24f, -0.5f), v3(0, -0.24f, 0.6f), 0.022f, gold, 5);
+      tube(v3(-0.13f, -0.24f, 0.6f), v3(0.13f, -0.24f, 0.6f), 0.024f, gold, 4);
+      for (int k = -1; k <= 1; ++k) cone(v3(0.12f * (float)k, -0.24f, 0.58f), v3(0, 0, 1), 0.036f, k == 0 ? 0.3f : 0.23f, gold, 4);
+    }
+    outline(OL * 0.8f, edge);
+    (s ? m.arm_r : m.arm_l) = end();
+  }
+  m.tip = v3(0, -0.24f, 0.75f);
+  begin();
+  ell(0, -0.1f, 0, 0.07f, 0.13f, 0.07f, skin, 6, 4);
+  ell(0, -0.225f, 0.07f, 0.1f, 0.035f, 0.15f, fin, 7, 2);
+  outline(OL, edge);
+  m.leg = end();
+  for (int i = 0; i < 4; ++i) {
+    const uint32_t c = PLAYER_RGB[i];
+    begin();
+    torus(xf_translate(v3(0, 0.6f, 0.0f)), 0.19f, 0.04f, 12, 4, c);
+    ell(0, 0.585f, 0.2f, 0.055f, 0.06f, 0.03f, rgb_mix(c, 0xFFFFFF, 0.4f), 6, 3);
+    outline(0.02f);
+    m.accent[i] = end();
+  }
+}
+
+// (0.14) What Neptune shares: Marea's bubble, the crest of her wave, the arrows of the currents.
+void build_sea(void) {
+  begin();
+  ball(0, 0, 0, 1.0f, 0x7FF0E4, 9, 6);
+  outline(0.1f, 0x1C7A80);
+  unlit(true);
+  ell(-0.35f, 0.45f, 0.62f, 0.3f, 0.2f, 0.16f, 0xFFFFFF, 6, 3);
+  ball(0.45f, -0.35f, 0.7f, 0.12f, 0xFFFFFF, 4, 3);
+  unlit(false);
+  skip_outline();
+  M.bubble = end();
+  begin();                                                                         // the crest: a wall of water that leans outwards, foam on top
+  unlit(true);
+  const int N = 28;
+  for (int k = 0; k < N; ++k) {
+    const float a0 = D_TWO_PI * (float)k / (float)N, a1 = D_TWO_PI * (float)(k + 1) / (float)N;
+    const Vec3 d0 = v3(d_sin(a0), 0, d_cos(a0)), d1 = v3(d_sin(a1), 0, d_cos(a1));
+    const Vec3 i0 = d0 * 0.86f + v3(0, 0.03f, 0), i1 = d1 * 0.86f + v3(0, 0.03f, 0), t0 = d0 * 0.98f + v3(0, 0.5f, 0), t1 = d1 * 0.98f + v3(0, 0.5f, 0), o0 = d0 + v3(0, 0.03f, 0), o1 = d1 + v3(0, 0.03f, 0);
+    flat_quad(i0, i1, t1, t0, 0x48C8C8);
+    flat_quad(o1, o0, t0, t1, 0x2E9CB0);
+    const Vec3 f0 = t0 + v3(0, 0.08f, 0), f1 = t1 + v3(0, 0.08f, 0);
+    flat_quad(t0, t1, f1, f0, 0xF0FFFC);
+    flat_quad(t1, t0, f0, f1, 0xF0FFFC);
+  }
+  unlit(false);
+  M.surge = end();
+  for (int q = 0; q < 2; ++q) {
+    begin();
+    unlit(true);
+    const uint32_t c = q ? 0x5E9EB4 : 0xC8FFF6;
+    const float w = 0.1f, y = 0.03f;
+    flat_quad(v3(-0.3f, y, -0.16f), v3(0.0f, y, 0.16f), v3(0.0f, y, 0.16f + w * 1.5f), v3(-0.3f, y, -0.16f + w * 1.5f), c);
+    flat_quad(v3(0.0f, y, 0.16f), v3(0.3f, y, -0.16f), v3(0.3f, y, -0.16f + w * 1.5f), v3(0.0f, y, 0.16f + w * 1.5f), c);
+    unlit(false);
+    (q ? M.flow_still : M.flow_arrow) = end();
   }
 }
 
@@ -1918,6 +2033,8 @@ void models_build(void) {
   build_saturn();
   build_rotolo(M.ch[CH_ROTOLO]);       // (0.13) Uranus: Rotolo, what the frost needs
   build_frost();         // (0.12) last: the meshes before it keep their ids
+  build_marea(M.ch[CH_MAREA]);         // (0.14) Neptune: Marea, what the sea needs
+  build_sea();
 }
 
 void models_free(void) {
@@ -1938,7 +2055,7 @@ void models_free(void) {
                    &M.crust_lava_round, &M.drop, &M.trail,
                    &M.bolt, &M.gust_streak, &M.draft_wisp, &M.draft_dot, &M.draft_ring, &M.rain_ring,
                    &M.ice_ring, &M.orbit_ring, &M.slide_block, &M.slide_rail, &M.slide_stop, &M.slide_chevron,
-                   &M.roll_ball, &M.lump, &M.chip, &M.iced };
+                   &M.roll_ball, &M.lump, &M.chip, &M.iced, &M.bubble, &M.surge, &M.flow_arrow, &M.flow_still };
   for (Mesh& m : M.pool) mesh_free(&m);
   for (Mesh& m : M.accent_roll) mesh_free(&m);
   for (Mesh& m : M.shadow_snow) mesh_free(&m);

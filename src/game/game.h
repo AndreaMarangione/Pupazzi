@@ -26,7 +26,7 @@ void game_set_events(Game& g, const GameEvents& ev);
 // Available characters (the 4 starting ones, one per world). (0.10) Lesto, the first hero to unlock: he can be
 // played once the boss of Mercury has been beaten (hero_playable, game/screens/chars.cpp). (0.11) Nembo, the storm cloud
 // of Jupiter: once the Great Red Spot has been beaten.
-enum { CH_ASTRO = 0, CH_MOCHI, CH_MARZIO, CH_ZOLFO, CH_LESTO, CH_NEMBO, CH_ANELLO, CH_ROTOLO, NCHARS };
+enum { CH_ASTRO = 0, CH_MOCHI, CH_MARZIO, CH_ZOLFO, CH_LESTO, CH_NEMBO, CH_ANELLO, CH_ROTOLO, CH_MAREA, NCHARS };
 const int NHEROES_START = 4;   // the heroes that can be played from the start: the first four
 
 // Same order as libretro's RetroPad identifiers.

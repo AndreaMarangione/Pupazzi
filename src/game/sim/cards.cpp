@@ -68,6 +68,10 @@ const CardDef CARDS[NCARDS] = {
   { N_("SCHEGGE FITTE"), N_("il pezzo di ghiaccio si frantuma in 5 schegge invece di 3"), N_("si frantuma in 5 schegge"), false },
   { N_("VALANGA LUNGA"), N_("la valanga dura un secondo e mezzo di più"), N_("la valanga dura 1,5 secondi in più"), false },
   { N_("VALANGA GELATA"), N_("chi è travolto dalla valanga resta stordito per 1 secondo"), N_("chi è travolto resta stordito"), false },
+  // (0.14) Marea's (levels 3, 6 and 9).
+  { N_("BOLLE GRANDI"), N_("le bolle sono più larghe del 40% e curano di più"), N_("bolle più larghe, curano di più"), false },
+  { N_("ONDA ALTA"), N_("l'onda arriva fino a 7 metri invece di 5"), N_("l'onda arriva fino a 7 metri"), false },
+  { N_("ACQUA CHIARA"), N_("dove nasce l'onda resta per 5 secondi una pozza che cura"), N_("l'onda lascia una pozza che cura"), false },
 };
 
 namespace {

@@ -50,6 +50,9 @@ const char* card_label(int c, float w, int face) {
     case CA_SCHEGGE_FITTE: return tr("FITTE");        // (0.13) Rotolo
     case CA_VALANGA_LUNGA: return tr("LUNGA");
     case CA_VALANGA_GELATA: return tr("GELATA");
+    case CA_BOLLE_GRANDI: return tr("GRANDI");         // (0.14) Marea
+    case CA_ONDA_ALTA: return tr("ALTA");
+    case CA_ACQUA_CHIARA: return tr("CHIARA");
     default: return full;
   }
 }

@@ -5,15 +5,12 @@
 #include <stdio.h>
 #include <string.h>
 
-// The heroes still to come, in the order of their planets (Saturno, Urano, Nettuno): only what the menu
-// shows. When a planet arrives its hero moves from here (the first of the table) into CHARS, and
-// hero_playable decides when it can be played. (0.10) Lesto, of Mercury, is in CHARS: until the boss of
+// The nine heroes are all in CHARS (each came with its planet, from 0.10 to 0.14) and hero_playable decides when it can be
+// played. (0.10) Lesto, of Mercury: until the boss of
 // Mercury is beaten the menu shows him closed as before, with the same name and the same line. (0.11) Nembo,
 // of Jupiter, the same: closed until the Great Red Spot is beaten; (0.12) Anello, of Saturn, until the Guardian of the Rings is; (0.13)
-// Rotolo, of Uranus, until the methane yeti is.
-const HeroSoon HEROES_SOON[NHEROES - NCHARS] = {
-  { N_("MAREA"), N_("creatura marina col tridente") },
-};
+// Rotolo, of Uranus, until the methane yeti is; (0.14) Marea, of Neptune, until the Kraken is.
+static_assert(NCHARS == NHEROES, "nove eroi, tutti in CHARS");
 
 // The unlock rule, the only place that says which heroes can be played: the four of the start always;
 // the others (in CHARS since their planet is in the game: Lesto, 0.10) once the boss of their planet has
@@ -50,8 +47,8 @@ const int CHARS_START_DELAY = 50;
 namespace {
 
 int hero_at(const Game& g, int i) { return g.hero_cur[i] >= 0 && g.hero_cur[i] < NHEROES ? g.hero_cur[i] : 0; }
-const char* hero_name(int hero) { return hero < NCHARS ? CHARS[hero].name : HEROES_SOON[hero - NCHARS].name; }
-const char* hero_who(int hero) { return hero < NCHARS ? CHARS[hero].who : HEROES_SOON[hero - NCHARS].who; }
+const char* hero_name(int hero) { return CHARS[hero].name; }
+const char* hero_who(int hero) { return CHARS[hero].who; }
 
 // "si sblocca battendo il boss di MERCURIO": hero h comes from planet h.
 void unlock_text(char* buf, int n, int hero) { snprintf(buf, (size_t)n, tr("si sblocca battendo il boss di %s"), tr(WORLD_NAMES[hero])); }

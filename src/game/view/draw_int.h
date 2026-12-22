@@ -180,6 +180,7 @@ void draw_lava(const Game& g, const Shot& s);
 void draw_drop(const Game& g, const Shot& s);   // (0.10) Lesto's drop of quicksilver (SK_DROP)
 void draw_lump(const Game& g, const Shot& s);   // (0.13) Rotolo's lump of ice (SK_LUMP) and its chips (SK_CHIP)
 void draw_chip(const Game& g, const Shot& s);
+void draw_bubble(const Game& g, const Shot& s);   // (0.14) Marea's bubble (SK_BUBBLE)
 void draw_ring(const Game& g, const Shot& s);   // (0.12) Anello's ring of ice (SK_RING)
 void draw_bolt(const Game& g, const Shot& s);   // (0.11) a flash of lightning (SK_BOLT: Nembo's, the eels', the boss's)
 
@@ -333,5 +334,26 @@ void draw_snowball(const Game& g, const Shot& s);
 void draw_bigball(const Game& g, const Shot& s);
 void build_yeti(void);
 void draw_yeti(const Game& g, const Boss& b, uint8_t flash, uint8_t dim);
+
+// --- Nettuno (0.14): worlds/nettuno.cpp (monsters, the tentacle, the lights SK_LUME, the ink SK_INK), worlds/nettuno_kraken.cpp (the Kraken) -----------
+void build_shark(void);
+void build_shark_elite(void);
+void draw_shark(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_lantern(void);
+void build_lantern_elite(void);
+void draw_lantern(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_piranha(void);
+void draw_piranha(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_crab(void);
+void build_crab_elite(void);
+void draw_crab(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_tentacle(void);
+void draw_tentacle(const Game& g, const Monster& m, int k, uint8_t flash, float rise, float sy, float sxz);
+void build_lume(void);
+void draw_lume(const Game& g, const Shot& s);
+void build_ink(void);
+void draw_ink(const Game& g, const Shot& s);
+void build_kraken(void);
+void draw_kraken(const Game& g, const Boss& b, uint8_t flash, uint8_t dim);
 
 }  // namespace look

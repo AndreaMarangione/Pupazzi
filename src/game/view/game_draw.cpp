@@ -297,7 +297,13 @@ void push_player(const View& v, const Game& g, int i) {
   a.both = p.flame_t > 0;
   a.aim = (p.aiming && !p.frozen) || p.burst_left > 0 || p.aim_hold > 0;
   if (g.screen == SC_PLAY && g.phase == PH_MAP_DONE) a.cheer = 1.0f;
-  const float bob = p.grounded ? 0.03f * fabsf(a.swing) : 0.0f;
+  // (0.14) Held by a tentacle: lifted off the ground, kicking.
+  const float held = p.held > 0 ? HELD_UP * clampf((float)(HELD_T - p.held) / 14.0f, 0.0f, 1.0f) + 0.1f * d_sin((float)g.tick * 0.11f) : 0.0f;
+  if (p.held > 0) {
+    a.swing = 0.9f * d_sin((float)g.tick * 0.5f);
+    a.aim = false;
+  }
+  const float bob = p.held > 0 ? held : (p.grounded ? 0.03f * fabsf(a.swing) : 0.0f);
   Vec3 tip[2] = { p.pos + v3(0, 0.7f, 0), p.pos + v3(0, 0.7f, 0) };
   if (p.roll_t > 0) {                  // (0.13) Rotolo's avalanche: rolled up, turning as he goes (the way made is in p.phase)
     const float s = 1.0f + 0.04f * d_sin((float)g.tick * 0.9f), u = clampf((float)p.roll_t / 10.0f, 0.75f, 1.0f);
@@ -312,6 +318,10 @@ void push_player(const View& v, const Game& g, int i) {
       push(&M.iced, scaled(at(p.pos.x + 0.02f * d_sin((float)g.tick * 1.3f) * clampf(p.sq_v, -2.0f, 2.0f), p.pos.y, p.pos.z, p.yaw), 1.05f, 1.05f, 1.05f), p.iced < 40 && ((p.iced >> 2) & 1) ? 90 : 0);
     }
     draw_char(p.ch, i, p.pos + v3(0, bob, 0), p.yaw, a, tip);
+  }
+  if (p.surge_t > 0) {                 // (0.14) Marea's wave: the crest where its front is, lower and lower
+    const float u = (float)p.surge_t / (float)SURGE_FRAMES, r = surge_front(p);
+    push(&M.surge, scaled(at(p.surge_at.x, ground_under(g, p.surge_at), p.surge_at.z, (float)g.tick * 0.05f), r, 1.5f * (1.0f - 0.55f * u), r));
   }
   if (p.chill_t > 0 && ((g.tick >> 2) & 3u) == 0u) push(&M.glow[PC_SNOW], scaled(at(p.pos.x, p.pos.y + 0.35f, p.pos.z, 0.0f), 2.0f, 1.0f, 2.0f));   // (0.13) snow on them
   const float gy = ground_under(g, p.pos);
@@ -732,6 +742,11 @@ void draw_flame(const Game& g, const Shot& s) {
 }
 void draw_lava(const Game& g, const Shot& s) { push(&M.lava, xf_mul(at(s.pos, s.yaw), xf_rot_x((float)s.life * 0.25f))); }
 void draw_drop(const Game& g, const Shot& s) { push(&M.drop, xf_mul(at(s.pos, s.yaw), xf_scale(s.r, s.r, s.r * 1.3f))); }   // (0.10) Lesto
+// (0.14) Marea's bubble: it wobbles as it goes.
+void draw_bubble(const Game& g, const Shot& s) {
+  const float w = 0.12f * d_sin((float)g.tick * 0.35f + s.pos.x);
+  push(&M.bubble, scaled(at(s.pos, s.yaw), s.r * (1.0f + w), s.r * (1.0f - w), s.r * (1.0f + w)));
+}
 // (0.13) Rotolo's lump of ice, tumbling, and a chip of it, point first.
 void draw_lump(const Game& g, const Shot& s) { (void)g; push(&M.lump, xf_mul(xf_mul(at(s.pos, s.yaw), xf_rot_x((float)s.life * 0.3f)), xf_scale(s.r * 1.25f, s.r * 1.25f, s.r * 1.25f))); }
 void draw_chip(const Game& g, const Shot& s) { (void)g; push(&M.chip, xf_mul(at(s.pos, s.yaw), xf_scale(0.13f, 0.13f, 0.17f))); }
@@ -1112,6 +1127,27 @@ void push_gust(const Game& g, float k) {
 // (0.11) Jupiter: the updrafts near the framing: wisps of cloud that rise from their cells, the arc of their flight marked with
 // dots (draft_arc: the flight itself) and a light that runs along it, the ring where they land; everything moves with the time
 // of the game.
+// (0.14) Neptune: the arrows of the sea currents, sliding along with the water (one every two cells, near what the camera looks at); while the
+// tide turns they slow down, stop and blink, then they run the other way.
+void push_flows(const View& v, const Game& g) {
+  static const float YAW[5] = { 0.0f, D_HALF_PI, -D_HALF_PI, D_PI, 0.0f };
+  const float k = tide_k(g), turned = g.tide_turned ? 1.0f : 0.0f;
+  int cx0, cz0;
+  const Vec3 c = v.cam_target;
+  if (!level_cell(&g.L, clampf(c.x, -0.5f * (float)g.L.W + 0.6f, 0.5f * (float)g.L.W - 0.6f), clampf(c.z, -0.5f * (float)g.L.H + 0.6f, 0.5f * (float)g.L.H - 0.6f), &cx0, &cz0)) return;
+  const bool still = g.tide == TIDE_HELD || (g.tide == TIDE_WARN && g.tide_t > TIDE_RAMP);
+  if (g.tide == TIDE_WARN && still && ((g.tick >> 3) & 1u)) return;
+  const float slide = k > 0.0f && !still ? (float)(g.tick % 50u) / 50.0f : 0.5f;
+  for (int cz = cz0 - 13; cz <= cz0 + 13; ++cz)
+    for (int cx = cx0 - 17; cx <= cx0 + 17; ++cx) {
+      const int f = level_flow(&g.L, cx, cz);
+      if (f == FLOW_NONE || ((f <= FLOW_O ? cx : cz) & 1)) continue;
+      const float yaw = YAW[f] + turned * D_PI;
+      const Vec3 p = cell_center(&g.L, cx, cz) + dir_yaw(yaw) * (2.0f * slide - 1.0f);
+      push(still ? &M.flow_still : &M.flow_arrow, scaled(at(p.x, 0.0f, p.z, yaw), 1.0f, 1.0f, still ? 1.0f : 0.8f + 0.4f * k));
+    }
+}
+
 void push_drafts(const View& v, const Game& g) {
   const float tk = (float)g.tick;
   for (int k = 0; k < g.L.ndrafts; ++k) {
@@ -2049,6 +2085,7 @@ void view_build_frame(View& v, const Game& g, FrameDesc* fd, int w, int h, Hud* 
     if (g.screen == SC_PLAY && v.gust_key)   // (0.11) Jupiter: the lee of the gust, above the ground, below the marks
       for (int k = 0; k < VIEW_SUN_CHUNKS; ++k) push(&v.gust_lee[k], xf_identity());
     if (g.screen == SC_PLAY && g.L.ndrafts > 0) push_drafts(v, g);   // (0.11) the updrafts
+    if (g.screen == SC_PLAY && g.L.flow_cells > 0) push_flows(v, g);  // (0.14) the sea currents
     if (g.screen == SC_PLAY && g.L.nslides > 0) push_slides(v, g);   // (0.12) the blocks that slide
     if (g.screen == SC_PLAY) {
       for (int i = 0; i < MAX_PLAYERS; ++i) push_player(v, g, i);

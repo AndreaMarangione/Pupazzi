@@ -161,7 +161,7 @@ static bool in_mark(const Marker& m, Vec3 p, float tol) {
 // hole (the body may lean out)?
 static bool walkable(Vec3 q, float feet) {
   for (int k = 0; k < MAX_MONSTERS; ++k)                 // (nor through the body of a big monster)
-    if (g.mo[k].alive && !MONS[g.mo[k].type].flying && monster_r(g.mo[k]) > 0.6f && dist2d(q, g.mo[k].pos) < monster_r(g.mo[k]) + PL_R - 0.05f) return false;
+    if (g.mo[k].alive && !MONS[g.mo[k].type].flying && (monster_r(g.mo[k]) > 0.6f || MONS[g.mo[k].type].planted) && dist2d(q, g.mo[k].pos) < monster_r(g.mo[k]) + PL_R - 0.05f) return false;
   return level_zone_at(&g.L, q.x, q.z) == g.zone && level_body_ok(&g.L, q.x, q.z, feet, PL_R - 0.02f, PL_STEP, BODY_WALK) &&
          !level_pit_near(&g.L, q.x, q.z, 0.15f);
 }
@@ -178,8 +178,8 @@ static bool in_marks(Vec3 p, float tol, int lag) {
 }
 
 // Walking from p along u and stopping after `stop` metres, is a hero out of every mark seen when it strikes?
-static bool out_in_time(Vec3 p, Vec3 u, float stop, int lag) {
-  const float v = 4.5f * DT;                           // (the slowest hero goes at 4.7: a little for starting)
+static bool out_in_time(Vec3 p, Vec3 u, float stop, int lag, float speed = 4.5f) {
+  const float v = speed * DT;                          // (the slowest hero goes at 4.7: a little for starting)
   for (int k = 0; k < MAX_MARKERS; ++k) {
     const Marker& m = g.mk[k];
     if (!to_come(m, lag)) continue;
@@ -192,29 +192,39 @@ static bool out_in_time(Vec3 p, Vec3 u, float stop, int lag) {
 // The way out of the marks of the blows still to come that hero i has seen for `lag` frames (the circles, the sectors of the arms),
 // on foot: straight along one of 24 directions, on free ground all the way (no hole, wall or rock), the shortest one that gets out
 // of each mark before it strikes (if there is none, the shortest out of all of them). 0: he is in none; 1: the way out in d; -1:
-// no straight way out.
-static int way_out(int i, int lag, Vec3* d) {
+// no straight way out. (0.14: in a current d is where he pushes the stick, the way is where he goes, carried by it; the soonest out;
+// last: the way they are already going, kept as long as it gets them out in time.)
+static int way_out(int i, int lag, Vec3* d, const Vec3* last = 0) {
   const Vec3 p = v3(g.pl[i].pos.x, 0.0f, g.pl[i].pos.z);
   if (!in_marks(p, PL_R + 0.05f, lag)) return 0;
-  float best = 1e9f, late = 1e9f;
+  float best = 1e6f, late = 1e6f, fx = 0.0f, fz = 0.0f;
+  const bool flow = g.L.flow_cells > 0 && !pl_waterborn(g.pl[i]) && flow_at(g, p, &fx, &fz);
   Vec3 late_d = v3(0, 0, 0);
   for (int k = 0; k < 24; ++k) {
-    const Vec3 u = dir_yaw(D_TWO_PI * (float)k / 24.0f);
-    for (float s = 0.15f; s < 6.0f && s < best; s += 0.15f) {
+    const Vec3 stick = dir_yaw(D_TWO_PI * (float)k / 24.0f);
+    Vec3 u = stick;
+    float speed = 4.5f;
+    if (flow) {
+      const Vec3 e = v3(stick.x * 4.5f + fx, 0.0f, stick.z * 4.5f + fz);
+      speed = sqrtf(e.x * e.x + e.z * e.z);
+      u = e * (1.0f / speed);
+    }
+    const float slow = 4.5f / speed, less = last && last->x * stick.x + last->z * stick.z > 0.99f ? 50.0f : 0.0f;
+    for (float s = 0.15f; s < 6.0f && s * slow - less < best; s += 0.15f) {
       const Vec3 q = p + u * s;
       if (!walkable(q, g.pl[i].pos.y)) break;
       if (in_marks(q, PL_R + 0.1f, lag)) continue;
-      if (out_in_time(p, u, s, lag)) {
-        best = s;
-        *d = u;
-      } else if (s < late) {
-        late = s;
-        late_d = u;
+      if (out_in_time(p, u, s, lag, speed)) {
+        best = s * slow - less;
+        *d = stick;
+      } else if (s * slow < late) {
+        late = s * slow;
+        late_d = stick;
       }
     }
   }
-  if (best > 1e8f && late < 1e8f) *d = late_d;
-  return best < 1e8f || late < 1e8f ? 1 : -1;
+  if (best > 1e5f && late < 1e5f) *d = late_d;
+  return best < 1e5f || late < 1e5f ? 1 : -1;
 }
 
 // The front of the nearest wave still running that has not reached hero i yet: how far it is from them (1e9: none).

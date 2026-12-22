@@ -151,6 +151,10 @@ enum ShotKind {
   // (lobbed: whoever is in their circle goes slower for a while); the giant snowball of the penguin king, that rolls along its
   // marked lane and grows (Shot::target: its whole way, in centimetres).
   SK_LUMP, SK_CHIP, SK_SNOWBALL, SK_BIGBALL,
+  // (0.14) Neptune: Marea's bubble (straight, slow and wide: it hurts the monsters, heals the first team mate it touches); the light of
+  // a lantern fish (lobbed: it lies lit on its circle for LUME_T frames, then bursts: Shot::r its circle, Shot::target the frames since
+  // it landed); a jet of ink of the Kraken (lobbed: where it lands a pool of ink).
+  SK_BUBBLE, SK_LUME, SK_INK,
   NSHOTKINDS
 };
 const int BOLT_FRAMES = 8;           // (0.11) how long a flash of lightning (SK_BOLT) is seen
@@ -267,6 +271,16 @@ struct Player {
   // (0.13) Closed in a block of ice (freeze_player: the breath of the methane yeti of Uranus): frames still to go; below zero, just
   // out of it: the frames in which nobody can close them in it again.
   int iced;
+  // (0.14) Held by a tentacle of the Kraken (grab_player): frames still to go; below zero, just let go: the frames in which none takes them
+  // again. held_by: the tentacle (its place in Game::mo plus one), held_hp its health when it took them.
+  int held;
+  uint8_t held_by;
+  float held_hp;
+  // (0.14) Marea's wave (the special): the frames since it began (0: none), from where; whom it has reached is in dash_hit, dash_boss
+  // and surge_pl (a bit per hero).
+  int surge_t;
+  Vec3 surge_at;
+  uint8_t surge_pl;
   int chill_t;                // (0.13) caught by a snowball or bitten by a frost bat: frames in which they still go at CHILL_K of their speed
   Vec3 rain_at;
   float rain_r;
@@ -528,6 +542,7 @@ enum CardId {
   CA_CATENA_LUNGA, CA_GRANDE_PIOGGIA, CA_FULMINI_STORDENTI,  // (0.11) Nembo
   CA_ANELLO_GRANDE, CA_DUE_ANELLI, CA_ANELLI_GELATI,         // (0.12) Anello
   CA_SCHEGGE_FITTE, CA_VALANGA_LUNGA, CA_VALANGA_GELATA,     // (0.13) Rotolo
+  CA_BOLLE_GRANDI, CA_ONDA_ALTA, CA_ACQUA_CHIARA,            // (0.14) Marea
   NCARDS
 };
 const int CA_LEVEL_FIRST = CA_RAFFICA;
@@ -830,6 +845,10 @@ struct Game {
   // whatever stands at least 1 m high, as the lee of a sand storm of Mars).
   int gust, gust_t, gust_next, gust_len;
   float gust_yaw;
+  // --- 0.14: Neptune, the tide (worlds/nettuno_mare.cpp) ------------------------------------------------
+  // On the maps with currents (Level::flow_cells > 0; elsewhere all of this stays zero): tide TIDE_*, tide_t the frames in that state (up
+  // to TIDE_FULL), tide_next the frames to the next announcement (0: none), tide_turned 1 while the currents run the other way round.
+  int tide, tide_t, tide_next, tide_turned;
   uint8_t gust_lee[LV_MAX_H][(LV_MAX_W + 7) / 8];
 
   GameSession session;          // keep it last: game_init clears everything before it
@@ -1122,7 +1141,9 @@ bool web_at(const Game& g, Vec3 p);
 // its own colour. POOL_LIGHT: the trail of light the winged messenger leaves along its dive in its last phase: white and
 // gold, it burns as the molten iron.
 // (0.13) POOL_ICE: ground frozen for a while (Uranus: the walrus's slide, the yeti): it hurts nobody, whoever walks on it slides.
-enum { POOL_LAVA = 0, POOL_ACID, POOL_SULFUR, POOL_IRON, POOL_LIGHT, POOL_ICE, NPOOLS };
+// (0.14) POOL_INK: the ink of the Kraken (whoever walks in it goes slower); POOL_CLEAR: the clear water Marea's wave leaves (ACQUA CHIARA:
+// it heals the heroes in it). Neither hurts anybody.
+enum { POOL_LAVA = 0, POOL_ACID, POOL_SULFUR, POOL_IRON, POOL_LIGHT, POOL_ICE, POOL_INK, POOL_CLEAR, NPOOLS };
 const int MAX_POOLS = 12;
 const int ACID_POOL_T = 300, MAGMA_POOL_T = 180;   // the pools of SK_ACID (5 s) and of SK_MAGMA (3 s)
 const int IRON_POOL_T = 180;                       // (0.10) a pool of molten iron (3 s)
@@ -1397,6 +1418,43 @@ bool gust_carries(const Game& g, const Monster& m, float* wx, float* wz);
 bool gust_call(Game& g, int frames);
 // Nembo, the storm cloud of Jupiter, rides the wind: the gusts never push him.
 static inline bool pl_gustproof(const Player& p) { return p.ch == CH_NEMBO; }
+// (0.14) Neptune, the last planet (worlds/nettuno_mare.cpp). The sea currents (Level::flow): whoever has the feet on one is dragged at
+// FLOW_V metres a second (heroes, monsters that walk; not in a jump). The tide turns: TIDE_WARN frames of announcement, the currents
+// slow down and stop, then run the other way round; TIDE_HELD: still until somebody starts them (the arena of the Kraken: tide_call).
+enum { TIDE_RUN = 0, TIDE_WARN, TIDE_HELD };
+const int TIDE_WARN_FRAMES = 120, TIDE_RAMP = 30, TIDE_FULL = 1000;
+const float FLOW_V = 2.4f;
+void tide_reset(Game& g);
+void tide_start(Game& g);                        // a map starts or a zone is replayed: as drawn, the first turn after half the period
+void tide_update(Game& g);                       // every step of play
+void tide_call(Game& g, int every);              // the boss: the currents start (or turn now), then turn every `every` seconds
+float tide_k(const Game& g);                     // how fast they run now, from 0 (still) to 1
+bool flow_at(const Game& g, Vec3 p, float* fx, float* fz);   // the current under feet at p, metres a second (false: none, or still)
+// Marea lives in the water: a current carries her only where she is going.
+static inline bool pl_waterborn(const Player& p) { return p.ch == CH_MAREA; }
+bool flow_push(const Game& g, const Player& p, float* fx, float* fz);
+// A hero held by the tentacle k: HELD_T frames lifted off the ground, nothing else gets to them, HELD_DMG every HELD_EVERY frames (never the
+// last health); every press of the jump takes HELD_MASH frames off, HELD_HP of damage to the tentacle (or its end) lets them go at once.
+// Then for HELD_REST frames no tentacle takes them. grab_player: false if they cannot be taken (in the air, rolling, untouchable, SCUDO).
+const int HELD_T = 240, HELD_MASH = 12, HELD_REST = 120, HELD_EVERY = 30;
+const float HELD_DMG = 3.0f, HELD_HP = 40.0f, HELD_UP = 1.5f;
+bool grab_player(Game& g, int i, int k);
+bool held_step(Game& g, int i, bool mash);
+// Marea, the sea creature of Neptune, the healer. Her bubbles (SK_BUBBLE): BUBBLE_N of BUBBLE_DMG, or BUBBLE_HEAL to the team mate they
+// touch (BOLLE GRANDI: BUBBLE_HEAL_MORE, wider). The wave: a circle that grows to SURGE_R metres in SURGE_FRAMES frames (ONDA ALTA:
+// SURGE_R_MORE), SURGE_DMG and a push to whoever it reaches, SURGE_HEAL to her and to the team mates; ACQUA CHIARA: a pool of clear water
+// where it began, CLEAR_T frames, CLEAR_HPS a second.
+const int BUBBLE_N = 3, SURGE_FRAMES = 26, CLEAR_T = 300;
+const float BUBBLE_V = 9.0f, BUBBLE_DMG = 10.0f, BUBBLE_R = 0.3f, BUBBLE_HEAL = 4.0f, BUBBLE_HEAL_MORE = 6.0f;
+const float SURGE_R = 5.0f, SURGE_R_MORE = 7.0f, SURGE_DMG = 40.0f, SURGE_KNOCK = 11.0f, SURGE_HEAL = 35.0f, CLEAR_R = 2.4f, CLEAR_HPS = 8.0f;
+float surge_reach(const Player& p);               // the radius of her wave with her cards
+float surge_front(const Player& p);               // where it is now
+void surge_step(Game& g, int i);
+void water_step(Game& g, int i);                 // the pools of ink and of clear water under hero i
+const int LUME_T = 60;
+void update_bubble(Game& g, Shot& s, int idx);
+void update_lume(Game& g, Shot& s, int idx);
+void update_ink(Game& g, Shot& s, int idx);
 // (0.13) Who never slides on slick ice: Rotolo.
 static inline bool pl_sure_footed(const Player& p) { return p.ch == CH_ROTOLO; }
 
@@ -1436,8 +1494,6 @@ void menu_info(Game& g, const char* s);   // notice in the menus in place of the
 // from planet h): the first NCHARS are in CHARS, the others arrive with their planets and until
 // then are shown closed in CHI GIOCA? (game/screens/chars.cpp).
 const int NHEROES = NWORLDS;
-struct HeroSoon { const char* name; const char* who; };    // a hero not in the game yet: no values
-extern const HeroSoon HEROES_SOON[NHEROES - NCHARS];       // heroes NCHARS..NHEROES-1
 bool hero_playable(const Game& g, int hero);   // the unlock rule: can hero (0..NHEROES-1) be played now?
 int hero_or_playable(const Game& g, int hero, int player);   // hero if playable, otherwise one that is: what may enter a game
 // Planets in the map menu (game/screens/map_select.cpp): not in the game yet, closed until the boss

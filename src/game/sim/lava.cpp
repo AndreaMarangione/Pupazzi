@@ -216,7 +216,7 @@ void hot_step(Game& g, int i) {
   if (p.alive && p.leap_n == 0 && !pl_fireproof(p)) {
     if (p.grounded) hot = hot_ground(g, p.pos.x, p.pos.z);
     const int pools = pools_at(g, p.pos, p.grounded);
-    static const int POOL_HOT[NPOOLS] = { HOT_POOL_LAVA, HOT_POOL_ACID, HOT_SULFUR, HOT_POOL_IRON, HOT_POOL_LIGHT, HOT_NONE };
+    static const int POOL_HOT[NPOOLS] = { HOT_POOL_LAVA, HOT_POOL_ACID, HOT_SULFUR, HOT_POOL_IRON, HOT_POOL_LIGHT, HOT_NONE, HOT_NONE, HOT_NONE };
     for (int k = 0; k < NPOOLS; ++k)
       if (((pools >> k) & 1) && HOT_DPS[POOL_HOT[k]] > HOT_DPS[hot]) hot = POOL_HOT[k];
   }

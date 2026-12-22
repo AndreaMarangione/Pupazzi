@@ -329,6 +329,25 @@ def anello_3(d, P):
     d.arc([P(0.42, 0.62), P(0.58, 0.76)], start=30, end=150, fill=255, width=int(round(0.035 * P.scale)))
 
 
+# Marea, sea creature of Neptune (0.14): the round head; the coral crown and the fins at her ears; the eyes and the smile.
+def marea_1(d, P):
+    circle(d, P, 0.5, 0.58, 0.31)
+
+
+def marea_2(d, P):
+    d.polygon([P(0.42, 0.32), P(0.5, 0.0), P(0.58, 0.32)], fill=255)
+    d.polygon([P(0.29, 0.38), P(0.27, 0.07), P(0.43, 0.32)], fill=255)
+    d.polygon([P(0.71, 0.38), P(0.73, 0.07), P(0.57, 0.32)], fill=255)
+    d.polygon([P(0.23, 0.5), P(0.0, 0.42), P(0.21, 0.72)], fill=255)
+    d.polygon([P(0.77, 0.5), P(1.0, 0.42), P(0.79, 0.72)], fill=255)
+
+
+def marea_3(d, P):
+    ellipse(d, P, 0.38, 0.57, 0.065, 0.085)
+    ellipse(d, P, 0.62, 0.57, 0.065, 0.085)
+    d.arc([P(0.39, 0.6), P(0.61, 0.8)], start=25, end=155, fill=255, width=int(round(0.045 * P.scale)))
+
+
 # Rotolo, ball of ice of Uranus (0.13): the round body; the spikes and the brows; the eyes and the grin.
 def rotolo_1(d, P):
     circle(d, P, 0.5, 0.56, 0.38)
@@ -350,7 +369,7 @@ def rotolo_3(d, P):
 
 FACE_LAYERS = [astro_1, astro_2, astro_3, mochi_1, mochi_2, mochi_3, marzio_1, marzio_2, marzio_3, zolfo_1, zolfo_2, zolfo_3,
                lesto_1, lesto_2, lesto_3, nembo_1, nembo_2, nembo_3,
-               anello_1, anello_2, anello_3, rotolo_1, rotolo_2, rotolo_3]
+               anello_1, anello_2, anello_3, rotolo_1, rotolo_2, rotolo_3, marea_1, marea_2, marea_3]
 
 # 5-pointed star (as in the mockups: box 24).
 STAR = [(12, 2.6), (14.9, 8.6), (21.5, 9.5), (16.7, 14.1), (17.9, 20.6), (12, 17.4), (6.1, 20.6), (7.3, 14.1), (2.5, 9.5), (9.1, 8.6)]

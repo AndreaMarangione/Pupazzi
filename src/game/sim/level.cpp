@@ -829,6 +829,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
   bool flood_given = false;                              // (0.9) a "piena:" line
   bool sun_given = false;                                // (0.10) a "sole:" line
   bool gust_given = false;                               // (0.11) a "raffica:" line
+  bool tide_given = false;                               // (0.14) a "marea:" line
   int nblk = 0, blk[LV_MAX_SLIDES][5];                   // (0.12) the "blocco:" lines: the two ends, line of the file
   int ncorr = 0, corr[LV_MAX_DRAFTS][3];                 // (0.11) the "corrente: X Z" lines: column, row, line of the file
   const int words = header_world(text);                  // the planet whose words the messages list
@@ -1026,6 +1027,21 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         L->gust_every = every;
         L->gust_len = len;
         gust_given = true;
+      } else if (!strcmp(key, "marea")) {
+        // (0.14) The tide of Neptune: "marea: OGNI" (seconds, +-5: all the currents of the map turn round) or "marea: no". Without the
+        // line, that of the style (MapStyleDef::tide_every).
+        lower(val);
+        int every = 0;
+        char extra[32] = "";
+        const int nw = sscanf(val, "%d %31s", &every, extra);
+        if (!strcmp(val, "no")) {
+          every = 0;
+        } else if (nw != 1 || every < 15 || every > 120) {
+          fail(err, errlen, "riga %d: marea vuole ogni quanti secondi le correnti girano (da 15 a 120), oppure no (per esempio: marea: 30)", line);
+          return false;
+        }
+        L->tide_every = every;
+        tide_given = true;
       } else if (!strcmp(key, "corrente")) {
         // (0.11) Where an updraft '^' takes whoever enters it: "corrente: X Z", the column (1: the first character of a row of
         // the grid) and the row (1: the first row after ---) of the cell where it lands; one line for every updraft, in the
@@ -1131,6 +1147,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
         case 'l': t = C_CRUST; break;
         case 'n': t = C_FLOOR; break;                  // (0.10) Mercury: floor in the shade for ever (Level::night)
         case 'i': t = C_FLOOR; break;                  // (0.13) Uranus: slick ice (Level::ice)
+        case '>': case '<': case 'u': case 'd': t = C_FLOOR; break;    // (0.14) Neptune: a sea current (Level::flow)
         case '^': t = C_FLOOR; break;                  // (0.11) Jupiter: an updraft (Level::drafts, find_drafts): floor for the rest
         case 'k': case ':': t = C_PATH; break;         // (0.6) the cart's start and its track: paved ground
         case '+': case 'b': case 'm': case 'B': t = C_FLOOR; break;
@@ -1148,6 +1165,10 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
       if (ch == 'i') {                                 // (0.13) slick ice
         L->ice[cz][cx >> 3] |= (uint8_t)(1u << (cx & 7));
         L->ice_cells++;
+      }
+      if (ch == '>' || ch == '<' || ch == 'u' || ch == 'd') {     // (0.14) a sea current
+        L->flow[cz][cx] = (uint8_t)(ch == '>' ? FLOW_E : (ch == '<' ? FLOW_O : (ch == 'u' ? FLOW_N : FLOW_S)));
+        L->flow_cells++;
       }
       if (ch == '^') L->draft_at[cz][cx] = 0xFF;      // (0.11) an updraft: its index once the groups are known (find_drafts)
       if (ch >= '1' && ch <= '4') {
@@ -1743,6 +1764,8 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
     L->sun_every = MAP_STYLES[L->style].sun_every;
     L->sun_len = MAP_STYLES[L->style].sun_len;
   }
+  if (!tide_given) L->tide_every = MAP_STYLES[L->style].tide_every;      // (0.14) without a "marea:" line, the style's
+  L->tide_held = L->boss != BOSS_NONE && BOSSES[L->boss].calls_tide;
   if (!gust_given) {                                     // (0.11) without a "raffica:" line, the style's
     L->gust_every = MAP_STYLES[L->style].gust_every;
     L->gust_len = MAP_STYLES[L->style].gust_len;
@@ -1799,6 +1822,18 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
     }
   }
   if (!check_slides(L, blk, nblk, err, errlen)) return false;   // (0.12) the blocks that slide
+  // (0.14) The currents: none carries anybody into a hole (whoever leaves one stops at once).
+  for (int z = 0; z < L->H && L->flow_cells > 0; ++z)
+    for (int x = 0; x < L->W; ++x) {
+      if (level_flow(L, x, z) == FLOW_NONE) continue;
+      for (int dz = -FLOW_OFF; dz <= FLOW_OFF; ++dz)
+        for (int dx = -FLOW_OFF; dx <= FLOW_OFF; ++dx) {
+          const int cx = x + dx, cz = z + dz;
+          if (cx < 0 || cz < 0 || cx >= L->W || cz >= L->H || (L->cell[cz][cx] != C_PIT && L->cell[cz][cx] != C_DEN)) continue;
+          fail(err, errlen, "riga %d: la corrente alla colonna %d e' a meno di %d caselle da un buco", grid_line[z], x + 1, FLOW_OFF + 1);
+          return false;
+        }
+    }
   // (0.13) The slick ice: nobody who lets the stick go on it slides into a hole (a slide ends within two metres).
   for (int z = 0; z < L->H && L->ice_cells > 0; ++z)
     for (int x = 0; x < L->W; ++x) {

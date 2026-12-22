@@ -982,7 +982,7 @@ TEST_CASE("14d) (0.5.6) rete: la stessa partita offerta da due console, si entra
 // the words of the map files lead back to their rows. A new monster, mini-boss, boss, style or planet
 // that forgets something fails here.
 static bool g_reg_ok;
-static char g_reg_why[200];
+static char g_reg_why[400];
 static void reg_check(bool ok, const char* what, int k) {
   if (ok || !g_reg_ok) return;
   g_reg_ok = false;

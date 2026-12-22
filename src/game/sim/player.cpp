@@ -37,6 +37,11 @@ const CharDef CHARS[NCHARS] = {
   // second). He never slides on slick ice.
   { N_("ROTOLO"), N_("palla di ghiaccio che rotola"), N_("picchiatore"), N_("ghiaccio che si frantuma"), N_("valanga: rotola e travolge"), 0x7FD8E8,
     125.0f, 4.7f, 5.0f, 1.0f, 24, 30, 92, 5.0f, AIM_LINE, 0.0f, 160.0f, AIM_AREA, 1.4f, 0.0f },
+  // (0.14) Marea, the sea creature of Neptune, with her trident (docs/PIANO.md): the healer. Three slow, wide bubbles, 7 m (10 each to the
+  // monsters, 4 to the team mate one touches); the wave, a circle that grows to 5 m: 40 and a push to the monsters, 35 to her and to the
+  // team mates. The currents carry her only where she is going.
+  { N_("MAREA"), N_("creatura marina col tridente"), N_("curatrice"), N_("3 bolle: curano i compagni"), N_("onda che respinge e cura"), 0x2FC4B2,
+    100.0f, 4.9f, 6.0f, 1.0f, 20, 30, 94, 7.0f, AIM_FAN, 0.40f, 160.0f, AIM_AREA, SURGE_R, 0.0f },
 };
 
 // Name, name in the pause menu, threshold, minimum filter cutoff (Hz), beta (Hz per rad/s).
@@ -84,6 +89,8 @@ void reset_body(Player& p, Vec3 pos) {
   p.rain_t = 0;                  // (0.11) no rain of lightning of Nembo
   p.orbit_t = 0;                 // (0.12) nor the rings of Anello round him
   p.roll_t = p.iced = p.chill_t = 0;   // (0.13) nor the avalanche of Rotolo; out of the ice and of the snow
+  p.held = p.surge_t = 0;               // (0.14) nor in the arms of a tentacle, nor the wave of Marea
+  p.held_by = 0;
 }
 
 // Does the player's circle fit at (x, z) without touching obstacles, in the right zone (and not
@@ -444,6 +451,14 @@ void attack_normal(Game& g, int i, float yaw) {
       p.sq_v -= 0.4f;
       ev_sound(g, SND_LESTO_SHOT, p.pos);
       break;
+    case CH_MAREA: {
+      // (0.14) Three bubbles over the fan of the aim, slow and wide (update_bubble).
+      const float w = has_card(p, CA_BOLLE_GRANDI) ? 1.4f : 1.0f;
+      for (int k = 0; k < BUBBLE_N; ++k)
+        fire_shot(g, i, SK_BUBBLE, yaw + ((float)k / (float)(BUBBLE_N - 1) - 0.5f) * cd.aim_w, BUBBLE_V, range, BUBBLE_DMG, BUBBLE_R * w, false);
+      ev_sound(g, SND_BUBBLE, p.pos);
+      break;
+    }
     case CH_ROTOLO:
       // (0.13) The lump of ice that shatters where it ends (update_lump).
       fire_shot(g, i, SK_LUMP, yaw, LUMP_V, range, LUMP_DMG, 0.24f, false);
@@ -633,6 +648,17 @@ void special(Game& g, int i, float yaw) {
       for (int k = 0; k < 6; ++k) puff(g, p.pos + v3(0, 0.3f, 0), PK_PUFF, PC_QUICKSILVER, rng_vec(g, 1.5f, 0.4f, 0.0f, 1.5f), 0.8f, 16);
       ev_sound(g, SND_LESTO_DASH, p.pos);
       plat_log("giocatore %d: scatto di %.1f m", i + 1, (double)dist2d(p.leap_a, p.leap_b));
+      break;
+    case CH_MAREA:
+      // (0.14) The wave: from where she stands, a circle that grows (surge_step).
+      p.surge_t = 1;
+      p.surge_at = p.pos;
+      p.surge_pl = 0;
+      p.dash_hit = 0;
+      p.dash_boss = 0;
+      p.sq_v -= 2.0f;
+      if (has_card(p, CA_ACQUA_CHIARA)) pool_new(g, p.pos, CLEAR_R, CLEAR_T, POOL_CLEAR);
+      ev_sound(g, SND_SURGE, p.pos);
       break;
     case CH_ROTOLO:
       // (0.13) The avalanche: he rolls up and goes (roll_steer, roll_step).
@@ -1038,7 +1064,7 @@ bool hurt_player(Game& g, int i, float dmg, Vec3 from, float knock) {
     if (((g.tick + (unsigned)i) & 7u) == 0u) burst(g, player_chest(p), 5, PC_GOLD, 2.5f);   // sparks, not on every hit
     return false;
   }
-  if (p.iced > 0) return false;        // (0.13) closed in the ice: nothing gets to them
+  if (p.iced > 0 || p.held > 0) return false;        // (0.13) closed in the ice, (0.14) held up by a tentacle: nothing gets to them
   if (card_shield_hit(g, i)) return false;   // SCUDO: this hit is stopped completely
   if (p.roll_t > 0) { dmg *= 0.5f; knock = 0.0f; }     // (0.13) Rotolo's avalanche: half of it, and nothing stops him
   p.hp -= dmg;
@@ -1062,7 +1088,7 @@ bool hurt_player(Game& g, int i, float dmg, Vec3 from, float knock) {
 
 bool burn_player(Game& g, int i, float dmg, int hot) {
   Player& p = g.pl[i];
-  if (!p.active || !p.alive || p.invuln > 0 || p.leap_n > 0 || p.pw_t[PW_INVINCIBLE] > 0 || p.iced > 0) return false;
+  if (!p.active || !p.alive || p.invuln > 0 || p.leap_n > 0 || p.pw_t[PW_INVINCIBLE] > 0 || p.iced > 0 || p.held > 0) return false;
   if (card_shield_hit(g, i)) return false;   // SCUDO: this burn is stopped
   // The numbers add up as burns of the same spell (Player::burn_got): each shows its share of the rounded total.
   const int shown0 = (int)(p.burn_got + 0.5f);
@@ -1127,6 +1153,7 @@ static void player_down(Game& g, int i, bool pit) {
   p.rain_t = 0;                                         // (0.11) Nembo's rain stops with him
   p.orbit_t = 0;                                        // (0.12) and the rings round Anello
   p.roll_t = p.iced = p.chill_t = 0;                    // (0.13) and Rotolo's avalanche
+  p.held = p.surge_t = 0;                                // (0.14) and Marea's wave
   p.hot = 0;                                            // (0.9) nothing burns whoever is down
   p.burn_cd = 0;
   for (int k = 0; k < NPW_TIMED; ++k) p.pw_t[k] = 0;   // power-ups end with the fall
@@ -1313,6 +1340,7 @@ void player_update(Game& g, int i, const Pad& raw) {
   p.sq = clampf(p.sq, -0.4f, 0.4f);
   if (p.blizzard_t > 0) update_blizzard(g, i);
   if (p.orbit_t > 0) update_orbit(g, i);         // (0.12) the rings round Anello
+  if (p.surge_t > 0) surge_step(g, i);            // (0.14) Marea's wave
   if (p.rain_t > 0) update_rain(g, i);           // (0.11) Nembo's rain of lightning (also while he flies an updraft)
 
   if (p.leap_n > 0) {
@@ -1320,6 +1348,7 @@ void player_update(Game& g, int i, const Pad& raw) {
     return;
   }
   if (p.iced != 0 && iced_step(g, i, (pressed & (1u << PAD_R2)) != 0)) return;      // (0.13) closed in the ice
+  if (p.held != 0 && held_step(g, i, (pressed & (1u << PAD_R2)) != 0)) return;      // (0.14) held by a tentacle
 
   // Left stick or d-pad: movement. Right stick: aim.
   float ix = pad.lx, iy = pad.ly;
@@ -1368,6 +1397,13 @@ void player_update(Game& g, int i, const Pad& raw) {
     mvx += p.pull_x * DT;
     mvz += p.pull_z * DT;
     p.pull_x = p.pull_z = 0.0f;
+    pushed = true;
+  }
+  // (0.14) Neptune: a sea current under their feet (never into a hole: the map has none near it).
+  float cx, cz;
+  if (g.L.flow_cells > 0 && flow_push(g, p, &cx, &cz)) {
+    mvx += cx * DT;
+    mvz += cz * DT;
     pushed = true;
   }
   // (0.11) Jupiter: the wind of a gust (out of the lee; never Nembo, nor whoever flies), GUST_PUSH_K times their own run: against
@@ -1473,6 +1509,7 @@ void player_update(Game& g, int i, const Pad& raw) {
   }
   // (0.9) Venus: the lava, the acid, the crust while the lava is up, the pools (lava.cpp).
   hot_step(g, i);
+  water_step(g, i);                    // (0.14) Neptune: the ink, the clear water
   if (!p.alive) return;
 
   // Trampoline: launches far in the direction you are going.

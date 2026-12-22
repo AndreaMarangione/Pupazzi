@@ -97,6 +97,7 @@ enum { STYLE_PIRAMIDI = 0, STYLE_CHICHENITZA, STYLE_MURAGLIA, STYLE_COLOSSEO,
        STYLE_FASCE, STYLE_AURORE, STYLE_OVALE, STYLE_MACCHIA,                   // 0.11, Jupiter
        STYLE_ANELLI, STYLE_ENCELADO, STYLE_ESAGONO, STYLE_CASSINI,              // 0.12, Saturn
        STYLE_ARIEL, STYLE_TITANIA, STYLE_MIRANDA, STYLE_VERONA,                 // 0.13, Uranus
+       STYLE_DIAMANTI, STYLE_TRITONE, STYLE_MACCHIA_SCURA, STYLE_ABISSO,         // 0.14, Neptune
        NSTYLES };
 // Map items: talisman (heals), bomb to pick up, power-up hidden in an 'x' crate (0.5.4: which one
 // is decided when the crate breaks, see PW_* in game_int.h).
@@ -115,6 +116,7 @@ enum { MO_SCORPIONE = 0, MO_ARCIERE, MO_SCARABEO, MO_GUERRIERO,
        MO_ARIETE, MO_ANGUILLA, MO_MEDUSA, MO_BALENA,                             // 0.11, Jupiter
        MO_PATTINATORE, MO_FROMBOLIERE, MO_SCHEGGIA, MO_COLOSSO,                  // 0.12, Saturn
        MO_LUPO, MO_PINGUINO, MO_PIPISTRELLO, MO_TRICHECO,                        // 0.13, Uranus
+       MO_SQUALO, MO_LANTERNA, MO_PIRANHA, MO_GRANCHIO, MO_TENTACOLO,            // 0.14, Neptune (the tentacles are the Kraken's)
        MO_NTYPES };
 enum { BOSS_NONE = -1, BOSS_GLADIATORE = 0,
        BOSS_VERME,                                                               // 0.7, the Moon: the worm of the craters
@@ -124,6 +126,7 @@ enum { BOSS_NONE = -1, BOSS_GLADIATORE = 0,
        BOSS_MACCHIA,                                                             // 0.11, Jupiter: the Great Red Spot, a hurricane with an eye that opens
        BOSS_GUARDIANO,                                                           // 0.12, Saturn: the Guardian of the Rings, its ring of blocks round it
        BOSS_YETI,                                                                // 0.13, Uranus: the methane yeti, it rolls and freezes
+       BOSS_KRAKEN,                                                              // 0.14, Neptune: the Kraken, under the water; its tentacles are monsters
        NBOSSES };
 // The step whoever walks climbs without jumping (PL_STEP in the game).
 constexpr float LV_WALK_STEP = 0.36f;
@@ -294,6 +297,13 @@ struct Level {
   // sliding: on_ice, player.cpp), at least two cells from every hole. bit cx of row cz; ice_cells: how many, 0 none.
   int ice_cells;
   uint8_t ice[LV_MAX_H][(LV_MAX_W + 7) / 8];
+  // (0.14) The sea currents of Neptune: the cells '>' '<' 'u' 'd' (floor for everything else), at least FLOW_OFF cells from every
+  // hole. flow: FLOW_* of every cell, 0 none; flow_cells: how many. The tide ("marea: OGNI" line, or the default of the style): every
+  // tide_every seconds (+-5) all the currents of the map turn round; 0: never by themselves. tide_held: they stand still until
+  // somebody starts them (the arena of the Kraken: tide_call).
+  int flow_cells, tide_every;
+  bool tide_held;
+  uint8_t flow[LV_MAX_H][LV_MAX_W];
   // (0.12) The blocks that slide ("blocco:" lines, in their order): how many, each one (Slide above).
   int nslides;
   Slide slide[LV_MAX_SLIDES];
@@ -307,6 +317,12 @@ const int ICE_OFF = 2;
 // (0.13) Is the cell (cx, cz) slick ice (a cell 'i')? Outside the grid no.
 static inline bool level_ice(const Level* L, int cx, int cz) {
   return L->ice_cells > 0 && cx >= 0 && cz >= 0 && cx < L->W && cz < L->H && ((L->ice[cz][cx >> 3] >> (cx & 7)) & 1u) != 0u;
+}
+// (0.14) The way of a sea current (Level::flow): east, west, north, south; none within FLOW_OFF cells of a hole (level_parse).
+enum { FLOW_NONE = 0, FLOW_E, FLOW_O, FLOW_N, FLOW_S };
+const int FLOW_OFF = 2;
+static inline int level_flow(const Level* L, int cx, int cz) {
+  return L->flow_cells > 0 && cx >= 0 && cz >= 0 && cx < L->W && cz < L->H ? (int)L->flow[cz][cx] : FLOW_NONE;
 }
 // (0.11) The updraft of the cell (cx, cz): its index in Level::drafts, -1 none (and outside the grid).
 static inline int level_draft(const Level* L, int cx, int cz) {

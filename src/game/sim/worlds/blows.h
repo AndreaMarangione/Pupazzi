@@ -81,24 +81,42 @@ inline bool clear_of_blows(const Game& g, Vec3 from, float yaw, float len, float
   return true;
 }
 
+// (0.14) Does the body of a planted monster (a tentacle) stand where a hero would walk?
+inline bool planted_at(const Game& g, Vec3 q) {
+  for (int k = 0; k < MAX_MONSTERS; ++k)
+    if (g.mo[k].alive && MONS[g.mo[k].type].planted && dist2d(q, g.mo[k].pos) < MONS[g.mo[k].type].r + PL_R - 0.05f) return true;
+  return false;
+}
+
 // Can hero j walk out of a blow about to be marked for `wind` frames: a lane from `from` towards yaw, len long and 2 * half wide,
 // or (half_a > 0) a sector len long with half_a radians on each side? 16 ways of the stick, REACT frames after the mark, at
-// their own speed, carried by the gust that blows or is announced: straight on until a wall or the void stops them, or the body of
-// whoever strikes (a charge: `body`, how far from its middle it hits). Where a jump does not take one out of the blow (the
+// their own speed, carried by the gust that blows or is announced
+// (0.14: or by the current under them): straight on until a wall, the void, a tentacle or (where there are
+// currents) another blow on its way stops them, or the body of whoever strikes (a charge: `body`, how far from its middle it hits). Where a jump does not take one out of the blow (the
 // breath of the whales), or not in time (a charge begun beside its hero), nothing is marked over a hero with no way out of it: in
 // the middle of a bridge over the void, in a corner. Out of it by OUT_BY at least: nobody has to stop on a hand's breadth between
 // the blow and the void.
 constexpr int REACT = 20;
 constexpr float OUT_BY = 0.25f;
-inline bool walks_out(const Game& g, int j, Vec3 from, float yaw, float len, float half, float half_a, int wind, float body = 0.0f) {
+
+inline bool walks_out(const Game& g, int j, Vec3 from, float yaw, float len, float half, float half_a, int wind, float body = 0.0f, bool still = false) {
   const Player& p = g.pl[j];
   // (0.13: on slick ice they start slowly)
-  const float run = pl_speed(p), t = (slips(g, j) ? ice_steps(wind - REACT) : (float)(wind - REACT)) * DT, d0 = dist2d(p.pos, from);
+  const float run = pl_speed(p), d0 = dist2d(p.pos, from);
+  float t = (slips(g, j) ? ice_steps(wind - REACT) : (float)(wind - REACT)) * DT;
   float gx = 0.0f, gz = 0.0f;
   if (g.gust != GUST_NONE && !pl_gustproof(p) && !gust_lee_at(g, p.pos.x, p.pos.z)) {
     const Vec3 d = gust_dir(g);
     gx = d.x * GUST_PUSH_K * run;
     gz = d.z * GUST_PUSH_K * run;
+  }
+  // (0.14: carried by the current they stand in; it may turn meanwhile: there must be a way out without it too)
+  float fx = 0.0f, fz = 0.0f;
+  if (g.L.flow_cells > 0 && !still && !pl_waterborn(p) && flow_push(g, p, &fx, &fz)) {
+    if (!walks_out(g, j, from, yaw, len, half, half_a, wind, body, true)) return false;
+    t = fmaxf(t - 8.0f * DT, 0.0f);
+    gx = fx;
+    gz = fz;
   }
   for (int a = 0; a < 16; ++a) {
     const Vec3 u = dir_yaw((float)a * (D_PI / 8.0f));
@@ -106,7 +124,7 @@ inline bool walks_out(const Game& g, int j, Vec3 from, float yaw, float len, flo
     if (body > 0.0f && d0 < body + PL_R && dx * (p.pos.x - from.x) + dz * (p.pos.z - from.z) < 0.0f) continue;   // (not through its body)
     for (float s = 0.25f; s <= l; s += 0.25f) {
       const Vec3 q = v3(p.pos.x + dx / l * s, p.pos.y, p.pos.z + dz / l * s);
-      if (!level_body_ok(&g.L, q.x, q.z, q.y, PL_R, PL_STEP, BODY_WALK | BODY_PIT)) break;
+      if (!level_body_ok(&g.L, q.x, q.z, q.y, PL_R, PL_STEP, BODY_WALK | BODY_PIT) || (g.L.flow_cells > 0 && (planted_at(g, q) || marked_at(g, q)))) break;
       if (body > 0.0f && dist2d(q, from) < fminf(d0, body + PL_R)) break;
       bool in = half_a > 0.0f ? in_sector(from, yaw, len + OUT_BY, half_a + OUT_BY / fmaxf(dist2d(q, from), 0.5f), q)
                               : in_lane(from, yaw, len + OUT_BY, half + OUT_BY, q);

@@ -107,6 +107,12 @@ float move(Game& g, Monster& m, float dvx, float dvz, float accel, bool face) {
     mvx += gx * DT;
     mvz += gz * DT;
   }
+  // (0.14) Neptune: a sea current drags whoever walks on it (not the flyers, the mini-bosses, those that ride it).
+  float fx, fz;
+  if (g.L.flow_cells > 0 && !m.braced && !m.elite && !m.under && !MONS[m.type].flying && !MONS[m.type].undrifted && flow_at(g, m.pos, &fx, &fz)) {
+    mvx += fx * DT;
+    mvz += fz * DT;
+  }
   const float mv = sqrtf(mvx * mvx + mvz * mvz);
   if (mv > 0.2f) { mvx *= 0.2f / mv; mvz *= 0.2f / mv; }
   const int body = body_of(m);
@@ -238,7 +244,7 @@ void separate(Game& g) {
   for (int a = 0; a < MAX_MONSTERS; ++a) {
     Monster& ma = g.mo[a];
     if (!ma.alive || ma.rise > 0 || ma.under) continue;
-    const bool fa = MONS[ma.type].flying;
+    const bool fa = MONS[ma.type].flying, firm = ma.elite || MONS[ma.type].planted;      // (0.14) the tentacles do not budge either
     if (!fa && level_pit_at(&g.L, ma.pos.x, ma.pos.z)) {   // thrown into the cenote by a push
       monster_fall(g, a);
       continue;
@@ -250,9 +256,9 @@ void separate(Game& g) {
       const float mind = monster_r(ma) + monster_r(mb);
       if (d2 >= mind * mind || d2 < 1e-8f) continue;
       const float d = sqrtf(d2), k = 0.5f * fminf(mind - d, 0.08f) / d;    // little by little: no jumps
-      if (ma.elite != mb.elite) {            // (0.6) a mini-boss does not budge: the other one makes way
-        Monster& o = ma.elite ? mb : ma;
-        const float s = ma.elite ? 2.0f : -2.0f;
+      if (firm != (mb.elite || MONS[mb.type].planted)) {   // (0.6) a mini-boss does not budge: the other one makes way
+        Monster& o = firm ? mb : ma;
+        const float s = firm ? 2.0f : -2.0f;
         o.pos.x += dx * k * s; o.pos.z += dz * k * s;
         continue;
       }
@@ -267,7 +273,7 @@ void separate(Game& g) {
         const float mind = monster_r(ma) + PL_R;
         if (d2 >= mind * mind || d2 < 1e-8f) continue;
         const float d = sqrtf(d2), k = fminf(mind - d, 0.08f) / d;
-        if (ma.elite) {                      // (0.6) ...and neither do the heroes push it: it moves them aside
+        if (firm) {                          // (0.6) ...and neither do the heroes push it: it moves them aside
           if (p.leap_n == 0) task_nudge_player(g, j, p.pos.x - dx * k * 1.5f, p.pos.z - dz * k * 1.5f);
           continue;
         }

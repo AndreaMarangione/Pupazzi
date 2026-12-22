@@ -89,6 +89,13 @@ enum SoundId {
   SND_ICED, SND_ICED_OUT, SND_WOLF_CROUCH, SND_WOLF_LEAP, SND_HOWL, SND_PENGUIN, SND_SNOWBALL, SND_SNOW_HIT,       // urano
   SND_BELLY, SND_BAT_SWOOP, SND_WALRUS, SND_TUSKS, SND_WALRUS_CRASH, SND_BIGBALL, SND_YETI_ROAR, SND_YETI_JUMP,    // urano
   SND_YETI_STOMP, SND_BREATH_IN, SND_BREATH, SND_PILLAR, SND_LUMP, SND_LUMP_BREAK, SND_ROLL,                      // urano
+  // 0.14, Neptune (sounds/nettuno.cpp). The tide that turns; a splash; current shark: before the leap, its bite; lantern fish: the lamp
+  // that lights up, a light thrown, a light that bursts, the lamp that goes out; the school of piranhas; armoured crab: its rattle, the claw,
+  // the armour that breaks; a tentacle that stirs, that lashes, that takes a hero; the Kraken: under the water, its roar, the ink it spits, the
+  // ink that lands. Marea: her bubbles, a bubble that heals, her wave
+  SND_TIDE, SND_PLUNGE, SND_SHARK, SND_BITE, SND_LAMP, SND_LUME, SND_LUME_BURST, SND_LAMP_OUT,                     // nettuno
+  SND_PIRANHA, SND_CRAB, SND_CLAW, SND_SHELL, SND_TENTACLE, SND_LASH, SND_GRAB, SND_KRAKEN,                       // nettuno
+  SND_KRAKEN_ROAR, SND_INK_SPIT, SND_INK, SND_BUBBLE, SND_BUBBLE_POP, SND_SURGE,                                  // nettuno
   NSOUNDS
 };
 // Tunes: title and menus, one for each map of the Earth (map style), the Colosseo boss, the victory.
@@ -106,6 +113,7 @@ enum MusicId {
   MUS_FASCE, MUS_AURORE, MUS_OVALE, MUS_MACCHIA,                // giove (0.11)
   MUS_ANELLI, MUS_ENCELADO, MUS_ESAGONO, MUS_CASSINI,           // saturno (0.12)
   MUS_ARIEL, MUS_TITANIA, MUS_MIRANDA, MUS_VERONA,              // urano (0.13)
+  MUS_DIAMANTI, MUS_TRITONE, MUS_MACCHIA_SCURA, MUS_ABISSO,     // nettuno (0.14)
   NMUSIC
 };
 void audio_init(int rate);                       // once at startup (48000)

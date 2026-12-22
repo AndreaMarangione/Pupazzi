@@ -3954,6 +3954,127 @@ zh 加大
 ja 大きめ
 hi बड़ा
 
+# Marea (0.14), l'eroina di Nettuno: ruolo, colpi, le tre carte di livello (nome, descrizione, riga corta, etichetta).
+it curatrice
+en healer
+es sanadora
+pt curandeira
+zh 治疗
+ja 回復役
+hi चिकित्सक
+
+it 3 bolle: curano i compagni
+en 3 bubbles: they heal your team
+es 3 burbujas: curan al equipo
+pt 3 bolhas: curam a equipa
+zh 3个气泡：治疗队友
+ja 泡3つ：なかまを回復
+hi 3 बुलबुले: साथियों को ठीक करते हैं
+
+it onda che respinge e cura
+en wave that pushes and heals
+es ola que empuja y cura
+pt onda que empurra e cura
+zh 击退并治疗的海浪
+ja 押し返して回復する波
+hi धकेलने और ठीक करने वाली लहर
+
+it BOLLE GRANDI
+en BIG BUBBLES
+es BURBUJAS GRANDES
+pt BOLHAS GRANDES
+zh 大气泡
+ja 大きな泡
+hi बड़े बुलबुले
+
+it le bolle sono più larghe del 40% e curano di più
+en the bubbles are 40% wider and heal more
+es las burbujas son un 40% más anchas y curan más
+pt as bolhas são 40% mais largas e curam mais
+zh 气泡变大40%，治疗更多
+ja 泡が40%大きくなり、もっと回復する
+hi बुलबुले 40% चौड़े होते हैं और ज़्यादा ठीक करते हैं
+
+it bolle più larghe, curano di più
+en wider bubbles, more healing
+es burbujas más anchas, curan más
+pt bolhas mais largas, curam mais
+zh 气泡更大，治疗更多
+ja 泡が大きく、回復も増える
+hi चौड़े बुलबुले, ज़्यादा इलाज
+
+it ONDA ALTA
+en HIGH WAVE
+es OLA ALTA
+pt ONDA ALTA
+zh 巨浪
+ja 高い波
+hi ऊँची लहर
+
+it l'onda arriva fino a 7 metri invece di 5
+en the wave reaches 7 metres instead of 5
+es la ola llega a 7 metros en vez de 5
+pt a onda chega a 7 metros em vez de 5
+zh 海浪可达7米，而不是5米
+ja 波が5mではなく7mまでとどく
+hi लहर 5 की जगह 7 मीटर तक जाती है
+
+it l'onda arriva fino a 7 metri
+en the wave reaches 7 metres
+es la ola llega a 7 metros
+pt a onda chega a 7 metros
+zh 海浪可达7米
+ja 波が7mまでとどく
+hi लहर 7 मीटर तक जाती है
+
+it ACQUA CHIARA
+en CLEAR WATER
+es AGUA CLARA
+pt ÁGUA CLARA
+zh 清水
+ja きれいな水
+hi निर्मल जल
+
+it dove nasce l'onda resta per 5 secondi una pozza che cura
+en where the wave starts a healing pool stays for 5 seconds
+es donde nace la ola queda 5 segundos un charco que cura
+pt onde nasce a onda fica 5 segundos uma poça que cura
+zh 海浪起点会留下治疗水池，持续5秒
+ja 波が生まれた場所に5秒間、回復の水たまりが残る
+hi जहाँ लहर उठती है वहाँ 5 सेकंड ठीक करने वाला पानी रहता है
+
+it l'onda lascia una pozza che cura
+en the wave leaves a healing pool
+es la ola deja un charco que cura
+pt a onda deixa uma poça que cura
+zh 海浪留下治疗水池
+ja 波が回復の水たまりを残す
+hi लहर ठीक करने वाला पानी छोड़ती है
+
+it GRANDI
+en BIG
+es GRANDES
+pt GRANDES
+zh 大
+ja 大きい
+hi बड़े
+
+it ALTA
+en HIGH
+es ALTA
+pt ALTA
+zh 高
+ja 高い
+hi ऊँची
+
+it CHIARA
+en CLEAR
+es CLARA
+pt CLARA
+zh 清
+ja きれい
+hi निर्मल
+
 # Rotolo (0.13), l'eroe di Urano: ruolo, colpi, le tre carte di livello (nome, descrizione, riga corta, etichetta).
 it picchiatore
 en brawler
