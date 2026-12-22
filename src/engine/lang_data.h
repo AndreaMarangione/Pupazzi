@@ -410,7 +410,7 @@ static const char* const LANG_TEXT[LANG_NTEXTS][7] = {
   { "SETTE SCHEGGE", "SEVEN SHARDS", "SIETE ESQUIRLAS", "SETE ESTILHAÇOS", "七片碎片", "かけら7つ", "सात टुकड़े" },
   { "la partita non risponde", "the game isn't answering", "la partida no responde", "o jogo não responde", "游戏没有响应", "ゲームから応答がない", "गेम जवाब नहीं दे रहा" },
   { "BOSS", "BOSS", "JEFE", "CHEFE", "首领", "ボス", "बॉस" },
-  { "La Rupe di Verona", "Verona Rupes", "El Acantilado de Verona", "O Penhasco de Verona", "维罗纳断崖", "ヴェローナ断崖", "वेरोना की चट्टान" },
+  { "La Rupe di Verona", "Verona Rupes", "Acantilado de Verona", "O Penhasco de Verona", "维罗纳断崖", "ヴェローナ断崖", "वेरोना की चट्टान" },
   { "G%d SENZA VITE!", "P%d IS OUT OF LIVES!", "¡J%d SIN VIDAS!", "J%d SEM VIDAS!", "P%d没命了！", "%dPの残機ゼロ！", "P%d की जानें ख़त्म!" },
   { "questa console: %s", "this console: %s", "esta consola: %s", "esta consola: %s", "本机：%s", "このゲーム機：%s", "यह कंसोल: %s" },
   { "Sinistra", "Left", "Izquierda", "Esquerda", "左", "左", "बाएँ" },

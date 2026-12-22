@@ -35,7 +35,7 @@ hi मिरांडा
 @T32
 it La Rupe di Verona
 en Verona Rupes
-es El Acantilado de Verona
+es Acantilado de Verona
 pt O Penhasco de Verona
 zh 维罗纳断崖
 ja ヴェローナ断崖

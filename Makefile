@@ -166,19 +166,9 @@ $(patsubst %,build/native/%,test_rules test_boss test_tasks test_levels test_blo
     $(GAME_OBJ) build/native/engine/swr.o $(MAPS_OBJ) $(TEST_MAIN)
 	$(LINK_TEST)
 
-# Menus (0.6): the nine planets of the map menu and the heroes still to unlock. The game with the campaign maps plus a ninth planet
-# made of copies of the Earth's ("mondo: nettuno"; it was the Moon, then each planet in turn until it got its own maps), to try a
-# planet that has maps but is closed until the boss of the one before is beaten.
-GEN_MENUS := build/gen/maps_menus_data.cpp
-MAPS_TERRA := $(filter maps/terra%,$(MAPS))
-MAPS_FINTE := $(patsubst maps/terra%,build/gen/menus/nettuno%,$(MAPS_TERRA))
-$(GEN_MENUS): $(MAPS) tools/embed_maps.sh
-	@mkdir -p build/gen/menus
-	for f in $(MAPS_TERRA); do sed -e 's/^mondo: terra/mondo: nettuno/' $$f > build/gen/menus/nettuno$${f#maps/terra} || exit 1; done
-	sh tools/embed_maps.sh $(MAPS) $(MAPS_FINTE) > $@
-build/native/maps_menus_data.o: $(GEN_MENUS)
-	$(CXX) $(CXXFLAGS) -MMD -MP -c -o $@ $<
-build/native/test_menus: tests/test_menus.cpp $(GAME_OBJ) build/native/engine/swr.o build/native/maps_menus_data.o $(TEST_MAIN)
+# Menus (0.6): the nine planets of the map menu and the heroes still to unlock, with the campaign maps (until 0.12 with a planet more,
+# made of copies of the Earth's, to try one that has maps but is closed: now every planet but Neptune has its own).
+build/native/test_menus: tests/test_menus.cpp $(GAME_OBJ) build/native/engine/swr.o $(MAPS_OBJ) $(TEST_MAIN)
 	$(LINK_TEST)
 
 # Rasterizer: a closed room seen from inside, every pixel exactly once.
