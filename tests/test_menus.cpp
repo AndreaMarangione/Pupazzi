@@ -1064,6 +1064,48 @@ static uint64_t run_hash(void) {
   return h;
 }
 
+TEST_CASE("12b) (1.0) il finale: dopo le statistiche del Kraken la festa dei nove eroi sulla Luna, poi le mappe; niente dopo gli altri boss; i testi") {
+  new_game("finale");
+  for (int w = 0; w < NWORLDS; ++w) save_data()->maps_open[w] = 4;
+  int party = 0, other = 0;
+  for (int w = 0; w < NWORLDS; ++w) {
+    int m = -1;
+    for (int i = 0; i < maps_count(); ++i)
+      if (maps_world(i) == w && maps_is_boss(i)) m = i;
+    game_quick_start(g, m, 1, "0");
+    step(3);
+    go_screen(g, SC_STATS);
+    step(200);
+    press(0, PAD_A);
+    step(2);
+    if (w == NWORLDS - 1) party += g.screen == SC_FINALE && g.L.world == WORLD_LUNA;
+    else other += g.screen == SC_FINALE;
+  }
+  EXPECT(party == 1 && other == 0, "la festa c'e' solo dopo il Kraken");
+  press(0, PAD_A);
+  step(2);
+  EXPECT(g.screen == SC_FINALE, "la A delle statistiche non la salta");
+  bool apart = true, ground = true;
+  for (int i = 0; i < NCHARS; ++i) {
+    const Vec3 p = finale_spot(g, i);
+    ground &= level_solid_top(&g.L, (int)floorf(p.x + 0.5f * (float)g.L.W), (int)floorf(p.z + (float)g.L.H)) < 0.01f;
+    for (int j = 0; j < i; ++j) apart &= dist2d(p, finale_spot(g, j)) > 0.9f;
+  }
+  EXPECT(apart && ground, "nove posti a terra, uno per eroe");
+  step(100);
+  press(0, PAD_A);
+  step(2);
+  EXPECT(g.screen == SC_MAPS, "A: alle mappe");
+  char why[300];
+  int bad = 0;
+  for (int l = 0; l < NLANGS; ++l) {
+    lang_set(l);
+    if (!finale_layout_ok(why, sizeof(why))) { printf("  (lingua %d: %s)\n", l, why); bad++; }
+  }
+  lang_set(LANG_IT);
+  EXPECT(bad == 0, "niente di tagliato in nessuna delle sette lingue");
+}
+
 TEST_CASE("13) la stessa sequenza di tasti nei menu, due volte: stesse impronte a ogni fotogramma") {
   static const Key KEYS[] = {
     { 10, 0, PAD_A },                                                   // COME SI GIOCA? -> SCEGLI LA MAPPA

@@ -4157,9 +4157,9 @@ hi जमा
 
 @T32
 it IL VIAGGIO È COMPIUTO!
-en THE JOURNEY IS COMPLETE!
-es ¡EL VIAJE HA TERMINADO!
-pt A VIAGEM ESTÁ COMPLETA!
+en JOURNEY COMPLETE!
+es ¡VIAJE CUMPLIDO!
+pt VIAGEM CUMPRIDA!
 zh 旅程圆满完成！
 ja 旅はついに完結！
 hi सफ़र पूरा हुआ!
@@ -4174,8 +4174,8 @@ hi नौ ग्रह, नौ हीरो, एक ही सौरमंडल
 
 it ogni pianeta ha ancora i suoi giri: mostri più forti, stelle da capo
 en every planet has more rounds: stronger monsters, new stars
-es cada planeta tiene más vueltas: monstruos más fuertes, estrellas nuevas
-pt cada planeta tem mais voltas: monstros mais fortes, estrelas novas
+es quedan más vueltas en cada planeta: monstruos más fuertes
+pt há mais voltas em cada planeta: monstros mais fortes
 zh 每颗行星还有更多轮次：怪物更强，星星重新收集
 ja どの惑星にも次の周回が：モンスターは強く、星は最初から
 hi हर ग्रह के और चक्कर बाकी हैं: राक्षस ज़्यादा ताक़तवर, तारे नए

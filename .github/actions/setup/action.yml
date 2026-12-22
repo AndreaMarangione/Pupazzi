@@ -5,7 +5,7 @@ description: Python, zig (cross compiler for the console and the PC) and Mesa
 runs:
   using: composite
   steps:
-    - uses: actions/setup-python@v5
+    - uses: actions/setup-python@v6
       with:
         python-version: "3.12"
     - name: Install zig and Mesa

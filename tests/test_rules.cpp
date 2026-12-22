@@ -448,8 +448,10 @@ TEST_CASE("9c) boss battuto mentre cade l'ultimo giocatore: la mappa e' vinta") 
   p.shield = false;
   hurt_player(g, 0, 1e6f, p.pos + v3(1, 0, 0), 0.0f);
   step(3);
-  snprintf(buf, sizeof(buf), "il gladiatore cade, mappa finita, niente ripartenza (fase %d, boss %d)", g.phase, (int)g.boss.alive);
-  EXPECT(!g.boss.alive && g.phase == PH_MAP_DONE && g.map_wipes == 0, buf);
+  const bool waits = g.phase == PH_FIGHT && boss_waits(g) && !g.boss.alive;
+  step(BOSS_DONE_WAIT);
+  snprintf(buf, sizeof(buf), "il gladiatore cade, il suo messaggio (%d), poi mappa finita, niente ripartenza (fase %d, boss %d)", waits, g.phase, (int)g.boss.alive);
+  EXPECT(waits && !g.boss.alive && g.phase == PH_MAP_DONE && g.map_wipes == 0, buf);
   // All down (two players): a hit that lands during the countdown does not beat the boss, which
   // would then be back on its feet with the map restarted.
   fresh(bm, 2, "01");
@@ -4084,6 +4086,87 @@ TEST_CASE("14u) (0.11) Giove: il balzo di Mochi si ferma dove atterra, anche a 0
   snprintf(buf, sizeof(buf), "quattro balzi in corsa verso il vuoto, a 0,3 m dall'orlo: caduto %d volte, scivolato %d volte (al piu' %.2f m)", fallen, slid,
            (double)worst);
   EXPECT(fallen == 0 && slid == 0, buf);
+}
+
+TEST_CASE("14v) (1.0) su ogni pianeta nessuna spinta porta in un buco: un colpo, l'onda della Luna, il corpo del boss; il vento si'; in Contro la spinta vale") {
+  open_game(save_dir("spinte"));
+  // A blow with a hole behind the hero, on a map of each planet (the hole is dug there: one cell away).
+  int fell = 0, tried = 0, went = 0;
+  for (int w = 0; w < NWORLDS; ++w) {
+    fresh(world_first_map(w), 1, "0");
+    const Vec3 c = bare_middle(6, 4);
+    for (int z = -1; z <= 1; ++z) cell_at(c + v3(1.0f, 0.0f, (float)z), C_PIT);
+    hold(0, c + v3(-0.6f, 0.0f, 0.0f));
+    const float x0 = g.pl[0].pos.x;
+    hurt_player(g, 0, 1.0f, c + v3(-3.0f, 0.0f, 0.0f), 9.0f);
+    for (int f = 0; f < 60; ++f) step();
+    fell += !g.pl[0].alive || level_hole_at(&g.L, g.pl[0].pos.x, g.pl[0].pos.z);
+    went += g.pl[0].pos.x > x0 + 0.1f;
+    tried++;
+  }
+  snprintf(buf, sizeof(buf), "un colpo verso un buco: %d pianeti, spinti %d volte, caduti %d", tried, went, fell);
+  EXPECT(tried == NWORLDS && went == NWORLDS && fell == 0, buf);
+  // The body of the boss: a hero in it, a hole right beside.
+  fresh(boss_map(), 1, "0");
+  g.boss.pos = bare_middle(6, 5);
+  const Vec3 b = g.boss.pos;
+  for (int z = -2; z <= 2; ++z) cell_at(b + v3(1.0f, 0.0f, (float)z), C_PIT);
+  hold(0, b + v3(0.35f, 0.0f, 0.0f));
+  bool in = false;
+  for (int f = 0; f < 30; ++f) {
+    g.boss.pos = b;
+    g.pl[0].hp = g.pl[0].hp_max;
+    step();
+    in |= !g.pl[0].alive || level_hole_at(&g.L, g.pl[0].pos.x, g.pl[0].pos.z);
+  }
+  EXPECT(!in, "il corpo del gladiatore non butta nel buco accanto");
+  // Contro: there the push into the hole counts.
+  g.duel.on = true;
+  EXPECT(!push_falls(g, b.x, b.z, b.x + 1.0f, b.z) && !g.duel.cpu[0], "in Contro una spinta puo' buttare di sotto");
+  g.duel.on = false;
+  EXPECT(push_falls(g, b.x, b.z, b.x + 1.0f, b.z), "(altrove no)");
+}
+
+TEST_CASE("14w) (1.0) il balzo di Mochi si ferma dove atterra su ogni pianeta; ogni boss battuto lascia leggere il suo messaggio prima di MAPPA COMPLETATA!") {
+  float slid = 0.0f;
+  for (int w = 0; w < NWORLDS; ++w) {
+    fresh(world_first_map(w), 1, "1");
+    const Vec3 c = bare_middle(6, 4);
+    hold(0, c + v3(-3.0f, 0.0f, 0.0f));
+    Player& p = g.pl[0];
+    p.vx = 5.0f;
+    p.leap_a = p.pos;
+    p.leap_b = c + v3(1.0f, 0.0f, 0.0f);
+    p.leap_n = 30;
+    p.leap_t = 0;
+    for (int f = 0; f < 60; ++f) step();
+    slid = fmaxf(slid, dist2d(p.pos, c + v3(1.0f, 0.0f, 0.0f)));
+  }
+  snprintf(buf, sizeof(buf), "dopo il balzo al piu' %.3f m dal punto d'arrivo", (double)slid);
+  EXPECT(slid < 0.05f, buf);
+  int late = 0, read = 0, n = 0;
+  for (int m = 0; m < maps_count(); ++m) {
+    if (!maps_is_boss(m)) continue;
+    fresh(m, 1, "0");
+    g.spawn_wait = 0;
+    g.boss.under = 0;
+    g.boss.fly_h = 0.0f;
+    g.boss.hp = 0.0f;
+    int down = -1, done = -1, seen = 0;
+    for (int f = 0; f < 400 && done < 0; ++f) {
+      g.pl[0].hp = g.pl[0].hp_max;
+      step();
+      if (!g.boss.alive && down < 0) down = f;
+      if (g.phase == PH_MAP_DONE) done = f;
+      else if (down >= 0) seen += g.msg_t > 0 && strstr(g.msg, "SCONFITT") != 0;
+    }
+    n++;
+    late += down >= 0 && done - down == BOSS_DONE_WAIT;
+    read += seen >= 100;
+    if (done - down != BOSS_DONE_WAIT || seen < 100) printf("  (%s: giu' al %d, mappa finita al %d, messaggio per %d)\n", g.L.name, down, done, seen);
+  }
+  snprintf(buf, sizeof(buf), "%d boss: %d aspettano %d fotogrammi, il messaggio di %d si legge", n, late, BOSS_DONE_WAIT, read);
+  EXPECT(n == NWORLDS && late == n && read == n, buf);
 }
 
 int main(int argc, char** argv) {

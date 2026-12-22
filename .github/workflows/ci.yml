@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up tools
         uses: ./.github/actions/setup
@@ -46,7 +46,7 @@ jobs:
         run: make test-remote
 
       - name: Upload console and PC package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: pupazzi-dist-${{ github.sha }}
           path: dist/

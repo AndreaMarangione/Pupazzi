@@ -1397,14 +1397,7 @@ void player_update(Game& g, int i, const Pad& raw) {
   if (p.roll_t > 0) roll_steer(g, i, ix, iy, mag);     // (0.13) Rotolo's avalanche
   float mvx = (p.vx + p.kx) * DT, mvz = (p.vz + p.kz) * DT;
   bool pushed = p.kx != 0.0f || p.kz != 0.0f;
-  // (0.8) Mars: the wind of a storm (not in the lee of a windbreak) and the pull towards a point, through
-  // the same movement: never into a wall, a den or an obstacle; into a ravine yes, as a fall.
-  float wx, wz;
-  if (storm_push(g, p.pos, &wx, &wz)) {
-    mvx += wx * DT;
-    mvz += wz * DT;
-    pushed = true;
-  }
+  // The pull towards a point (0.8), through the same movement.
   if (p.pull_x != 0.0f || p.pull_z != 0.0f) {
     mvx += p.pull_x * DT;
     mvz += p.pull_z * DT;
@@ -1418,11 +1411,16 @@ void player_update(Game& g, int i, const Pad& raw) {
     mvz += cz * DT;
     pushed = true;
   }
-  // (0.11) Jupiter: the wind of a gust (out of the lee; never Nembo, nor whoever flies), GUST_PUSH_K times their own run: against
-  // it they still advance. Unlike the other pushes it carries them into the void, which is a fall (it was announced, and the
-  // lee is there); never onto what burns.
-  float gx = 0.0f, gz = 0.0f;
-  const bool gusted = gust_push(g, p, run, &gx, &gz);
+  // The wind: (0.8) Mars, that of a storm (not in the lee of a windbreak); (0.11) Jupiter, that of a gust (out of the lee; never Nembo, nor
+  // whoever flies), GUST_PUSH_K times their own run: against it they still advance. Unlike the other pushes it carries them into a
+  // ravine or into the void, which is a fall (it was announced, and the lee is there); never onto what burns.
+  float gx = 0.0f, gz = 0.0f, wx, wz;
+  bool gusted = gust_push(g, p, run, &gx, &gz);
+  if (storm_push(g, p.pos, &wx, &wz)) {
+    gx += wx;
+    gz += wz;
+    gusted = true;
+  }
   if (gusted) {
     mvx += gx * DT;
     mvz += gz * DT;
@@ -1439,15 +1437,14 @@ void player_update(Game& g, int i, const Pad& raw) {
   // (0.13) Rotolo's avalanche the same.
   const int body = g.phase == PH_MAP_DONE || p.roll_t > 0 ? (BODY_WALK | BODY_PIT) : BODY_WALK;
   level_push_out(&g.L, &nx, &nz, p.pos.y, PL_R, PL_STEP, body);
-  boss_shove(g, &nx, &nz);                             // (0.10) on Mercury never into a crack
+  boss_shove(g, &nx, &nz);
   level_body_guard(&g.L, p.pos.x, p.pos.z, &nx, &nz, p.pos.y, PL_R, PL_STEP, body);   // 0.5.1: never inside an obstacle
-  // (0.9) Venus: a push (a blow, a wave, a bomb, the wind) never carries a hero onto ground that burns more than the one
-  // they are on, nor into a pool (push_burns, lava.cpp): there it stops, spent, and only their own step counts. (On the
-  // Earth, the Moon and Mars nothing burns: never.)
+  // A push (a blow, a wave, a bomb, the wind) never carries a hero onto ground that burns more than the one they are on, nor into a pool
+  // (push_burns, lava.cpp), nor (but the wind) into a hole (push_falls): there it stops, spent, and only their own step counts.
   if ((pushed || gusted) &&
-      (push_burns(g, p.pos.x, p.pos.z, nx, nz) || (pushed && push_falls(g, p.pos.x, p.pos.z, nx, nz)))) {   // (0.10) nor into a crack
+      (push_burns(g, p.pos.x, p.pos.z, nx, nz) || (pushed && push_falls(g, p.pos.x, p.pos.z, nx, nz)))) {
     float sx = p.vx * DT, sz = p.vz * DT;
-    // (0.11) The gust still blows (into the void too), not onto what burns.
+    // The wind still blows (into the void too), not onto what burns.
     if (gusted && !push_burns(g, p.pos.x, p.pos.z, p.pos.x + sx + gx * DT, p.pos.z + sz + gz * DT)) {
       sx += gx * DT;
       sz += gz * DT;
