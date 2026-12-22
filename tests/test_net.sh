@@ -522,7 +522,8 @@ if want nettuno; then
   for x in a b; do has "$D/$x" "=== mappa 36: L'Abisso (NETTUNO" "si gioca nell'arena del Kraken ($x)"; done
   for x in a b; do has "$D/$x" "kraken: a galla" "il Kraken resta senza tentacoli e viene a galla ($x)"; done
   nb=$(both_upto "$D/a" "$D/b")
-  ga=$(lines_upto "$D/a" "^kraken: " "$nb"); gb=$(lines_upto "$D/b" "^kraken: " "$nb")
+  # (not "nella fossa": it carries no frame, and each console writes it for its own maps of before too)
+  ga=$(lines_upto "$D/a" "^kraken: [^n]" "$nb"); gb=$(lines_upto "$D/b" "^kraken: [^n]" "$nb")
   if [ -n "$ga" ] && [ "$ga" = "$gb" ]; then ok "il Kraken uguale sulle due console fino al fotogramma $nb ($(nlines "$ga") righe)"
   else bad "il Kraken diverso: '$(printf '%s' "$ga" | tr '\n' '/')' e '$(printf '%s' "$gb" | tr '\n' '/')'"; fi
   same "$D/a" "$D/b" 3000
