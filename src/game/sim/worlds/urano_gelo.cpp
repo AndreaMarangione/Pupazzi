@@ -184,7 +184,8 @@ bool iced_step(Game& g, int i, bool mash) {
 // --- Rotolo -------------------------------------------------------------------------------------------------------------
 
 // His lump of ice (SK_LUMP): a straight shot; where it ends (a monster, a wall, the end of its range) it shatters into LUMP_CHIPS
-// chips (SCHEGGE FITTE: LUMP_CHIPS_MORE) that fly on in a fan, over whoever it struck, to whoever is behind.
+// chips (SCHEGGE FITTE: LUMP_CHIPS_MORE) that fly on in a fan, over whoever it struck, to whoever is behind. (1.0) Not over a boss or a
+// mini-boss, too big for that: the chips hit it too (alone against one he did half of what the others do).
 void update_lump(Game& g, Shot& s, int idx) {
   const Vec3 old = s.pos, dir = s.vel;
   const int owner = s.owner;
@@ -194,8 +195,8 @@ void update_lump(Game& g, Shot& s, int idx) {
   const Player& p = g.pl[owner];
   uint64_t near_hit = was.hit;
   for (int k = 0; k < MAX_MONSTERS; ++k)
-    if (g.mo[k].alive && dist2d(g.mo[k].pos, was.pos) <= monster_r(g.mo[k]) + was.r + 0.1f) near_hit |= 1ull << k;
-  const bool boss_hit = g.boss.alive && dist2d(was.pos, g.boss.pos) < boss_r(g) + was.r + 0.1f;
+    if (g.mo[k].alive && g.mo[k].elite) near_hit &= ~(1ull << k);
+    else if (g.mo[k].alive && dist2d(g.mo[k].pos, was.pos) <= monster_r(g.mo[k]) + was.r + 0.1f) near_hit |= 1ull << k;
   const int n = has_card(p, CA_SCHEGGE_FITTE) ? LUMP_CHIPS_MORE : LUMP_CHIPS;
   const float yaw = yaw_of(dir.x, dir.z), k0 = was.dmg / LUMP_DMG;
   for (int c = 0; c < n; ++c) {
@@ -207,7 +208,6 @@ void update_lump(Game& g, Shot& s, int idx) {
     q->r = 0.13f;
     q->special = was.special;
     q->hit = near_hit;
-    q->hit_boss = boss_hit;
   }
   burst(g, was.pos, 5, PC_SNOW, 2.6f);
   ev_sound(g, SND_LUMP_BREAK, was.pos);

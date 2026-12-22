@@ -996,7 +996,13 @@ void bot_one(Game& g, int i, Pad& pad) {
             sp = need > 45.0f || monsters_near(g, p.pos, 4.0f) >= 3 || (ttype == BOT_BOSS && td < 4.5f);
             break;
           }
-          case CH_ROTOLO: sp = monsters_near(g, p.pos, 5.0f) >= 3 || (ttype == BOT_BOSS && td < 5.0f); break;
+          case CH_ROTOLO: {
+            // (1.0) Not at a boss that stands over the void, out of its reach, nor in the lava, which burns him all along.
+            const bool by = g.boss.alive && !g.boss.under && dist2d(g.boss.pos, p.pos) < 5.0f + boss_r(g);      // (monsters_near counts it for three)
+            const bool out = level_hole_at(&g.L, g.boss.pos.x, g.boss.pos.z) || hot_ground(g, g.boss.pos.x, g.boss.pos.z) || g.L.hot_cells > 0;
+            sp = monsters_near(g, p.pos, 5.0f) - (by ? 3 : 0) >= 3 || (ttype == BOT_BOSS && td < 5.0f && !out);
+            break;
+          }
           default: sp = td < cd.sp_range && (los || p.ch != CH_ASTRO || !at_target); break;
         }
       }

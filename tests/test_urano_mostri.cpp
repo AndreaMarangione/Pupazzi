@@ -832,6 +832,26 @@ TEST_CASE("14) Rotolo: il pezzo di ghiaccio si frantuma addosso a chi sta dietro
   const float first = hp[0] - g.mo[k[0]].hp, behind = hp[1] - g.mo[k[1]].hp, side = hp[2] - g.mo[k[2]].hp;
   snprintf(buf, sizeof(buf), "un colpo: %.0f a chi e' davanti, %d schegge, %.0f a chi sta dietro e %.0f a chi sta di lato", (double)first, chips, (double)behind, (double)side);
   EXPECT(first == LUMP_DMG && chips == LUMP_CHIPS && behind == CHIP_DMG && side == CHIP_DMG, buf);
+  // (1.0) A mini-boss is too big for the chips to fly over it: they hit it too.
+  c = on_plain(1, "7");
+  put(0, c);
+  g.pl[0].ammo = pl_ammo_max(g.pl[0]);
+  const Vec3 big = c + v3(0, 0, 3.4f);
+  const int e = spawn_at(MO_TRICHECO, big, true);
+  const float eh = g.mo[e].hp;
+  for (int f = 0; f < 90; ++f) {
+    put(0, c);
+    g.mo[e].pos = big;
+    g.mo[e].el_cd = 100000;
+    g_pads[0].ry = 1.0f;
+    g_pads[0].btn = f == 4 || f == 5 ? (uint16_t)(1u << PAD_R) : (uint16_t)0;
+    step();
+    keep_alive();
+  }
+  memset(g_pads, 0, sizeof(g_pads));
+  const float took = eh - g.mo[e].hp;
+  snprintf(buf, sizeof(buf), "un colpo a un mini-boss: %.0f (il pezzo %.0f, le schegge %.0f l'una)", (double)took, (double)LUMP_DMG, (double)CHIP_DMG);
+  EXPECT(took >= LUMP_DMG + 2.0f * CHIP_DMG && took <= LUMP_DMG + (float)LUMP_CHIPS * CHIP_DMG, buf);
   // The avalanche towards the wall in the west, over a walrus.
   c = cell_center(&g.L, 12, 8);
   field(0, 1, "7");

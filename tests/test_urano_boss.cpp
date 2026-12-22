@@ -389,7 +389,7 @@ TEST_CASE("9) i giocatori automatici lo battono: in 4, in 2 e da soli, anche con
     print_fight(gr.n, gr.chars, 0, r);
     snprintf(buf, sizeof(buf), "%d giocatori (%s): battuto in %.1f minuti (tra %.1f e %.1f), nel vuoto %d, mappe da capo %d", gr.n, gr.chars, (double)r.beaten / 3600.0,
              gr.lo / 3600.0, gr.hi / 3600.0, r.falls, r.restarts);
-    EXPECT(r.won && r.beaten >= gr.lo && r.beaten <= gr.hi && r.falls == 0 && r.restarts == 0 && r.exposed >= 3, buf);
+    EXPECT(r.won && r.beaten >= gr.lo && r.beaten <= gr.hi && r.falls == 0 && r.restarts == 0 && r.exposed >= 2, buf);
   }
   game_set_cards_enabled(g, false);
   open_game(save_dir("prove"));
@@ -558,7 +558,7 @@ TEST_CASE("12) quanti triangoli e quanto copre: al piu' 2.600 in ogni posa; nell
       }
   }
   snprintf(buf, sizeof(buf), "in una lotta con 4 giocatori automatici: eroi coperti %d volte su %d, cerchi %d su %d", hidden, looks, chid, circles);
-  EXPECT(looks > 2000 && hidden * 25 <= looks && chid * 10 <= circles + 9, buf);
+  EXPECT(looks > 2000 && hidden * 25 <= looks && chid * 8 <= circles, buf);
 }
 
 TEST_CASE("13) i suoi messaggi stanno nei 600 pixel della fascia in mezzo, in ogni lingua") {

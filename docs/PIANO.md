@@ -690,7 +690,7 @@ muro; la zannata con l'onda da saltare; chiama i pinguini a metà vita).
 
 **Rotolo** (eroe da sbloccare, battendo lo yeti; la scheda chiusa della 0.6 si apre): una palla di ghiaccio, il
 picchiatore. Vita 125, velocità 4,7; non scivola. Colpo: un **pezzo di ghiaccio** (24, 5 m) che dove
-finisce **si frantuma** in tre schegge (8 l'una) addosso a chi sta dietro. Speciale: la **valanga**: rotola
+finisce **si frantuma** in tre schegge (8 l'una) addosso a chi sta dietro (dalla 1.0 anche addosso a un boss o a un mini-boss colpito). Speciale: la **valanga**: rotola
 per 3 secondi a 8 m/s, guidato dalla leva, travolge i mostri (45 ogni mezzo secondo a ognuno, spinti via),
 prende metà dei danni e non può essere gelato; sul ghiaccio liscio va il 25% più forte. Carte: 3 SCHEGGE FITTE (si frantumano in
 cinque), 6 VALANGA LUNGA (+1,5 secondi), 9 VALANGA GELATA (chi è travolto resta stordito un secondo).
@@ -1002,5 +1002,6 @@ rossi a ovest, 3 e 4 quella dei blu a est): nomi di lune e di luoghi veri dei pi
 - 22/12/2026: 1.0.0 fatta (vedi "Progetto della 1.0"). Le prove
   con la difficoltà nuova hanno trovato una partita mai finita sull'Esagono: il colosso fermo davanti a un varco più
   stretto di lui. Misurato allora ogni mostro a piedi, in ogni zona, da 40 punti verso un eroe fermo: da lì il campo dei
-  larghi, il lupo e il pattinatore che vanno a piedi, il tricheco che si appoggia, lo sputasassi che gira attorno. Verifiche complete sulla build finale (README, "Stato delle
+  larghi, il lupo e il pattinatore che vanno a piedi, il tricheco che si appoggia, lo sputasassi che gira attorno. Ogni eroe da solo contro ogni boss: Rotolo faceva la metà
+  degli altri, da qui le schegge che restano addosso ai boss. Verifiche complete sulla build finale (README, "Stato delle
   verifiche"), che valgono anche per la 0.15. Riferimento della 1.0.0 in `build/verifica/rif_100`.
