@@ -10,8 +10,7 @@ Verme**, **Marte** (dalla 0.8), con **Le Dune Rosse**, **Valles Marineris**, **I
 **Fobos e Deimos** sul **Monte Olimpo**, **Venere** (dalla 0.9), con **Le Cupole**, **Baltis
 Vallis**, **Maxwell Montes** e il **Drago di lava** su **Maat Mons**, **Mercurio** (dalla 0.10), con
 **Le Rupi**, **Il Terminatore**, **Le Cavità** e il **Messaggero alato** su **Caloris**, e **Giove**
-(dalla 0.11, ancora in costruzione), con **Le Fasce**, **Le Aurore**, **L'Ovale Bianco** e la **Grande
-Macchia Rossa**; gli eroi sono **Astro**, **Mochi**, **Marzio** e **Zolfo**, **Lesto** quando si batte il
+(dalla 0.11), con **Le Fasce**, **Le Aurore**, **L'Ovale Bianco** e la **Grande Macchia Rossa**; gli eroi sono **Astro**, **Mochi**, **Marzio** e **Zolfo**, **Lesto** quando si batte il
 messaggero e **Nembo** quando si batte la Grande Macchia Rossa.
 
 - Le novità di ogni versione sono in `CHANGELOG.md`.
@@ -174,7 +173,8 @@ comandi, A o B lo chiudono), scegliere la sua mira, regolare la grafica di quest
   una cresta di sabbia, su una terrazza del canyon, tra le guglie di ghiaccio, contro la parete
   della caldera; su Venere dietro una cupola, dietro un tumulo sulla riva del canale, dietro una
   vetta, contro la parete della caldera; su Mercurio dietro una rupe, dietro un colle, dietro la
-  cresta del bacino): quando ci si
+  cresta del bacino; su Giove negli angoli a nord-est delle isole, e contro i banchi di nubi
+  dell'arena): quando ci si
   passa vicino lui chiama "AIUTO!". La capsula si apre a colpi o con una bomba (regge tre volte una
   cassa).
 - **Giri**: ogni pianeta ha il suo giro, sempre scritto in alto in partita, nei menu e a fine
@@ -201,12 +201,14 @@ comandi, A o B lo chiudono), scegliere la sua mira, regolare la grafica di quest
   Vallis), *Scortate il pallone* sonda lungo i binari (Maxwell Montes). Su Mercurio (dalla 0.10):
   *Abbattete le bobine* aliene, che caricano le scintille (Le Rupi), *Resistete* con almeno una vampata
   del sole in mezzo (Il Terminatore), *Scortate la trivella* lungo i binari fino al cratere in ombra
-  (Le Cavità).
+  (Le Cavità). Su Giove (dalla 0.11): *Abbattete i nidi* delle meduse, uno per isola (Le Fasce),
+  *Resistete* con una raffica intera in mezzo (Le Aurore), *Scortate la sonda* lungo i binari sul ponte
+  (L'Ovale Bianco).
   Rifacendo la zona il compito riparte da capo.
 - **Mini-boss** (dalla 0.6): finita l'ultima zona di una mappa arriva la versione gigante di un
   mostro, con il suo nome e la sua barra in alto; la mappa è completata quando cade (vedi **Mostri
-  della Terra**, **Mostri della Luna**, **Mostri di Marte**, **Mostri di Venere** e **Mostri di
-  Mercurio**). Chi gioca da solo e cade ritrova solo lui, non le ondate.
+  della Terra**, **Mostri della Luna**, **Mostri di Marte**, **Mostri di Venere**, **Mostri di
+  Mercurio** e **Mostri di Giove**). Chi gioca da solo e cade ritrova solo lui, non le ondate.
 - **Livelli degli eroi** (dalla 0.6): la squadra guadagna esperienza con i mostri sconfitti, i
   mini-boss, il boss, la mappa finita e le stelle; a fine tentativo va a ogni eroe in partita e
   resta nel salvataggio. Ogni eroe sale fino al livello 10: ogni livello dà il 4% di vita e il 3%
@@ -283,11 +285,10 @@ comandi, A o B lo chiudono), scegliere la sua mira, regolare la grafica di quest
     dentro un eroe;
   - **pozze di ferro fuso** dove pesta il golem rovente e la **scia di luce** del messaggero: bruciano
     come la lava.
-- **Giove** (dalla 0.11, ancora in costruzione: mostri, boss, mappe e suoni sono provvisori), si apre
-  battendo il messaggero alato; la gravità è quella della Terra:
+- **Giove** (dalla 0.11), si apre battendo il messaggero alato; la gravità è quella della Terra:
   - **isole** sopra il **vuoto delle nubi**: chi ci finisce coi piedi a terra cade e perde una vita, ma
     nessuna spinta di mostri o boss ci butta dentro un eroe;
-  - **le raffiche** (non nell'arena, dove le chiama la Grande Macchia Rossa): ogni 25–35 secondi, secondo
+  - **le raffiche** (non nell'arena, dove le chiama la Grande Macchia Rossa): ogni 20–40 secondi, secondo
     la mappa, "ARRIVA UNA RAFFICA!" e le frecce sul bordo da dove soffierà; dopo 2 secondi il vento spinge
     forte per 4 secondi, verso il vuoto se ci si lascia portare (controvento si avanza piano). Dietro muri,
     rocce e quello che è alto almeno 1 m si è al riparo (si vede a terra già durante l'annuncio). Le
@@ -545,6 +546,42 @@ spinta porta un eroe in una crepa.
     eroe), e dopo la seconda picchiata resta **stordito** due secondi, prendendo più danni.
   - Battuto, il sole tramonta e "Lesto si unisce a voi!" si legge prima di "MAPPA COMPLETATA!".
 
+### Mostri di Giove
+
+Dalla 0.11. Ogni colpo è segnato a terra prima che arrivi, e nessuna spinta di mostri o boss porta un
+eroe nel vuoto. Chi atterra da una corrente ha il tempo di uscire dai segni.
+
+- **Arieti di tempesta** (da Le Fasce): a 4–9 m raspano con lo zoccolo (la corsia lunga 8 m si riempie
+  in 0,8 secondi), poi la **carica**: chi ci resta prende il colpo ed è spinto di lato. Contro un muro o
+  sul bordo restano storditi un secondo.
+- **Meduse del vento** (da Le Fasce): fluttuano piano verso l'eroe più vicino e pungono toccando, una
+  alla volta. Le raffiche le portano, ma mai sopra il vuoto. Sulle Fasce nascono dai **nidi**.
+- **Anguille dei fulmini** (da Le Aurore): nuotano nelle nubi, dove non si colpiscono; salgono sul bordo
+  di un'isola vicino al loro eroe per 2,5 secondi, segnano una corsia di 9 m e sparano il **fulmine** (un
+  muro lo ferma), poi tornano sotto. Un fulmine alla volta sullo stesso eroe.
+- **Balene delle nubi** (da L'Ovale Bianco): enormi e lente, galleggiano sopra le isole e il vuoto; il
+  **soffio** a ventaglio, segnato un secondo prima, colpisce e spinge indietro.
+- **Mini-boss**, grandi e con la corona:
+  - **Ariete del tuono** (Le Fasce): due cariche su due corsie segnate una dopo l'altra, poi la
+    **pestata** su un cerchio segnato, con l'onda d'urto che si salta; a metà vita chiama gli arieti.
+  - **Re delle anguille** (Le Aurore): esce dalle nubi ogni volta su un bordo diverso; il suo fulmine
+    **salta** dall'eroe più vicino al secondo, lungo corsie segnate insieme; a due terzi e a un terzo
+    della vita chiama le meduse.
+  - **Balena del temporale** (L'Ovale Bianco): il soffio largo; poi si **tuffa** nelle nubi ed esce sotto
+    un eroe, sul cerchio segnato un secondo prima: chi ci resta è lanciato, sempre su terra sicura; a due
+    terzi e a un terzo della vita chiama le meduse.
+- **Grande Macchia Rossa** (boss): un uragano vivo che gira sopra il vuoto in mezzo all'arena. Il suo
+  **vortice** tira piano gli eroi verso di lei, mai nel vuoto (al riparo di una raffica non tira).
+  - **L'occhio**: i colpi passano solo quando è aperto, 4 secondi ogni 8–9 (si vede e si sente);
+    chiuso, si perdono e i numeri sono grigi.
+  - Le **braccia di tempesta**: due settori segnati, poi il colpo, tre volte girando attorno a lei; si
+    esce contro il giro o verso l'esterno. I **fulmini**: un cerchio sotto ogni eroe. I **blocchi di
+    ghiaccio**: lanciati ad arco sui cerchi segnati.
+  - A due terzi e a un terzo della vita si scelgono le carte, poi "LA MACCHIA ROSSA SI GONFIA!" e una
+    **raffica** nell'arena per 4 secondi: ci si ripara dietro le rocce. Dopo è più veloce.
+  - Nell'ultima fase le braccia sono tre e l'occhio si apre più di rado, ma per 6 secondi.
+  - Battuta, l'uragano si calma e "Nembo si unisce a voi!" si legge prima di "MAPPA COMPLETATA!".
+
 ## Cosa si vede a schermo
 
 La telecamera va da 15 a 30 m sullo schermo della console e da 22 a 30 m con l'HDMI collegato
@@ -571,12 +608,12 @@ in rete anche il tempo di andata e ritorno e, su chi si è unito, la scorta di f
 ## Sonoro
 
 Effetti per colpi, speciali, esplosioni, salti, raccolte, mostri, capsula, cancelli, tempesta,
-lava, sole e menu; ventidue musiche: titolo e menu, una per ogni mappa della Terra (Egitto, Cina, i Maya,
+lava, sole, raffiche e menu; ventisei musiche: titolo e menu, una per ogni mappa della Terra (Egitto, Cina, i Maya,
 l'arena di Roma per il boss), della Luna (dalla 0.7: la Tranquillità, i Crateri, il Lato Nascosto,
 la tana del verme), di Marte (dalla 0.8: le dune, il canyon, il polo, la lotta con le due lune) e
 di Venere (dalla 0.9: le cupole, la valle di lava, i monti, la lotta con il drago), di Mercurio
-(dalla 0.10: le rupi, il terminatore tra giorno e notte, le cavità, il volo del messaggero) e la
-vittoria a fine mappa, tutto generato dal gioco mentre gira. I suoni lontani dal
+(dalla 0.10: le rupi, il terminatore tra giorno e notte, le cavità, il volo del messaggero), di Giove (dalla
+0.11: il volo sopra le fasce, le aurore, la tempesta bianca, l'uragano) e la vittoria a fine mappa, tutto generato dal gioco mentre gira. I suoni lontani dal
 centro dello schermo si sentono più a sinistra o a destra e più piano. In pausa e durante la scelta
 delle carte la musica si abbassa. Volumi da 0 a 10 nella pausa, voci **MUSICA** (di partenza 6) e
 **EFFETTI** (8): ← → cambiano di uno, A sale e dopo 10 torna a 0.
@@ -641,7 +678,7 @@ Ogni mappa è un file di testo con una griglia di caratteri: le istruzioni sono 
 `maps/LEGGIMI.txt` (e sulla console in `pupazzi/mappe/LEGGIMI.txt`), compresa la riga `stile:`
 che sceglie l'aspetto (piramidi, muraglia, chichenitza, colosseo; sulla Luna tranquillita, crateri,
 lato_nascosto, tana; su Marte dune, canyon, polo, olimpo; su Venere cupole, vallis, maxwell,
-maat; su Mercurio rupi, terminatore, cavita, caloris). Per provarne una modificata:
+maat; su Mercurio rupi, terminatore, cavita, caloris; su Giove fasce, aurore, ovale, macchia). Per provarne una modificata:
 
     ./deploy.sh mappa terra1.txt        # la mette sulla console, al posto di quella di serie
     ./deploy.sh togli-mappa terra1      # torna quella di serie
@@ -680,6 +717,14 @@ deve avere almeno quattro guglie di muro, con due caselle di arena libera attorn
 controlla), e il sole con la riga `sole: OGNI DURATA` (in secondi; di serie quello dello stile,
 `sole: no` per toglierlo). La riga `sole:` va anche sulle mappe degli altri pianeti, che allora
 hanno un'ombra e un cielo di ripiego.
+
+Dalla 0.11 la riga `mondo: giove` fa una mappa di Giove: le caselle `O` vuoto delle nubi, `^` correnti
+ascensionali (per ogni corrente una riga `corrente: X Z` con la colonna e la riga dove atterra,
+nell'ordine: il gioco controlla che porti a un'altra isola, su terra sicura), i mostri `ariete`,
+`anguilla`, `medusa` e `balena` (mini-boss `ariete`, `anguilla` o `balena`), il boss `macchia` (la `B` in
+mezzo al vuoto, con l'anello di terra attorno: il gioco lo controlla), e le raffiche con la riga
+`raffica: OGNI DURATA` (in secondi; di serie quelle dello stile, `raffica: no` per toglierle), che va
+anche sulle mappe degli altri pianeti.
 
 ## Gioco in rete
 

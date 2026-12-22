@@ -12,7 +12,7 @@ gioco stanno in `SPECIFICA.md`; qui c'è l'ordine dei lavori, come si lavora e a
 | 0.8 | **Marte**: tempeste di sabbia che nascondono e spingono. Ragno delle dune, verme sputasabbia, diavoletti di polvere, rover impazzito. Boss: Fobos e Deimos | fatta il 7/12 |
 | 0.9 | **Venere**: pozze d'acido e lava che bruciano. Salamandra di lava, sputacido, moscerini di zolfo, tartaruga vulcano. Boss: drago di lava | fatta l'8/12 |
 | 0.10 | **Mercurio**: al sole ci si scotta, all'ombra no. Lucertola del sole, cristallo che spara un raggio, scintille, golem di ferro. Boss: il Messaggero alato. Eroe: Lesto | fatta il 9/12 |
-| 0.11 | **Giove**: raffiche di vento, isole da cui si cade. Ariete di tempesta, anguilla dei fulmini, meduse del vento, balena delle nubi. Boss: la Grande Macchia Rossa. Eroe: Nembo | |
+| 0.11 | **Giove**: raffiche di vento, isole da cui si cade. Ariete di tempesta, anguilla dei fulmini, meduse del vento, balena delle nubi. Boss: la Grande Macchia Rossa. Eroe: Nembo | fatta il 22/12 |
 | 0.12 | **Saturno**: blocchi di ghiaccio che si muovono. Pattinatore, fromboliere di ghiaccio, schegge degli anelli, colosso di ghiaccio. Boss: il Guardiano degli Anelli. Eroe: Anello | |
 | 0.13 | **Urano**: ghiaccio che fa scivolare. Lupo del gelo, pinguino lanciapalle, pipistrelli del gelo, tricheco di metano. Boss: lo yeti di metano. Eroe: Rotolo | |
 | 0.14 | **Nettuno**: correnti che trascinano. Squalo delle correnti, pesce lanterna, banco di piranha, granchio corazzato. Boss: il Kraken. Eroe: Marea | |
@@ -566,6 +566,12 @@ numeri e mappe sono proposte: Andrea le corregge dopo averle giocate.
   drago 0,9-1,5). Se servono più corte, si alleggeriscono le ondate delle zone (soprattutto Le Cavità).
 - Il raggio che gira del Prisma (0.10) usa l'ampiezza del soffio di Venere (0,85), l'unica che il suo
   segno sa disegnare: per un'altra serve una riga nuova nella tabella comune dei segni.
+- Il balzo di Mochi (tutti i pianeti, dalla 0.5): atterrando teneva la velocità di prima e scivolava di
+  qualche decimo di metro, anche dentro un buco. Dalla 0.11 su Giove si ferma dove atterra
+  (`MapStyleDef::pit_clouds`); alla 1.0 per tutti, con un riferimento nuovo.
+- Giocatori automatici (0.11, solo nelle prove): sull'Ovale Bianco, contro la Balena del temporale, a volte
+  restano dietro un masso (al peggio 53 secondi di mini-boss in 4); nella vampata e nelle raffiche
+  combattono dal riparo, e lo scontro si allunga.
 
 ## Diario
 
@@ -683,3 +689,14 @@ numeri e mappe sono proposte: Andrea le corregge dopo averle giocate.
   mostri, macchia, mappe, stili, suoni e testi per le fette G1-G4, che i giocatori automatici finiscono in 1,
   2 e 4; il pianeta finto delle prove ora e' Saturno. Terra, Luna, Marte, Venere e Mercurio identiche alla
   0.10.0 (riferimento rif_0100).
+- 22/12/2026: 0.11.0 fatta. Il lavoro si era fermato il 9/12 per il limite d'uso settimanale. Le quattro
+  fette di Giove unite (mostri e mini-boss; la Grande Macchia Rossa; mappe e stili; suoni e testi). Nelle
+  fette, provando le mosse insieme: chi atterra da una corrente non è colpito da un segno fatto per un
+  altro; soffi e cariche che partivano senza una via d'uscita; l'ariete del tuono che chiudeva un eroe in
+  un angolo; le balene ferme tra un masso e il muro; il vuoto troppo vicino al cancello. Dopo l'unione: il
+  balzo di Mochi che scivolava nel vuoto. La revisione questa volta l'ha fatta chi ha unito le fette, non
+  un lavoro indipendente: lettura di tutto il codice di Giove (regole e disegno) e delle parti comuni
+  cambiate, valgrind sulle prove dei mostri e del boss (nessuna lettura non inizializzata, il difetto grave
+  di Mercurio), partite nel gioco vero guardate a schermo; trovato e corretto un difetto del disegno (il
+  bordo sfrangiato della macchia scattava di 72 gradi a ogni giro; prova 17b), nessuno nelle regole. Verifiche complete sulla build finale (README,
+  "Stato delle verifiche"). Riferimento della 0.11.0 in `build/verifica/rif_0110`: è la base per Saturno.

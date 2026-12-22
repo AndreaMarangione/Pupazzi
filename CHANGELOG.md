@@ -6,6 +6,66 @@ Le note di ogni release su GitHub si prendono da qui (la sezione con il numero d
 
 ## [Non rilasciato]
 
+## [0.11.0] - 2026-12-22
+
+Giove, il sesto pianeta: isole sospese sopra il mare di nubi, raffiche di vento, correnti ascensionali,
+quattro mostri nuovi con i loro mini-boss, la Grande Macchia Rossa e **Nembo**, che si unisce alla
+squadra battendola. Giove si apre battendo il Messaggero alato (anche nei salvataggi in cui è già stato
+battuto). In rete gioca solo con console alla 0.11.
+
+### Aggiunto
+
+- Le mappe di Giove, ognuna con il suo aspetto e la sua musica: *Le Fasce* (isole larghe di nuvola
+  crema e ocra, i ponti di ghiaccio), *Le Aurore* (il polo: isole di ghiaccio pallido sotto il cielo
+  quasi nero, le aurore verdi e azzurre nel vuoto), *L'Ovale Bianco* (isole grigio ardesia attorno alla
+  grande tempesta bianca) e l'arena *La Grande Macchia Rossa*, un anello di isole attorno all'occhio
+  dell'uragano.
+- Il vuoto delle nubi: chi ci finisce coi piedi a terra cade e perde una vita. Nessuna spinta di mostri
+  o boss ci porta dentro; il vento sì, se ci si lascia portare.
+- Le raffiche (non nell'arena, dove le chiama la macchia): ogni 20–40 secondi, secondo la mappa,
+  "ARRIVA UNA RAFFICA!" e le frecce al bordo dello schermo dicono da dove soffierà; dopo 2 secondi il
+  vento spinge forte per 4 secondi. Controvento si avanza piano; dietro muri, rocce e quello che è alto
+  almeno 1 m si è al riparo: il riparo si vede a terra già durante l'annuncio, e in ogni zona ce n'è uno a
+  meno di 7 metri, da qualunque parte soffi.
+- Le correnti ascensionali: chi ci entra vola per un secondo lungo l'arco segnato fino a un'altra isola,
+  senza prendere colpi né vento, e atterra sempre su terra sicura. Sono scorciatoie: a ogni isola si
+  arriva anche a piedi.
+- **Nembo**, una nuvola di tempesta (vita 100, 4,8 m/s): il suo fulmine colpisce il mostro più vicino
+  entro 7 metri (14) e salta su altri due (10 l'uno); il suo speciale è la pioggia di fulmini, 6 fulmini
+  da 30 in un cerchio di 3 metri. Le raffiche non lo spingono. Carte: al livello 3 il fulmine salta su 4
+  mostri (CATENA LUNGA), al 6 il cerchio della pioggia è il 40% più grande (GRANDE PIOGGIA), al 9 i fulmini
+  della pioggia stordiscono i mostri (FULMINI STORDENTI). Si sceglie dopo aver battuto la macchia; i
+  salvataggi della 0.10 si leggono (Nembo parte da zero).
+- Mostri di Giove, ognuno con il suo colpo segnato a terra prima che arrivi:
+  - **ariete di tempesta**: raspa con lo zoccolo e carica lungo una corsia segnata; contro un muro resta
+    stordito;
+  - **anguilla dei fulmini**: nuota nelle nubi, dove niente la colpisce, sale sul bordo di un'isola e
+    spara il fulmine lungo una corsia segnata (un muro lo ferma);
+  - **medusa del vento**: fluttua verso l'eroe più vicino e punge toccando (una alla volta); le raffiche
+    la portano via;
+  - **balena delle nubi**: enorme e lenta; il soffio a ventaglio colpisce e spinge indietro.
+- Mini-boss di Giove: l'**Ariete del tuono** (due cariche di fila, poi la pestata con l'onda; chiama gli
+  arieti), il **Re delle anguille** (il fulmine che salta da un eroe all'altro; chiama le meduse), la
+  **Balena del temporale** (il soffio largo; si tuffa nelle nubi ed esce sotto un eroe; chiama le meduse).
+- La **Grande Macchia Rossa**, il boss di Giove, un uragano vivo sopra il vuoto in mezzo all'arena: il
+  suo vortice tira piano gli eroi, e i colpi passano solo quando apre l'occhio (4 secondi, ogni 8–9).
+  Attacca con le braccia di tempesta che girano, i fulmini dal cielo e i blocchi di ghiaccio, tutti
+  segnati prima. A due terzi e a un terzo della vita le carte, "LA MACCHIA ROSSA SI GONFIA!" e una
+  raffica nell'arena; nell'ultima fase le braccia sono tre e l'occhio si apre più di rado ma più a lungo.
+  Battuta, "Nembo si unisce a voi!" e l'uragano si calma.
+- Compiti di Giove nella seconda zona: *Abbattete i nidi* delle meduse (Le Fasce), *Resistete* 60 secondi
+  (Le Aurore), *Scortate la sonda* (L'Ovale Bianco).
+- Sedici effetti e quattro musiche nuove; i testi di Giove e di Nembo nelle 7 lingue.
+- Mappe personalizzate su Giove: `mondo: giove`, stili `fasce`, `aurore`, `ovale` e `macchia`, `O` il
+  vuoto delle nubi, `^` le correnti ascensionali con una riga `corrente: X Z` ciascuna (dove atterrano:
+  il gioco lo controlla), mostri `ariete`, `anguilla`, `medusa` e `balena`, boss `macchia` (sopra il vuoto,
+  con l'anello di terra attorno), riga `raffica: OGNI DURATA` o `raffica: no`, anche su stili di altri
+  pianeti (`maps/LEGGIMI.txt`).
+
+### Cambiato
+
+- `PUPAZZI_MAPPA` va da 1 a 24 (da 21 a 24 le mappe di Giove).
+
 ## [0.10.0] - 2026-12-09
 
 Mercurio, il quinto pianeta: il sole che brucia fuori dall'ombra, il lato della notte, crepe nella

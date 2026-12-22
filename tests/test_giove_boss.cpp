@@ -1745,6 +1745,58 @@ TEST_CASE("17) quanti triangoli: la macchia al piu' 1.800 in ogni posa (occhio a
          buf);
 }
 
+TEST_CASE("17b) girando, il disco, le braccia di nubi e il bordo sfrangiato non saltano mai da un fotogramma all'altro (la fase torna da pi a -pi a ogni giro)") {
+  arena(1, "0");
+  Boss& b = g.boss;
+  view_camera(v, g, CAM_CUT_PLAY);
+  struct Seen { const Mesh* mesh; Xform xf; int times; };
+  static Seen now[64], was[64];
+  int nwas = 0, turns = 0, checked = 0;
+  float worst = 0.0f, last = b.phase;
+  for (int f = 0; f < 1500; ++f) {
+    keep_alive();
+    g.pl[0].invuln = 100;
+    step();
+    if (b.phase < last - 3.0f) turns++;
+    last = b.phase;
+    // The meshes of the Spot that reach its rim, each drawn once (the shreds that tear off are three of one).
+    static const Mesh* without[4096];
+    FrameDesc fd{};
+    b.alive = false;
+    view_build_frame(v, g, &fd, 640, 480, 0);
+    int n = 0, nnow = 0;
+    for (int i = 0; i < fd.nitems && n < 4096; ++i) without[n++] = fd.items[i].mesh;
+    b.alive = true;
+    view_build_frame(v, g, &fd, 640, 480, 0);
+    for (int i = 0; i < fd.nitems; ++i) {
+      const DrawItem& it = fd.items[i];
+      if ((it.flags & ITEM_STATIC) || !it.mesh || it.mesh->nv < 60) continue;
+      bool skip = false;
+      for (int k = 0; k < n && !skip; ++k) skip = without[k] == it.mesh;
+      for (int k = 0; k < nnow && !skip; ++k)
+        if (now[k].mesh == it.mesh) {
+          now[k].times++;
+          skip = true;
+        }
+      float far = 0.0f;
+      for (int k = 0; k < it.mesh->nv && !skip; ++k) far = fmaxf(far, dist2d(xf_point(it.xf, it.mesh->v[k]), b.pos));
+      if (skip || far < 2.3f || far > 3.5f || nnow == 64) continue;
+      now[nnow++] = Seen{ it.mesh, it.xf, 1 };
+    }
+    for (int k = 0; k < nnow; ++k)
+      for (int o = 0; o < nwas; ++o) {
+        if (now[k].mesh != was[o].mesh || now[k].times != 1 || was[o].times != 1) continue;
+        checked++;
+        for (int q = 0; q < now[k].mesh->nv; q += 7)
+          worst = fmaxf(worst, dist2d(xf_point(now[k].xf, now[k].mesh->v[q]), xf_point(was[o].xf, was[o].mesh->v[q])));
+      }
+    memcpy(was, now, sizeof(was));
+    nwas = nnow;
+  }
+  snprintf(buf, sizeof(buf), "%d giri interi, %d confronti: al piu' %.2f m tra un fotogramma e il dopo (meno di 0.2)", turns, checked, (double)worst);
+  EXPECT(turns >= 2 && checked >= 3000 && worst < 0.2f, buf);
+}
+
 TEST_CASE("18) i messaggi grandi della macchia stanno nei 600 pixel della fascia in mezzo, in ogni lingua") {
   static const char* const BIG[2] = { "MACCHIA ROSSA SCONFITTA!", "LA MACCHIA ROSSA SI GONFIA!" };
   static const char* const SMALL[3] = { "l'uragano si calma", "Nembo si unisce a voi!", "arriva una raffica: al riparo!" };

@@ -70,6 +70,8 @@ const float EYE_R = 0.78f, EYE_Y = 0.64f, EYE_UP = 0.75f;
 const float LID_R = 0.9f, LID_EDGE = 0.17f, LID_ROLL = 2.2f;
 // How much it swells at the top of its roar, how much it breathes, how far its squash goes (only up and down).
 const float SWELL_K = 0.1f, BREATH = 0.012f, SQ_MAX = 0.06f;
+// How much slower than the disc its frayed edge turns (radians a second).
+const float EDGE_LAG = 0.12f;
 
 float top_at(float r) {
   if (r >= TOP[0][0]) return TOP[0][1];
@@ -371,12 +373,17 @@ void draw_spot(const Game& g, const Boss& b, uint8_t flash, uint8_t dim) {
   float reach = 1.0f;                                              // (its arms of storm winding up: the ribbons reach out)
   if (b.alive && b.act == MA_ARMS && b.wind > 0) reach += 0.05f * smooth01((float)b.act_t / (float)b.wind);
   push(&MA.arms, xf_mul(body, xf_scale(reach, 1.0f, reach)), flash, dim);
+  // The wall of the eye half as fast again (Boss::phase goes from pi back to -pi: half a turn of the wall, which looks the same,
+  // its colours come round every quarter); the frayed edge, all different round it, behind the disc by an angle that only grows
+  // with the clock of the game (EDGE_LAG radians a second, until it is beaten): a fraction of the phase would jump at every turn.
   push(&MA.wall, xf_mul(at(c, spin * 1.5f), size), flash, dim);
-  push(&MA.fringe, xf_mul(at(c, spin * 0.8f), size), flash, dim);
+  const uint32_t clock = b.alive ? g.tick : g.tick - (uint32_t)b.dead_t;
+  const float edge = spin - EDGE_LAG * DT * (float)clock;
+  push(&MA.fringe, xf_mul(at(c, edge), size), flash, dim);
   if (b.alive)                                                     // shreds tearing off the rim, drifting out and fading
     for (int k = 0; k < 3; ++k) {
       const float u = (float)((g.tick + 32u * (uint32_t)k) % 96u) / 96.0f;
-      const float a = spin * 0.8f + 2.1f * (float)k + 0.4f - 0.5f * u, r = 2.42f + 0.42f * u, len = 0.34f * (1.0f - u);
+      const float a = edge + 2.1f * (float)k + 0.4f - 0.5f * u, r = 2.42f + 0.42f * u, len = 0.34f * (1.0f - u);
       if (len < 0.03f) continue;
       const Vec3 p = c + dir_yaw(a) * (r * s) + v3(0.0f, (top_at(2.5f) + 0.04f + 0.06f * u) * sy, 0.0f);
       push(&MA.shred, xf_mul(at(p, a + D_HALF_PI + 0.3f), xf_scale(0.3f * len / 0.34f * s, 0.1f * (1.0f - u) * sy, len * s)), flash, dim);

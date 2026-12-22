@@ -1,16 +1,12 @@
-# Giove (0.11): il contratto
+# Giove (0.11)
 
-Il commit del contratto mette Giove nel gioco **con dei segnaposto**: identificativi, righe delle
-tabelle, file da riempire, le meccaniche comuni già finite (le raffiche, le correnti ascensionali e il
-vuoto delle nubi prima di tutto) e **Nembo finito**, quattro mappe giocabili da capo a fine. Da qui
-quattro lavori in parallelo (le "fette" G1–G4) che **non toccano file comuni**: ognuna scrive solo nei
-suoi file (elenco in fondo). Le regole di lavoro restano quelle di `docs/LAVORARE.md`; il progetto di
-Giove è in `docs/PIANO.md` (Giove). Il modello è il contratto di Mercurio (`docs/pianeti/mercurio.md`),
-con le lezioni delle revisioni di Marte, Venere e Mercurio: le meccaniche provate insieme, la vista che
-segue il tempo della partita e disegna quello che protegge (anche su uno stile di un altro pianeta), i
-messaggi grandi che non si coprono, righe del registro al più 140 caratteri, mostri e boss mai bloccati,
-i giocatori automatici che finiscono tutte le mappe, nessuna spinta su quello che fa male o nel vuoto,
-nessun colpo oltre il suo segno, nessuna scelta che legga caselle non inizializzate.
+Il commit del contratto mise Giove nel gioco **con dei segnaposto**: identificativi, righe delle tabelle,
+file da riempire, le meccaniche comuni già finite (le raffiche, le correnti ascensionali e il vuoto delle
+nubi prima di tutto) e **Nembo finito**, quattro mappe giocabili da capo a fine. Da lì quattro lavori in
+parallelo (le "fette" G1–G4) che **non toccavano file comuni**. Ora sono fatte tutte e quattro (sotto,
+"Segnaposto e chi li ha sostituiti"); dopo l'unione il balzo di Mochi si ferma dove atterra
+(`MapStyleDef::pit_clouds`). Le regole di lavoro restano quelle di `docs/LAVORARE.md`; il progetto di Giove
+è in `docs/PIANO.md`. Il modello è Mercurio (`docs/pianeti/mercurio.md`).
 
 ## Identificativi (fissi: non si rinominano e non si riordinano)
 
@@ -150,26 +146,28 @@ terra attorno al vuoto..."). Gli altri boss hanno 0.
   nubi a strisce sotto le isole, il cielo; sulle Aurore il cielo scuro con le aurore verdi e azzurre
   (`aurora`); nell'arena il rosso dell'uragano.
 
-## Segnaposto (quello che le fette sostituiscono)
+## Segnaposto e chi li ha sostituiti
 
-| fetta | cosa | segnaposto di adesso |
+| fetta | cosa | com'è adesso |
 |---|---|---|
-| **G1** mostri e mini-boss | ariete, anguilla, medusa, balena; ariete del tuono, re delle anguille, balena del temporale | l'ariete cammina deciso e a 4–9 m raspa con la corsia di 8 m segnata 0,8 s, poi la carica a 9 m/s (spinge di lato 1,5 m; contro un muro o il bordo stordito 1 s); l'anguilla nasce e si tuffa nelle nubi, nuota fino al bordo più vicino al suo eroe, esce per al più 2,5 s con la corsia del fulmine di 9 m segnata 0,8 s, poi il fulmine e di nuovo sotto (un fulmine alla volta sullo stesso eroe); se le sue nubi non arrivano a 8 m dall'eroe (una sacca di vuoto lontana) esce e gli va dietro a piedi per 4 s prima di rituffarsi; le meduse fluttuano verso l'eroe più vicino e pungono toccando, una alla volta; la balena galleggia a 1,3 m sopra isole e vuoto (alla portata dei colpi dritti, che volano a 0,85 m), gira attorno a muri e rocce con la sua larghezza (incastrata dove nasce, si sposta dove ci sta) e a 3–8 m soffia (il ventaglio di 5 m segnato 1 s, spinge indietro 2 m). Ariete del tuono: due cariche di fila su due corsie segnate e alla fine la pestata (il cerchio di 2,5 m segnato 0,8 s, poi l'onda d'urto), gli arieti a metà vita; re delle anguille: esce dalle nubi su un bordo, il fulmine che salta (la corsia fino all'eroe più vicino entro 10 m e da lì al secondo entro 7 m, segnate insieme 0,9 s), torna nelle nubi dopo 7 s fuori, le meduse a 2/3 e a 1/3; balena del temporale: il soffio largo (6 m, segnato 1 s), il tuffo nelle nubi e l'uscita sotto un eroe sul cerchio di 2 m segnato 1 s, le meduse a 2/3 e a 1/3. Forme semplici |
-| **G2** la Grande Macchia Rossa | `giove::spot_*`, la riga del boss | gira sopra il vuoto in mezzo all'arena e il vortice tira piano gli eroi entro 15 m (0,7 m/s, 1,2 nell'ultima fase; mai nel vuoto, controvento si esce); l'occhio resta chiuso 9 s e si apre per 4 (nell'ultima fase chiuso 11 s, aperto 5,5) con `SND_SPOT_EYE`; a turno le braccia di tempesta (2 settori di 9,5 m segnati 1 s che girano attorno a lei a passi, 3 nell'ultima fase), i fulmini (un cerchio di 1,6 m segnato 1 s sotto ogni eroe) e i detriti (blocchi di ghiaccio ad arco su cerchi segnati); a 2/3 e a 1/3 le carte, "LA MACCHIA ROSSA SI GONFIA!" e la raffica nell'arena (`gust_call`, 4 s), poi più veloce. Battuta: "MACCHIA ROSSA SCONFITTA!" con "Nembo si unisce a voi!" (o "l'uragano si calma") 150 fotogrammi prima di "MAPPA COMPLETATA!". Un disco a fasce rosse e arancioni che gira, l'occhio in mezzo sotto una palpebra di nubi quando è chiuso |
-| **G3** mappe e stili | `maps/giove*.txt`, stili | tre mappe di isole (33×67, tre zone 31×21) con il vuoto attorno, i ponti, le correnti (5, 6 e 8) e le rocce che riparano in ogni zona, le righe giuste (mostri, compiti, mini-boss, raffica 30 4, 25 4, 35 4); l'arena ovale (35×31) con l'anello di isole attorno al vuoto in mezzo; quattro tavolozze semplici; il nido (bersaglio) e la sonda (scorta) semplici |
-| **G4** suoni e testi | `engine/sounds/giove.cpp`, `lang/giove.txt` | un suono semplice per ogni id, quattro musiche uguali da 8 battute; i testi in 7 lingue (da rivedere) |
+| **G1** mostri e mini-boss | ariete, anguilla, medusa, balena; ariete del tuono, re delle anguille, balena del temporale | fatta. L'ariete a 4–9 m raspa (la corsia di 8 m segnata 0,8 s), carica a 9 m/s e spinge di lato 1,5 m; dopo un tocco si fa indietro e riprende la rincorsa (`RAM_BACK`); contro un muro o il bordo stordito 1 s. L'anguilla nuota nelle nubi, esce vicino al suo eroe per 2,5 s, la corsia di 9 m segnata 0,8 s, un fulmine alla volta sullo stesso eroe; da una sacca lontana esce e insegue a piedi. Le meduse pungono una alla volta e il vento le porta. La balena galleggia a 1,3 m, cerca la strada con la sua larghezza, soffia a 3–7,5 m (8 m, apertura 0,42, segnato 1 s; spinge 2 m). Soffi e cariche non partono se l'eroe non può uscirne a piedi (ponti, angoli, controvento). Ariete del tuono: due corsie segnate 0,8 s, poi la pestata (2,5 m, segnata 0,8 s, l'onda si salta); senza posto per la carica pesta. Re delle anguille: ogni volta un bordo diverso, il fulmine che salta (`king_fire`: 10 m, poi 7, segnate insieme 0,9 s), fuori 7 s. Balena del temporale: soffio largo (6 m), tuffo e uscita sotto un eroe (2 m, segnato 1 s, lancio su terra sicura) |
+| **G2** la Grande Macchia Rossa | `giove::spot_*`, la riga del boss | fatta. Gira sopra il vuoto e si sposta piano (al più 1,2 m); il vortice tira entro 15 m a 0,7 m/s (1,2 nell'ultima fase), mai nel vuoto, non al riparo; l'occhio aperto 4 s ogni 8–8,8 (ultima fase 6 s ogni 11,3–12,5); braccia di tempesta (8,5 m, segnate 1,2 s, tre passi; tre braccia nell'ultima fase), fulmini (1,6 m, 1 s, il cerchio fuori centro verso la via d'uscita più corta), blocchi di ghiaccio (1,4 m). Non comincia una mossa mentre un eroe è in volo (al più 2,5 s di attesa) né durante la sua raffica. A 2/3 e a 1/3 carte, "si gonfia" e la raffica di 4 s. Battuta, tutto si calma |
+| **G3** mappe e stili | `maps/giove*.txt`, stili | fatta: la descrizione di ogni mappa è nella sua intestazione. Riparo a meno di 7 m da ogni casella per le 8 direzioni; ponti di 3 caselle (4 dove passa l'ariete del tuono); niente vuoto nelle 7 righe davanti ai cancelli; nell'arena si gira attorno all'occhio fino a 9,5 m senza trovare il vuoto |
+| **G4** suoni e testi | `engine/sounds/giove.cpp`, `lang/giove.txt` | fatta: i 16 effetti, le quattro musiche da 40 battute (Le Fasce fa lidio 108, Le Aurore sol diesis minore 76, L'Ovale Bianco si bemolle minore armonico 120, La Grande Macchia Rossa sol minore 160; 5,4–5,5 LU sotto gli effetti), i testi rivisti nelle 7 lingue (atlante 2048×2688, 2636 righe usate) |
 
-Numeri di adesso (righe di `MONS`/`BOSSES`): ariete vita 90, danno 18 (raggio 0,45, 3,4 m/s); anguilla
-45/16 (nuota nelle nubi, 3 m/s); medusa 12/5 (vola, 2,2 m/s, la porta il vento); balena 360/22 (raggio
-0,75, vola, 1,1 m/s). Mini-boss: ariete del tuono ×10 (900), re delle anguille ×22 (990), balena del
-temporale ×3 (1080). Macchia raggio 2,6, altezza 5, vita 5000. Le raffiche ogni 30 s ±5 per 4 su Le
-Fasce, ogni 25 sulle Aurore, ogni 35 sull'Ovale Bianco; nell'arena le chiama la macchia. Geometria fissa
-delle mappe segnaposto: Le Fasce 14.358 triangoli, Le Aurore 14.922, L'Ovale Bianco 16.380, l'arena
-20.060 (`test_maps`, caso 6c: tra 12.000 e 27.000). Con i giocatori automatici e le carte dei livelli
-(`test_giove_mostri`, caso 8: da 1, 2 e 4, anche con Nembo, entro 24.000 fotogrammi come su Mercurio)
-Le Fasce in 2,2–3,6 minuti, Le Aurore in 2,4–3,0, L'Ovale Bianco in 2,2–3,0, senza cadute; la macchia in
-3,1 minuti da quattro (`test_giove_boss`, caso 7; nel core, dal salvataggio degli scenari, 2,7 minuti da
-quattro, 3,4 da due, 4,6 da solo).
+Numeri (righe di `MONS`/`BOSSES`): ariete vita 90, danno 18 (3,4 m/s); anguilla 45/16 (3 m/s); medusa 12/5
+(2,2 m/s); balena 360/22 (1,1 m/s). Mini-boss: ariete del tuono ×10 (900), re delle anguille ×22 (990),
+balena del temporale ×3 (1080). Macchia 5000. Raffiche ogni 30 s su Le Fasce, 25 sulle Aurore, 35
+sull'Ovale Bianco (±5), per 4 s.
+
+Triangoli: geometria fissa 25.592 (Le Fasce), 25.251 (Le Aurore), 21.712 (L'Ovale Bianco), 20.030 (arena),
+paesaggio lontano 7.498–8.269; ariete 954, anguilla 670–772, medusa 698, balena 806–838; ariete del tuono
+1.138–1.192, re delle anguille 854–1.016, balena del temporale 990–1.158; la macchia 1.260–1.554; Nembo
+1.464.
+
+Durate con i giocatori automatici (20 partite per combinazione): Le Fasce 2,6–4,2 minuti da soli e 2,1–2,5
+in 2 e in 4 (mini-boss 17–31 s), Le Aurore 2,7–3,4 e 2,5–2,8 (21–50 s), L'Ovale Bianco 2,7–3,6 e 2,3–2,5
+(21–37 s); la macchia 1,8–2,2 minuti in 2 e in 4, 2,5–2,9 da soli.
 
 Quello che è diverso da quanto chiesto, e perché: il nome dell'arena in portoghese è "A Mancha Vermelha"
 (quello lungo non sta nella riga del menu delle mappe accanto a BOSS); nel menu delle mappe un nome che
@@ -178,7 +176,7 @@ non sta nella riga con il carattere di 17 si scrive con quello di 15 (`map_selec
 balena del temporale "LA BALENA DEL TEMPORALE!" e "BALENA DEL TEMPORALE VINTA!" (gli altri non stavano nei
 600 pixel della fascia dei messaggi grandi in ogni lingua).
 
-## File di ogni fetta (gli unici che tocca)
+## File di ogni fetta (gli unici che toccava)
 
 - **G1**: `src/game/sim/worlds/giove.cpp`, `src/game/view/worlds/giove.cpp`, `tests/test_giove_mostri.cpp`, le
   righe di Giove di `MONS` (`worlds/registry.cpp`) e di `MONSTER_LOOKS` (`view/worlds/looks.cpp`, con

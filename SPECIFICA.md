@@ -12,7 +12,9 @@ Ciò che è indicato come *prototipo* è il comportamento della versione 0.2.0, 
 console l'11/10/2026; *0.3*, *0.4* indicano come quella versione realizza una voce (valori da
 provare sulla console e da confermare).
 
-Ultimo aggiornamento: 9/12/2026 (0.10 fatta: Mercurio con il sole che brucia fuori dall'ombra, il lato
+Ultimo aggiornamento: 22/12/2026 (0.11 fatta: Giove con le isole sopra il vuoto, le raffiche, le
+correnti ascensionali, quattro mostri con i loro mini-boss, la Grande Macchia Rossa e Nembo; 0.10 il
+9/12: Mercurio con il sole che brucia fuori dall'ombra, il lato
 della notte, le crepe, quattro mostri con i loro mini-boss, il Messaggero alato e Lesto, il primo eroe
 da sbloccare; 0.9 l'8/12: Venere con lava, acido e crosta che bruciano, la lava che sale, quattro mostri
 con i loro mini-boss e il drago di lava; 0.8 il 7/12: Marte con le tempeste di sabbia, i burroni,
@@ -608,6 +610,24 @@ triangoli a 60 fps fissi; con la visuale larga della 0.3.2 se ne inquadrano circ
     Ultima fase, un'uscita su due: vola (lassù non si colpisce, l'ombra a terra; dalla parte lontana
     dalla telecamera, mai tra la telecamera e gli eroi), picchiata su un cerchio segnato 1,2 s con
     l'onda d'urto (scende solo alla fine: il cerchio si vede), stordito 2 s con il 50% di danni in più.
+- [fatto 0.10, proposta di Claude: Andrea la corregge dopo averla giocata] **Mercurio**: lucertola del
+  sole, cristallo, scintille, golem di ferro; Varano del sole, Prisma, Golem rovente; il Messaggero alato
+  (4800 di vita). Numeri e mosse in `docs/pianeti/mercurio.md`.
+- [fatto 0.11, proposta di Claude: Andrea la corregge dopo averla giocata] **Giove**. Ogni colpo è segnato
+  a terra prima che arrivi; nessuna spinta di mostri o boss porta nel vuoto.
+  - Ariete di tempesta (corridore; vita 90, danno 18, 3,4 m/s): a 4–9 m la corsia di 8 m segnata 0,8 s,
+    poi la carica a 9 m/s che spinge di lato 1,5 m; contro un muro stordito 1 s.
+  - Anguilla dei fulmini (tiratore; 45, 16): nuota nelle nubi (lì non si colpisce), sale su un bordo per
+    2,5 s, la corsia di 9 m segnata 0,8 s, poi il fulmine (i muri lo fermano).
+  - Meduse del vento (sciame; 12, 5): fluttuano e pungono una alla volta; il vento le porta.
+  - Balena delle nubi (grosso; 360, 22, 1,1 m/s): il soffio di 8 m a ventaglio segnato 1 s, spinge
+    indietro 2 m.
+  - Mini-boss: Ariete del tuono (900: due cariche, la pestata di 2,5 m con l'onda), Re delle anguille
+    (990: il fulmine che salta su due eroi, 10 m e poi 7), Balena del temporale (1080: il soffio largo di
+    6 m, il tuffo e l'uscita sotto un eroe).
+  - Grande Macchia Rossa (boss, 5000): sopra il vuoto in mezzo; il vortice tira a 0,7 m/s (1,2 nell'ultima
+    fase); i colpi passano solo con l'occhio aperto (4 s ogni 8–9; alla fine 6 s ogni 11–12); braccia di
+    tempesta (8,5 m, tre passi), fulmini, blocchi di ghiaccio; a 2/3 e a 1/3 le carte e la raffica.
 - [deciso 13/10, sostituito il 17/10 dalla tabella qui sopra] Mostri e boss:
 
   | Mondo | Mostri | Boss |
@@ -724,6 +744,15 @@ triangoli a 60 fps fissi; con la visuale larga della 0.3.2 se ne inquadrano circ
   caldera con il lago di lava in mezzo e le isole: a ovest e a est con un salto, a nord con un ponte;
   la lava la fa salire il drago). Una musica per mappa. Si apre battendo Fobos e Deimos. Riga delle
   mappe `piena: OGNI DURATA` o `piena: no`.
+- [fatto 0.10] **Mercurio**: il sole che brucia fuori dall'ombra, il lato della notte, le crepe; *Le Rupi*,
+  *Il Terminatore*, *Le Cavità* e l'arena *Caloris* (`docs/pianeti/mercurio.md`).
+- [fatto 0.11] **Giove**: isole sopra il vuoto delle nubi (`O`: si cade e si perde una vita); le raffiche
+  (ogni 30 s su Le Fasce, 25 su Le Aurore, 35 su L'Ovale Bianco, ±5: 2 s di annuncio, 4 di vento, il
+  riparo dietro quello che è alto almeno 1 m); le correnti ascensionali (`^`) che portano in volo a
+  un'altra isola. *Le Fasce* (abbattere i nidi delle meduse; Ariete del tuono), *Le Aurore* (resistere 60
+  secondi; Re delle anguille), *L'Ovale Bianco* (scortare la sonda; Balena del temporale) e l'arena *La
+  Grande Macchia Rossa*. Una musica per mappa. Si apre battendo il messaggero. Righe `raffica: OGNI DURATA`
+  o `raffica: no`, e `corrente: X Z`.
 - **Ambientazione** [deciso 13/10, sostituita il 17/10 dai pianeti]: 4 mondi all'aperto, classici da cartone animato:
   1. Prateria — elemento speciale: erba alta dove si nascondono anche i nemici;
   2. Deserto — sabbie mobili che rallentano;
@@ -997,7 +1026,7 @@ Il gioco completo si consegna a tappe; ognuna si prova sulla console prima della
 | 0.8 | **Marte**: tempeste di sabbia che spingono e nascondono, burroni; ragno delle dune, verme sputasabbia, diavoletti di polvere, rover impazzito e i loro mini-boss; Fobos e Deimos; tre mappe con i compiti e l'arena — fatta il 7/12, da provare |
 | 0.9 | **Venere**: lava, acido e crosta che bruciano, la lava che sale; salamandra di lava, sputacido, moscerini di zolfo, tartaruga vulcano e i loro mini-boss; il drago di lava; tre mappe con i compiti e l'arena — fatta l'8/12, da provare |
 | 0.10 | **Mercurio** (eroe: **Lesto**): il sole che brucia fuori dall'ombra, il lato della notte, le crepe; lucertola del sole, cristallo, scintille, golem di ferro e i loro mini-boss; il Messaggero alato, che battuto fa unire Lesto alla squadra; tre mappe con i compiti e l'arena — fatta il 9/12, da provare |
-| 0.11 | Giove (eroe: Nembo) |
+| 0.11 | **Giove** (eroe: **Nembo**): isole sopra il vuoto delle nubi, raffiche, correnti ascensionali; ariete di tempesta, anguilla dei fulmini, meduse del vento, balena delle nubi e i loro mini-boss; la Grande Macchia Rossa, che battuta fa unire Nembo alla squadra; tre mappe con i compiti e l'arena — fatta il 22/12, da provare |
 | 0.12 | Saturno (eroe: Anello) |
 | 0.13 | Urano (eroe: Rotolo) |
 | 0.14 | Nettuno (eroe: Marea) |
@@ -1127,3 +1156,6 @@ versione in corso. Ordine dei lavori e stato: `docs/PIANO.md`.
 - **9/12/2026**: 0.10 (Mercurio) fatta; nessuna decisione nuova sul gioco ("continua"). Il sole,
   mostri, mini-boss, Messaggero alato, Lesto e mappe di Mercurio restano proposte da correggere dopo
   averle giocate.
+- **22/12/2026**: 0.11 (Giove) fatta; nessuna decisione nuova sul gioco ("prosegui", "continua"). Raffiche,
+  correnti, mostri, mini-boss, Grande Macchia Rossa, Nembo e mappe di Giove restano proposte da correggere
+  dopo averle giocate.
