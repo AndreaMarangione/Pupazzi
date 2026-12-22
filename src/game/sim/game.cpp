@@ -808,6 +808,7 @@ bool load_map_preview(Game& g, int idx) {
   sun_reset(g);       // (0.10) ...and no sun
   gust_reset(g);      // (0.11) ...and no gust
   tide_reset(g);
+  if (g.L.duel) duel_menu_find(g);     // (0.15)
   return true;
 }
 
@@ -826,6 +827,7 @@ void start_map(Game& g, int idx) {
 // In the menus the characters stand in a row at the start of zone 1; the camera looks at them
 // from the north, so player 1 is to the east (on the left of the screen).
 Vec3 menu_spot(const Game& g, int i) {
+  if (g.L.duel) return duel_menu_spot(g, i);     // (0.15)
   Vec3 c = v3(0, 0, 0);
   for (int k = 0; k < 4; ++k) c = c + g.L.zones[0].start[k] * 0.25f;
   return v3(c.x + (1.5f - (float)i) * 1.25f, 0.0f, c.z);

@@ -341,7 +341,7 @@ void update_orbit(Game& g, int i) {
   if (!p.alive) return;
   for (int k = 0; k < MAX_SHOTS; ++k) {
     Shot& s = g.sh[k];
-    if (!s.alive || s.owner >= 0 || s.kind == SK_BOLT || dist2d(s.pos, p.pos) > ORBIT_R + s.r * 0.3f || s.pos.y > p.pos.y + 2.0f) continue;
+    if (!s.alive || (s.owner >= 0 && duel_mates(g, i, s.owner)) || s.kind == SK_BOLT || dist2d(s.pos, p.pos) > ORBIT_R + s.r * 0.3f || s.pos.y > p.pos.y + 2.0f) continue;
     s.alive = false;
     burst(g, s.pos, 5, PC_SNOW, 2.5f);
     ev_sound(g, SND_CRATE_HIT, s.pos);

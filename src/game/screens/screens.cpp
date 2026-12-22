@@ -20,6 +20,8 @@ const Screen SCREENS[NSCREENS] = {
   /* SC_NAME  */ { NULL, name_update, name_hud },
   /* SC_NET   */ { NULL, net_update, net_hud },
   /* SC_LOBBY */ { NULL, lobby_update, lobby_hud },
+  /* SC_ARENA */ { arena_enter, arena_update, arena_hud },
+  /* SC_DUEL  */ { NULL, duel_end_update, duel_end_hud },
 };
 
 }  // namespace screens
@@ -30,12 +32,15 @@ void go_screen(Game& g, int s) {
   // 0.6: out of a map (back to the menus from the pause, to the title): the attempt ends here and
   // what it earned goes to the heroes. At the end of a map they already have it (xp_map_done).
   if (g.screen == SC_PLAY && s != SC_PLAY) xp_leave(g);
+  // (0.15) Out of an arena of Contro: its computers go; back to the title or to the campaign, its menus too.
+  if (g.duel.on && s != SC_PLAY && s != SC_DUEL) duel_close(g);
+  if (s == SC_TITLE || s == SC_MAPS) g.duel.menu = false;
   g.screen = s;
   g.screen_t = 0;
   g.menu_sel = 0;
   g.paused = false;
   // Behind the menus there is always a map (on the map and hero choice: the one with the cursor).
-  if (s != SC_PLAY && s != SC_STATS) {
+  if (s != SC_PLAY && s != SC_STATS && s != SC_DUEL) {
     if (!g.level_ok) load_map_preview(g, s == SC_MAPS || s == SC_CHARS ? g.map_sel : 0);
   }
   if (SCREENS[s].enter) SCREENS[s].enter(g);

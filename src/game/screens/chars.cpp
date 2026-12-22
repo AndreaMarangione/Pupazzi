@@ -110,16 +110,32 @@ void who_of(const Game& g, int show, Who* p) {
   p->line2_room = p->W - 2.0f * WHO_PAD - (12.0f + 9.0f);
 }
 
+// A team's colour made lighter, for its name over the landscape.
+uint32_t rgb_light(uint32_t c) {
+  uint32_t out = 0;
+  for (int s = 0; s <= 16; s += 8) {
+    const uint32_t v = (c >> s) & 255u;
+    out |= (v + (255u - v) * 2u / 5u) << s;
+  }
+  return out;
+}
+
 // One box per player, at the bottom.
 const float BOX_Y = 346.0f, BOX_W = 134.0f, BOX_H = 82.0f;
 float box_x(int i) { return 32.5f + 147.0f * (float)i; }
 
-int footer_items(const char* it[6]) {
-  it[0] = "←→"; it[1] = tr("personaggio");
-  it[2] = "A"; it[3] = tr("pronto");
-  it[4] = "B"; it[5] = tr("esci");
-  return 6;
+int footer_items(const char* it[8], bool duel) {
+  int n = 0;
+  it[n++] = "←→"; it[n++] = tr("personaggio");
+  if (duel) { it[n++] = "↑↓"; it[n++] = tr("squadra"); }      // (0.15) Contro
+  it[n++] = "A"; it[n++] = tr("pronto");
+  it[n++] = "B"; it[n++] = tr("esci");
+  return n;
 }
+
+// (0.15) Contro: the boxes stand in the order of the teams, the reds on the left and the blues on the right; between them "VS".
+int box_at(const Game& g, int i) { return g.duel.menu ? duel_place(g, i) : i; }
+uint32_t team_rgb(const Game& g, int i) { return g.duel.menu ? DUEL_RGB[g.duel.team[i] & 1] : 0u; }     // 0: the colour of the player
 
 }  // namespace
 
@@ -134,6 +150,11 @@ void chars_enter(Game& g) {
     g.hero_cur[i] = g.pick[i];
   }
   g.chars_t = 0;
+  if (g.duel.menu) {                    // (0.15) Contro: one red, one blue, one red, one blue, until they change
+    if (g.duel.team[0] + g.duel.team[1] + g.duel.team[2] + g.duel.team[3] != 2)
+      for (int i = 0; i < MAX_PLAYERS; ++i) g.duel.team[i] = (uint8_t)(i & 1);
+    duel_fill(g);
+  }
 }
 
 void chars_update(Game& g) {
@@ -143,11 +164,20 @@ void chars_update(Game& g) {
         g.joined[i] = true;
         g.ready[i] = false;
         g.hero_cur[i] = g.pick[i] = hero_or_playable(g, g.pick[i], i);
+        if (g.duel.menu) duel_fill(g);
         ev_sound_ui(g, SND_UI_OK);
       }
       continue;
     }
     if (!g.ready[i]) {
+      if (g.duel.menu && (g.in[i].nav == NAV_UP || g.in[i].nav == NAV_DOWN)) {       // (0.15) Contro: to the other team
+        if (duel_switch(g, i)) {
+          ev_sound_ui(g, SND_UI_MOVE);
+        } else {
+          ev_sound_ui(g, SND_UI_BACK);
+          info(g, tr("l'altra squadra è al completo"));
+        }
+      }
       // The cursor goes around all the heroes, closed ones included; pick follows it only onto
       // those that can be played, so what the game reads is always a playable hero.
       const int step = g.in[i].nav == NAV_LEFT ? NHEROES - 1 : (g.in[i].nav == NAV_RIGHT ? 1 : 0);
@@ -174,7 +204,7 @@ void chars_update(Game& g) {
         if (g.pl[i].active) player_leave(g, i);
         bool any = false;
         for (int j = 0; j < MAX_PLAYERS; ++j) any |= g.joined[j];
-        if (!any) { go_screen(g, SC_MAPS); return; }
+        if (!any) { go_screen(g, g.duel.menu ? SC_ARENA : SC_MAPS); return; }
       }
     } else if (back(g, i)) {
       g.ready[i] = false;
@@ -206,7 +236,8 @@ void chars_hud(const Game& g, Hud* h) {
   ui::title(h, 320, 22, HF_T38, tr("CHI GIOCA?"), 3.0f);
   hud_upper(name, tr(g.L.name), sizeof(name));
   const int w = maps_world(g.map_sel);
-  snprintf(buf, sizeof(buf), tr("%s · %s · GIRO %d"), name, tr(WORLD_NAMES[w >= 0 && w < NWORLDS ? w : 0]), world_giro(w));
+  if (g.duel.menu) snprintf(buf, sizeof(buf), "%s · %s", name, tr(WORLD_NAMES[w >= 0 && w < NWORLDS ? w : 0]));
+  else snprintf(buf, sizeof(buf), tr("%s · %s · GIRO %d"), name, tr(WORLD_NAMES[w >= 0 && w < NWORLDS ? w : 0]), world_giro(w));
   {
     char fitted[256];
     ui::fit(fitted, sizeof(fitted), buf, HF_S15, 2.0f, 576.0f);
@@ -224,7 +255,7 @@ void chars_hud(const Game& g, Hud* h) {
     char fitted[256];
     ui::panel(h, X, WHO_Y, W, WHO_H, 12.0f);
     float x = X + WHO_PAD;
-    x += ui::gp(h, x, 112, show) + 10.0f;
+    x += ui::gp(h, x, 112, show, HF_B11, team_rgb(g, show)) + 10.0f;
     ui::text(h, x, 112, HF_B22, O(p.open ? ui::TX : ui::MU), p.name, 2.0f);
     x += hud_text_w(HF_B22, p.name, 2.0f) + 10.0f;
     x += ui::tag(h, x, 112, p.level, p.open ? ui::L1 : ui::L2, LV_FACE, LV_TRACK, LV_PAD, LV_H) + 12.0f;
@@ -243,10 +274,15 @@ void chars_hud(const Game& g, Hud* h) {
   }
   // One box per player, at the bottom.
   for (int i = 0; i < MAX_PLAYERS; ++i) {
-    const float x = box_x(i), y = BOX_Y, W = BOX_W, H = BOX_H, cx = x + W * 0.5f;
+    const float x = box_x(box_at(g, i)), y = BOX_Y, W = BOX_W, H = BOX_H, cx = x + W * 0.5f;
+    if (g.duel.menu) {                            // (0.15) Contro: the colour of the team, over the box
+      const uint32_t c = DUEL_RGB[g.duel.team[i] & 1];
+      hud_box(h, x + 10.0f, y - 7.0f, W - 20.0f, 5.0f, 2.0f, O(c));
+    }
     if (!g.joined[i]) {
       ui::panel_off(h, x, y, W, H, 12.0f);
-      ui::gp(h, x + 12.0f, y + 16.0f, i);
+      ui::gp(h, x + 12.0f, y + 16.0f, i, HF_B11, team_rgb(g, i));
+      if (g.duel.menu) ui::text(h, x + W - 12.0f, y + 16.0f, HF_S12, O(ui::MU), "PC", 1.0f, 1);      // the computer, until somebody comes
       if (!net_console(g, i)) {                   // LAN game: no console in this place
         ui::text(h, cx, y + 52.0f, HF_S13, O(ui::DIS), tr("nessuna console"), 0.5f, 0);
         continue;
@@ -263,7 +299,7 @@ void chars_hud(const Game& g, Hud* h) {
     const bool open = hero_playable(g, hero);
     if (g.ready[i]) ui::card_sel(h, x, y, W, H, 12.0f);
     else ui::panel(h, x, y, W, H, 12.0f);
-    const float gw = ui::gp(h, x + 12.0f, y + 16.0f, i);
+    const float gw = ui::gp(h, x + 12.0f, y + 16.0f, i, HF_B11, team_rgb(g, i));
     if (open) {
       // The hero's face and, between the player's label and the face, its level.
       ui::face(h, x + W - 12.0f - 24.0f, y + 5.0f, 24, hero, 0);
@@ -290,13 +326,20 @@ void chars_hud(const Game& g, Hud* h) {
       ui::text(h, cx, y + 66.0f, HF_B13, O(ui::L1), tr("PRONTO!"), 2.0f, 0);
     }
   }
+  if (g.duel.menu) {                              // the names of the teams, between the boxes and the heroes
+    for (int t = 0; t < 2; ++t) {
+      const float x = 0.5f * (box_x(2 * t) + box_x(2 * t + 1) + BOX_W);
+      ui::text(h, x + 1.0f, BOX_Y - 18.0f + 1.0f, HF_B16, A(ui::SCRIM, 0.9f), t ? tr("BLU") : tr("ROSSI"), 4.0f, 0);
+      ui::text(h, x, BOX_Y - 18.0f, HF_B16, O(rgb_light(DUEL_RGB[t])), t ? tr("BLU") : tr("ROSSI"), 4.0f, 0);
+    }
+  }
   if (g.chars_t > 0) ui::title(h, 320, 234, HF_T44, tr("SI PARTE!"), 6.0f, false);
   // Footer, or the notice of a closed hero in its place.
   if (g.session.info_t > 0) {
     toast(h, g.session.info, ui::L1);
   } else {
-    const char* it[6];
-    ui::footer(h, it, footer_items(it));
+    const char* it[8];
+    ui::footer(h, it, footer_items(it, g.duel.menu));
   }
 }
 
@@ -345,13 +388,15 @@ bool chars_layout_ok(const Game& g, char* why, int n) {
       if (hud_text_w(HF_S14, buf, 0.5f) > 440.0f) return bad("avviso dell'eroe chiuso su piu' righe", buf);
     }
   }
-  const char* it[6];
-  const int ni = footer_items(it);
+  const char* it[8];
+  const int ni = footer_items(it, g.duel.menu);
   float fw = 0.0f;
   for (int k = 0; k + 1 < ni; k += 2) {
     if (k > 0) fw += 8.0f;
     fw += (it[k][1] ? fmaxf(34.0f, hud_text_w(HF_B10, it[k], 1.0f) + 17.0f) : 22.0f) + 7.0f + hud_text_w(HF_S14, it[k + 1], 0.5f) + 7.0f;
   }
   if (ui::SAFE_X + fw > 640.0f - ui::SAFE_X) return bad("piede largo", it[1]);
+  if (hud_text_w(HF_B16, tr("ROSSI"), 4.0f) > 2.0f * BOX_W || hud_text_w(HF_B16, tr("BLU"), 4.0f) > 2.0f * BOX_W) return bad("nome della squadra largo", tr("ROSSI"));
+  if (hud_text_w(HF_S14, tr("l'altra squadra è al completo"), 0.5f) > 440.0f) return bad("avviso della squadra largo", tr("l'altra squadra è al completo"));
   return true;
 }

@@ -60,6 +60,24 @@ float cam_need(const Framing& f, const Vec3* p, int n, float cx, float cz) {
   return d;
 }
 
+// (0.15) Contro: the whole arena in the picture, always the same: the distance at which its four corners
+// (a hero in each: with the bars) are all visible, framing a point somewhat south of its middle (the picture is wider at the top).
+const float DUEL_PITCH = 0.12f;      // more from above than in the campaign: the arena fills the picture
+
+void duel_frame(const Game& g, const Framing& f, Vec3* want, float* dist) {
+  const ZoneDef& z = g.L.zones[0];
+  const float x0 = z.wx0 + 1.5f, x1 = z.wx1 - 1.5f, z0 = z.wz0 + 1.5f - 1.6f, z1 = z.wz1 - 1.5f;   // (inside the walls; at the top clear of the board)
+  const Vec3 c[4] = { v3(x0, 0, z0), v3(x1, 0, z0), v3(x0, 0, z1), v3(x1, 0, z1) };
+  const float cx = 0.5f * (x0 + x1), mid = 0.5f * (z0 + z1);
+  float best = 1e30f, at = mid;
+  for (int k = -8; k <= 24; ++k) {
+    const float d = cam_need(f, c, 4, cx, mid + 0.25f * (float)k);
+    if (d < best) { best = d; at = mid + 0.25f * (float)k; }
+  }
+  *want = v3(cx, 0.6f, at);
+  *dist = best;
+}
+
 float play_pitch(const View& v) { return PITCH_PLAY + PITCH_STEP * (float)v.gfx_pitch; }
 
 }  // namespace
@@ -70,11 +88,22 @@ void view_camera(View& v, const Game& g, int how) {
   Vec3 want;
   float dist, pitch;
   bool back = false;
-  if (g.screen != SC_PLAY) {
+  if (g.L.duel && (g.screen == SC_PLAY || g.screen == SC_ARENA)) {       // (0.15) Contro: the game, and the choice of the arena
+    pitch = play_pitch(v) + DUEL_PITCH;
+    const Framing f = framing(pitch);
+    duel_frame(g, f, &want, &dist);
+    if (g.screen == SC_ARENA) {                       // (the panel is at the bottom: the arena above it)
+      dist *= 1.42f;
+      want.z += 2.9f;
+    }
+    v.cull_x = f.w * (1.0f + f.k * f.n) + 0.05f;
+    v.cull_s = f.s + 0.125f;
+    v.cull_n = f.n + 0.19f;
+  } else if (g.screen != SC_PLAY) {
     // Menu: low framing on the characters at the start of the map shown, from the north
     // (behind them the border hedge and the trees).
     Vec3 c = v3(0, 0, 0);
-    for (int i = 0; i < 4; ++i) c = c + g.L.zones[0].start[i] * 0.25f;
+    for (int i = 0; i < 4; ++i) c = c + (g.L.duel ? duel_menu_spot(g, i) : g.L.zones[0].start[i]) * 0.25f;
     want = v3(c.x, 0.85f, c.z + 0.2f);
     if (g.screen == SC_TITLE) want.x -= 1.8f;       // 0.5.3: the heroes on the left, the menu on the right
     dist = g.screen == SC_CHARS ? 5.6f : (g.screen == SC_TITLE ? 7.4f : 6.6f);
@@ -83,6 +112,7 @@ void view_camera(View& v, const Game& g, int how) {
     v.cull_x = 0.95f;      // near_view: as at the play pitch of 0.98
     v.cull_s = 0.55f;
     v.cull_n = 1.0f;
+    if (g.screen == SC_DUEL) want.y = 1.75f;          // (0.15) the four of them under the table
     if (g.screen == SC_STATS) {
       // End of the map: the characters where they are, celebrating while facing the camera.
       float n = 0.0f;

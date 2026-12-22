@@ -238,7 +238,7 @@ void push_aim(const Game& g, int i) {
   const float y = p.pos.y + 0.02f, range = pl_range(p);   // LUNGA GITTATA: the strip is as long as the shot's range
   auto dashes = [&](float yaw, float from, float to) {
     const Vec3 d = dir_yaw(yaw);
-    for (float s = from; s < to - 0.15f; s += 0.6f) push(&M.aim_dash[i], at(p.pos.x + d.x * s, y, p.pos.z + d.z * s, yaw));
+    for (float s = from; s < to - 0.15f; s += 0.6f) push(&M.aim_dash[duel_hue(g, i)], at(p.pos.x + d.x * s, y, p.pos.z + d.z * s, yaw));
   };
   if (cd.aim == AIM_FAN) {
     dashes(p.aim_yaw - cd.aim_w * 0.5f, 0.5f, range);
@@ -284,7 +284,7 @@ void push_player(const View& v, const Game& g, int i) {
     a.down = clampf((float)p.down / 12.0f, 0.0f, 1.0f);
     a.dim = 150;
     a.t = (float)g.ui_tick * 0.1f + (float)i * 1.7f;
-    draw_char(p.ch, i, p.pos, p.yaw, a);
+    draw_char(p.ch, duel_hue(g, i), p.pos, p.yaw, a);
     return;
   }
   a.t = (float)g.ui_tick * 0.1f + (float)i * 1.7f;
@@ -308,7 +308,7 @@ void push_player(const View& v, const Game& g, int i) {
   if (p.roll_t > 0) {                  // (0.13) Rotolo's avalanche: rolled up, turning as he goes (the way made is in p.phase)
     const float s = 1.0f + 0.04f * d_sin((float)g.tick * 0.9f), u = clampf((float)p.roll_t / 10.0f, 0.75f, 1.0f);
     push(&M.roll_ball, scaled(xf_mul(at(p.pos.x, p.pos.y + 0.6f * u, p.pos.z, p.roll_yaw), xf_rot_x((float)g.tick * 0.24f)), s * u * 1.1f, s * u * 1.1f, s * u * 1.1f), a.flash);
-    push(&M.accent_roll[i], scaled(at(p.pos.x, p.pos.y + 0.6f, p.pos.z, p.roll_yaw), u, u, u), a.flash);
+    push(&M.accent_roll[duel_hue(g, i)], scaled(at(p.pos.x, p.pos.y + 0.6f, p.pos.z, p.roll_yaw), u, u, u), a.flash);
     push(&M.glow[PC_SNOW], scaled(at(p.pos.x - 0.6f * d_sin(p.roll_yaw), p.pos.y + 0.3f, p.pos.z - 0.6f * d_cos(p.roll_yaw), 0.0f), 2.2f, 1.2f, 2.2f));
   } else {
     if (p.iced > 0) {                  // (0.13) closed in the ice: still, shaking as they press to get out, the ice round them
@@ -317,7 +317,7 @@ void push_player(const View& v, const Game& g, int i) {
       a.flash = 0;
       push(&M.iced, scaled(at(p.pos.x + 0.02f * d_sin((float)g.tick * 1.3f) * clampf(p.sq_v, -2.0f, 2.0f), p.pos.y, p.pos.z, p.yaw), 1.05f, 1.05f, 1.05f), p.iced < 40 && ((p.iced >> 2) & 1) ? 90 : 0);
     }
-    draw_char(p.ch, i, p.pos + v3(0, bob, 0), p.yaw, a, tip);
+    draw_char(p.ch, duel_hue(g, i), p.pos + v3(0, bob, 0), p.yaw, a, tip);
   }
   if (p.surge_t > 0) {                 // (0.14) Marea's wave: the crest where its front is, lower and lower
     const float u = (float)p.surge_t / (float)SURGE_FRAMES, r = surge_front(p);
@@ -326,14 +326,15 @@ void push_player(const View& v, const Game& g, int i) {
   if (p.chill_t > 0 && ((g.tick >> 2) & 3u) == 0u) push(&M.glow[PC_SNOW], scaled(at(p.pos.x, p.pos.y + 0.35f, p.pos.z, 0.0f), 2.0f, 1.0f, 2.0f));   // (0.13) snow on them
   const float gy = ground_under(g, p.pos);
   push(shadow_at(g, 0, p.pos), xf_translate(v3(p.pos.x, gy, p.pos.z)));   // (0.10) cold on the cells 'n' (the night)
-  push(&M.ring[i], xf_translate(v3(p.pos.x, gy, p.pos.z)));
+  if (g.duel.on) push(&M.ring_big[duel_hue(g, i)], xf_translate(v3(p.pos.x, gy, p.pos.z)));   // (0.15) Contro: the ring of the team, larger
+  else push(&M.ring[i], xf_translate(v3(p.pos.x, gy, p.pos.z)));
   if (p.shield) {
     // SCUDO: a pulsing bubble in the player's color, that is a ring facing the camera around the
     // body and one crosswise at belly height.
     const float k = 1.1f + 0.06f * d_sin((float)g.ui_tick * 0.16f + (float)i * 1.3f);
     const Vec3 c = v3(p.pos.x, p.pos.y + 0.7f, p.pos.z);
-    push(&M.ring_big[i], scaled(xf_mul(xf_translate(c), xf_rot_x(D_HALF_PI - v.cam_pitch)), k, k, k));
-    push(&M.ring_big[i], scaled(xf_mul(at(c + v3(0, -0.15f, 0), (float)g.ui_tick * 0.04f), xf_rot_x(0.35f)), k * 1.05f, k, k * 1.05f));
+    push(&M.ring_big[duel_hue(g, i)], scaled(xf_mul(xf_translate(c), xf_rot_x(D_HALF_PI - v.cam_pitch)), k, k, k));
+    push(&M.ring_big[duel_hue(g, i)], scaled(xf_mul(at(c + v3(0, -0.15f, 0), (float)g.ui_tick * 0.04f), xf_rot_x(0.35f)), k * 1.05f, k, k * 1.05f));
   }
   // Crate power-ups (0.5.4): a ring in the power-up's color at the feet; VELOCITA' leaves a light
   // blue trail, FURIA has flames on the hands, INVINCIBILE a golden bubble. They blink in the last
@@ -371,7 +372,7 @@ void push_player(const View& v, const Game& g, int i) {
     push(&M.snow_ring, xf_mul(at(p.pos.x, gy, p.pos.z, (float)g.tick * 0.05f), xf_scale(r * k, 1.0f, r * k)));
   }
   if (p.leap_n > 0) {
-    push(&M.aim_ring[i], xf_mul(xf_translate(v3(p.leap_b.x, p.leap_b.y + 0.02f, p.leap_b.z)), xf_scale(1.0f, 1.0f, 1.0f)));
+    push(&M.aim_ring[duel_hue(g, i)], xf_mul(xf_translate(v3(p.leap_b.x, p.leap_b.y + 0.02f, p.leap_b.z)), xf_scale(1.0f, 1.0f, 1.0f)));
   }
   // Shot flashes: at the shotgun's muzzle for every shot of Astro's burst (shots just fired), at
   // the hand for Mochi's shards and Marzio's ice, small flames on Zolfo's hands.
@@ -1219,19 +1220,25 @@ void push_menu_chars(const Game& g) {
     int ch = i;
     bool show = true, ready = false;
     if (g.screen == SC_CHARS) {
-      show = g.joined[i];
+      show = g.joined[i] || g.duel.menu;
       ch = g.hero_cur[i];           // the hero under the cursor: also one still to unlock
       ready = g.ready[i];
     }
     if (!show) continue;
     const Vec3 base = menu_spot(g, i);
+    if (g.screen == SC_CHARS && g.duel.menu && !g.joined[i]) {       // (0.15) Contro: a place of the computer, whoever it will be
+      const float t = (float)g.ui_tick * 0.08f + (float)i * 1.7f;
+      push(&M.qmark, scaled(at(base + v3(0.0f, 0.75f + 0.05f * d_sin(t * 0.7f), 0.0f), D_PI + 0.45f * d_sin(t * 0.4f)), 1.5f, 1.5f, 1.5f));
+      push(&M.ring_big[duel_hue(g, i)], xf_translate(base));
+      continue;
+    }
     if (ch < 0 || ch >= NCHARS || !hero_playable(g, ch)) {
       // Closed: its shape (M.closed[k] is hero NHEROES_START + k: Lesto's too, 0.10, until he is unlocked).
       const int k = ch >= NHEROES_START && ch < NHEROES ? ch - NHEROES_START : 0;
       const float t = (float)g.ui_tick * 0.08f + (float)i * 1.7f;
       draw_closed(k < NCLOSED ? k : 0, base, D_PI + 0.2f * d_sin(t * 0.3f), t);
       push(shadow(g, 0), xf_translate(base));
-      push(&M.ring_big[i], xf_translate(base));
+      push(&M.ring_big[duel_hue(g, i)], xf_translate(base));
       continue;
     }
     Anim a;
@@ -1248,9 +1255,30 @@ void push_menu_chars(const Game& g) {
     }
     a.sq = 0.03f * d_sin(t * 1.5f);
     a.swing = 0.15f * d_sin(t);
-    draw_char(ch, i, base + v3(0, hop, 0), D_PI + 0.25f * d_sin(t * 0.3f), a);
+    draw_char(ch, duel_hue(g, i), base + v3(0, hop, 0), D_PI + 0.25f * d_sin(t * 0.3f), a);
     push(shadow(g, 0), xf_translate(base));
-    if (g.screen == SC_CHARS) push(&M.ring_big[i], xf_translate(base));
+    if (g.screen == SC_CHARS) push(&M.ring_big[duel_hue(g, i)], xf_translate(base));
+  }
+}
+
+// (0.15) The end of a match of Contro: the four of them in a row, facing the camera; the winners cheer.
+void push_duel_chars(const Game& g) {
+  for (int i = 0; i < MAX_PLAYERS; ++i) {
+    const Player& p = g.pl[i];
+    if (!p.active) continue;
+    const bool won = duel_team(g, i) == g.duel.winner;
+    Anim a;
+    memset(&a, 0, sizeof(a));
+    const float t = (float)g.ui_tick * 0.1f + (float)i * 1.3f;
+    a.t = t;
+    a.cheer = won ? 1.0f : 0.0f;
+    a.swing = won ? 0.0f : 0.1f * d_sin(t * 0.5f);
+    a.sq = won ? 0.06f * d_sin(t * 2.0f) : -0.08f + 0.02f * d_sin(t * 0.6f);
+    const float hop = won ? (i == g.mvp ? 0.45f : 0.28f) * fabsf(d_sin(t)) : 0.0f;
+    const Vec3 base = menu_spot(g, i);
+    draw_char(p.ch, duel_hue(g, i), base + v3(0, hop, 0), D_PI, a);
+    push(shadow(g, 0), xf_translate(base));
+    push(&M.ring_big[duel_hue(g, i)], xf_translate(base));
   }
 }
 
@@ -1328,7 +1356,7 @@ void player_bars(const Game& g, Hud* h, const Camera& cam, int i) {
   // Thin bars above the head: health, shot (notches, or fuel for Zolfo), special.
   const float W = 48.0f, x0 = sx - W * 0.5f, y0 = sy - 22.0f;
   hud_box(h, x0 - 2.0f, y0 - 2.0f, W + 4.0f, 17.0f, 3.0f, A(ui::SCRIM, 0.8f));
-  hud_box(h, x0 - 19.0f, y0 - 2.0f, 15.0f, 17.0f, 3.0f, O(ui::PLAYER[i]));
+  hud_box(h, x0 - 19.0f, y0 - 2.0f, 15.0f, 17.0f, 3.0f, O(ui::PLAYER[duel_hue(g, i)]));
   const char num[2] = { (char)('1' + i), 0 };
   ui::text(h, x0 - 11.5f, y0 + 6.5f, HF_B11, O(i == 3 ? 0x06102E : 0xFFFFFF), num, 0.0f, 0);
   const float hw = clampf(p.hp / p.hp_max, 0.0f, 1.0f) * W;
@@ -1429,6 +1457,80 @@ float player_icons(const Game& g, Hud* h) {
     x += CARD_STEP;
   }
   return x - (CARD_STEP - CARD);
+}
+
+// (0.15) Contro: the board in the middle at the top. The two reds and their score, the time, the score of the blues and the two of them;
+// under every face how many they have knocked down; who is down has the bar of the return. The last ten seconds blink; in extra time
+// the clock says so.
+const float DB_BOX = 58.0f, DB_TIME = 96.0f, DB_GAP = 8.0f;
+const float DB_W = 2.0f * (2.0f * CARD_STEP - (CARD_STEP - CARD) + DB_GAP + DB_BOX) + DB_TIME;
+const float DB_X = 320.0f - DB_W * 0.5f;
+
+void duel_board(const Game& g, Hud* h) {
+  const Duel& d = g.duel;
+  char buf[64];
+  for (int i = 0; i < MAX_PLAYERS; ++i) {
+    const Player& p = g.pl[i];
+    if (!p.active) continue;
+    const int place = duel_place(g, i), team = duel_team(g, i);
+    const float x = team ? DB_X + DB_W - 2.0f * CARD_STEP + (CARD_STEP - CARD) + CARD_STEP * (float)(place - 2) : DB_X + CARD_STEP * (float)place;
+    const uint32_t c = p.alive ? DUEL_RGB[team] : mix_rgb(DUEL_RGB[team], 0x101418, 0.45f);
+    if (i == net_local(g)) hud_frame(h, x - 2.0f, HY - 2.0f, CARD + 4.0f, CARD + 4.0f, 8.0f, 2.0f, 0xFFFFFFFFu);
+    hud_box_grad(h, x, HY, CARD, CARD, 7.0f, O(c), O(mix_rgb(c, 0x101418, 0.4f)), 135.0f);
+    hud_box(h, x, HY, CARD, CARD, 7.0f, ui::SOLID, 2.0f);
+    ui::face(h, x + 5.0f, HY + 5.0f, 30, p.ch, p.alive ? 0 : 1);
+    if (!p.alive) {
+      const float k = clampf((float)p.respawn / (float)DUEL_BACK, 0.0f, 1.0f);
+      hud_rect(h, x + 4.0f, HY + CARD - 10.0f, CARD - 8.0f, 6.0f, 0x101418);
+      hud_rect(h, x + 5.0f, HY + CARD - 9.0f, (CARD - 10.0f) * k, 4.0f, 0xFF2E2E);
+    }
+    if (((net_silent(g) >> i) & 1u) && blink(g, 10)) {
+      hud_box(h, x + CARD - 21.0f, HY + 1.0f, 20.0f, 16.0f, 3.0f, A(0x101418, 0.85f));
+      hud_icon(h, HI_WIFI, x + CARD - 20.0f, HY + 2.0f, O(0xFF4A3A));
+    }
+    // Who plays it: the number of the player, or PC.
+    const char num[2] = { (char)('1' + i), 0 };
+    const char* tag = d.cpu[i] ? "PC" : num;
+    const float tw = d.cpu[i] ? 20.0f : 14.0f;
+    hud_box(h, x - 3.0f, HY - 3.0f, tw, 14.0f, 3.0f, O(c));
+    ui::text(h, x - 3.0f + tw * 0.5f, HY + 4.0f, HF_B10, O(0xFFFFFF), tag, 0.0f, 0);
+    snprintf(buf, sizeof(buf), "%d", p.kills);
+    stext(h, x + CARD * 0.5f, HY + CARD + 10.0f, HF_B13, ui::TX, buf, 0.0f, 0);
+    // Power-ups of the crates: their pictures, under the number.
+    int nb = 0;
+    for (int k = 0; k < NPW_TIMED; ++k) nb += p.pw_t[k] > 0;
+    if (nb > 0 && p.alive) {
+      float px = x + CARD * 0.5f - (16.0f * (float)nb - 2.0f) * 0.5f;
+      for (int k = 0; k < NPW_TIMED; ++k) {
+        const int t = p.pw_t[k];
+        if (t <= 0) continue;
+        const bool off = t < PW_WARN && ((g.ui_tick >> 3) & 1u);
+        hud_icon(h, HI_PW0 + k, px + 1.0f, HY + CARD + 21.0f, A(ui::SCRIM, 0.9f));
+        hud_icon(h, HI_PW0 + k, px, HY + CARD + 20.0f, off ? A(PW_RGB[k], 0.35f) : O(PW_RGB[k]));
+        px += 16.0f;
+      }
+    }
+  }
+  for (int t = 0; t < 2; ++t) {
+    const float x = t ? 320.0f + DB_TIME * 0.5f : 320.0f - DB_TIME * 0.5f - DB_BOX;
+    const bool pop = d.flash[t] > 0 && ((d.flash[t] >> 2) & 1);
+    hud_box_grad(h, x, HY, DB_BOX, CARD, 7.0f, O(pop ? 0xFFFFFF : DUEL_RGB[t]), O(pop ? 0xFFFFFF : mix_rgb(DUEL_RGB[t], 0x101418, 0.35f)), 90.0f);
+    snprintf(buf, sizeof(buf), "%d", d.score[t]);
+    ui::text(h, x + DB_BOX * 0.5f, HY + CARD * 0.5f, HF_T32, O(pop ? DUEL_RGB[t] : 0xFFFFFF), buf, 0.0f, 0);
+  }
+  hud_box(h, 320.0f - DB_TIME * 0.5f + 4.0f, HY, DB_TIME - 8.0f, CARD, 7.0f, A(ui::SCRIM, 0.85f));
+  if (d.state == DU_OVER) {
+    ui::text(h, 320.0f, HY + CARD * 0.5f, HF_B16, O(blink(g, 20) ? ui::A2 : ui::TX), tr("OLTRE"), 1.0f, 0);
+  } else {
+    const int left = d.state == DU_READY ? DUEL_TIME : (d.state == DU_PLAY ? d.t : 0), sec = (left + 59) / 60;
+    snprintf(buf, sizeof(buf), "%d:%d%d", sec / 60, sec % 60 / 10, sec % 60 % 10);
+    ui::text(h, 320.0f, HY + CARD * 0.5f, HF_T25, O(sec <= 10 && d.state == DU_PLAY && blink(g, 15) ? 0xFF5A4A : ui::TX), buf, 1.0f, 0);
+  }
+  // The countdown, in the middle of the arena.
+  if (d.state == DU_READY && d.t <= DUEL_READY && !g.paused) {
+    snprintf(buf, sizeof(buf), "%d", (d.t + 59) / 60);
+    ui::title(h, 320.0f, 208.0f, HF_T44, buf, 0.0f);
+  }
 }
 
 // Top line, to the right of the panels: planet and map, round, zone, monsters left; in the arena
@@ -1775,7 +1877,7 @@ void build_play_hud(const Game& g, Hud* h, const Camera& cam) {
       float sx, sy;
       if (to_px(cam, v3(p.pos.x, p.pos.y + 1.0f, p.pos.z), &sx, &sy)) {
         snprintf(buf, sizeof(buf), "%d", (p.respawn + 59) / 60);
-        stext(h, sx, sy - 24.0f, HF_T32, ui::PLAYER[i], buf, 0.0f, 0);
+        stext(h, sx, sy - 24.0f, HF_T32, ui::PLAYER[duel_hue(g, i)], buf, 0.0f, 0);
       }
     }
   }
@@ -1792,9 +1894,13 @@ void build_play_hud(const Game& g, Hud* h, const Camera& cam) {
   // Not under the pause and the cards: it would clash with the titles (and the game is stopped).
   if (!g.paused && !g.cards_open) {
     ui::scrim_top(h, 96.0f);
-    const float right = n > 0 ? player_icons(g, h) : HX - 12.0f;
-    top_line(g, h, right + 12.0f);
-    task_line(g, h, right + 12.0f);      // (0.6) task of the zone, or the mini-boss
+    if (g.duel.on) {
+      duel_board(g, h);                  // (0.15) Contro: teams, score, time
+    } else {
+      const float right = n > 0 ? player_icons(g, h) : HX - 12.0f;
+      top_line(g, h, right + 12.0f);
+      task_line(g, h, right + 12.0f);    // (0.6) task of the zone, or the mini-boss
+    }
   }
 
   // Big messages in the center (not under the cards: they show afterwards, the game is stopped).
@@ -1818,7 +1924,7 @@ void build_play_hud(const Game& g, Hud* h, const Camera& cam) {
   }
   if (!g.paused && !g.cards_open) {
     task_arrows(g, h, cam);
-    mate_arrows(g, h, cam);
+    if (!g.duel.on) mate_arrows(g, h, cam);      // (0.15: in Contro they are all in the picture)
     wind_arrows(g, h, cam);      // (0.8) a storm
     sun_arrows(g, h, cam);       // (0.10) the sun
     gust_arrows(g, h, cam);      // (0.11) a gust
@@ -1834,6 +1940,27 @@ void build_play_hud(const Game& g, Hud* h, const Camera& cam) {
 }  // namespace
 
 // --- shared functions ------------------------------------------------------------------
+
+// Tests (0.15), in the current language: the board of Contro stays within the TV margin and clear of the battery, OLTRE in its box, the big
+// messages of the match in the band.
+bool duel_layout_ok(char* why, int n) {
+  auto bad = [&](const char* what, float w, float max) {
+    snprintf(why, (size_t)n, "contro, %s: %.0f pixel su %.0f", what, (double)w, (double)max);
+    return false;
+  };
+  if (n > 0) why[0] = 0;
+  if (DB_X < HX || DB_X + DB_W > 640.0f - HX - 70.0f) return bad("tabellone", DB_X + DB_W, 640.0f - HX - 70.0f);
+  if (hud_text_w(HF_T32, "88", 0.0f) > DB_BOX - 6.0f) return bad("punteggio", hud_text_w(HF_T32, "88", 0.0f), DB_BOX - 6.0f);
+  if (hud_text_w(HF_B16, tr("OLTRE"), 1.0f) > DB_TIME - 14.0f) return bad(tr("OLTRE"), hud_text_w(HF_B16, tr("OLTRE"), 1.0f), DB_TIME - 14.0f);
+  if (hud_text_w(HF_T25, "8:88", 1.0f) > DB_TIME - 14.0f) return bad("tempo", hud_text_w(HF_T25, "8:88", 1.0f), DB_TIME - 14.0f);
+  static const char* const BIG[4] = { "VINCONO I ROSSI!", "VINCONO I BLU!", "SUPPLEMENTARI!", "VIA!" };
+  for (const char* m : BIG)
+    if (hud_text_w(HF_T32, tr(m), 3.0f) > 600.0f) return bad(tr(m), hud_text_w(HF_T32, tr(m), 3.0f), 600.0f);
+  static const char* const SMALL[2] = { "vince chi elimina di più", "vince la prima eliminazione" };
+  for (const char* m : SMALL)
+    if (hud_text_w(HF_S15, tr(m), 0.5f) > 600.0f) return bad(tr(m), hud_text_w(HF_S15, tr(m), 0.5f), 600.0f);
+  return true;
+}
 
 // Tests (0.6), in the current language: the task line and the mini-boss bar fit to the right of
 // four player panels, and the big messages of the tasks and of the mini-bosses fit in the band in
@@ -2085,7 +2212,7 @@ void view_build_frame(View& v, const Game& g, FrameDesc* fd, int w, int h, Hud* 
       for (int k = 0; k < VIEW_SUN_CHUNKS; ++k) push(&v.gust_lee[k], xf_identity());
     if (g.screen == SC_PLAY && g.L.ndrafts > 0) push_drafts(v, g);   // (0.11) the updrafts
     if (g.screen == SC_PLAY && g.L.flow_cells > 0) push_flows(v, g);  // (0.14) the sea currents
-    if (g.screen == SC_PLAY && g.L.nslides > 0) push_slides(v, g);   // (0.12) the blocks that slide
+    if ((g.screen == SC_PLAY || g.screen == SC_ARENA) && g.L.nslides > 0) push_slides(v, g);   // (0.12) the blocks that slide
     if (g.screen == SC_PLAY) {
       for (int i = 0; i < MAX_PLAYERS; ++i) push_player(v, g, i);
       for (int k = 0; k < MAX_MONSTERS; ++k)
@@ -2117,7 +2244,9 @@ void view_build_frame(View& v, const Game& g, FrameDesc* fd, int w, int h, Hud* 
       }
     } else if (g.screen == SC_STATS) {
       push_stats_chars(g);
-    } else {
+    } else if (g.screen == SC_DUEL) {
+      push_duel_chars(g);
+    } else if (g.screen != SC_ARENA) {
       push_menu_chars(g);
     }
     if (storm <= 0.0f && gloom <= 0.0f && veil == 0) push_particles(g);

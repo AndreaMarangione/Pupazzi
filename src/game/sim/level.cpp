@@ -1732,7 +1732,7 @@ bool level_parse(Level* L, const char* text, char* err, int errlen) {
   // Missing spawns: free cells far from the zone's entrance.
   for (int k = 0; k < L->nzones; ++k) {
     ZoneDef& zd = L->zones[k];
-    if (zd.nspawn > 0) continue;
+    if (zd.nspawn > 0 || L->duel) continue;      // (0.15: no monsters in an arena of Contro)
     const Vec3 ref = zd.start[0];
     float far = 0.0f;
     for (int y = zd.z0; y <= zd.z1; ++y)

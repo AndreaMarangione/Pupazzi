@@ -67,7 +67,7 @@ void version(Hud* h, const char* v);
 // Label with the outline (GIRO 2, BOSS, IN ARRIVO); align as in hud_text; returns the width.
 float tag(Hud* h, float x, float cy, const char* s, uint32_t color, int face, float track, float padx, float hh, int align = -1);
 // Player token (G1...): player color, white lettering; returns the width.
-float gp(Hud* h, float x, float cy, int player, int face = HF_B11);
+float gp(Hud* h, float x, float cy, int player, int face = HF_B11, uint32_t rgb = 0);   // (0.15) rgb: that colour, not the player's (the team's)
 float gp_w(int player, int face = HF_B11);   // width of gp, without drawing
 // Console battery (0.5.4): "87%" and the battery icon, right-aligned on right; tick for the
 // blinking below 15%. Returns the width.

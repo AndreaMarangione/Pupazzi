@@ -10,6 +10,7 @@
 // elimination. Whoever falls comes back in their base after DUEL_BACK frames, untouchable for DUEL_SAFE or until they strike. A hero who
 // falls by themselves (a hole, the lava) counts for the others. Nothing is saved: no levels, no cards, no experience.
 #include "game/sim/game_int.h"
+#include "game/sim/maps.h"
 #include "platform/plat.h"
 #include <stdio.h>
 #include <string.h>
@@ -21,6 +22,91 @@ int duel_humans(const Game& g) {
   int n = 0;
   for (int i = 0; i < MAX_PLAYERS; ++i) n += g.pl[i].active && !g.duel.cpu[i];
   return n;
+}
+
+int duel_map(int world) {
+  for (int i = maps_count(); i < maps_total(); ++i)
+    if (maps_world(i) == world) return i;
+  return -1;
+}
+
+int duel_place(const Game& g, int i) {
+  int n = g.duel.team[i] & 1 ? 2 : 0;
+  for (int j = 0; j < i; ++j) n += (g.duel.team[j] & 1) == (g.duel.team[i] & 1);
+  return n & 3;
+}
+
+// --- menus (screens/contro.cpp, screens/chars.cpp) ---------------------------------------------------
+
+void duel_fill(Game& g) {
+  uint8_t* team = g.duel.team;
+  int n[2] = { 0, 0 };
+  for (int i = 0; i < MAX_PLAYERS; ++i)
+    if (g.joined[i]) {
+      if (n[team[i] & 1] >= 2) team[i] ^= 1;
+      n[team[i] & 1]++;
+    }
+  for (int i = 0; i < MAX_PLAYERS; ++i)
+    if (!g.joined[i]) {
+      if (n[team[i] & 1] >= 2) team[i] ^= 1;
+      n[team[i] & 1]++;
+    }
+}
+
+bool duel_switch(Game& g, int i) {
+  uint8_t* team = g.duel.team;
+  // With whom: a place nobody took, otherwise somebody who is not ready yet.
+  int with = -1;
+  for (int j = 0; j < MAX_PLAYERS; ++j) {
+    if (j == i || team[j] == team[i] || (g.joined[j] && g.ready[j])) continue;
+    if (with < 0 || (g.joined[with] && !g.joined[j])) with = j;
+  }
+  if (with < 0) return false;
+  team[i] ^= 1;
+  team[with] ^= 1;
+  return true;
+}
+
+void duel_close(Game& g) {
+  for (int i = 0; i < MAX_PLAYERS; ++i) {
+    if (g.duel.cpu[i]) g.pl[i].active = g.pl[i].alive = false;
+    g.duel.cpu[i] = false;
+  }
+  memset(g.mo, 0, sizeof(g.mo));
+  g.duel.on = false;
+}
+
+// In the menus the four of them stand in a row, reds and blues, on plain ground with nothing tall in front of them (the camera looks at
+// them from the north): an arena has no start they could all stand at. The row with most room in front, then the one nearest to the middle.
+// (Found once, when the map is loaded: Duel::menu_at.)
+void duel_menu_find(Game& g) {
+  const Level& L = g.L;
+  const ZoneDef& zd = L.zones[0];
+  const float mx = 0.5f * (zd.wx0 + zd.wx1);
+  static const int DEEP = 5;
+  Vec3 at = v3(mx, 0.0f, zd.wz1 - 1.5f);
+  float best = -1e30f;
+  for (float z = zd.wz1 - 1.5f; z > zd.wz0 + 1.0f; z -= 1.0f)
+    for (float x = zd.wx0 + 4.0f; x < zd.wx1 - 3.9f; x += 0.5f) {
+      int deep = 0;
+      for (bool ok = true; ok && deep < DEEP; deep += ok)
+        for (float dx = -2.4f; dx <= 2.5f && ok; dx += 0.8f) {
+          int cx, cz;
+          if (!level_cell(&L, x + dx, z - (float)deep, &cx, &cz)) { ok = deep > 0; continue; }
+          const int c = L.cell[cz][cx];
+          ok = deep == 0 ? c == C_FLOOR || c == C_PATH : level_solid_top(&L, cx, cz) < 0.5f && c != C_BUSH && c != C_GRASS;
+          for (int it = 0; it < L.nitems && ok && deep == 0; ++it) ok = L.items[it].cx != cx || L.items[it].cz != cz;
+        }
+      const float score = deep > 0 ? 10.0f * (float)deep - fabsf(x - mx) - 0.5f * (zd.wz1 - z) : -1e29f;
+      if (score > best) {
+        best = score;
+        at = v3(x, 0.0f, z);
+      }
+    }
+  g.duel.menu_at = at;
+}
+Vec3 duel_menu_spot(const Game& g, int i) {      // (seen from the north: the reds on the left)
+  return v3(g.duel.menu_at.x + (1.5f - (float)duel_place(g, i)) * 1.25f, 0.0f, g.duel.menu_at.z);
 }
 
 // Where hero i starts and comes back: the starts 1 and 2 of the map are the base of the reds, 3 and 4 that of the blues.
@@ -133,6 +219,44 @@ int duel_down(Game& g, int i, bool pit) {
   return DUEL_BACK;
 }
 
+// Talismans, bombs and crates come back a while after they were taken or broken, a crate only when nobody stands on its rubble.
+static void duel_restock(Game& g) {
+  for (int it = 0; it < g.L.nitems; ++it) {
+    const MapItem& mi = g.L.items[it];
+    if (mi.crate >= 0) continue;
+    if (g.item_on[it]) {
+      g.duel.gone[it] = 0;
+    } else if (++g.duel.gone[it] >= DUEL_ITEM_BACK) {
+      g.duel.gone[it] = 0;
+      g.item_on[it] = true;
+      g.item_t[it] = 0;
+      const Vec3 c = cell_center(&g.L, mi.cx, mi.cz);
+      burst(g, v3(c.x, mi.y + 0.5f, c.z), 8, PC_WHITE, 2.0f);
+    }
+  }
+  for (int d = 0; d < g.L.ndyn; ++d) {
+    DynCell& dc = g.L.dyn[d];
+    if (dc.type != C_BREAK || dc.capsule) continue;
+    if (dc.hp > 0.0f) {
+      g.duel.broken[d] = 0;
+      continue;
+    }
+    if (++g.duel.broken[d] < DUEL_CRATE_BACK) continue;
+    const Vec3 c = cell_center(&g.L, dc.cx, dc.cz);
+    bool free = true;
+    for (int i = 0; i < MAX_PLAYERS && free; ++i) free = !g.pl[i].active || !g.pl[i].alive || dist2d(g.pl[i].pos, c) > 1.3f;
+    if (!free) {
+      g.duel.broken[d] = DUEL_CRATE_BACK - 30;
+      continue;
+    }
+    g.duel.broken[d] = 0;
+    dc.hp = dyn_hp_max(dc);
+    for (int it = 0; it < g.L.nitems; ++it)
+      if (g.L.items[it].crate == d) g.item_on[it] = false;
+    burst(g, v3(c.x, 0.6f, c.z), 10, PC_WOOD, 2.5f);
+  }
+}
+
 void duel_respawn(Game& g, int i) {
   Player& p = g.pl[i];
   reset_body(p, duel_spot(g, i));
@@ -156,24 +280,27 @@ void duel_start(Game& g) {
   d.t = DUEL_READY;
   d.score[0] = d.score[1] = 0;
   d.winner = -1;
+  memset(d.gone, 0, sizeof(d.gone));
+  memset(d.broken, 0, sizeof(d.broken));
   bot_reset(g);
   for (int i = 0; i < MAX_PLAYERS; ++i) {
     d.last_by[i] = 0;
     d.last_t[i] = 0;
     Player& p = g.pl[i];
-    if (!p.active) {
+    if (!p.active || d.cpu[i]) {
       // A hero nobody has yet, among those that can be played.
       int ch = (int)(rng_next(g) % (uint32_t)NCHARS);
       for (int k = 0; k < NCHARS; ++k) {
         const int c = (ch + k) % NCHARS;
         bool taken = !hero_playable(g, c);
-        for (int j = 0; j < MAX_PLAYERS; ++j) taken |= g.pl[j].active && g.pl[j].ch == c;
+        for (int j = 0; j < MAX_PLAYERS; ++j) taken |= j != i && g.pl[j].active && (j < i || !d.cpu[j]) && g.pl[j].ch == c;
         if (!taken) {
           ch = c;
           break;
         }
       }
       if (!hero_playable(g, ch)) ch = i % NHEROES_START;
+      p.active = false;
       player_join(g, i, ch, false);
       d.cpu[i] = true;
     }
@@ -235,7 +362,7 @@ void duel_end(Game& g) {
   for (int i = 0; i < MAX_BOMBS; ++i) g.bo[i].alive = false;
   char sub[224];
   snprintf(sub, sizeof(sub), tr("%d a %d"), d.score[d.winner], d.score[d.winner ^ 1]);
-  show_msg(g, d.winner ? tr("VINCONO I BLU!") : tr("VINCONO I ROSSI!"), sub, DUEL_RGB[d.winner], 2, 240);
+  show_msg(g, d.winner ? tr("VINCONO I BLU!") : tr("VINCONO I ROSSI!"), sub, d.winner ? 0x8FC0FF : 0xFF9A8C, 2, 240);     // (their colour, lighter: it must stand out)
   ev_sound_ui(g, SND_DUEL_END);
   plat_log("contro: finita, rossi %d blu %d (fotogramma %u)", d.score[0], d.score[1], g.tick);
 }
@@ -254,6 +381,7 @@ void duel_update(Game& g) {
     d.ammo[i] = p.ammo;
   }
   duel_sync(g);
+  if (d.state != DU_END) duel_restock(g);
   switch (d.state) {
     case DU_READY:
       if (d.t % 60 == 0 && d.t > 0) ev_sound_ui(g, SND_DUEL_TICK);
@@ -292,6 +420,9 @@ void duel_mix(const Game& g, uint64_t* h) {
   const int v[5] = { d.state, d.t, d.score[0], d.score[1], d.winner };
   mix(v, sizeof(v));
   mix(d.team, sizeof(d.team));
+  mix(d.gone, sizeof(d.gone[0]) * (size_t)g.L.nitems);
+  for (int k = 0; k < g.L.ndyn; ++k)
+    if (g.L.dyn[k].type == C_BREAK) mix(&d.broken[k], sizeof(d.broken[k]));
   for (int i = 0; i < MAX_PLAYERS; ++i) {
     const int8_t c[3] = { (int8_t)d.cpu[i], d.last_by[i], (int8_t)(d.last_t[i] & 127) };
     mix(c, sizeof(c));

@@ -1,27 +1,25 @@
 # Arena di Contro (2 contro 2). Legenda in LEGGIMI.txt; la meta' a est e' lo specchio di quella a ovest: 1 e 2 la base dei rossi, 3 e 4
 # quella dei blu.
-# La Luna: si salta il doppio; in mezzo la terrazza, da cui si tira da sopra i massi.
+# La Luna: i salti sono altissimi; in mezzo la terrazza, da cui si tira da sopra i massi.
 nome: Mare della Serenità
 mondo: luna
 stile: tranquillita
 contro: si
 ---
-###########################
-#.........................#
-#...o.....c.....c.....o...#
-#.......x.c.....c.x.......#
-#..o......c.+.+.c......o..#
-#.........................#
-#.....oo...........oo.....#
-#...........PPP...........#
-#.1..c......PPP......c..3.#
-#....c...b..PPP..b...c....#
-#.2..c......PPP......c..4.#
-#...........PPP...........#
-#.....oo...........oo.....#
-#.........................#
-#..o......c.....c......o..#
-#.......x.c.....c.x.......#
-#...o.....c.....c.....o...#
-#.........................#
-###########################
+#######################
+#.....................#
+#..o....c..+..c....o..#
+#.....x.c.....c.x.....#
+#.o.....c.....c.....o.#
+#.....................#
+#....oo.........oo....#
+#.1.......PPP.......3.#
+#...c..b..PPP..b..c...#
+#.2.......PPP.......4.#
+#....oo.........oo....#
+#.....................#
+#.o.....c.....c.....o.#
+#.....x.c.....c.x.....#
+#..o....c..+..c....o..#
+#.....................#
+#######################

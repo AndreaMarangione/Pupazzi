@@ -682,6 +682,8 @@ struct Duel {
   int8_t last_by[MAX_PLAYERS];
   int last_t[MAX_PLAYERS];
   float ammo[MAX_PLAYERS];
+  int16_t gone[LV_MAX_ITEMS], broken[LV_MAX_DYN];
+  Vec3 menu_at;                 // where the four of them stand in the menus (duel_menu_find)
 };
 
 struct Game {
@@ -870,7 +872,8 @@ struct Game {
   // on: the map in play is an arena of Contro (Level::duel); elsewhere all of the rest stays as the menus left it and the game never
   // reads it. menu: the menus are those of Contro (the arena and the teams). team: 0 red, 1 blue; cpu: the computer plays that hero.
   // state DU_*, t: frames left (DU_OVER: frames of extra time); score of the two teams; last_by, last_t: who struck a hero last (player
-  // + 1) and for how many more frames a fall is theirs; ammo: to see who has just struck; flash: a point just scored (HUD).
+  // + 1) and for how many more frames a fall is theirs; ammo: to see who has just struck; flash: a point just scored (HUD); gone, broken:
+  // for how many frames an item has been taken, a crate broken (they come back).
   Duel duel;
 
   GameSession session;          // keep it last: game_init clears everything before it
@@ -1269,6 +1272,8 @@ void task_target_damage(Game& g, int d, float dmg, int owner, bool charges);
 void task_miniboss_down(Game& g, int k, int owner);   // the mini-boss (monster k) has just been defeated by owner
 bool task_nudge_player(Game& g, int i, float nx, float nz);   // moves a player aside with the care of the gates (and, 0.9, never onto what burns more: push_burns); true if moved
 void task_test_finish(Game& g);                  // tests: the task of the current zone done at once, and no mini-boss to come
+bool duel_layout_ok(char* why, int n);
+bool contro_layout_ok(char* why, int n);
 bool task_layout_ok(Game& g, char* why, int n);  // tests: task line and mini-boss bar fit in their places in the current language
 // --- storm.cpp (0.8, Mars): the sand storms ---
 // On the maps with storms (Level::storm_every > 0) one storm every storm_every seconds (+-5: one number
@@ -1466,12 +1471,21 @@ bool held_step(Game& g, int i, bool mash);
 // fall (a hole, the lava) is of whoever struck last, all in frames; of the damage of the heroes DUEL_DMG_K, of their pushes DUEL_KNOCK_K;
 // higher than DUEL_OVER_Y nothing reaches a hero; who is slowed or stunned goes slowly for DUEL_SLOW_MAX at most.
 const int DUEL_READY = 180, DUEL_TIME = 120 * 60, DUEL_BACK = 180, DUEL_SAFE = 120, DUEL_CREDIT = 300, DUEL_SLOW_MAX = 90;
+const int DUEL_ITEM_BACK = 1200, DUEL_CRATE_BACK = 1500;     // talismans and bombs, crates: how long before they are there again
 const float DUEL_DMG_K = 0.7f, DUEL_KNOCK_K = 0.5f, DUEL_CHARGE_K = 1.4f, DUEL_OVER_Y = 1.25f;
 void reset_body(Player& p, Vec3 pos);                        // player.cpp
-const uint32_t DUEL_RGB[2] = { 0xFF5A4A, 0x4A9CFF };
+const uint32_t DUEL_RGB[2] = { 0xE8463C, 0x3C82E8 };         // the colours of players 1 and 2 (ui::PLAYER): the rings are theirs
+inline int duel_hue(const Game& g, int i) { return g.duel.on || g.duel.menu ? g.duel.team[i] & 1 : i; }   // colour of hero i on screen
 int duel_team(const Game& g, int i);
 bool duel_mates(const Game& g, int i, int j);                // outside Contro everybody is
 int duel_humans(const Game& g);
+int duel_place(const Game& g, int i);                        // 0, 1 the reds, 2, 3 the blues, in the order of the players
+void duel_fill(Game& g);                                      // menus: the places nobody took go where a team has less than two
+bool duel_switch(Game& g, int i);                             // ...player i to the other team (false: nobody can make room)
+void duel_close(Game& g);                                     // the arena is left: its computers too
+void duel_menu_find(Game& g);
+Vec3 duel_menu_spot(const Game& g, int i);
+int duel_map(int world);                                      // the arena of a planet (index of the maps), -1 if there is none
 Vec3 duel_spot(const Game& g, int i);
 float duel_facing(const Game& g, int i);
 void duel_start(Game& g);

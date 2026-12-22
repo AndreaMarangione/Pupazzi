@@ -1,28 +1,26 @@
 # Arena di Contro (2 contro 2). Legenda in LEGGIMI.txt; la meta' a est e' lo specchio di quella a ovest: 1 e 2 la base dei rossi, 3 e 4
 # quella dei blu.
-# Giove: due isole e quella in mezzo, sopra il vuoto delle nubi; le spinte ci buttano dentro.
+# Giove: due isole e quella in mezzo, sopra il vuoto delle nubi; le raffiche ci buttano dentro.
 nome: Europa
 mondo: giove
 stile: ovale
 raffica: 30 3
 contro: si
 ---
-###########################
-#......OO.........OO......#
-#..o...OO...x.x...OO...o..#
-#......OO.........OO......#
-#.........................#
-#..........c...c..........#
-#......OO.........OO......#
-#......OO.........OO......#
-#.1.....................3.#
-#.........o.b.b.o.........#
-#.2.....................4.#
-#......OO.........OO......#
-#......OO.........OO......#
-#..........c...c..........#
-#.........................#
-#......OO.........OO......#
-#..o...OO...x.x...OO...o..#
-#...+..OO.........OO..+...#
-###########################
+#######################
+#.....OO.......OO.....#
+#.o...OO..x.x..OO...o.#
+#.....OO.......OO.....#
+#..........+..........#
+#.........c.c.........#
+#.....OO.......OO.....#
+#.1.................3.#
+#........o.b.o........#
+#.2.................4.#
+#.....OO.......OO.....#
+#.........c.c.........#
+#..........+..........#
+#.....OO.......OO.....#
+#.o...OO..x.x..OO...o.#
+#.....OO.......OO.....#
+#######################

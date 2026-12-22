@@ -92,7 +92,7 @@ void play_menus_update(Game& g) {
   for (int i = 0; i < MAX_PLAYERS; ++i) {
     if (!g.start_tap[i] || g.pl[i].joining) continue;
     if (!g.paused) {
-      if (!g.pl[i].active) continue;
+      if (!g.pl[i].active || (g.duel.on && g.duel.cpu[i])) continue;
       g.paused = true;
       g.pause_help = g.pause_gfx = false;
       g.pause_owner = i;
@@ -107,9 +107,9 @@ void play_menus_update(Game& g) {
   }
   if (g.paused) {
     int o = g.pause_owner;
-    if (!g.pl[o].active)
+    if (!g.pl[o].active || (g.duel.on && g.duel.cpu[o]))
       for (int i = 0; i < MAX_PLAYERS; ++i)
-        if (g.pl[i].active) { o = i; break; }
+        if (g.pl[i].active && !(g.duel.on && g.duel.cpu[i])) { o = i; break; }
     g.pause_owner = o;
     // In a LAN game the graphics and the volumes belong to whoever controls the pause: they are
     // changed only on that player's console.
@@ -184,14 +184,14 @@ void play_menus_update(Game& g) {
           player_leave(g, o);
           g.joined[o] = g.ready[o] = false;
           unpause(g);
-          if (count_active(g) == 0) {
+          if (count_active(g) == 0 || (g.duel.on && duel_humans(g) == 0)) {      // (0.15: in Contro the computer takes their hero over)
             back_to_title(g, TI_NEW);
             return;
           }
         } else {
           plat_log("partita interrotta dalla pausa");
           g.pause_help = g.pause_gfx = false;
-          go_screen(g, SC_MAPS);
+          go_screen(g, g.duel.on ? SC_ARENA : SC_MAPS);
           return;
         }
       }
@@ -200,6 +200,17 @@ void play_menus_update(Game& g) {
   // Windows to join a game already started: the others keep playing.
   for (int i = 0; i < MAX_PLAYERS; ++i) {
     Player& p = g.pl[i];
+    if (g.duel.on) {                    // (0.15) Contro: they are always four; A takes the hero of the computer in one's own place
+      if (g.duel.cpu[i] && !g.paused && net_console(g, i) && pad_pressed(g, i, PAD_A)) {
+        g.duel.cpu[i] = false;
+        g.joined[i] = true;
+        g.pick[i] = p.ch;
+        swallow_held(g, i);
+        ev_sound_ui(g, SND_UI_OK);
+        plat_log("contro: il giocatore %d prende il posto del computer (%s)", i + 1, CHARS[p.ch].name);
+      }
+      continue;
+    }
     if (p.active) continue;
     if (!p.joining) {
       const uint16_t pressed = (uint16_t)(g.in[i].btn & ~g.in[i].prev & ~((1u << PAD_START) | (1u << PAD_SELECT)));

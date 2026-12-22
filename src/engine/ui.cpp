@@ -289,12 +289,12 @@ float gp_w(int player, int face) {
   return fmaxf(24.0f, hud_text_w(face, buf, 0.5f) + 8.0f);
 }
 
-float gp(Hud* h, float x, float cy, int player, int face) {
+float gp(Hud* h, float x, float cy, int player, int face, uint32_t rgb) {
   char buf[16];
   snprintf(buf, sizeof(buf), tr("G%d"), (player & 3) + 1);     // G1 in Italian, P1 in English...
   const float w = gp_w(player, face);
-  hud_box(h, x, cy - 9.0f, w, 18.0f, 4.0f, O(PLAYER[player & 3]));
-  text(h, x + w * 0.5f, cy, face, O((player & 3) == 3 ? 0x06102E : 0xFFFFFF), buf, 0.5f, 0);
+  hud_box(h, x, cy - 9.0f, w, 18.0f, 4.0f, O(rgb ? rgb : PLAYER[player & 3]));
+  text(h, x + w * 0.5f, cy, face, O((player & 3) == 3 && !rgb ? 0x06102E : 0xFFFFFF), buf, 0.5f, 0);
   return w;
 }
 

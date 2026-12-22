@@ -88,6 +88,11 @@ void maps_hud(const Game& g, Hud* h);
 void chars_enter(Game& g);
 void chars_update(Game& g);
 void chars_hud(const Game& g, Hud* h);
+void arena_enter(Game& g);
+void arena_update(Game& g);
+void arena_hud(const Game& g, Hud* h);
+void duel_end_update(Game& g);
+void duel_end_hud(const Game& g, Hud* h);
 void stats_update(Game& g);
 void stats_hud(const Game& g, Hud* h);
 

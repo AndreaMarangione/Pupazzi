@@ -1,4 +1,4 @@
-// COME SI GIOCA?: together (the campaign) or against (still to come).
+// COME SI GIOCA?: together (the campaign) or against (0.15: Contro, two against two).
 #include "game/screens/screens.h"
 #include <stdio.h>
 #include <string.h>
@@ -24,13 +24,8 @@ void mode_update(Game& g) {
   const int nav = any_nav(g);
   if (nav != NAV_NONE) g.menu_sel ^= 1;
   if (any_confirm(g, &who)) {
-    if (g.menu_sel == 0) {
-      ev_sound_ui(g, SND_UI_OK);
-      go_screen(g, SC_MAPS);
-    } else {
-      ev_sound_ui(g, SND_UI_BACK);
-      info(g, tr("CONTRO arriva con la versione 0.15"));
-    }
+    ev_sound_ui(g, SND_UI_OK);
+    go_screen(g, g.menu_sel == 0 ? SC_MAPS : SC_ARENA);
   } else if (any_back(g)) {
     ev_sound_ui(g, SND_UI_BACK);
     if (g.net) g.net_pop = true;
@@ -38,7 +33,7 @@ void mode_update(Game& g) {
   }
 }
 
-// Card of Come si gioca: Insieme (the 4 heroes) or Contro (2 against 2, coming soon).
+// Card of Come si gioca: Insieme (the 4 heroes) or Contro (2 against 2).
 void mode_card(Hud* h, float x, float y, bool insieme, bool sel) {
   const float W = 262.0f, H = 112.0f, cx0 = x + 20.0f;
   if (sel) ui::card_sel(h, x, y, W, H);
@@ -49,15 +44,14 @@ void mode_card(Hud* h, float x, float y, bool insieme, bool sel) {
     ui::text(h, cx0, y + 64.0f, HF_T25, O(ui::TX), tr("INSIEME"), 3.0f);
     ui::text(h, cx0, y + 91.5f, HF_S14, O(ui::L1), ui::fit(t, sizeof(t), tr("tutti insieme contro i mostri"), HF_S14, 0.5f, W - 40.0f), 0.5f);
   } else {
-    ui::avatar(h, cx0, y + 13.0f, 0, true);
-    ui::avatar(h, cx0 + 27.0f, y + 13.0f, 1, true);
+    ui::avatar(h, cx0, y + 13.0f, 0, false);
+    ui::avatar(h, cx0 + 27.0f, y + 13.0f, 1, false);
     const float vx = cx0 + 59.0f + 8.0f, vw = hud_text_w(HF_B12, "VS", 1.0f);
-    ui::text(h, vx, y + 29.0f, HF_B12, A(ui::TX, 0.45f), "VS", 1.0f);
-    ui::avatar(h, vx + vw + 8.0f, y + 13.0f, 2, true);
-    ui::avatar(h, vx + vw + 35.0f, y + 13.0f, 3, true);
-    ui::text(h, cx0, y + 64.0f, HF_T25, O(ui::DIS), tr("CONTRO"), 3.0f);
-    ui::text(h, cx0, y + 91.5f, HF_S14, O(ui::DIS), tr("2 contro 2"), 0.5f);
-    ui::tag(h, x + W - 16.0f, y + H - 26.5f, tr("IN ARRIVO"), ui::A2, HF_B11, 1.5f, 6.0f, 21.0f, 1);
+    ui::text(h, vx, y + 29.0f, HF_B12, O(ui::L1), "VS", 1.0f);
+    ui::avatar(h, vx + vw + 8.0f, y + 13.0f, 2, false);
+    ui::avatar(h, vx + vw + 35.0f, y + 13.0f, 3, false);
+    ui::text(h, cx0, y + 64.0f, HF_T25, O(ui::TX), tr("CONTRO"), 3.0f);
+    ui::text(h, cx0, y + 91.5f, HF_S14, O(ui::L1), ui::fit(t, sizeof(t), tr("2 contro 2, nove arene"), HF_S14, 0.5f, W - 40.0f), 0.5f);
   }
 }
 
