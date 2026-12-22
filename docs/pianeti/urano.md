@@ -64,10 +64,10 @@ Capobranco ×15,5 (899), Re Pinguino ×21 (924), Gran Tricheco ×3,6 (1260). Yet
 
 Triangoli: geometria fissa tra 23.800 e 26.800 le tre mappe, 16.900 l'arena; paesaggio lontano al più 4.700;
 lupo 918, pinguino 726–910, pipistrello 270, tricheco 968; mini-boss fino a 1.278, 1.678 e 1.488; lo yeti
-552 (appallottolato) – 2.374. @@INVIATI@@
+552 (appallottolato) – 2.374. Con quattro giocatori automatici fino a 18 mila triangoli disegnati e 42 mila inviati.
 
-Durate con i giocatori automatici: le mappe 2,6–3,6 minuti da soli, 1,9–2,7 in due e in quattro; @@MINI@@ lo
-yeti da soli 1,7–3 minuti, 1,7–1,8 in due e in quattro.
+Durate con i giocatori automatici: le mappe 2,2–3,6 minuti da soli, 1,8–3,2 in due e in quattro; i mini-boss
+9–48 secondi; lo yeti da soli 1,7–3 minuti, 1,7–1,8 in due e in quattro.
 
 ## File
 
