@@ -2180,8 +2180,8 @@ TEST_CASE("6c) (0.11) le mappe di Giove: isole e vuoto, a piedi, correnti che ac
     EXPECT(near_track == 0, buf);
     // What the bots and the gusts ask of the maps of the contract (maps/LEGGIMI.txt, REGOLE): the crates, the talismans and the
     // bombs at least 3 cells from the void (the bots keep off the brink and would not go and take them), a cell of ground all
-    // round the updrafts, no tongue of ground one cell wide between two pieces of void (the gust throws down whoever crosses
-    // it); at least 6 crates, 2 talismans and 3 bombs (the arena 3, 1 and 2) and the explorer's capsule.
+    // round the updrafts, no tongue of ground one cell wide between two pieces of void or between the void and a wall (the gust
+    // throws down whoever crosses it, and a bot that keeps off the brink stops there for ever); at least 6 crates, 2 talismans and 3 bombs (the arena 3, 1 and 2) and the explorer's capsule.
     int crates = 0, tals = 0, bombs = 0, near_items = 0, near_drafts = 0, necks = 0, ix = -1, iz = -1, nx = -1, nz = -1;
     for (int d = 0; d < L.ndyn; ++d) {
       const DynCell& dc = L.dyn[d];
@@ -2215,15 +2215,17 @@ TEST_CASE("6c) (0.11) le mappe di Giove: isole e vuoto, a piedi, correnti che ac
         for (int k2 = 0; k2 < 9; ++k2) near_drafts += cell_type(&L, L.drafts[d].cell[c][0] + k2 % 3 - 1, L.drafts[d].cell[c][1] + k2 / 3 - 1) == C_PIT;
     for (int cz = 0; cz < L.H; ++cz)
       for (int cx = 0; cx < L.W; ++cx)
-        if (L.zone[cz][cx] >= 0 && ground_free(&L, cx, cz) &&
-            ((cell_type(&L, cx - 1, cz) == C_PIT && cell_type(&L, cx + 1, cz) == C_PIT) ||
-             (cell_type(&L, cx, cz - 1) == C_PIT && cell_type(&L, cx, cz + 1) == C_PIT)) &&
-            !necks++) {
-          nx = cx;
-          nz = cz;
+        if (L.zone[cz][cx] >= 0 && ground_free(&L, cx, cz)) {
+          const int w = cell_type(&L, cx - 1, cz), e = cell_type(&L, cx + 1, cz), n = cell_type(&L, cx, cz - 1), s = cell_type(&L, cx, cz + 1);
+          if (((w == C_PIT && (e == C_PIT || e == C_WALL)) || (w == C_WALL && e == C_PIT) || (n == C_PIT && (s == C_PIT || s == C_WALL)) ||
+               (n == C_WALL && s == C_PIT)) &&
+              !necks++) {
+            nx = cx;
+            nz = cz;
+          }
         }
     snprintf(buf, sizeof(buf), "%s: casse %d, talismani %d, bombe %d, capsula %s; oggetti a meno di 3 caselle dal vuoto %d (il primo %d,%d), vuoto accanto "
-             "alle correnti %d, lingue di terra larghe una casella tra due vuoti %d (la prima %d,%d)", id, crates, tals, bombs,
+             "alle correnti %d, lingue di terra larghe una casella tra due vuoti o tra il vuoto e un muro %d (la prima %d,%d)", id, crates, tals, bombs,
              L.capsule_dyn >= 0 ? "si" : "NO", near_items, ix, iz, near_drafts, necks, nx, nz);
     EXPECT(crates >= (arena ? 3 : 6) && tals >= (arena ? 1 : 2) && bombs >= (arena ? 2 : 3) && L.capsule_dyn >= 0 && near_items == 0 &&
                near_drafts == 0 && necks == 0,
@@ -2372,6 +2374,21 @@ TEST_CASE("6c) (0.11) le mappe di Giove: isole e vuoto, a piedi, correnti che ac
                "su 8; %d caselle libere, vicoli ciechi %d (il primo %d,%d)", id, L.cell[bz][bx], (double)BOSSES[BOSS_MACCHIA].ring, not_void,
                (double)LV_RING_NEAR, dirs, free_cells, cornered, kx, kz);
       EXPECT(L.boss == BOSS_MACCHIA && L.cell[bz][bx] == C_PIT && not_void == 0 && dirs == 8 && free_cells >= 400 && cornered == 0, buf);
+      // All round the eye, from its edge to 9 m from the middle, no void: whoever steps aside from a circle, or turns with the arms
+      // of the storm (8.5 m) or against them, never finds the brink on the way (beyond it the four arms of void).
+      int cut = 0, cut_a = -1;
+      for (int d = 0; d < 72; ++d) {
+        const float a = (float)d * D_TWO_PI / 72.0f;
+        bool ground = false, hole = false;
+        for (float r = BOSSES[BOSS_MACCHIA].ring; r <= 9.0f; r += 0.125f) {
+          const bool pit = level_type_at(&L, L.boss_pos.x + d_sin(a) * r, L.boss_pos.z - d_cos(a) * r) == C_PIT;
+          ground |= !pit;
+          hole |= pit && (ground || r > LV_RING_NEAR);
+        }
+        if (hole && !cut++) cut_a = d * 5;
+      }
+      snprintf(buf, sizeof(buf), "%s: attorno all'occhio fino a 9 m nessun vuoto in %d direzioni su 72 (la prima tagliata a %d gradi)", id, 72 - cut, cut_a);
+      EXPECT(cut == 0, buf);
     }
     // Static geometry of the map in its style: within the budget (docs/LAVORARE.md).
     LevelMeshes* lm = (LevelMeshes*)calloc(1, sizeof(LevelMeshes));

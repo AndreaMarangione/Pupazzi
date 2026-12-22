@@ -439,8 +439,9 @@ REGOLE
         non camminano sull'orlo e non andrebbero a prenderli;
       * attorno alle caselle ^ di una corrente una casella di terra, niente vuoto accanto alla
         bocca (chi ci arriva di corsa non deve sfiorare l'orlo);
-      * niente lingue di terra larghe una casella tra due pezzi di vuoto (la raffica butta
-        giu' chi ci passa);
+      * niente lingue di terra larghe una casella tra due pezzi di vuoto, ne' tra il vuoto e un
+        muro # (la raffica butta giu' chi ci passa, e i giocatori automatici, che stanno
+        lontani dall'orlo, ci restano fermi davanti);
       * dove escono le anguille (le righe "zona N:" con anguille o anguilla) ogni pezzo di
         vuoto della zona e' grande, almeno 12 caselle: le anguille nuotano nel vuoto e in una
         pozza piccola restano chiuse lontano dagli eroi;
@@ -453,12 +454,14 @@ REGOLE
   - Nell'arena di Giove (boss: macchia) la casella B sta in mezzo al vuoto: il vuoto O tutto
     attorno fino a 3,5 m da B, e attorno al vuoto l'anello di isole, con il terreno a meno di
     6 m da B in tutte le 8 direzioni (da li' i colpi di tutti gli eroi la raggiungono). Il
-    gioco lo controlla e rifiuta l'arena che non e' cosi'. In giove_boss.txt l'anello e'
-    tagliato da quattro bracci di vuoto che girano attorno all'occhio, con un ponte largo 2-3
-    caselle su ognuno; niente vicoli ciechi (ogni casella libera con almeno due lati liberi):
-    il vortice tira verso la macchia, le braccia della tempesta girano attorno e i fulmini
-    cadono dove sono gli eroi, e da ogni posto ci si deve poter spostare di lato e verso
-    l'esterno senza trovare il vuoto subito accanto.
+    gioco lo controlla e rifiuta l'arena che non e' cosi'. In giove_boss.txt
+    attorno all'occhio, dal suo orlo fino a 9 m da B, si gira tutto intorno senza trovare il
+    vuoto (lo controlla test_maps): i fulmini e il ghiaccio cadono dove sono gli eroi, le
+    braccia della tempesta (8,5 m) girano attorno e il vortice tira verso la macchia, e da ogni
+    posto ci si deve poter spostare di lato e verso l'esterno senza il vuoto subito accanto.
+    Piu' in fuori quattro bracci di vuoto arrivano ai banchi di nubi e separano quattro isole,
+    unite dai ponti larghi (,) davanti all'occhio; niente vicoli ciechi (ogni casella libera con
+    almeno due lati liberi).
   - Consigli per le mappe di Giove fatte a mano: disegnare prima il vuoto (le isole vengono da
     se'), poi i ponti, poi le correnti (scorciatoie sopra il vuoto, da 3 a 12 m, che atterrano
     lontano dall'orlo); le rocce sparse, a gruppi di due o tre, fanno il riparo per tutte le

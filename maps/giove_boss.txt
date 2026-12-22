@@ -1,11 +1,12 @@
 # Giove, arena del boss: La Grande Macchia Rossa. Legenda in LEGGIMI.txt
 # L'uragano di Giove: un anello di isole di roccia grigio-rosata attorno all'occhio, sopra il vuoto
-# rosso (O); la macchia (B) sta sopra il vuoto in mezzo. Quattro bracci di vuoto girano dall'occhio
-# fino ai banchi di nubi rosse (# a ovale), ognuno con il suo ponte (,): le isole sono quattro, tutte
-# collegate. Da ogni posto ci si sposta di lato e verso l'esterno senza trovare subito il vuoto (le
-# braccia della tempesta girano, il vortice tira verso la macchia, i fulmini cadono dove sono gli
-# eroi), niente vicoli ciechi; le rocce di ghiaccio riparano dalla raffica che chiama la macchia, a
-# meno di 7 m da ogni casella. Si parte a sud; la capsula e' a nord, contro i banchi di nubi.
+# rosso (O); la macchia (B) sta sopra il vuoto in mezzo. Attorno all'occhio, fino a circa 9,5 m, si
+# gira tutto intorno senza trovare il vuoto: qui si esce di lato dai fulmini e dal ghiaccio e si gira
+# contro le braccia della tempesta (lunghe 8,5 m), o se ne esce verso l'esterno. Piu' in fuori quattro
+# bracci di vuoto a spirale arrivano ai banchi di nubi rosse (# a ovale) e separano quattro isole,
+# unite dai larghi ponti di ghiaccio (,) che passano davanti all'occhio. Niente vicoli ciechi; le
+# rocce di ghiaccio riparano dalla raffica che chiama la macchia, a meno di 7 m da ogni casella. Si
+# parte a sud; la capsula e' a nord, contro i banchi di nubi.
 nome: La Grande Macchia Rossa
 mondo: giove
 stile: macchia
@@ -16,27 +17,27 @@ boss: macchia
        ###.....p...OO....###
       ##...........OO......##
      ##....o.......OO..o....##
-    ##m........o...,,......m.##
+    ##m........o...OO......m.##
    ##..............,,........o##
-  ##...x...........OO..........##
-  #..........o.....OO...o.......#
- ##.o..............OO...........##
- #................OOO......o.....#
- #..............OOOOO............#
-##OOOOO,,OOOOOOOOOOOO.....+......##
-#OOOOOO,,OOOOOOOOOOOO........x..m.#
-#OOO........OOOOOOOOOO...o.....o..#
+  ##...x...........,,..........##
+  #..........o.....,,...o.......#
+ ##.o..............,,...........##
+ #................,,,......o.....#
+ #..............OOO,,............#
+##OOOOOO,,,,,,OOOOOOO.....+......##
+#OOOOOOO,,,,,,OOOOOOO........x..m.#
+#OOO........,OOOOOOOOO...o.....o..#
 #..o....o....OOOOBOOOO............#
-#............OOOOOOOOOO........OOO#
-#..m.b........OOOOOOOOOOOO,,OOOOOO#
-##............OOOOOOOOOOOO,,OOOOO##
- #..m......o..OOOOO..............#
- #.......o....OOO.............o..#
- ##...o.......OO................##
-  #.......o...OO.o...........m..#
-  ##..........OO...............##
+#............OOOOOOOOO,........OOO#
+#..m.b........OOOOOOO,,,,,,OOOOOOO#
+##............OOOOOOO,,,,,,OOOOOO##
+ #..m......o..,,OOO..............#
+ #.......o....,,,.............o..#
+ ##...o.......,,................##
+  #.......o...,,.o...........m..#
+  ##..........,,...............##
    ##....x....,,.,,,,.........##
-    ##........,,.,12,.o......##
+    ##........OO.,12,.o......##
      ##.......OO.,34,.......##
       ##......OO.,,,,b.....##
        ###....OO.........###

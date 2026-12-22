@@ -775,10 +775,11 @@ void probe(MeshBuilder* mb, const Style& S, int piece) {
 namespace mapstyle {
 
 // The air of Jupiter (StyleAir): its sky (seen from the menus and at the end of a map), no veil, the common colours of what
-// burns, the shadows in the tone of the ground, the sea of clouds in its three stripes, the auroras (0 none), the lee of the
-// gusts on the ground.
-#define GIOVE_AIR(SKY_TOP, SKY_BOT, SEA0, SEA1, SEA2, AURORA, LEE) \
-  { SKY_TOP, SKY_BOT, 0, 0, 0, 0, 0, 0, false, 0, 0, 0, 0, SEA0, SEA1, SEA2, AURORA, LEE }
+// burns, DARK the shadows of the creatures (false: in the tone of the ground; true, on the blue-grey islands of the pole and of the
+// white oval: the dark ones, StyleAir::dark_shadows, or they would come out green as on the grass), the sea of clouds in its three
+// stripes, the auroras (0 none), the lee of the gusts on the ground.
+#define GIOVE_AIR(DARK, SKY_TOP, SKY_BOT, SEA0, SEA1, SEA2, AURORA, LEE) \
+  { SKY_TOP, SKY_BOT, 0, 0, 0, 0, 0, 0, DARK, 0, 0, 0, 0, SEA0, SEA1, SEA2, AURORA, LEE }
 
 // The hooks, the same for the four styles (the landscape apart): tree, rock_cell, low_wall, block_cell, block_face,
 // ground_deco, spawn_mark, block_piece; wall_profile, plat_profile, pit_profile, wall_dressing, pit_dressing.
@@ -794,7 +795,7 @@ namespace mapstyle {
 // high clouds), platforms (ledges of ice), objects (trunk and leaves: the spires of ice; the boulders of ice; the ridges of
 // cloud; the blocks of ice; three colours; gates: the panel of ice, the frame, the ribs), the outline; then the parameters.
 const Style LOOK_FASCE = {
-  { MUS_FASCE, 2.4f, N_("NIDI %d/%d"), N_("SONDA"), GIOVE_AIR(0xC38E5E, 0xF4E2C4, 0xCFAC7A, 0xB87C40, 0x8E4628, 0, 0x8E92C6) },
+  { MUS_FASCE, 2.4f, N_("NIDI %d/%d"), N_("SONDA"), GIOVE_AIR(false, 0xC38E5E, 0xF4E2C4, 0xCFAC7A, 0xB87C40, 0x8E4628, 0, 0x8E92C6) },
   // Le Fasce: the islands of compact cloud cream and ochre, their lip lighter; the bridges of pale ice; the banks of clouds
   // white and cream with the folds ochre; the boulders of ice pale blue (they stand out on the cream).
   0xE6D3B0, 0xCFE0EA, 0xD8C29C, 0xC9AE86, 0x2A2C32, 0x1A1B20, 0xE9D9BC, 0xDCC8A6, 0xF7EEDC, 0.05f, 0.05f,
@@ -817,7 +818,7 @@ const Style LOOK_FASCE = {
 };
 
 const Style LOOK_AURORE = {
-  { MUS_AURORE, 2.4f, N_("NIDI %d/%d"), N_("SONDA"), GIOVE_AIR(0x03060F, 0x14284A, 0x22385A, 0x1A5462, 0x14223A, 0x5CF0A0, 0x8C98CA) },
+  { MUS_AURORE, 2.4f, N_("NIDI %d/%d"), N_("SONDA"), GIOVE_AIR(true, 0x03060F, 0x14284A, 0x22385A, 0x1A5462, 0x14223A, 0x5CF0A0, 0x8C98CA) },
   // Le Aurore: the islands of pale ice under the dark sky, bluish; the bridges of glassy ice, bluer; the banks of the clouds of
   // the pole grey-blue; the spires of ice; everything a little darker and colder than on the belts.
   0xB9C8D8, 0x96BCD8, 0xA8B8CA, 0x98A8BC, 0x2A2C32, 0x1A1B20, 0x8A9CB4, 0x7C8EA8, 0xDCE8F2, 0.05f, 0.05f,
@@ -838,7 +839,7 @@ const Style LOOK_AURORE = {
 };
 
 const Style LOOK_OVALE = {
-  { MUS_OVALE, 2.4f, N_("NIDI %d/%d"), N_("SONDA"), GIOVE_AIR(0x6E86A8, 0xDCE4EE, 0xF2F5F8, 0xD6DEE8, 0xB2C0D0, 0, 0x56647C) },
+  { MUS_OVALE, 2.4f, N_("NIDI %d/%d"), N_("SONDA"), GIOVE_AIR(true, 0x6E86A8, 0xDCE4EE, 0xF2F5F8, 0xD6DEE8, 0xB2C0D0, 0, 0x56647C) },
   // L'Ovale Bianco: the islands of slate grey-blue cloud round the white storm (darker than it: the void is the light down
   // there), their lip darker still, the bridges of dark blue ice (nothing that one walks on is white like the storm); the
   // banks of the storm white and grey; under the islands the light void that turns (the white spiral over the sea).
@@ -860,7 +861,7 @@ const Style LOOK_OVALE = {
 };
 
 const Style LOOK_MACCHIA = {
-  { MUS_MACCHIA, 2.4f, N_("NIDI %d/%d"), N_("SONDA"), GIOVE_AIR(0x1A0608, 0x6E2616, 0x7A2418, 0xB24A26, 0x4E1612, 0, 0x46384E) },
+  { MUS_MACCHIA, 2.4f, N_("NIDI %d/%d"), N_("SONDA"), GIOVE_AIR(false, 0x1A0608, 0x6E2616, 0x7A2418, 0xB24A26, 0x4E1612, 0, 0x46384E) },
   // La Grande Macchia Rossa: the ring of islands of dark rose-grey rock round the eye (the red marks stand out on it), their lip
   // lighter; the bridges of pale salt ice; the banks of the hurricane red and orange; the boulders dark with their crest of ice;
   // under it all the red void that turns.
