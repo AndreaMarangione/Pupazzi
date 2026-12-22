@@ -783,6 +783,37 @@ la pozza che guarisce; Marea intera. **Musiche**: una per mappa e quella del Kra
 battendo lo yeti. Dopo il Kraken il viaggio è finito: per ora "MAPPA COMPLETATA!" e il giro dopo; il finale vero è
 della 1.0. Mostri, numeri e mappe sono proposte: Andrea le corregge dopo averle giocate.
 
+## Progetto della 0.15
+
+**Contro**, 2 contro 2 (regole nella specifica, capitolo 2: due minuti, chi cade rientra dopo 3 secondi, vince chi
+elimina di più, in parità si va avanti fino alla prima eliminazione; un'arena per pianeta tutta nello schermo; i posti
+vuoti al computer; tutti alla pari). La campagna resta identica alla 0.14.0 (`riferimento.sh` contro `rif_0140`).
+
+**Come entra nel gioco senza rifare i colpi.** Ogni eroe in campo ha un suo doppio tra i mostri (`MO_RIVALE`, posti
+0–3 di `Game::mo`, fuori da `MO_NTYPES`): sta dove sta lui, non si disegna e non fa niente da solo. Quando si muove un
+eroe, un suo colpo o una sua bomba (`duel_view`), sono visibili solo i doppi degli avversari: mira, colpi, speciali,
+esplosioni e giocatori automatici li trovano come trovano i mostri, e quello che prende il doppio lo prende l'eroe
+(`duel_hit`). I compagni non si colpiscono mai. Rallentare e gelare rallenta l'eroe; stordire anche (nessuno perde i
+comandi); le spinte spingono di meno.
+
+**Regole che la specifica non dice** (proposte: Andrea le corregge dopo averle giocate):
+- Conto alla rovescia di 3 secondi, fermi al proprio posto; poi "VIA!".
+- Danni tra eroi al 70% circa (da tarare: un eroe pieno regge 4–6 colpi buoni). Niente livelli, niente carte, niente
+  esperienza né stelle: non si salva niente.
+- Chi rientra è intoccabile 2 secondi, o finché non colpisce. Vita e colpi pieni; la carica dello speciale resta.
+- Chi cade in un buco o brucia da solo vale un'eliminazione per gli altri.
+- Le casse danno i bonus di sempre; talismani e bombe rispuntano.
+- Tutte le nove arene sono aperte; gli eroi sono quelli già sbloccati, anche per il computer.
+- Novità dei pianeti: ogni arena ha la sua (gravità, lava, sole, blocchi, ghiaccio, correnti...), in piccolo.
+
+**Schermate**: COME SI GIOCA? → CONTRO → SCEGLI L'ARENA (il riquadro dei pianeti, una mappa ciascuno) → CHI GIOCA?
+con le squadre (su e giù cambiano squadra; i posti che restano sono del computer) → partita (in alto il punteggio e
+il tempo; gli anelli sotto gli eroi rossi o blu) → fine partita (chi ha vinto, eliminazioni, danni, cadute; A la
+rivincita, B un'altra arena). In rete uguale: i menu e il computer stanno nella partita, identici su ogni console.
+
+**Arene** (`contro_<pianeta>.txt`, riga `contro: si`; 25 x 17 caselle circa, speculari da ovest a est; 1 e 2 la base dei
+rossi a ovest, 3 e 4 quella dei blu a est): nomi di lune e di luoghi veri dei pianeti.
+
 ## Da sistemare più avanti
 
 - Telecamera e HUD: la telecamera tiene le barre degli eroi sotto il bordo dello schermo, ma negli
