@@ -14,12 +14,12 @@
 //  - its moves, one after the other with a pause between them (MA_SPIN), each one marked on the ground before it strikes and
 //    striking only where it was marked:
 //      the arms of storm (MA_ARMS): two sectors (three in the last phase) round it, marked ARM_WIND frames, then they sweep:
-//      whoever is in one with the feet low is hit and pushed along the turn (never into the void: the push goes along the
+//      whoever is in one with the feet low (on a platform or a crate too) is hit and pushed along the turn (never into the void: the push goes along the
 //      ring, turned outwards as much as it takes); then a sector further round, marked again, ARM_STEPS times. Whoever
 //      steps out of the sector, against the turn or outwards beyond ARM_R, is not hit;
 //      the lightning (MA_BOLTS): a circle under every hero (BOLT_R, marked BOLT_WIND frames; AIM_OFF off its middle, on
-//      the side of the open ground: stepping out away from its middle leads into the open), then the bolt from the sky on
-//      it; more volleys in the later phases, each under where they are then;
+//      the side opposite to the shortest way out: stepping out away from its middle leads into the open), then the bolt from
+//      the sky on it; more volleys in the later phases, each under where they are then;
 //      the debris (MA_DEBRIS): blocks of ice lobbed one after the other on circles under the heroes in turn (SK_ICE), only
 //      along an arc that comes down in its circle (never bursting on a rock on its way), the block a little smaller than
 //      its circle (it lands within a frame of where it was aimed: it hits only inside its mark);
@@ -30,9 +30,11 @@
 //    marks fill a little faster, more volleys and more blocks);
 //  - in the last phase its arms are three and its eye opens more rarely but longer.
 // It never begins a move while a hero is up in the air (thrown, or carried by an updraft: who lands must have the whole
-// mark of the next move to get out of it), nor while its gust is called, announced or blowing; never stuck: a hero who keeps
-// flying on the updrafts makes it wait AIR_WAIT_MAX frames at most, then it strikes only at the heroes on the ground (never
-// where one of those in the air lands), and every move and every pause ends.
+// mark of the next move to get out of it; a step of the arms marked while one flies an updraft waits for the flight too), nor
+// while its gust is called, announced or blowing; its arms and its lightning do not strike who is up there, or has just landed;
+// never stuck: a hero who keeps flying on the updrafts makes it wait AIR_WAIT_MAX frames at most, then it strikes only at the
+// heroes on the ground (never where one of those in the air lands), and every move and every pause ends.
+// No blow is unavoidable: whoever starts walking 0.3 s after a mark appears gets out of it (tests/test_giove_boss.cpp, case 6b).
 // Beaten, BossDef::done_wait frames before "MAPPA COMPLETATA!" ("MACCHIA ROSSA SCONFITTA!", with "Nembo si unisce a voi!"
 // the first time, then "l'uragano si calma"): the hurricane calms down, no more vortex, gusts or blows (its marks and its
 // blocks in flight are swept away).
@@ -60,6 +62,7 @@ const float SPIN_FAST = 1.8f;                         // that many times faster 
 // Its drift round the middle of the void: DRIFT_V radians a second (a round in about 25 s), at most DRIFT_MAX from the
 // middle, its body (and a hero on the edge of the ground) DRIFT_GAP from the nearest cell that is not the void.
 const float DRIFT_V = 0.25f, DRIFT_MAX = 1.2f, DRIFT_GAP = 0.25f;
+const int LAND_GRACE = 20;                            // who has just landed from an updraft: this long to get out of a mark
 const float AGGRO_FADE = 0.995f;
 const int EYE_FIRST = 270;                            // its eye opens the first time after this long
 const float LOOK_RATE = 2.5f;                         // how fast its eye turns to its target (radians a second)
@@ -90,13 +93,24 @@ bool has_target(const Game& g) { return in_play(g, g.boss.target); }
 Vec3 flat(Vec3 p) { return v3(p.x, 0.0f, p.z); }
 float dmg_of(Game& g, float dmg) { return dmg * diff_dmg(g); }
 
-// Up in the air: thrown (Player::tramp_t: in the air without control, or back on the ground for a moment) or carried by an
-// updraft (Player::draft). It begins no move while one is.
-bool aloft(const Player& p) { return p.tramp_t != 0 || p.draft != 0; }
+// Up in the air and unable to get out of the way: thrown (Player::tramp_t: in the air without control, or back on the ground for
+// less than 20 frames), or carried by an updraft (Player::draft) or just landed from one (LAND_GRACE frames: draft_cd counts down
+// from DRAFT_CD since then). It begins no move while a hero is, and its arms and its lightning do not strike them.
+bool aloft(const Player& p) { return p.tramp_t != 0 || p.draft != 0 || (p.draft_last != 0 && p.draft_cd > DRAFT_CD - LAND_GRACE); }
 bool anyone_aloft(const Game& g) {
   for (int j = 0; j < MAX_PLAYERS; ++j)
     if (in_play(g, j) && aloft(g.pl[j])) return true;
   return false;
+}
+
+// How long the longest flight of an updraft in progress still lasts (0: nobody flies one).
+int flight_left(const Game& g) {
+  int n = 0;
+  for (int j = 0; j < MAX_PLAYERS; ++j) {
+    const Player& p = g.pl[j];
+    if (in_play(g, j) && p.draft != 0 && p.leap_n - p.leap_t > n) n = p.leap_n - p.leap_t;
+  }
+  return n;
 }
 
 // Is a circle of radius r at c where a hero carried by an updraft is going to land (Player::leap_b)? No circle there.
@@ -279,8 +293,8 @@ void begin_arms(Game& g) {
 }
 
 // The arms strike: whoever has the feet low (feet_up) in one of the sectors as they were marked (from Boss::check, ARM_R long,
-// ARM_HALF on each side) is hit once and pushed along the turn; not whoever is thrown up and cannot get out of the way yet. Then the next step, a sector further round (the turn of its spin), marked
-// again; after the last one, the pause.
+// ARM_HALF on each side) is hit once and pushed along the turn; not whoever is thrown up and cannot get out of the way yet. Then
+// the next step, a sector further round (the turn of its spin), marked again; after the last one, the pause.
 void arms_strike(Game& g) {
   Boss& b = g.boss;
   for (int j = 0; j < MAX_PLAYERS; ++j) {
@@ -298,6 +312,7 @@ void arms_strike(Game& g) {
   if (++b.stuck_n < ARM_STEPS) {
     b.act_yaw = d_wrap_pi(b.act_yaw + 2.0f * ARM_HALF);     // (a sector further round: the way it turns)
     b.act_t = 0;
+    b.wind = ARM_WINDS[stage_of(g)] + flight_left(g);       // (who is flying an updraft lands with the whole mark still to come)
     mark_arms(g);
     return;
   }

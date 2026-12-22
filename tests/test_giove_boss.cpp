@@ -5,9 +5,11 @@
 // lost in the wind, grey numbers); every blow is marked before it comes (the arms of storm, the lightning, the blocks of ice):
 // whoever stays is hit, whoever leaves is not, nobody is pushed into the void, the arms push along the turn; no blow without
 // its mark under the hero half a second before, the circles 0.3 m off the middle of the hero on the side away from the open
-// ground (stepping out of one away from its middle leads into the open); its vortex pulls gently, never into the void, not in
-// the lee of a gust, more in
-// the last phase; at 2/3 and 1/3 the cards, "LA MACCHIA ROSSA SI GONFIA!" and the gust in the arena (a second call lengthens
+// ground (stepping out of one away from its middle leads into the open); no blow is unavoidable: heroes who walk out of the marks
+// 0.3 s after they appear, jumping over the arms if they are late, take none, in every phase; the blows reach platforms and blocks
+// too, never who is thrown up or lands from an updraft with no time to get out; its vortex pulls gently, never into the void, not in
+// the lee of a gust, more in the last phase;
+// at 2/3 and 1/3 the cards, "LA MACCHIA ROSSA SI GONFIA!" and the gust in the arena (a second call lengthens
 // the one in progress), no move until it is over, then faster; it begins no move while a hero is up in the air (never stuck: at
 // most AIR_WAIT_MAX, then only at the heroes on the ground); never stuck; beaten by 1, 2 and 4 bots, with Nembo too, in about
 // as long as the messenger (every fight on a game of its own, the heroes at level 1); a hero who stands still loses all lives;
@@ -21,7 +23,7 @@
 // --immagini: also the screens of the moves (PPM 640x480, software renderer) in DIR.
 // --lotte: also whole fights with 4, 2 and 1 bots (N per group): how long, falls, hits taken, moves.
 //   --ritardo F: the bots see the marks on the ground F frames late (like a person). --solo HEROES (for example 05): only that
-//   fight, without the tests. --traccia N: one line every N frames.
+//   fight, without the tests. --traccia N: one line every N frames (and in case 6b how late one can start out of the marks).
 #include "game/sim/game_int.h"
 #include "game/sim/worlds/giove.h"
 #include "game/sim/monsters_int.h"
@@ -557,6 +559,30 @@ static const char* const MAP_RIALZI =
   "#.......................#\n"
   "#...........T...........#\n"
   "#..o.................o..#\n"
+  "#.......................#\n"
+  "#..........12...........#\n"
+  "#..........34...........#\n"
+  "#########################\n";
+
+// The same with an updraft (^) over a pocket of the void, from one side of the ring to the other, both within the reach of the arms.
+static const char* const MAP_CORRENTE =
+  "nome: Prova corrente\nmondo: giove\nstile: macchia\nboss: macchia\ncorrente: 16 15\n---\n"
+  "#########################\n"
+  "#.......................#\n"
+  "#.......................#\n"
+  "#..o.................o..#\n"
+  "#.......................#\n"
+  "#.......................#\n"
+  "#..........OOO..........#\n"
+  "#.........OOOOO.........#\n"
+  "#........OOOOOOO........#\n"
+  "#........OOOBOOO........#\n"
+  "#........OOOOOOO........#\n"
+  "#.........OOOOO.........#\n"
+  "#..........OOO..........#\n"
+  "#.......................#\n"
+  "#......^..OOO...........#\n"
+  "#.......................#\n"
   "#.......................#\n"
   "#..........12...........#\n"
   "#..........34...........#\n"
@@ -1427,6 +1453,60 @@ TEST_CASE("11b) i colpi arrivano anche su chi sta su una piattaforma o su un blo
   no_custom();
   snprintf(buf, sizeof(buf), "lanciato in aria o appena atterrato quando colpiscono braccia e fulmini (%d volte): colpito %d", strikes, thrown_hits);
   EXPECT(strikes == 4 && thrown_hits == 0, buf);
+}
+
+TEST_CASE("11c) chi vola in una corrente ascensionale durante una mossa della macchia (in ogni momento) atterra con il tempo di uscire dai segni") {
+  use_custom(MAP_CORRENTE);
+  const bool in = arena(2, "01") && !strcmp(g.L.name, "Prova corrente") && g.L.ndrafts == 1;
+  static const int ACTS[3] = { MA_ARMS, MA_BOLTS, MA_DEBRIS };
+  int flights = 0, hits = 0, falls = 0, marked = 0, least = 1 << 30, moves = 0;
+  Vec3 from = v3(0, 0, 0);
+  for (int cz = 0; cz < g.L.H; ++cz)
+    for (int cx = 0; cx < g.L.W; ++cx)
+      if (g.L.draft_at[cz][cx]) from = cell_center(&g.L, cx, cz);
+  for (int a = 0; a < 3 && in; ++a)
+    for (int start = 0; start < 220; start += 5) {
+      arena(2, "01");
+      g.boss.stage = g.boss_thirds = 2;
+      g.boss.hp = g.boss.hp_max * 0.3f;
+      put(0, on_ring(6.0f, D_PI));
+      put(1, on_ring(7.0f, 0.5f * D_PI));
+      for (int i = 0; i < 2; ++i) g.pl[i].invuln = 100000;
+      g.boss.target = 1;
+      spot_force_act(g, ACTS[a]);
+      step(start);
+      if (g.boss.act != ACTS[a]) continue;             // (over before)
+      put(1, from);
+      int landed = -1;
+      flights++;
+      for (int t = 0; t < 200; ++t) {
+        memset(&g_pads[1], 0, sizeof(Pad));
+        if (g.pl[1].draft == 0 && landed < 0 && t > 2) {
+          landed = t;
+          for (int k = 0; k < MAX_MARKERS; ++k)
+            if (to_come(g.mk[k], 0) && in_mark(g.mk[k], g.pl[1].pos, PL_R)) {
+              const int left = (g.mk[k].fire_at > 0 ? g.mk[k].fire_at : g.mk[k].life) - g.mk[k].t;
+              marked++;
+              least = left < least ? left : least;
+            }
+        }
+        // (0.2 s after landing, out of the marks on foot, over the arms with a jump)
+        Vec3 d;
+        const int w = landed >= 0 && t >= landed + 12 ? way_out(1, 12, &d) : 0;
+        if (w > 0) pad_to(1, d.x, d.z);
+        if (w != 0 && g.boss.act == MA_ARMS && g.boss.act_t >= g.boss.wind - 18) g_pads[1].btn = 1u << PAD_R2;
+        const int act0 = g.boss.act;
+        const Hits h = step_hits();
+        moves += act0 == MA_SPIN && g.boss.act != MA_SPIN && g.pl[1].draft != 0;
+        hits += h.blow[1];
+        falls += level_hole_at(&g.L, g.pl[1].pos.x, g.pl[1].pos.z) && g.pl[1].draft == 0;
+      }
+    }
+  memset(g_pads, 0, sizeof(g_pads));
+  no_custom();
+  snprintf(buf, sizeof(buf), "arena %s, %d voli presi durante una mossa: atterrati in un segno %d volte (il colpo almeno %d fotogrammi dopo), colpiti %d, nel vuoto %d; "
+           "mosse cominciate con l'eroe in volo %d", in ? "presa" : "NON presa", flights, marked, marked ? least : -1, hits, falls, moves);
+  EXPECT(in && flights >= 60 && hits == 0 && falls == 0 && moves == 0, buf);
 }
 
 TEST_CASE("12) i giocatori automatici la battono: in 4, in 2 e da soli, anche con Nembo, in un tempo vicino a quello del messaggero") {
