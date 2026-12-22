@@ -188,13 +188,13 @@ hi महाकाय हार गया!
 # Il Guardiano degli Anelli: quando fa muovere i blocchi dell'arena (a 2/3 e a 1/3 della vita), quando il suo anello e' rotto
 # (e' scoperto per 5 secondi), sconfitto (la prima volta Anello si unisce agli eroi, poi gli anelli tornano quieti).
 @T32
-it IL GUARDIANO MUOVE GLI ANELLI!
-en THE GUARDIAN MOVES THE RINGS!
-es ¡EL GUARDIÁN MUEVE LOS ANILLOS!
-pt O GUARDIÃO MOVE OS ANÉIS!
-zh 守护者转动了土星环！
-ja 番人が輪を動かした！
-hi रक्षक ने छल्ले हिलाए!
+it IL GUARDIANO MUOVE I BLOCCHI!
+en THE GUARDIAN MOVES BLOCKS!
+es ¡EL GUARDIÁN MUEVE BLOQUES!
+pt O GUARDIÃO MOVE OS BLOCOS!
+zh 守护者移动了冰块！
+ja 番人がブロックを動かした！
+hi रक्षक ने खंड हिलाए!
 
 it attenti ai blocchi che scivolano
 en watch out for the sliding blocks

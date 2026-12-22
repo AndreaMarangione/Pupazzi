@@ -669,11 +669,11 @@ void update_ring(Game& g, Shot& s, int) {
       puff(g, s.pos, PK_SNOW, PC_SNOW, v3(0, 0.6f, 0), 0.8f, 14);
     }
   }
-  const int block = boss_ring_at(g, s.pos, s.r);              // a block of the ring round the boss: it takes the blow and turns it back
-  if (block >= 0 && !s.hit_boss) {
-    s.hit_boss = true;
+  const int block = boss_ring_at(g, s.pos, s.r);              // a block of the ring round the boss: it cuts it, once on each way (Shot::
+  if (block >= 0 && !s.bounce) {                              // bounce), and goes on: he knows the rings
+    s.bounce = 1;
     boss_ring_hit(g, block, s.dmg, s.owner, !s.special);
-    if (s.target == 0) turn = true;
+    burst(g, s.pos, 2, shot_col(s), 1.5f);
   }
   if (g.boss.alive && !g.boss.under && !s.hit_boss && dist2d(s.pos, g.boss.pos) < boss_r(g) + s.r && s.pos.y < boss_h(g)) {
     s.hit_boss = true;
@@ -684,6 +684,7 @@ void update_ring(Game& g, Shot& s, int) {
     s.target = 1;
     s.hit = 0;
     s.hit_boss = false;
+    s.bounce = 0;
   }
 }
 
@@ -1134,6 +1135,18 @@ void damage_boss(Game& g, float dmg, int owner, bool charges) {
     // ones of a hit that counts, nor added to them), nothing to its health, to the special, to its aggro.
     if (dmg > 0.0f) add_float(g, v3(b.pos.x, 4.8f, b.pos.z + 1.0f), 0x9A9A9A, 91, (int)(dmg + 0.5f), 0);
     return;
+  }
+  // (0.12) The ring round it still holds: half of what gets past it (a shot between two blocks, a bomb, the lightning, a leap) is
+  // for the block nearest to whoever struck.
+  if (b.ring_n > 0 && !b.exposed) {
+    const Vec3 from = owner >= 0 && owner < MAX_PLAYERS ? g.pl[owner].pos : b.pos;
+    int near = -1;
+    for (int k = 0; k < b.ring_n; ++k)
+      if (b.ring_hp[k] > 0.0f && (near < 0 || dist2d(from, boss_ring_pos(b, k)) < dist2d(from, boss_ring_pos(b, near)))) near = k;
+    if (near >= 0) {
+      dmg *= 0.5f;
+      boss_ring_hit(g, near, dmg, -1, false);
+    }
   }
   dmg = boss_hurt(g, dmg);           // what it really takes now (the gladiator: little while roaring, more when stunned)
   b.hp -= dmg;

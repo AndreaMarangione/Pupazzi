@@ -7,7 +7,7 @@
 // eight blocks of pale ice on a band of dust of gold, turning (Boss::phase). It turns to the hero it is after; it draws an arm back
 // and throws; it raises both arms and strikes the void (the waves); it lifts them open while the blocks rain or when it calls those
 // of the arena; its ring broken it slumps, its core uncovered and burning, the little stars over its head; beaten it bows its head
-// and sinks into the dark while its blocks drift away.
+// and sinks into the dark, its blocks after it.
 #include "game/view/draw_int.h"
 #include "game/sim/worlds/saturno.h"
 
@@ -36,8 +36,8 @@ const float SH_X = 1.25f, SH_Y = 2.45f, NECK_Y = 2.95f, ARM_L = 0.95f;
 void build_guardian(void) {
   begin();
   box_rot(v3(0, 2.05f, 0), v3(1.0f, 0.72f, 0.62f), xf_identity(), ICE, 0.2f);
-  box_rot(v3(0, 1.1f, 0), v3(0.7f, 0.5f, 0.5f), xf_identity(), DEEP, 0.14f);
-  box_rot(v3(0, 0.3f, 0), v3(0.5f, 0.5f, 0.38f), xf_identity(), DEEP, 0.1f);
+  box_rot(v3(0, 1.1f, 0), v3(0.7f, 0.5f, 0.5f), xf_identity(), DEEP, 0.0f);
+  box_rot(v3(0, 0.3f, 0), v3(0.5f, 0.5f, 0.38f), xf_identity(), DEEP, 0.0f);
   cone(v3(0, 0.0f, 0), v3(0, -1.0f, 0), 0.5f, 1.4f, DEEP, 7);
   for (int s = -1; s <= 1; s += 2) box_rot(v3(1.12f * (float)s, 2.62f, 0.0f), v3(0.46f, 0.36f, 0.46f), xf_mul(xf_rot_z(-0.22f * (float)s), xf_rot_y(0.2f)), ICE2, 0.1f);
   outline(0.06f, EDGE);
@@ -45,7 +45,7 @@ void build_guardian(void) {
     tube(v3(0.1f * (float)s, 1.45f, 0.63f), v3(0.62f * (float)s, 2.6f, 0.6f), 0.05f, GOLD, 5);
     tube(v3(0.62f * (float)s, 2.6f, 0.6f), v3(0.95f * (float)s, 2.7f, 0.3f), 0.05f, GOLD, 5);
   }
-  torus(xf_mul(xf_translate(v3(0, 1.5f, 0)), xf_scale(1.0f, 1.0f, 0.78f)), 0.72f, 0.09f, 14, 5, GOLD2);
+  torus(xf_mul(xf_translate(v3(0, 1.5f, 0)), xf_scale(1.0f, 1.0f, 0.78f)), 0.72f, 0.09f, 10, 3, GOLD2);
   skip_outline();
   end(&GU.chest);
   begin();
@@ -60,8 +60,8 @@ void build_guardian(void) {
   end(&GU.core_on);
   begin();
   box_rot(v3(0, 0.32f, 0.04f), v3(0.4f, 0.38f, 0.36f), xf_identity(), ICE2, 0.13f);
-  box_rot(v3(0, 0.02f, 0.12f), v3(0.26f, 0.14f, 0.26f), xf_identity(), ICE, 0.05f);   // the chin
-  bbox(-0.42f, 0.42f, 0.22f, 0.42f, 0.56f, 0.46f, 0.04f, GOLD);                     // the golden brow
+  box_rot(v3(0, 0.02f, 0.12f), v3(0.26f, 0.14f, 0.26f), xf_identity(), ICE, 0.0f);   // the chin
+  bbox(-0.42f, 0.42f, 0.22f, 0.42f, 0.56f, 0.46f, 0.0f, GOLD);                     // the golden brow
   outline(0.05f, EDGE);
   for (int s = -1; s <= 1; s += 2) {
     ell(0.17f * (float)s, 0.31f, 0.41f, 0.1f, 0.075f, 0.03f, 0x17324A, 7, 3);
@@ -70,14 +70,13 @@ void build_guardian(void) {
   skip_outline();
   end(&GU.head);
   begin();
-  torus(xf_mul(xf_translate(v3(0, 0.72f, 0)), xf_rot_x(0.18f)), 0.58f, 0.045f, 18, 4, GOLD);
-  torus(xf_mul(xf_translate(v3(0, 0.86f, 0)), xf_rot_x(-0.12f)), 0.42f, 0.035f, 16, 4, GOLD2);
-  outline(0.022f, EDGE);
+  torus(xf_mul(xf_translate(v3(0, 0.72f, 0)), xf_rot_x(0.18f)), 0.58f, 0.05f, 14, 3, GOLD);
+  torus(xf_mul(xf_translate(v3(0, 0.86f, 0)), xf_rot_x(-0.12f)), 0.42f, 0.04f, 12, 3, GOLD2);
   end(&GU.halo);
   begin();
   tube(v3(0, 0.05f, 0), v3(0, -ARM_L, 0), 0.26f, ICE, 7);
-  torus(xf_translate(v3(0, -0.5f, 0)), 0.27f, 0.055f, 10, 4, GOLD2);
   outline(0.05f, EDGE);
+  torus(xf_translate(v3(0, -0.5f, 0)), 0.28f, 0.055f, 9, 3, GOLD2);
   end(&GU.arm);
   begin();
   tube(v3(0, 0.06f, 0), v3(0, -0.72f, 0.02f), 0.23f, ICE2, 7);
@@ -88,14 +87,13 @@ void build_guardian(void) {
   end(&GU.fore);
   begin();
   box_rot(v3(0, 0, 0), v3(0.46f, 0.42f, 0.4f), xf_rot_y(0.1f), 0x9CCCE6, 0.12f);
-  box_rot(v3(0.06f, 0.34f, 0.0f), v3(0.3f, 0.12f, 0.27f), xf_rot_z(0.08f), 0xE2F6FC, 0.04f);
   outline(0.05f, EDGE);
-  shine(-0.2f, 0.14f, 0.42f, 0.06f);
+  flat_quad(v3(-0.27f, 0.435f, -0.22f), v3(-0.31f, 0.435f, 0.25f), v3(0.27f, 0.435f, 0.3f), v3(0.33f, 0.435f, -0.18f), 0xE2F6FC);   // its frosty top
   end(&GU.block);
   begin();
   unlit(true);
-  for (int k = 0; k < 36; ++k) {
-    const float a0 = D_TWO_PI * (float)k / 36.0f, a1 = a0 + D_TWO_PI / 36.0f * (0.35f + 0.5f * (float)((k * 7) % 5) / 4.0f);
+  for (int k = 0; k < 24; ++k) {
+    const float a0 = D_TWO_PI * (float)k / 24.0f, a1 = a0 + D_TWO_PI / 24.0f * (0.35f + 0.5f * (float)((k * 7) % 5) / 4.0f);
     const float r0 = 0.94f + 0.03f * (float)(k % 3), r1 = r0 + 0.035f;
     flat_quad(v3(r0 * d_sin(a0), 0, r0 * d_cos(a0)), v3(r1 * d_sin(a0), 0, r1 * d_cos(a0)), v3(r1 * d_sin(a1), 0, r1 * d_cos(a1)), v3(r0 * d_sin(a1), 0, r0 * d_cos(a1)),
               k & 1 ? 0xE8C878 : 0xB8D8EA);
@@ -148,14 +146,15 @@ void draw_guardian(const Game& g, const Boss& b, uint8_t flash, uint8_t dim) {
       case GA_EXPOSED:
         al = ar = 0.5f;
         el = er = -0.15f;
-        bow = 0.42f + 0.05f * d_sin(tk * 0.12f);
-        lean = 0.2f;
-        bob = -0.25f;
+        bow = -0.3f + 0.06f * d_sin(tk * 0.12f);                                      // fallen back: its core towards the sky
+        lean = -0.42f;
+        bob = -0.2f;
         break;
       case GA_MEND:
         al = ar = lerpf(0.5f, -0.9f, smooth01(u));
         ol = orr = 0.5f * u;
-        bow = 0.42f * (1.0f - u);
+        bow = -0.3f * (1.0f - u);
+        lean = -0.42f * (1.0f - u);
         break;
       default:
         break;
@@ -166,9 +165,8 @@ void draw_guardian(const Game& g, const Boss& b, uint8_t flash, uint8_t dim) {
   const Xform root = xf_mul(at(c, b.face), xf_mul(xf_scale(s, sy, s), about(v3(0, 1.2f, 0), xf_rot_x(lean))));
   push(&GU.chest, root, flash, dim);
   if (b.exposed) {
-    push(&GU.core_on, root);
-    const float k = 9.0f + 1.6f * d_sin(tk * 0.3f);
-    push(&M.glow[PC_FIRE], scaled(at(xf_point(root, v3(0, 2.0f, 0.75f)), 0.0f), k, k, k));
+    const float k = 1.25f + 0.15f * d_sin(tk * 0.3f);                                  // the core beats
+    push(&GU.core_on, xf_mul(root, about(v3(0, 2.02f, 0.62f), xf_scale(k, k, 1.0f))));
   } else {
     push(&GU.core, root, flash, dim);
   }
@@ -183,16 +181,16 @@ void draw_guardian(const Game& g, const Boss& b, uint8_t flash, uint8_t dim) {
   }
   if (b.exposed && b.act == GA_EXPOSED) push(&M.stars, at(b.pos.x, 3.6f, b.pos.z, tk * 0.2f));
   // Its ring: the band of dust, the blocks that are left, each bobbing and turning on itself; coming back they rise from the dark;
-  // when it is beaten they drift away and down.
+  // when it is beaten they go down after it.
   const float drift = b.alive ? 0.0f : span((float)b.dead_t, 20.0f, 140.0f);
   const float come = b.alive && b.act == GA_MEND ? smooth01(u) : 1.0f;
   if (drift < 0.9f && !b.exposed) {
-    const float r = b.ring_r * (1.0f + 0.5f * drift);
+    const float r = b.ring_r * (1.0f - 0.2f * drift);
     push(&GU.dust, xf_mul(at(b.pos.x, 0.5f - 2.0f * drift, b.pos.z, b.phase), xf_scale(r * come, 1.0f, r * come)));
   }
   for (int k = 0; k < b.ring_n; ++k) {
     if (b.ring_hp[k] <= 0.0f) continue;
-    const float a = b.phase + D_TWO_PI * (float)k / (float)b.ring_n, r = b.ring_r * (1.0f + 0.9f * drift);
+    const float a = b.phase + D_TWO_PI * (float)k / (float)b.ring_n, r = b.ring_r * (1.0f - 0.2f * drift);
     const float y = 0.62f + 0.08f * d_sin(tk * 0.06f + 1.3f * (float)k) - 2.6f * (1.0f - come) - 4.0f * drift * drift;
     push(&GU.block, xf_mul(at(b.pos.x + d_sin(a) * r, y, b.pos.z + d_cos(a) * r, a + 0.02f * tk), xf_scale(1.15f, 1.15f, 1.15f)), 0, dim);
   }

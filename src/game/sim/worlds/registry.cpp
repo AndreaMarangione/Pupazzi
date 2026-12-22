@@ -513,9 +513,9 @@ const BossDef BOSSES[NBOSSES] = {
   // The Guardian of the Rings (0.12, worlds/saturno_guardiano.cpp): a giant of ice and gold in the dark in the middle of its arena, its
   // ring of eight blocks turning round it: the straight shots stop on them and break them, or pass between two (Boss::ring_*);
   // the ring broken, five seconds uncovered (half as much damage again); it throws a block out and back along a lane, sends rings
-  // of shock, rains blocks of ice; at 2/3 and 1/3 the cards, "IL GUARDIANO MUOVE GLI ANELLI!" and the blocks of the arena slide
+  // of shock, rains blocks of ice; at 2/3 and 1/3 the cards, "IL GUARDIANO MUOVE I BLOCCHI!" and the blocks of the arena slide
   // (slides_call). Beaten, 150 frames before "MAPPA COMPLETATA!" ("Anello si unisce a voi!").
-  { "guardiano", "GUARDIANO DEGLI ANELLI", WORLD_SATURNO, saturno::GUARD_R, 5.0f, 4600.0f,
+  { "guardiano", "GUARDIANO DEGLI ANELLI", WORLD_SATURNO, saturno::GUARD_R, 5.0f, 6600.0f,
     saturno::guardian_start, saturno::guardian_update, saturno::guardian_force_act, saturno::guardian_hurt, saturno::guardian_on_lane,
     0.0f, 0, 150, 3.5f },
 };

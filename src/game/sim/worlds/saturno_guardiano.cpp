@@ -7,7 +7,7 @@
 //    its core uncovered: every hit counts half as much again. Then the blocks come back.
 //  - Its moves, in turn, all marked before they come: a block thrown along a lane and back (twice in the last phase); two rings of
 //    shock that run out from it over the arena, one after the other (jump them); blocks of ice on circles under the heroes.
-//  - At 2/3 and at 1/3 of its health: the card choice, then "IL GUARDIANO MUOVE GLI ANELLI!": the blocks of its arena, still
+//  - At 2/3 and at 1/3 of its health: the card choice, then "IL GUARDIANO MUOVE I BLOCCHI!": the blocks of its arena, still
 //    until then, start sliding along their grooves (slides_call, slide.cpp), half of them, then all.
 //  - It begins no move while a hero is in the air without control. Beaten, its blocks fall slowly into the dark.
 #include "game/sim/worlds/saturno.h"
@@ -59,7 +59,7 @@ bool anyone_up(const Game& g) {
 }
 
 // The health of a block of the ring: with more heroes, more (as the boss's own).
-float block_hp(Game& g) { return RING_HP * (0.6f + 0.4f * (float)count_active(g)); }
+float block_hp(Game& g) { return RING_HP * (0.5f + 0.5f * (float)count_active(g)); }
 
 int blocks_left(const Boss& b) {
   int n = 0;
@@ -155,7 +155,7 @@ void begin_call(Game& g, int stage) {
   act_begin(g, GA_CALL, CALL_T);
   b.roar = CALL_T;
   add_shake(g, 0.3f);
-  show_msg(g, tr("IL GUARDIANO MUOVE GLI ANELLI!"), tr("attenti ai blocchi che scivolano"), 0x9FE0F0, 2, 120);
+  show_msg(g, tr("IL GUARDIANO MUOVE I BLOCCHI!"), tr("attenti ai blocchi che scivolano"), 0x9FE0F0, 2, 120);
   ev_sound(g, SND_GUARD_ROAR, b.pos);
   const int n = slides_call(g, stage == 1 ? (g.L.nslides + 1) / 2 : g.L.nslides);
   plat_log("guardiano: fase %d, i blocchi che scivolano ora sono %d (fotogramma %u)", stage + 1, n, g.tick);

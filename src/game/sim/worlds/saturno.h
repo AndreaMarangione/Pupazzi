@@ -80,13 +80,13 @@ enum {
   GA_THROW,             // a block of its ring along a marked lane, out and back (SK_BLOCK)
   GA_WAVES,             // it pounds the void: two rings of shock, one after the other, that run out over the arena: jump them
   GA_RAIN,              // blocks of ice on circles marked under the heroes (SK_ICE)
-  GA_CALL,              // at 2/3 and 1/3 of its health: "IL GUARDIANO MUOVE GLI ANELLI!", the blocks of the arena start sliding
+  GA_CALL,              // at 2/3 and 1/3 of its health: "IL GUARDIANO MUOVE I BLOCCHI!", the blocks of the arena start sliding
   GA_EXPOSED,           // its ring broken: dazed, its core uncovered
   GA_MEND,              // the blocks come back round it
   GA_COUNT
 };
 const int RING_N = 8, RING_OPEN = 2;
-const float GUARD_R = 1.7f, GUARD_RING_R = 2.9f, RING_BLOCK_R = 0.62f, RING_HP = 70.0f, EXPOSED_HURT = 1.5f;
+const float GUARD_R = 1.7f, GUARD_RING_R = 2.9f, RING_BLOCK_R = 0.62f, RING_HP = 90.0f, EXPOSED_HURT = 1.5f;
 const float THROW_LEN = 12.0f, THROW_HALF = 0.75f, WAVE_R = 11.0f, RAIN_R = 1.4f;
 const int THROW_WIND = 60, WAVES_WIND = 54, WAVE_FRAMES = 78, WAVE_GAP = 54, RAIN_EVERY = 16, CALL_T = 90, EXPOSED_T = 300, MEND_T = 50;
 

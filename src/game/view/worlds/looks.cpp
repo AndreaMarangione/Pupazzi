@@ -68,7 +68,7 @@ const BossLook BOSS_LOOKS[] = {
   { build_spot,      draw_spot,      100,         2,           0,             0.0f },    // BOSS_MACCHIA (0.11): it sinks into the
                                                                                          // clouds and fades
   { build_guardian,  draw_guardian,  140,         2,           0,             0.0f },    // BOSS_GUARDIANO (0.12): it bows and sinks
-                                                                                         // into the dark, its blocks drift away
+                                                                                         // into the dark, its blocks after it
 };
 const int NBOSS_LOOKS = (int)(sizeof(BOSS_LOOKS) / sizeof(BOSS_LOOKS[0]));
 static_assert(sizeof(BOSS_LOOKS) / sizeof(BOSS_LOOKS[0]) == NBOSSES, "a row for every BOSS_* id of game/sim/level.h");

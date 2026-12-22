@@ -1070,7 +1070,7 @@ TEST_CASE("14e) (0.7) registro dei pianeti: mostri, mini-boss, boss, stili e pia
              boss_by_word("macchia") == BOSS_MACCHIA && BOSSES[BOSS_MACCHIA].world == WORLD_GIOVE && BOSSES[BOSS_MACCHIA].hp == 5000.0f &&
              BOSSES[BOSS_MACCHIA].done_wait == BOSSES[BOSS_MESSAGGERO].done_wait && BOSSES[BOSS_MACCHIA].ring > 0.0f &&
              BOSSES[BOSS_MESSAGGERO].ring == 0.0f && boss_by_word("guardiano") == BOSS_GUARDIANO &&
-             BOSSES[BOSS_GUARDIANO].world == WORLD_SATURNO && BOSSES[BOSS_GUARDIANO].hp == 4600.0f && BOSSES[BOSS_GUARDIANO].ring > 0.0f &&
+             BOSSES[BOSS_GUARDIANO].world == WORLD_SATURNO && BOSSES[BOSS_GUARDIANO].hp == 6600.0f && BOSSES[BOSS_GUARDIANO].ring > 0.0f &&
              BOSSES[BOSS_GUARDIANO].done_wait == BOSSES[BOSS_MACCHIA].done_wait && boss_r() == BOSSES[BOSS_GLADIATORE].r,
          buf);
 

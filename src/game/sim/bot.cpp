@@ -339,7 +339,8 @@ void boss_orbit(Game& g, const Player& p, Bot& b, int i, float range, float* mx,
   const Boss& bs = g.boss;
   const float dx = p.pos.x - bs.pos.x, dz = p.pos.z - bs.pos.z, d = fmaxf(sqrtf(dx * dx + dz * dz), 1e-3f);
   const float ux = dx / d, uz = dz / d;
-  const float keep = clampf(range + boss_r(g) + 0.4f - 1.0f, 5.0f, 8.0f);
+  // (0.12) Uncovered (the Guardian of the Rings, its ring broken): in close, every blow counts.
+  const float keep = bs.exposed ? 4.6f : clampf(range + boss_r(g) + 0.4f - 1.0f, 5.0f, 8.0f);
   float rad = clampf((keep - d) * 0.7f, -1.0f, 1.0f);
   if (rad > 0.0f && !step_ok(g, p, ux, uz)) rad = 0.0f;
   const ZoneDef& z = g.L.zones[g.zone];
