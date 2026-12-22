@@ -4026,6 +4026,40 @@ TEST_CASE("14t) (0.11) Nembo: il fulmine che salta su 3 mostri (14, poi 10), la 
   EXPECT(rained, "Nembo automatico con tre mostri nel cerchio usa la pioggia di fulmini");
 }
 
+TEST_CASE("14u) (0.11) Giove: il balzo di Mochi si ferma dove atterra, anche a 0,3 m dal vuoto delle nubi (prima scivolava dentro)") {
+  open_game(save_dir("giove"));
+  game_init(g);
+  const int m1 = giove_map(0);
+  int fallen = 0, slid = 0;
+  float worst = 0.0f;
+  for (int k = 0; k < 4; ++k) {                            // towards the void from the four sides
+    fresh(m1, 1, "1");
+    const Vec3 c = bare_middle(9, 4);
+    const Vec3 cell = cell_center(&g.L, (int)floorf(c.x + (float)g.L.W * 0.5f), (int)floorf(c.z + (float)g.L.H));
+    const Vec3 d = dir_yaw(D_HALF_PI * (float)k);
+    for (int a = -1; a <= 1; ++a) cell_at(cell + d * 2.0f + v3(d.z, 0.0f, -d.x) * (float)a, C_PIT);
+    Player& p = g.pl[0];
+    memset(g_pads, 0, sizeof(g_pads));
+    hold(0, cell - d * 1.5f);
+    p.leap_a = p.pos;
+    p.leap_b = cell + d * 1.2f;                            // 0.3 m from the edge
+    p.leap_t = 0;
+    p.leap_n = 33;
+    p.vx = d.x * CHARS[CH_MOCHI].speed;                    // he was running when he leaped
+    p.vz = d.z * CHARS[CH_MOCHI].speed;
+    const Vec3 to = p.leap_b;
+    const int lives = p.lives;
+    for (int f = 0; f < 33 + 90; ++f) step();
+    fallen += !p.alive || p.lives != lives;
+    const float s = dist2d(p.pos, to);
+    slid += s > 0.05f;
+    worst = fmaxf(worst, s);
+  }
+  snprintf(buf, sizeof(buf), "quattro balzi in corsa verso il vuoto, a 0,3 m dall'orlo: caduto %d volte, scivolato %d volte (al piu' %.2f m)", fallen, slid,
+           (double)worst);
+  EXPECT(fallen == 0 && slid == 0, buf);
+}
+
 int main(int argc, char** argv) {
   game_set_events(g, view_events(&v));
   plat_log_open("/dev/null");

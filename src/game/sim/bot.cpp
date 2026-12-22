@@ -931,7 +931,10 @@ void bot_one(Game& g, int i, Pad& pad) {
       if (p.charge >= cost) {
         switch (p.ch) {
           case CH_MARZIO: sp = monsters_near(g, p.pos, 3.5f) >= 2; break;
-          case CH_MOCHI: sp = td > 1.5f && td < 6.0f; break;
+          case CH_MOCHI:
+            // (0.11) not onto the edge of the void of the clouds: a push while he lands and he falls
+            sp = td > 1.5f && td < 6.0f && !(map_style(g.L.style).pit_clouds && level_pit_near(&g.L, tp.x, tp.z, 1.0f));
+            break;
           case CH_LESTO: sp = dl > 1e-3f && dash_row(g, i, yaw_of(dx, dz)) >= 2; break;   // (0.10) a row of monsters ahead
           // (0.11) the rain: at least 3 monsters in its circle, or the boss that can be hit (its eye open)
           case CH_NEMBO: sp = rain_count(g, p, tp) >= 3 || (ttype == BOT_BOSS && !g.boss.shut && td < cd.sp_range); break;

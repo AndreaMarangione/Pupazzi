@@ -729,6 +729,9 @@ void update_leap(Game& g, int i) {
   p.leap_n = p.leap_t = 0;
   p.grounded = true;
   p.vy = 0.0f;
+  // (0.11) Over the clouds of Jupiter he stops where he lands: with the speed he had before the leap he slid off the edge
+  // of the island into the void. On the other planets as before (at 1.0 everywhere, with a new reference: docs/PIANO.md).
+  if (map_style(g.L.style).pit_clouds) p.vx = p.vz = 0.0f;
   p.land = 10;
   p.sq_v -= 6.0f;
   ev_sound(g, SND_SLAM, p.pos);
