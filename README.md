@@ -1456,8 +1456,19 @@ Fatto senza console, anche sui file veri del firmware (immagine della MOD 4.0.3)
   Nettuno da 1, 2 e 4, anche con Marea. Gli altri otto pianeti identici alla 0.13.0 in tutti gli scenari, tranne
   il numero della versione nei menu; sonoro, GPU, rete (19 prove, anche il Kraken in rete) e comandi dalla rete
   passati. Le verifiche lunghe si fanno sulla 1.0.
+- 0.15: Contro, provata dal core vero e nelle prove (30 programmi, 451 casi, 3034 controlli: i colpi di ogni eroe
+  trovano gli avversari e mai i compagni, chi rientra è intoccabile, chi cade dà un punto agli altri, i 2 minuti e
+  lo spareggio, i posti lasciati e ripresi, le nove arene giocabili da tutti gli eroi e uguali per le due squadre,
+  la partita che non tocca i salvataggi della campagna). 360 partite tra giocatori automatici: nessuna base
+  favorita, ogni eroe vince tra il 39 e il 62% delle sue. I nove pianeti identici alla 0.14.0 in tutti gli
+  scenari, tranne le immagini dei menu; sonoro, GPU, rete (20 prove, anche Contro con tre console, una che esce a
+  metà) e comandi dalla rete passati. Le verifiche lunghe si fanno sulla 1.0.
 
-Si può sapere solo sulla console (0.14): come si gioca con le correnti (quanto trascinano, se le frecce e
+Si può sapere solo sulla console (0.15): se Contro diverte in due, in tre e in quattro; se con 21 m di arena sullo
+schermo piccolo si riconosce subito il proprio eroe, e i rossi dai blu; se il computer è un avversario giusto
+(mira apposta un po' storto); se gli eroi sono davvero alla pari in mano a giocatori veri (tra computer sì); se due
+minuti e tre secondi per rientrare sono giusti; i volumi dei suoni e della musica nuovi; la fluidità con quattro
+eroi. E, dalla 0.14: come si gioca con le correnti (quanto trascinano, se le frecce e
 "LA CORRENTE GIRA!" si notano nella mischia); se chi è preso da un tentacolo capisce di dover premere il salto;
 se si capisce che il Kraken va colpito quando è a galla; se i segni rossi si leggono sul buio della Macchia Scura e
 dell'Abisso sullo schermo piccolo; quanto guariscono le bolle di Marea; quanto durano e quanto sono difficili le

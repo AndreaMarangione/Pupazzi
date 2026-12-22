@@ -1021,3 +1021,8 @@ rossi a ovest, 3 e 4 quella dei blu a est): nomi di lune e di luoghi veri dei pi
   vedevano nelle zone a nord; corretti con le loro prove. I tentacoli hanno la vita secondo quanti eroi ci sono.
   Riferimento della 0.14.0 in `build/verifica/rif_0140` (gli altri otto pianeti identici alla 0.13.0, tranne il
   numero della versione nei menu): è la base per Contro. Le verifiche lunghe si fanno una volta sola, sulla 1.0.
+- 22/12/2026: 0.15.0 fatta: Contro. Il punto era far trovare gli eroi ai colpi degli altri senza riscrivere ogni colpo: i
+  doppi (`MO_RIVALE`, `sim/duel.cpp`). Arene rifatte più piccole (da 25 x 17 a 21 x 15) dopo averle viste a schermo:
+  così la telecamera sta a 21 m invece di 26. Nembo vinceva il 99% delle partite tra computer (il suo fulmine non
+  sbaglia e salta sull'altro avversario): da qui i fattori per eroe. In rete due console e due computer, con una
+  terza console che esce a metà: stesso punteggio e stessa partita fotogramma per fotogramma.
