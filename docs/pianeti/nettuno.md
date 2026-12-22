@@ -68,7 +68,13 @@ tentacolo 240/18 (fermo). Mini-boss: Squalo Martello ×14,5 (928), Gran Lanterna
 - Il Kraken sott'acqua (`Boss::under`) non si colpisce; a galla resta 7 secondi (`KRAKEN_UP_T`), meno se intanto
   perde un terzo della vita: allora va giù subito, ci sono le carte e il ruggito.
 
-@@NUMERI@@
+Triangoli: geometria fissa tra 21.300 e 25.600 le tre mappe, 17.000 l'arena; paesaggio lontano al più 5.000;
+squalo 582, lanterna 790, piranha 280, granchio 908–940, tentacolo 918; mini-boss fino a 1.042, 1.110 e 1.428; il
+Kraken fino a 1.630 (i tentacoli a parte). Con quattro giocatori automatici fino a 18 mila triangoli disegnati e
+42 mila inviati.
+
+Durate con i giocatori automatici: le mappe 2,2–3,5 minuti da soli, 1,8–3,2 in due e in quattro; i mini-boss 9–48
+secondi; il Kraken da soli 2–3,3 minuti, 2–2,6 in due, 1,6–2 in quattro.
 
 ## File
 
