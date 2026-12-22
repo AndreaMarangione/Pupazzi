@@ -12,7 +12,8 @@ Ciò che è indicato come *prototipo* è il comportamento della versione 0.2.0, 
 console l'11/10/2026; *0.3*, *0.4* indicano come quella versione realizza una voce (valori da
 provare sulla console e da confermare).
 
-Ultimo aggiornamento: 22/12/2026 (0.14 fatta: Nettuno con le correnti che trascinano, quattro
+Ultimo aggiornamento: 22/12/2026 (1.0 fatta: la festa finale, la difficoltà che cresce lungo il viaggio; 0.15 lo
+stesso giorno: Contro, 2 contro 2, con nove arene; 0.14 lo stesso giorno: Nettuno con le correnti che trascinano, quattro
 mostri con i loro mini-boss, il Kraken e Marea; 0.13 lo stesso giorno: Urano con il ghiaccio liscio e il gelo che blocca,
 quattro mostri con i loro mini-boss, lo Yeti di Metano e Rotolo; 0.12 lo stesso giorno: Saturno con i blocchi degli anelli che scivolano,
 quattro mostri con i loro mini-boss, il Guardiano degli Anelli e Anello; 0.11 lo stesso giorno: Giove con le isole sopra il vuoto, le raffiche, le
@@ -161,6 +162,13 @@ pianeti, eroi da sbloccare; piano fino alla 1.0 approvato il 5/12, ordine dei la
   - [deciso 13/10] Le squadre si scelgono prima della partita; anello rosso o blu sotto i personaggi.
   - [deciso 13/10] Personaggi, bombe e talismani sono gli stessi della campagna; le bombe fanno danno
     agli avversari.
+  - [fatto 0.15, proposte di Claude: Andrea le corregge dopo averla giocata] Conto alla rovescia di 3 secondi. Chi
+    rientra è intoccabile per 2 secondi o finché non colpisce. Chi cade in un buco o nella lava dà un punto agli
+    altri, e una spinta ci può buttare. I compagni non si colpiscono, e Marea li guarisce. Livello 1 e niente carte
+    per tutti; danni tra eroi al 62%, con un fattore per eroe perché siano alla pari. Chi è rallentato o stordito va
+    piano per un secondo e mezzo, senza perdere i comandi. Casse, talismani e bombe tornano dopo 20–25 secondi.
+    Nove arene, una per pianeta (21 x 15 m), tutte aperte; gli eroi sono quelli sbloccati, anche per il computer.
+    Chi lascia passa il suo eroe al computer; chi arriva preme A e prende quello del suo posto. Non si salva niente.
 
 ## 3. Comandi [deciso 13/10, salto e bomba spostati il 15/10]
 
@@ -1098,8 +1106,8 @@ Il gioco completo si consegna a tappe; ognuna si prova sulla console prima della
 | 0.12 | **Saturno** (eroe: **Anello**): i blocchi degli anelli che scivolano; pattinatore, fromboliere di ghiaccio, schegge degli anelli, colosso di ghiaccio e i loro mini-boss; il Guardiano degli Anelli, che battuto fa unire Anello alla squadra; tre mappe con i compiti e l'arena — fatta il 22/12, da provare |
 | 0.13 | **Urano** (eroe: **Rotolo**): il ghiaccio liscio che fa scivolare, il gelo che blocca; lupo del gelo, pinguino lanciapalle, pipistrelli del gelo, tricheco di metano e i loro mini-boss; lo Yeti di Metano, che battuto fa unire Rotolo alla squadra; tre mappe con i compiti e l'arena — fatta il 22/12, da provare |
 | 0.14 | **Nettuno** (eroe: **Marea**): le correnti che trascinano e girano; squalo delle correnti, pesce lanterna, banco di piranha, granchio corazzato e i loro mini-boss; il Kraken con i suoi tentacoli, che battuto fa unire Marea alla squadra; tre mappe con i compiti e l'arena — fatta il 22/12, da provare |
-| 0.15 | modalità Contro, 2 contro 2, con un'arena per pianeta, anche in rete |
-| 1.0 | finale dopo il Kraken, bilanciamento di tutto il gioco con le partite di Andrea, pulizia |
+| 0.15 | **Contro**, 2 contro 2, con un'arena per pianeta, i posti vuoti al computer, anche in rete — fatta il 22/12, da provare |
+| 1.0 | la festa finale dopo il Kraken, la difficoltà che cresce lungo il viaggio, le cose rimandate, pulizia — fatta il 22/12, da provare; il bilanciamento con le partite di Andrea nelle 1.0.x |
 | dopo | da valutare: app per le console-controller; gioco via internet (amici non nella stessa Wi-Fi) |
 
 [deciso 5/12] Ogni pianeta ha 3 mappe, l'arena del boss, le sue musiche e i testi nelle 7 lingue.
@@ -1228,4 +1236,6 @@ versione in corso. Ordine dei lavori e stato: `docs/PIANO.md`.
   correnti, mostri, mini-boss, Grande Macchia Rossa, Nembo e mappe di Giove restano proposte da correggere
   dopo averle giocate. Lo stesso giorno 0.12 (Saturno): blocchi, mostri, mini-boss, Guardiano degli Anelli,
   Anello e mappe di Saturno sono proposte allo stesso modo; 0.13 (Urano): ghiaccio liscio, gelo, mostri,
-  mini-boss, yeti, Rotolo e mappe; e 0.14 (Nettuno): correnti, mostri, mini-boss, Kraken, Marea e mappe.
+  mini-boss, yeti, Rotolo e mappe; 0.14 (Nettuno): correnti, mostri, mini-boss, Kraken, Marea e mappe; 0.15
+  (Contro): le regole che la specifica non diceva (capitolo 2) e le arene; e 1.0: la festa finale e la difficoltà
+  che cresce (a ogni pianeta dopo la Terra +8% ai colpi dei mostri e +3% alla loro vita).

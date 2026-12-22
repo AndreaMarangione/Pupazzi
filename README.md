@@ -16,7 +16,8 @@ nella **Divisione di Cassini**, **Urano** (dalla 0.13), con **Ariel**, **Titania
 Metano** sulla **Rupe di Verona**, e **Nettuno** (dalla 0.14), con **Il Mare di Diamanti**, **Tritone**, **La
 Macchia Scura** e il **Kraken** nell'**Abisso**; gli eroi sono **Astro**, **Mochi**, **Marzio** e **Zolfo**, **Lesto**
 quando si batte il messaggero, **Nembo** quando si batte la Grande Macchia Rossa, **Anello** quando si batte
-il Guardiano, **Rotolo** quando si batte lo yeti e **Marea** quando si batte il Kraken.
+il Guardiano, **Rotolo** quando si batte lo yeti e **Marea** quando si batte il Kraken. Dalla 0.15 c'è anche
+**Contro**, due contro due in nove arene.
 
 - Le novità di ogni versione sono in `CHANGELOG.md`.
 - La specifica completa, decisa insieme, è in `SPECIFICA.md`.
