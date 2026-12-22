@@ -400,8 +400,8 @@ bool slipped_in(Game& g, Monster& m) {
 // The ram: by touching RAM_TOUCH_K of its damage, pushed RAM_KNOCK; after a charge RAM_REST_T still, then RAM_CD before the next;
 // a charge finds whoever has the feet at most RAM_TOP high (jumping it passes below). Nearer than RAM_NEAR to its target, with
 // its charge ready, it backs off at RAM_BACK_K of its speed for at most RAM_BACK_T frames, to take its run-up.
-const float RAM_TOUCH_K = 0.4f, RAM_KNOCK = 4.0f, RAM_TOP = 0.6f, RAM_BACK_K = 0.6f;
-const int RAM_REST_T = 30, RAM_CD = 150, RAM_BACK_T = 50;
+const float RAM_TOUCH_K = 0.4f, RAM_KNOCK = 4.0f, RAM_TOP = 0.6f, RAM_BACK_K = 0.7f;
+const int RAM_REST_T = 30, RAM_CD = 150, RAM_BACK_T = 90;
 // The push aside of a charge: the knock (m/s, as hurt_player's, fading by 0.82 a frame, at most 0.22 m a frame: player_update)
 // that throws a hero standing still about RAM_SIDE metres.
 const float SIDE_KNOCK = 16.5f;
@@ -903,7 +903,7 @@ void ram(Game& g, Monster& m, int k) {
   }
   if (d > monster_r(m) + PL_R) steer(g, m, to, spd, &dvx, &dvz);
   move(g, m, dvx, dvz, 0.25f, true);
-  touch(g, m, m.dmg * RAM_TOUCH_K, RAM_KNOCK, 60);
+  if (touch(g, m, m.dmg * RAM_TOUCH_K, RAM_KNOCK, 60) >= 0) m.strafe_t = 0;   // (and back again, for its run-up)
 }
 
 void eel(Game& g, Monster& m, int k) {
