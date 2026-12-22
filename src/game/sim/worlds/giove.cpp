@@ -151,6 +151,41 @@ bool clear_of_blows(const Game& g, Vec3 from, float yaw, float len, float half, 
   return true;
 }
 
+// Can hero j walk out of a blow about to be marked for `wind` frames: a lane from `from` towards yaw, len long and 2 * half wide,
+// or (half_a > 0) a sector len long with half_a radians on each side? 16 ways of the stick, REACT frames after the mark, at
+// their own speed, carried by the gust that blows or is announced: straight on until a wall or the void stops them, or the body of
+// whoever strikes (a charge: `body`, how far from its middle it hits). Where a jump does not take one out of the blow (the
+// breath of the whales), or not in time (a charge begun beside its hero), nothing is marked over a hero with no way out of it: in
+// the middle of a bridge over the void, in a corner. Out of it by OUT_BY at least: nobody has to stop on a hand's breadth between
+// the blow and the void.
+const int REACT = 20;
+const float OUT_BY = 0.25f;
+bool walks_out(const Game& g, int j, Vec3 from, float yaw, float len, float half, float half_a, int wind, float body = 0.0f) {
+  const Player& p = g.pl[j];
+  const float run = pl_speed(p), t = (float)(wind - REACT) * DT, d0 = dist2d(p.pos, from);
+  float gx = 0.0f, gz = 0.0f;
+  if (g.gust != GUST_NONE && !pl_gustproof(p) && !gust_lee_at(g, p.pos.x, p.pos.z)) {
+    const Vec3 d = gust_dir(g);
+    gx = d.x * GUST_PUSH_K * run;
+    gz = d.z * GUST_PUSH_K * run;
+  }
+  for (int a = 0; a < 16; ++a) {
+    const Vec3 u = dir_yaw((float)a * (D_PI / 8.0f));
+    const float dx = (u.x * run + gx) * t, dz = (u.z * run + gz) * t, l = sqrtf(dx * dx + dz * dz);
+    if (body > 0.0f && d0 < body + PL_R && dx * (p.pos.x - from.x) + dz * (p.pos.z - from.z) < 0.0f) continue;   // (not through its body)
+    for (float s = 0.25f; s <= l; s += 0.25f) {
+      const Vec3 q = v3(p.pos.x + dx / l * s, p.pos.y, p.pos.z + dz / l * s);
+      if (!level_body_ok(&g.L, q.x, q.z, q.y, PL_R, PL_STEP, BODY_WALK | BODY_PIT)) break;
+      if (body > 0.0f && dist2d(q, from) < fminf(d0, body + PL_R)) break;
+      bool in = half_a > 0.0f ? in_sector(from, yaw, len + OUT_BY, half_a + OUT_BY / fmaxf(dist2d(q, from), 0.5f), q)
+                              : in_lane(from, yaw, len + OUT_BY, half + OUT_BY, q);
+      in |= body > 0.0f && dist2d(q, from) <= body + PL_R + OUT_BY;      // (beside or behind it: it still hits them as it starts)
+      if (!in) return true;
+    }
+  }
+  return false;
+}
+
 // The lane marked on the ground from `from` towards yaw: it fills in `wind` frames and stays `stay` more.
 Marker* lane_mark(Game& g, Vec3 from, float yaw, float len, float half, int wind, int stay) {
   Marker* mk = marker_new(g, MK_LANE, v3(from.x, 0.0f, from.z), half, wind + stay);
@@ -381,13 +416,16 @@ const int THUNDER_CD = 200, THUNDER_REST_T = 40;
 // Its touch every THUNDER_TOUCH_CD frames at most, and after it THUNDER_BACK_T frames stepping back (RAM_BACK), as the iron golem
 // of Mercury: its body gives way to nobody, and a hero in a corner must never be pinned there by touch after touch.
 const int THUNDER_TOUCH_CD = 90, THUNDER_BACK_T = 30;
+// From this far on a hero can jump over it as it comes (its body is wide: nearer, the jump would have to be timed to a few frames).
+const float THUNDER_JUMP = 8.0f;
 // The wave of the stomp runs out to the edge of its circle less the band where a wave hits (WAVE_BAND, combat.cpp): whoever
 // touches the circle is reached, nobody beyond it.
 const float STOMP_WAVE_R = STOMP_R - 0.15f;
 
 // Begins a charge at hero j if its lane reaches them (its body passes as far as them, or most of RAM_LANE) and covers nobody
-// already under another blow: marked `wind` frames.
-bool charge_at(Game& g, Monster& m, int j, int wind) {
+// already under another blow, nor anybody who could not get out of it: nearer than `jump` (from there on they have the time to jump
+// over it as it comes) with nowhere to step aside (walks_out: a bridge, a corner). Marked `wind` frames.
+bool charge_at(Game& g, Monster& m, int j, int wind, float jump) {
   if (!aimable(g, j)) return false;
   const Vec3 t = g.pl[j].pos;
   const float yaw = yaw_to(m, t), d = dist2d(t, m.pos), r = monster_r(m);
@@ -395,6 +433,10 @@ bool charge_at(Game& g, Monster& m, int j, int wind) {
   const float len = charge_len(g, m, yaw, RAM_LANE, &wall);
   if (len < 2.0f || len < fminf(d - r - PL_R, RAM_LANE - 0.5f)) return false;
   if (marked_at(g, t) || !clear_of_blows(g, m.pos, yaw, len + r + LANE_MORE, r + LANE_MORE)) return false;
+  for (int i = 0; i < MAX_PLAYERS; ++i)
+    if (in_play(g, i) && dist2d(g.pl[i].pos, m.pos) < jump && in_lane(m.pos, yaw, len + r + LANE_MORE, r + LANE_MORE, g.pl[i].pos) &&
+        !walks_out(g, i, m.pos, yaw, len + r + LANE_MORE, r + LANE_MORE, 0.0f, wind, r + LANE_MORE))
+      return false;
   m.yaw = yaw;
   charge_begin(g, m, yaw, len, RAM_SPEED, wind, wall);
   // Its mark as wide and as long as where the charge hits (charge_run: whoever comes within LANE_MORE of its body; the common
@@ -759,32 +801,6 @@ void unwedge(Game& g, Monster& m) {
   m.pos.z = p.z;
 }
 
-// Can hero j walk out of the sector from `from` towards yaw (r long, `half` radians on each side) before it blows, `wind` frames
-// from now? A jump does not take one out of the wind, so a fan is never marked over a hero who has no way out of it (in the
-// middle of a bridge over the void, with the fan along it). 16 ways of the stick, REACT frames after the mark, at their own
-// speed, carried by the gust that blows or is announced: straight on until a wall or the void stops them.
-const int REACT = 20;
-bool fan_way_out(const Game& g, int j, Vec3 from, float yaw, float r, float half, int wind) {
-  const Player& p = g.pl[j];
-  const float run = pl_speed(p), t = (float)(wind - REACT) * DT;
-  float gx = 0.0f, gz = 0.0f;
-  if (g.gust != GUST_NONE && !pl_gustproof(p) && !gust_lee_at(g, p.pos.x, p.pos.z)) {
-    const Vec3 d = gust_dir(g);
-    gx = d.x * GUST_PUSH_K * run;
-    gz = d.z * GUST_PUSH_K * run;
-  }
-  for (int a = 0; a < 16; ++a) {
-    const Vec3 u = dir_yaw((float)a * (D_PI / 8.0f));
-    const float dx = (u.x * run + gx) * t, dz = (u.z * run + gz) * t, len = sqrtf(dx * dx + dz * dz);
-    for (float s = 0.25f; s <= len; s += 0.25f) {
-      const Vec3 q = v3(p.pos.x + dx / len * s, p.pos.y, p.pos.z + dz / len * s);
-      if (!level_body_ok(&g.L, q.x, q.z, q.y, PL_R, PL_STEP, BODY_WALK | BODY_PIT)) break;
-      if (!in_sector(from, yaw, r, half, q)) return true;
-    }
-  }
-  return false;
-}
-
 // May a whale blow at its target at `to` now: within its band, seen straight from its mouth, the fan (marked `wind` frames) over
 // nobody under another blow already nor without a way out of it?
 bool blow_ready(const Game& g, const Monster& m, Vec3 to, float d, float near, float far, float r, float half, int wind) {
@@ -793,7 +809,7 @@ bool blow_ready(const Game& g, const Monster& m, Vec3 to, float d, float near, f
   const float yaw = yaw_to(m, to);
   if (!clear_of_blows(g, m.pos, yaw, r, 0.0f, half)) return false;
   for (int j = 0; j < MAX_PLAYERS; ++j)
-    if (in_play(g, j) && in_sector(m.pos, yaw, r, half, g.pl[j].pos) && !fan_way_out(g, j, m.pos, yaw, r, half, wind)) return false;
+    if (in_play(g, j) && in_sector(m.pos, yaw, r, half, g.pl[j].pos) && !walks_out(g, j, m.pos, yaw, r, 0.0f, half, wind)) return false;
   return true;
 }
 
@@ -862,7 +878,7 @@ void ram(Game& g, Monster& m, int k) {
   const float d = dist2d(to, m.pos), spd = m.speed * slow_of(m);
   const bool clear = m.target >= 0 && aimable(g, m.target) && d <= RAM_FAR && walk_clear(g, m.pos, to, monster_r(m) * 0.9f, false);
   // Its charge: 4 to 9 m from its target, seen straight (its body passes).
-  if (clear && m.cd == 0 && d >= RAM_NEAR && charge_at(g, m, m.target, RAM_PAW_T)) {
+  if (clear && m.cd == 0 && d >= RAM_NEAR && charge_at(g, m, m.target, RAM_PAW_T, RAM_NEAR)) {
     phase(m, RAM_PAW, RAM_PAW_T);
     m.strafe_t = 0;
     return;
@@ -1111,7 +1127,7 @@ void thunder_ram(Game& g, Monster& m, int k) {
     for (int i = 0; i < MAX_MARKERS; ++i)          // (its lane is over: gone, not over whoever the next one aims at)
       if (g.mk[i].alive && g.mk[i].kind == MK_LANE && g.mk[i].yaw == m.el_yaw) g.mk[i].alive = false;
     // The second charge, at its target where it is now; at the end of it (or if it cannot), the stomp.
-    if (m.el_swarm < 2 && m.target >= 0 && charge_at(g, m, m.target, THUNDER_WIND)) {
+    if (m.el_swarm < 2 && m.target >= 0 && charge_at(g, m, m.target, THUNDER_WIND, THUNDER_JUMP)) {
       m.el_swarm = 2;
       phase(m, RAM_PAW, THUNDER_WIND);
       return;
@@ -1150,7 +1166,7 @@ void thunder_ram(Game& g, Monster& m, int k) {
   if (m.el_cd <= 0 && aimable(g, m.target)) {
     // Its two charges, at a target within reach seen straight (from close too: its lane runs through the hero beside it, who
     // steps out of it while it fills).
-    if (d <= RAM_FAR + 2.0f && walk_clear(g, m.pos, to, r * 0.9f, false) && charge_at(g, m, m.target, THUNDER_WIND)) {
+    if (d <= RAM_FAR + 2.0f && walk_clear(g, m.pos, to, r * 0.9f, false) && charge_at(g, m, m.target, THUNDER_WIND, THUNDER_JUMP)) {
       m.el_act = EM_TWO_CHARGES;
       m.el_t = 0;
       m.el_swarm = 1;
