@@ -750,6 +750,8 @@ di mostri o boss porta un eroe in una fossa.
 
 ## Contro
 
+![Contro](docs/anteprima_contro.png)
+
 Dalla 0.15: rossi contro blu, due per squadra, da 1 a 4 giocatori sullo stesso schermo o in rete. I posti che
 restano li prende il **computer**.
 
