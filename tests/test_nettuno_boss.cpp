@@ -193,7 +193,8 @@ TEST_CASE("5) nessun danno inevitabile: due eroi che passeggiano, 0,3 s dopo che
     tentacles_out();
     uint32_t lcg = 777u + (uint32_t)st;
     float yaw[2] = { 0.0f, 0.0f };
-    int hits = 0, left = 0, falls = 0, moves = 0, prev = 0, grabs = 0;
+    int hits = 0, left = 0, falls = 0, moves = 0, grabs = 0;
+    uint64_t prev = 0;
     bool was_in[2] = { false, false };
     Vec3 way[2] = { v3(0, 0, 0), v3(0, 0, 0) };
     char first[160] = "";
@@ -225,10 +226,10 @@ TEST_CASE("5) nessun danno inevitabile: due eroi che passeggiano, 0,3 s dopo che
         for (float s = 0.2f; s < 1.0f && ok; s += 0.2f) ok = room(p.pos + q * s, PL_R + 0.1f) && walkable(p.pos + q * s, 0.0f) && !in_marks(p.pos + q * s, PL_R + 0.1f, 18);
         if (ok) { g_pads[i].lx = 0.6f * q.x; g_pads[i].ly = 0.6f * q.z; }
       }
-      int busy = 0;
+      uint64_t busy = 0;
       for (int q = 0; q < MAX_MONSTERS; ++q)
-        busy |= g.mo[q].alive && g.mo[q].type == MO_TENTACOLO && (g.mo[q].state == TE_LASH || g.mo[q].state == TE_SWEEP || g.mo[q].state == TE_GRAB) ? 1 << q : 0;
-      for (int q = 0; q < MAX_MONSTERS; ++q) moves += ((busy & ~prev) >> q) & 1;
+        busy |= g.mo[q].alive && g.mo[q].type == MO_TENTACOLO && (g.mo[q].state == TE_LASH || g.mo[q].state == TE_SWEEP || g.mo[q].state == TE_GRAB) ? 1ull << q : 0;
+      for (int q = 0; q < MAX_MONSTERS; ++q) moves += (int)(((busy & ~prev) >> q) & 1);
       prev = busy;
       const Hits h = step_hits();
       for (int i = 0; i < 2; ++i) {
