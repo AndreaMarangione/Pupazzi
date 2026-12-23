@@ -1467,8 +1467,23 @@ Fatto senza console, anche sui file veri del firmware (immagine della MOD 4.0.3)
   favorita, ogni eroe vince tra il 39 e il 62% delle sue. I nove pianeti identici alla 0.14.0 in tutti gli
   scenari, tranne le immagini dei menu; sonoro, GPU, rete (20 prove, anche Contro con tre console, una che esce a
   metà) e comandi dalla rete passati. Le verifiche lunghe si fanno sulla 1.0.
+- 1.0: la festa finale, la difficoltà che cresce, i mostri larghi che non si incastrano più, Rotolo e Anello
+  ritoccati, provati dal core vero e nelle prove (30 programmi, 459 casi, 3063 controlli). Ogni mostro a piedi, in
+  ogni zona di ogni mappa, da 40 punti verso un eroe fermo: lo colpisce entro un minuto in 6155 casi su 6200 (negli
+  altri, quelli guardati uno per uno, l'eroe era in un cespuglio, dietro una roccia o troppo vicino per il tiro, o
+  il mostro era finito in una fossa). 1080 partite di giocatori automatici sulle 36 mappe, ogni eroe da solo e in
+  due e in quattro: nessuna si blocca; tre, tutte con Anello da solo al livello 1, non finiscono in undici minuti
+  perché cade cinque o sei volte. Verifiche complete, che valgono anche per le versioni dalla 0.12 in poi: stessa
+  partita su gcc, clang, PC, ARM32 e ARM64 in 36 scenari (con le arene di Contro); rete tra PC e core della console
+  in emulazione, a 32 e a 64 bit; AddressSanitizer e UBSan su tutte le prove, gli scenari e la rete (nessuna
+  segnalazione nel gioco; una dentro la prova del Kraken, corretta e rifatta); campagna con 1, 2 e 4 giocatori
+  automatici; avvio, voce di menu e salvataggi nel RetroArch vero della console in emulazione; sonoro, GPU, rete
+  (20 prove) e comandi dalla rete.
 
-Si può sapere solo sulla console (0.15): se Contro diverte in due, in tre e in quattro; se con 21 m di arena sullo
+Si può sapere solo sulla console (1.0): se la difficoltà che cresce è quella giusta per giocatori veri (un
+giocatore automatico da solo, con l'eroe al livello 1, impiega in media da 2,9 a 4,4 minuti a mappa e da 2,1 a 3,5
+a boss, secondo l'eroe), e se Anello da solo non cade troppo; la festa finale sullo schermo piccolo e i suoi
+fuochi. E, dalla 0.15: se Contro diverte in due, in tre e in quattro; se con 21 m di arena sullo
 schermo piccolo si riconosce subito il proprio eroe, e i rossi dai blu; se il computer è un avversario giusto
 (mira apposta un po' storto); se gli eroi sono davvero alla pari in mano a giocatori veri (tra computer sì); se due
 minuti e tre secondi per rientrare sono giusti; i volumi dei suoni e della musica nuovi; la fluidità con quattro
